@@ -1,0 +1,3499 @@
+{
+  "commands": {
+    "image.adjustments.desaturate": {
+      "title": "Desaturate",
+      "params": {}
+    },
+    "image.adjustments.brightnessContrast": {
+      "title": "Brightness and contrast",
+      "params": {
+        "brightness": {
+          "label": "Brightness",
+          "min": -150,
+          "max": 150,
+          "step": 1
+        },
+        "contrast": {
+          "label": "Contrast",
+          "min": -50,
+          "max": 100,
+          "step": 1
+        },
+        "legacy": {
+          "label": "Legacy method"
+        }
+      }
+    },
+    "image.adjustments.levels": {
+      "title": "Levels",
+      "params": {}
+    },
+    "image.adjustments.curves": {
+      "title": "Curves",
+      "params": {}
+    },
+    "image.adjustments.exposure": {
+      "title": "Exposure",
+      "params": {
+        "exposure": {
+          "label": "Exposure",
+          "min": -20,
+          "max": 20,
+          "step": 0.01
+        },
+        "offset": {
+          "label": "Offset",
+          "min": -0.5,
+          "max": 0.5,
+          "step": 0.01
+        },
+        "gamma": {
+          "label": "Gamma",
+          "min": 0.01,
+          "max": 9.99,
+          "step": 0.1
+        }
+      }
+    },
+    "image.adjustments.vibrance": {
+      "title": "Vibrance",
+      "params": {
+        "vibrance": {
+          "label": "Vibrance",
+          "min": -100,
+          "max": 100,
+          "step": 1,
+          "unit": "%"
+        },
+        "saturation": {
+          "label": "Saturation",
+          "min": -100,
+          "max": 100,
+          "step": 1,
+          "unit": "%"
+        }
+      }
+    },
+    "image.adjustments.hueSaturation": {
+      "title": "Hue and saturation",
+      "params": {
+        "hue": {
+          "label": "Hue",
+          "min": -180,
+          "max": 180,
+          "step": 1,
+          "unit": "°"
+        },
+        "saturation": {
+          "label": "Saturation",
+          "min": -100,
+          "max": 100,
+          "step": 1,
+          "unit": "%"
+        },
+        "lightness": {
+          "label": "Lightness",
+          "min": -100,
+          "max": 100,
+          "step": 1,
+          "unit": "%"
+        },
+        "colorize": {
+          "label": "Colorize"
+        }
+      }
+    },
+    "image.adjustments.colorBalance": {
+      "title": "Color balance",
+      "params": {
+        "preserveLuminosity": {
+          "label": "Preserve luminosity"
+        }
+      }
+    },
+    "image.adjustments.blackWhite": {
+      "title": "Black and white",
+      "params": {
+        "reds": {
+          "label": "Reds",
+          "min": -200,
+          "max": 300,
+          "step": 1
+        },
+        "yellows": {
+          "label": "Yellows",
+          "min": -200,
+          "max": 300,
+          "step": 1
+        },
+        "greens": {
+          "label": "Greens",
+          "min": -200,
+          "max": 300,
+          "step": 1
+        },
+        "cyans": {
+          "label": "Cyans",
+          "min": -200,
+          "max": 300,
+          "step": 1
+        },
+        "blues": {
+          "label": "Blues",
+          "min": -200,
+          "max": 300,
+          "step": 1
+        },
+        "magentas": {
+          "label": "Magentas",
+          "min": -200,
+          "max": 300,
+          "step": 1
+        },
+        "tint": {
+          "label": "Tint"
+        },
+        "tintColor": {
+          "label": "Tint color"
+        }
+      }
+    },
+    "image.adjustments.photoFilter": {
+      "title": "Photo filter",
+      "params": {
+        "filter": {
+          "label": "Filter"
+        },
+        "color": {
+          "label": "Color"
+        },
+        "density": {
+          "label": "Density",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%"
+        },
+        "preserveLuminosity": {
+          "label": "Preserve luminosity"
+        }
+      }
+    },
+    "image.adjustments.channelMixer": {
+      "title": "Channel mixer",
+      "params": {
+        "monochrome": {
+          "label": "Monochrome"
+        }
+      }
+    },
+    "image.adjustments.invert": {
+      "title": "Invert",
+      "params": {}
+    },
+    "image.adjustments.posterize": {
+      "title": "Posterize",
+      "params": {
+        "levels": {
+          "label": "Levels",
+          "min": 2,
+          "max": 255,
+          "step": 1
+        }
+      }
+    },
+    "image.adjustments.threshold": {
+      "title": "Threshold",
+      "params": {
+        "level": {
+          "label": "Level",
+          "min": 1,
+          "max": 255,
+          "step": 1
+        }
+      }
+    },
+    "image.adjustments.gradientMap": {
+      "title": "Gradient map",
+      "params": {
+        "reverse": {
+          "label": "Reverse"
+        },
+        "dither": {
+          "label": "Dither"
+        }
+      }
+    },
+    "image.adjustments.selectiveColor": {
+      "title": "Selective color",
+      "params": {
+        "method": {
+          "label": "Method"
+        },
+        "colors": {
+          "label": "Colors"
+        },
+        "cyan": {
+          "label": "Cyan",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "magenta": {
+          "label": "Magenta",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "yellow": {
+          "label": "Yellow",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "black": {
+          "label": "Black",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        }
+      }
+    },
+    "image.adjustments.colorLookup": {
+      "title": "Color lookup",
+      "params": {
+        "lut": {
+          "label": "LUT"
+        },
+        "file": {
+          "label": "File"
+        },
+        "interpolation": {
+          "label": "Interpolation"
+        },
+        "dither": {
+          "label": "Dither"
+        }
+      }
+    },
+    "filter.blur.gaussianBlur": {
+      "title": "Gaussian blur",
+      "params": {
+        "radius": {
+          "label": "Radius",
+          "min": 0.1,
+          "max": 250,
+          "step": 0.1,
+          "unit": "px"
+        }
+      }
+    },
+    "filter.blur.blur": {
+      "title": "Blur",
+      "params": {}
+    },
+    "filter.blur.blurMore": {
+      "title": "Blur more",
+      "params": {}
+    },
+    "filter.sharpen.sharpen": {
+      "title": "Sharpen",
+      "params": {}
+    },
+    "filter.sharpen.sharpenMore": {
+      "title": "Sharpen more",
+      "params": {}
+    },
+    "filter.sharpen.sharpenEdges": {
+      "title": "Sharpen edges",
+      "params": {}
+    },
+    "filter.noise.despeckle": {
+      "title": "Despeckle",
+      "params": {}
+    },
+    "filter.blur.boxBlur": {
+      "title": "Box blur",
+      "params": {
+        "radius": {
+          "label": "Radius",
+          "min": 1,
+          "max": 250,
+          "step": 1,
+          "unit": "px"
+        }
+      }
+    },
+    "filter.blur.motionBlur": {
+      "title": "Motion blur",
+      "params": {
+        "angle": {
+          "label": "Angle",
+          "min": -360,
+          "max": 360,
+          "step": 1,
+          "unit": "°"
+        },
+        "distance": {
+          "label": "Distance",
+          "min": 1,
+          "max": 500,
+          "step": 1,
+          "unit": "px"
+        }
+      }
+    },
+    "filter.blur.radialBlur": {
+      "title": "Radial blur",
+      "params": {
+        "amount": {
+          "label": "Amount",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "%"
+        },
+        "method": {
+          "label": "Method"
+        },
+        "quality": {
+          "label": "Quality"
+        },
+        "centerX": {
+          "label": "Horizontal center",
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        },
+        "centerY": {
+          "label": "Vertical center",
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        }
+      }
+    },
+    "filter.blur.surfaceBlur": {
+      "title": "Surface blur",
+      "params": {
+        "radius": {
+          "label": "Radius",
+          "min": 1,
+          "max": 100,
+          "step": 1,
+          "unit": "px"
+        },
+        "threshold": {
+          "label": "Threshold",
+          "min": 2,
+          "max": 255,
+          "step": 1
+        }
+      }
+    },
+    "filter.sharpen.unsharpMask": {
+      "title": "Unsharp mask",
+      "params": {
+        "amount": {
+          "label": "Amount",
+          "min": 1,
+          "max": 500,
+          "step": 1,
+          "unit": "%"
+        },
+        "radius": {
+          "label": "Radius",
+          "min": 0.1,
+          "max": 250,
+          "step": 0.1,
+          "unit": "px"
+        },
+        "threshold": {
+          "label": "Threshold",
+          "min": 0,
+          "max": 255,
+          "step": 1
+        }
+      }
+    },
+    "filter.sharpen.smartSharpen": {
+      "title": "Smart sharpen",
+      "params": {
+        "amount": {
+          "label": "Amount",
+          "min": 1,
+          "max": 500,
+          "step": 1,
+          "unit": "%"
+        },
+        "radius": {
+          "label": "Radius",
+          "min": 0.1,
+          "max": 64,
+          "step": 0.1,
+          "unit": "px"
+        },
+        "reduceNoise": {
+          "label": "Reduce noise",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        }
+      }
+    },
+    "filter.noise.addNoise": {
+      "title": "Add noise",
+      "params": {
+        "amount": {
+          "label": "Amount",
+          "min": 0.1,
+          "max": 100,
+          "step": 0.1,
+          "unit": "%"
+        },
+        "distribution": {
+          "label": "Distribution"
+        },
+        "monochromatic": {
+          "label": "Monochromatic"
+        },
+        "seed": {
+          "label": "Random seed"
+        }
+      }
+    },
+    "filter.noise.median": {
+      "title": "Median",
+      "params": {
+        "radius": {
+          "label": "Radius",
+          "min": 1,
+          "max": 500,
+          "step": 1,
+          "unit": "px"
+        }
+      }
+    },
+    "filter.noise.dustAndScratches": {
+      "title": "Dust and scratches",
+      "params": {
+        "radius": {
+          "label": "Radius",
+          "min": 1,
+          "max": 500,
+          "step": 1,
+          "unit": "px"
+        },
+        "threshold": {
+          "label": "Threshold",
+          "min": 0,
+          "max": 255,
+          "step": 1
+        }
+      }
+    },
+    "filter.pixelate.mosaic": {
+      "title": "Mosaic",
+      "params": {
+        "cellSize": {
+          "label": "Cell size",
+          "min": 2,
+          "max": 200,
+          "step": 1,
+          "unit": "px"
+        }
+      }
+    },
+    "filter.stylize.emboss": {
+      "title": "Emboss",
+      "params": {
+        "angle": {
+          "label": "Angle",
+          "min": -180,
+          "max": 180,
+          "step": 1,
+          "unit": "°"
+        },
+        "height": {
+          "label": "Height",
+          "min": 1,
+          "max": 100,
+          "step": 1
+        },
+        "amount": {
+          "label": "Amount",
+          "min": 1,
+          "max": 500,
+          "step": 1,
+          "unit": "%"
+        }
+      }
+    },
+    "filter.stylize.findEdges": {
+      "title": "Find edges",
+      "params": {}
+    },
+    "filter.stylize.solarize": {
+      "title": "Solarize",
+      "params": {}
+    },
+    "filter.distort.twirl": {
+      "title": "Twirl",
+      "params": {
+        "angle": {
+          "label": "Angle",
+          "min": -360,
+          "max": 360,
+          "step": 1,
+          "unit": "°"
+        }
+      }
+    },
+    "filter.distort.pinch": {
+      "title": "Pinch",
+      "params": {
+        "amount": {
+          "label": "Amount",
+          "min": -100,
+          "max": 100,
+          "step": 1,
+          "unit": "%"
+        }
+      }
+    },
+    "filter.distort.spherize": {
+      "title": "Spherize",
+      "params": {
+        "amount": {
+          "label": "Amount",
+          "min": -100,
+          "max": 100,
+          "step": 1,
+          "unit": "%"
+        },
+        "mode": {
+          "label": "Mode"
+        }
+      }
+    },
+    "filter.distort.wave": {
+      "title": "Wave",
+      "params": {
+        "generators": {
+          "label": "Generators",
+          "min": 1,
+          "max": 50,
+          "step": 1
+        },
+        "wavelengthMin": {
+          "label": "Minimum wavelength",
+          "min": 1,
+          "max": 300,
+          "step": 1
+        },
+        "wavelengthMax": {
+          "label": "Maximum wavelength",
+          "min": 2,
+          "max": 300,
+          "step": 1
+        },
+        "amplitudeMin": {
+          "label": "Minimum amplitude",
+          "min": 1,
+          "max": 200,
+          "step": 1
+        },
+        "amplitudeMax": {
+          "label": "Maximum amplitude",
+          "min": 1,
+          "max": 200,
+          "step": 1
+        },
+        "type": {
+          "label": "Type"
+        },
+        "undefinedAreas": {
+          "label": "Undefined areas"
+        },
+        "seed": {
+          "label": "Random seed"
+        }
+      }
+    },
+    "filter.distort.ripple": {
+      "title": "Ripple",
+      "params": {
+        "amount": {
+          "label": "Amount",
+          "min": -500,
+          "max": 500,
+          "step": 1
+        },
+        "size": {
+          "label": "Size"
+        }
+      }
+    },
+    "filter.distort.polarCoordinates": {
+      "title": "Polar coordinates",
+      "params": {
+        "mode": {
+          "label": "Mode"
+        }
+      }
+    },
+    "filter.other.highPass": {
+      "title": "High pass",
+      "params": {
+        "radius": {
+          "label": "Radius",
+          "min": 0.1,
+          "max": 250,
+          "step": 0.1,
+          "unit": "px"
+        }
+      }
+    },
+    "filter.other.minimum": {
+      "title": "Minimum",
+      "params": {
+        "radius": {
+          "label": "Radius",
+          "min": 0.2,
+          "max": 500,
+          "step": 0.1,
+          "unit": "px"
+        },
+        "preserve": {
+          "label": "Preserve"
+        }
+      }
+    },
+    "filter.other.maximum": {
+      "title": "Maximum",
+      "params": {
+        "radius": {
+          "label": "Radius",
+          "min": 0.2,
+          "max": 500,
+          "step": 0.1,
+          "unit": "px"
+        },
+        "preserve": {
+          "label": "Preserve"
+        }
+      }
+    },
+    "filter.other.offset": {
+      "title": "Offset",
+      "params": {
+        "horizontal": {
+          "label": "Horizontal",
+          "unit": "px"
+        },
+        "vertical": {
+          "label": "Vertical",
+          "unit": "px"
+        },
+        "undefinedAreas": {
+          "label": "Undefined areas"
+        }
+      }
+    },
+    "filter.lastFilter": {
+      "title": "Repeat last filter",
+      "params": {}
+    },
+    "filter.pixelate.colorHalftone": {
+      "title": "Color halftone",
+      "params": {
+        "maxRadius": {
+          "label": "Maximum radius",
+          "min": 4,
+          "max": 127,
+          "step": 1,
+          "unit": "px"
+        },
+        "channel1": {
+          "label": "Channel 1 angle",
+          "min": -360,
+          "max": 360,
+          "step": 1,
+          "unit": "°"
+        },
+        "channel2": {
+          "label": "Channel 2 angle",
+          "min": -360,
+          "max": 360,
+          "step": 1,
+          "unit": "°"
+        },
+        "channel3": {
+          "label": "Channel 3 angle",
+          "min": -360,
+          "max": 360,
+          "step": 1,
+          "unit": "°"
+        },
+        "channel4": {
+          "label": "Channel 4 angle",
+          "min": -360,
+          "max": 360,
+          "step": 1,
+          "unit": "°"
+        }
+      }
+    },
+    "filter.pixelate.crystallize": {
+      "title": "Crystallize",
+      "params": {
+        "cellSize": {
+          "label": "Cell size",
+          "min": 3,
+          "max": 300,
+          "step": 1,
+          "unit": "px"
+        },
+        "seed": {
+          "label": "Random seed"
+        }
+      }
+    },
+    "filter.pixelate.facet": {
+      "title": "Facet",
+      "params": {}
+    },
+    "filter.pixelate.fragment": {
+      "title": "Fragment",
+      "params": {}
+    },
+    "filter.pixelate.mezzotint": {
+      "title": "Mezzotint",
+      "params": {
+        "type": {
+          "label": "Type"
+        },
+        "seed": {
+          "label": "Random seed"
+        }
+      }
+    },
+    "filter.pixelate.pointillize": {
+      "title": "Pointillize",
+      "params": {
+        "cellSize": {
+          "label": "Cell size",
+          "min": 3,
+          "max": 300,
+          "step": 1,
+          "unit": "px"
+        },
+        "seed": {
+          "label": "Random seed"
+        }
+      }
+    },
+    "filter.stylize.diffuse": {
+      "title": "Diffuse",
+      "params": {
+        "mode": {
+          "label": "Mode"
+        },
+        "seed": {
+          "label": "Random seed"
+        }
+      }
+    },
+    "filter.stylize.extrude": {
+      "title": "Extrude",
+      "params": {
+        "type": {
+          "label": "Type"
+        },
+        "size": {
+          "label": "Size",
+          "min": 2,
+          "max": 255,
+          "step": 1
+        },
+        "depth": {
+          "label": "Depth",
+          "min": 1,
+          "max": 255,
+          "step": 1
+        },
+        "depthMode": {
+          "label": "Depth mode"
+        },
+        "solidFrontFaces": {
+          "label": "Solid front faces"
+        },
+        "maskIncompleteBlocks": {
+          "label": "Mask incomplete blocks"
+        },
+        "seed": {
+          "label": "Random seed"
+        }
+      }
+    },
+    "filter.stylize.oilPaint": {
+      "title": "Oil paint",
+      "params": {
+        "stylization": {
+          "label": "Stylization",
+          "min": 0.1,
+          "max": 10,
+          "step": 0.1
+        },
+        "cleanliness": {
+          "label": "Cleanliness",
+          "min": 0,
+          "max": 10,
+          "step": 0.1
+        },
+        "scale": {
+          "label": "Scale",
+          "min": 0.1,
+          "max": 10,
+          "step": 0.1
+        },
+        "bristleDetail": {
+          "label": "Bristle detail",
+          "min": 0,
+          "max": 10,
+          "step": 0.1
+        },
+        "lighting": {
+          "label": "Lighting"
+        },
+        "angle": {
+          "label": "Angle",
+          "min": -180,
+          "max": 180,
+          "step": 1,
+          "unit": "°"
+        },
+        "shine": {
+          "label": "Shine",
+          "min": 0,
+          "max": 10,
+          "step": 0.1
+        }
+      }
+    },
+    "filter.stylize.tiles": {
+      "title": "Tiles",
+      "params": {
+        "count": {
+          "label": "Count",
+          "min": 1,
+          "max": 99,
+          "step": 1
+        },
+        "maxOffset": {
+          "label": "Max offset",
+          "min": 1,
+          "max": 99,
+          "step": 1
+        },
+        "fill": {
+          "label": "Fill"
+        },
+        "seed": {
+          "label": "Random seed"
+        }
+      }
+    },
+    "filter.stylize.traceContour": {
+      "title": "Trace contour",
+      "params": {
+        "level": {
+          "label": "Level",
+          "min": 0,
+          "max": 255,
+          "step": 1
+        },
+        "edge": {
+          "label": "Edge"
+        }
+      }
+    },
+    "filter.stylize.wind": {
+      "title": "Wind",
+      "params": {
+        "method": {
+          "label": "Method"
+        },
+        "direction": {
+          "label": "Direction"
+        },
+        "seed": {
+          "label": "Random seed"
+        }
+      }
+    },
+    "filter.distort.displace": {
+      "title": "Displace",
+      "params": {
+        "horizontal": {
+          "label": "Horizontal",
+          "min": -200,
+          "max": 200,
+          "step": 1
+        },
+        "vertical": {
+          "label": "Vertical",
+          "min": -200,
+          "max": 200,
+          "step": 1
+        },
+        "fit": {
+          "label": "Fit"
+        },
+        "undefinedAreas": {
+          "label": "Undefined areas"
+        },
+        "mapPath": {
+          "label": "Map path"
+        }
+      }
+    },
+    "filter.distort.shear": {
+      "title": "Shear",
+      "params": {
+        "amount": {
+          "label": "Amount",
+          "min": -100,
+          "max": 100,
+          "step": 1,
+          "unit": "%"
+        },
+        "undefinedAreas": {
+          "label": "Undefined areas"
+        }
+      }
+    },
+    "filter.distort.zigZag": {
+      "title": "Zigzag",
+      "params": {
+        "amount": {
+          "label": "Amount",
+          "min": -100,
+          "max": 100,
+          "step": 1,
+          "unit": "%"
+        },
+        "ridges": {
+          "label": "Ridges",
+          "min": 0,
+          "max": 20,
+          "step": 1
+        },
+        "style": {
+          "label": "Style"
+        }
+      }
+    },
+    "filter.render.fibers": {
+      "title": "Fibers",
+      "params": {
+        "variance": {
+          "label": "Variance",
+          "min": 1,
+          "max": 64,
+          "step": 1
+        },
+        "strength": {
+          "label": "Strength",
+          "min": 1,
+          "max": 64,
+          "step": 1
+        },
+        "seed": {
+          "label": "Random seed"
+        }
+      }
+    },
+    "filter.render.lensFlare": {
+      "title": "Lens flare",
+      "params": {
+        "brightness": {
+          "label": "Brightness",
+          "min": 10,
+          "max": 300,
+          "step": 1
+        },
+        "centerX": {
+          "label": "Horizontal center",
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        },
+        "centerY": {
+          "label": "Vertical center",
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        },
+        "lens": {
+          "label": "Lens"
+        }
+      }
+    },
+    "filter.render.lightingEffects": {
+      "title": "Lighting effects",
+      "params": {
+        "lightType": {
+          "label": "Light type"
+        },
+        "intensity": {
+          "label": "Intensity",
+          "min": -100,
+          "max": 100,
+          "step": 1,
+          "unit": "%"
+        },
+        "lightX": {
+          "label": "Light X",
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        },
+        "lightY": {
+          "label": "Light Y",
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        },
+        "lightZ": {
+          "label": "Light height",
+          "min": 0,
+          "max": 2,
+          "step": 0.01
+        },
+        "targetX": {
+          "label": "Target X",
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        },
+        "targetY": {
+          "label": "Target Y",
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        },
+        "cone": {
+          "label": "Cone angle",
+          "min": 1,
+          "max": 89,
+          "step": 1
+        },
+        "hotspot": {
+          "label": "Hotspot",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "angle": {
+          "label": "Angle",
+          "min": -180,
+          "max": 180,
+          "step": 1,
+          "unit": "°"
+        },
+        "elevation": {
+          "label": "Elevation",
+          "min": 0,
+          "max": 90,
+          "step": 1,
+          "unit": "°"
+        },
+        "gloss": {
+          "label": "Gloss",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "metallic": {
+          "label": "Metallic",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "exposure": {
+          "label": "Exposure",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "ambience": {
+          "label": "Ambience",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "texture": {
+          "label": "Texture"
+        },
+        "height": {
+          "label": "Height",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "whiteIsHigh": {
+          "label": "White is high"
+        }
+      }
+    },
+    "filter.render.relight": {
+      "title": "Relight",
+      "params": {
+        "angle": {
+          "label": "Angle",
+          "min": -180,
+          "max": 180,
+          "step": 1,
+          "unit": "°"
+        },
+        "elevation": {
+          "label": "Elevation",
+          "min": 0,
+          "max": 90,
+          "step": 1,
+          "unit": "°"
+        },
+        "intensity": {
+          "label": "Intensity",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%"
+        },
+        "ambient": {
+          "label": "Ambient",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%"
+        },
+        "warmth": {
+          "label": "Warmth",
+          "min": -100,
+          "max": 100,
+          "step": 1,
+          "unit": "%"
+        },
+        "softness": {
+          "label": "Softness",
+          "min": 1,
+          "max": 100,
+          "step": 1
+        }
+      }
+    },
+    "filter.noise.reduceNoise": {
+      "title": "Reduce noise",
+      "params": {
+        "strength": {
+          "label": "Strength",
+          "min": 0,
+          "max": 10,
+          "step": 1
+        },
+        "preserveDetails": {
+          "label": "Preserve details",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%"
+        },
+        "reduceColorNoise": {
+          "label": "Reduce color noise",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%"
+        },
+        "sharpenDetails": {
+          "label": "Sharpen details",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%"
+        },
+        "removeJpegArtifact": {
+          "label": "Remove JPEG artifacts"
+        }
+      }
+    },
+    "filter.blur.smartBlur": {
+      "title": "Smart blur",
+      "params": {
+        "radius": {
+          "label": "Radius",
+          "min": 0.1,
+          "max": 100,
+          "step": 0.1,
+          "unit": "px"
+        },
+        "threshold": {
+          "label": "Threshold",
+          "min": 0.1,
+          "max": 100,
+          "step": 0.1
+        },
+        "quality": {
+          "label": "Quality"
+        },
+        "mode": {
+          "label": "Mode"
+        }
+      }
+    },
+    "filter.blur.lensBlur": {
+      "title": "Lens blur",
+      "params": {
+        "radius": {
+          "label": "Radius",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "px"
+        },
+        "shape": {
+          "label": "Shape"
+        },
+        "bladeCurvature": {
+          "label": "Blade curvature",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "rotation": {
+          "label": "Rotation",
+          "min": 0,
+          "max": 360,
+          "step": 1,
+          "unit": "°"
+        },
+        "depthMap": {
+          "label": "Depth map"
+        },
+        "focalDistance": {
+          "label": "Focal distance",
+          "min": 0,
+          "max": 255,
+          "step": 1
+        },
+        "invert": {
+          "label": "Invert"
+        },
+        "brightness": {
+          "label": "Brightness",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "threshold": {
+          "label": "Threshold",
+          "min": 0,
+          "max": 255,
+          "step": 1
+        },
+        "noise": {
+          "label": "Noise",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "distribution": {
+          "label": "Distribution"
+        },
+        "monochromatic": {
+          "label": "Monochromatic"
+        },
+        "seed": {
+          "label": "Random seed"
+        }
+      }
+    },
+    "filter.blur.shapeBlur": {
+      "title": "Shape blur",
+      "params": {
+        "radius": {
+          "label": "Radius",
+          "min": 5,
+          "max": 250,
+          "step": 1,
+          "unit": "px"
+        },
+        "shape": {
+          "label": "Shape"
+        }
+      }
+    },
+    "filter.blurGallery.tiltShift": {
+      "title": "Tilt-shift",
+      "params": {
+        "blur": {
+          "label": "Blur amount",
+          "min": 0,
+          "max": 500,
+          "step": 1
+        },
+        "centerX": {
+          "label": "Horizontal center",
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        },
+        "centerY": {
+          "label": "Vertical center",
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        },
+        "angle": {
+          "label": "Angle",
+          "min": -90,
+          "max": 90,
+          "step": 1,
+          "unit": "°"
+        },
+        "focus": {
+          "label": "Focus",
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        },
+        "transition": {
+          "label": "Transition",
+          "min": 0.01,
+          "max": 1,
+          "step": 0.01
+        }
+      }
+    },
+    "filter.blurGallery.irisBlur": {
+      "title": "Iris blur",
+      "params": {
+        "blur": {
+          "label": "Blur amount",
+          "min": 0,
+          "max": 500,
+          "step": 1
+        },
+        "centerX": {
+          "label": "Horizontal center",
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        },
+        "centerY": {
+          "label": "Vertical center",
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        },
+        "radiusX": {
+          "label": "Horizontal radius",
+          "min": 0.01,
+          "max": 1,
+          "step": 0.01
+        },
+        "radiusY": {
+          "label": "Vertical radius",
+          "min": 0.01,
+          "max": 1,
+          "step": 0.01
+        },
+        "angle": {
+          "label": "Angle",
+          "min": -180,
+          "max": 180,
+          "step": 1,
+          "unit": "°"
+        },
+        "roundness": {
+          "label": "Roundness",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%"
+        },
+        "feather": {
+          "label": "Feather",
+          "min": 0,
+          "max": 0.99,
+          "step": 0.01
+        }
+      }
+    },
+    "filter.blurGallery.fieldBlur": {
+      "title": "Field blur",
+      "params": {
+        "blur": {
+          "label": "Blur amount",
+          "min": 0,
+          "max": 500,
+          "step": 1
+        },
+        "centerX": {
+          "label": "Horizontal center",
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        },
+        "centerY": {
+          "label": "Vertical center",
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        }
+      }
+    },
+    "filter.blurGallery.spinBlur": {
+      "title": "Spin blur",
+      "params": {
+        "blurAngle": {
+          "label": "Blur angle",
+          "min": 0,
+          "max": 360,
+          "step": 1,
+          "unit": "°"
+        },
+        "centerX": {
+          "label": "Horizontal center",
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        },
+        "centerY": {
+          "label": "Vertical center",
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        },
+        "radiusX": {
+          "label": "Horizontal radius",
+          "min": 0.01,
+          "max": 1,
+          "step": 0.01
+        },
+        "radiusY": {
+          "label": "Vertical radius",
+          "min": 0.01,
+          "max": 1,
+          "step": 0.01
+        },
+        "angle": {
+          "label": "Angle",
+          "min": -180,
+          "max": 180,
+          "step": 1,
+          "unit": "°"
+        }
+      }
+    },
+    "filter.blurGallery.pathBlur": {
+      "title": "Path blur",
+      "params": {
+        "speed": {
+          "label": "Speed",
+          "min": 0,
+          "max": 500,
+          "step": 1
+        },
+        "taper": {
+          "label": "Taper",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%"
+        },
+        "startX": {
+          "label": "Start X",
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        },
+        "startY": {
+          "label": "Start Y",
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        },
+        "endX": {
+          "label": "End X",
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        },
+        "endY": {
+          "label": "End Y",
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        }
+      }
+    },
+    "filter.other.custom": {
+      "title": "Custom",
+      "params": {
+        "scale": {
+          "label": "Scale"
+        },
+        "offset": {
+          "label": "Offset"
+        }
+      }
+    },
+    "filter.other.hsbHsl": {
+      "title": "HSB/HSL",
+      "params": {
+        "inputMode": {
+          "label": "Input mode"
+        },
+        "rowOrder": {
+          "label": "Row order"
+        }
+      }
+    },
+    "filter.video.deInterlace": {
+      "title": "De-interlace",
+      "params": {
+        "eliminate": {
+          "label": "Eliminate"
+        },
+        "createBy": {
+          "label": "Create by"
+        }
+      }
+    },
+    "filter.video.ntscColors": {
+      "title": "NTSC colors",
+      "params": {}
+    },
+    "filter.other.colorToAlpha": {
+      "title": "Color to alpha",
+      "params": {
+        "color": {
+          "label": "Color"
+        },
+        "transparencyThreshold": {
+          "label": "Transparency threshold",
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        },
+        "opacityThreshold": {
+          "label": "Opacity threshold",
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        }
+      }
+    },
+    "filter.filterGallery": {
+      "title": "Filter gallery",
+      "params": {
+        "list": {
+          "label": "List"
+        }
+      }
+    },
+    "filter.gallery.coloredPencil": {
+      "title": "Colored pencil",
+      "params": {
+        "pencilWidth": {
+          "label": "Pencil width",
+          "min": 1,
+          "max": 24,
+          "step": 1
+        },
+        "strokePressure": {
+          "label": "Stroke pressure",
+          "min": 0,
+          "max": 15,
+          "step": 1
+        },
+        "paperBrightness": {
+          "label": "Paper brightness",
+          "min": 0,
+          "max": 50,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.cutout": {
+      "title": "Cutout",
+      "params": {
+        "numberOfLevels": {
+          "label": "Number of levels",
+          "min": 2,
+          "max": 8,
+          "step": 1
+        },
+        "edgeSimplicity": {
+          "label": "Edge simplicity",
+          "min": 0,
+          "max": 10,
+          "step": 1
+        },
+        "edgeFidelity": {
+          "label": "Edge fidelity",
+          "min": 1,
+          "max": 3,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.dryBrush": {
+      "title": "Dry brush",
+      "params": {
+        "brushSize": {
+          "label": "Brush size",
+          "min": 0,
+          "max": 10,
+          "step": 1
+        },
+        "brushDetail": {
+          "label": "Brush detail",
+          "min": 0,
+          "max": 10,
+          "step": 1
+        },
+        "texture": {
+          "label": "Texture",
+          "min": 1,
+          "max": 3,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.filmGrain": {
+      "title": "Film grain",
+      "params": {
+        "grain": {
+          "label": "Grain",
+          "min": 0,
+          "max": 20,
+          "step": 1
+        },
+        "highlightArea": {
+          "label": "Highlight area",
+          "min": 0,
+          "max": 20,
+          "step": 1
+        },
+        "intensity": {
+          "label": "Intensity",
+          "min": 0,
+          "max": 10,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.fresco": {
+      "title": "Fresco",
+      "params": {
+        "brushSize": {
+          "label": "Brush size",
+          "min": 0,
+          "max": 10,
+          "step": 1
+        },
+        "brushDetail": {
+          "label": "Brush detail",
+          "min": 0,
+          "max": 10,
+          "step": 1
+        },
+        "texture": {
+          "label": "Texture",
+          "min": 1,
+          "max": 3,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.neonGlow": {
+      "title": "Neon glow",
+      "params": {
+        "glowSize": {
+          "label": "Glow size",
+          "min": -24,
+          "max": 24,
+          "step": 1
+        },
+        "glowBrightness": {
+          "label": "Glow brightness",
+          "min": 0,
+          "max": 50,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.paintDaubs": {
+      "title": "Paint daubs",
+      "params": {
+        "brushSize": {
+          "label": "Brush size",
+          "min": 1,
+          "max": 50,
+          "step": 1
+        },
+        "sharpness": {
+          "label": "Sharpness",
+          "min": 0,
+          "max": 40,
+          "step": 1
+        },
+        "brushType": {
+          "label": "Brush type"
+        }
+      }
+    },
+    "filter.gallery.paletteKnife": {
+      "title": "Palette knife",
+      "params": {
+        "strokeSize": {
+          "label": "Stroke size",
+          "min": 1,
+          "max": 50,
+          "step": 1
+        },
+        "strokeDetail": {
+          "label": "Stroke detail",
+          "min": 1,
+          "max": 3,
+          "step": 1
+        },
+        "softness": {
+          "label": "Softness",
+          "min": 0,
+          "max": 10,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.plasticWrap": {
+      "title": "Plastic wrap",
+      "params": {
+        "highlightStrength": {
+          "label": "Highlight strength",
+          "min": 0,
+          "max": 20,
+          "step": 1
+        },
+        "detail": {
+          "label": "Detail",
+          "min": 1,
+          "max": 15,
+          "step": 1
+        },
+        "smoothness": {
+          "label": "Smoothness",
+          "min": 1,
+          "max": 15,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.posterEdges": {
+      "title": "Poster edges",
+      "params": {
+        "edgeThickness": {
+          "label": "Edge thickness",
+          "min": 0,
+          "max": 10,
+          "step": 1
+        },
+        "edgeIntensity": {
+          "label": "Edge intensity",
+          "min": 0,
+          "max": 10,
+          "step": 1
+        },
+        "posterization": {
+          "label": "Posterization",
+          "min": 0,
+          "max": 6,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.roughPastels": {
+      "title": "Rough pastels",
+      "params": {
+        "strokeLength": {
+          "label": "Stroke length",
+          "min": 0,
+          "max": 40,
+          "step": 1
+        },
+        "strokeDetail": {
+          "label": "Stroke detail",
+          "min": 1,
+          "max": 20,
+          "step": 1
+        },
+        "texture": {
+          "label": "Texture"
+        },
+        "scaling": {
+          "label": "Scaling",
+          "min": 50,
+          "max": 200,
+          "step": 1
+        },
+        "relief": {
+          "label": "Relief",
+          "min": 0,
+          "max": 50,
+          "step": 1
+        },
+        "light": {
+          "label": "Light"
+        },
+        "invert": {
+          "label": "Invert"
+        }
+      }
+    },
+    "filter.gallery.smudgeStick": {
+      "title": "Smudge stick",
+      "params": {
+        "strokeLength": {
+          "label": "Stroke length",
+          "min": 0,
+          "max": 10,
+          "step": 1
+        },
+        "highlightArea": {
+          "label": "Highlight area",
+          "min": 0,
+          "max": 20,
+          "step": 1
+        },
+        "intensity": {
+          "label": "Intensity",
+          "min": 0,
+          "max": 10,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.sponge": {
+      "title": "Sponge",
+      "params": {
+        "brushSize": {
+          "label": "Brush size",
+          "min": 0,
+          "max": 10,
+          "step": 1
+        },
+        "definition": {
+          "label": "Definition",
+          "min": 0,
+          "max": 25,
+          "step": 1
+        },
+        "smoothness": {
+          "label": "Smoothness",
+          "min": 1,
+          "max": 15,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.underpainting": {
+      "title": "Underpainting",
+      "params": {
+        "brushSize": {
+          "label": "Brush size",
+          "min": 0,
+          "max": 40,
+          "step": 1
+        },
+        "textureCoverage": {
+          "label": "Texture coverage",
+          "min": 0,
+          "max": 40,
+          "step": 1
+        },
+        "texture": {
+          "label": "Texture"
+        },
+        "scaling": {
+          "label": "Scaling",
+          "min": 50,
+          "max": 200,
+          "step": 1
+        },
+        "relief": {
+          "label": "Relief",
+          "min": 0,
+          "max": 50,
+          "step": 1
+        },
+        "light": {
+          "label": "Light"
+        },
+        "invert": {
+          "label": "Invert"
+        }
+      }
+    },
+    "filter.gallery.watercolor": {
+      "title": "Watercolor",
+      "params": {
+        "brushDetail": {
+          "label": "Brush detail",
+          "min": 1,
+          "max": 14,
+          "step": 1
+        },
+        "shadowIntensity": {
+          "label": "Shadow intensity",
+          "min": 0,
+          "max": 10,
+          "step": 1
+        },
+        "texture": {
+          "label": "Texture",
+          "min": 1,
+          "max": 3,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.accentedEdges": {
+      "title": "Accented edges",
+      "params": {
+        "edgeWidth": {
+          "label": "Edge width",
+          "min": 1,
+          "max": 14,
+          "step": 1
+        },
+        "edgeBrightness": {
+          "label": "Edge brightness",
+          "min": 0,
+          "max": 50,
+          "step": 1
+        },
+        "smoothness": {
+          "label": "Smoothness",
+          "min": 1,
+          "max": 15,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.angledStrokes": {
+      "title": "Angled strokes",
+      "params": {
+        "directionBalance": {
+          "label": "Direction balance",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "strokeLength": {
+          "label": "Stroke length",
+          "min": 3,
+          "max": 50,
+          "step": 1
+        },
+        "sharpness": {
+          "label": "Sharpness",
+          "min": 0,
+          "max": 10,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.crosshatch": {
+      "title": "Crosshatch",
+      "params": {
+        "strokeLength": {
+          "label": "Stroke length",
+          "min": 3,
+          "max": 50,
+          "step": 1
+        },
+        "sharpness": {
+          "label": "Sharpness",
+          "min": 0,
+          "max": 20,
+          "step": 1
+        },
+        "strength": {
+          "label": "Strength",
+          "min": 1,
+          "max": 3,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.darkStrokes": {
+      "title": "Dark strokes",
+      "params": {
+        "balance": {
+          "label": "Balance",
+          "min": 0,
+          "max": 10,
+          "step": 1
+        },
+        "blackIntensity": {
+          "label": "Black intensity",
+          "min": 0,
+          "max": 10,
+          "step": 1
+        },
+        "whiteIntensity": {
+          "label": "White intensity",
+          "min": 0,
+          "max": 10,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.inkOutlines": {
+      "title": "Ink outlines",
+      "params": {
+        "strokeLength": {
+          "label": "Stroke length",
+          "min": 1,
+          "max": 50,
+          "step": 1
+        },
+        "darkIntensity": {
+          "label": "Dark intensity",
+          "min": 0,
+          "max": 50,
+          "step": 1
+        },
+        "lightIntensity": {
+          "label": "Light intensity",
+          "min": 0,
+          "max": 50,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.spatter": {
+      "title": "Spatter",
+      "params": {
+        "sprayRadius": {
+          "label": "Spray radius",
+          "min": 0,
+          "max": 25,
+          "step": 1,
+          "unit": "px"
+        },
+        "smoothness": {
+          "label": "Smoothness",
+          "min": 1,
+          "max": 15,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.sprayedStrokes": {
+      "title": "Sprayed strokes",
+      "params": {
+        "strokeLength": {
+          "label": "Stroke length",
+          "min": 0,
+          "max": 20,
+          "step": 1
+        },
+        "sprayRadius": {
+          "label": "Spray radius",
+          "min": 0,
+          "max": 25,
+          "step": 1,
+          "unit": "px"
+        },
+        "strokeDirection": {
+          "label": "Stroke direction"
+        }
+      }
+    },
+    "filter.gallery.sumiE": {
+      "title": "Sumi-e",
+      "params": {
+        "strokeWidth": {
+          "label": "Stroke width",
+          "min": 3,
+          "max": 15,
+          "step": 1
+        },
+        "strokePressure": {
+          "label": "Stroke pressure",
+          "min": 0,
+          "max": 15,
+          "step": 1
+        },
+        "contrast": {
+          "label": "Contrast",
+          "min": 0,
+          "max": 40,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.diffuseGlow": {
+      "title": "Diffuse glow",
+      "params": {
+        "graininess": {
+          "label": "Graininess",
+          "min": 0,
+          "max": 10,
+          "step": 1
+        },
+        "glowAmount": {
+          "label": "Glow amount",
+          "min": 0,
+          "max": 20,
+          "step": 1
+        },
+        "clearAmount": {
+          "label": "Clear amount",
+          "min": 0,
+          "max": 20,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.glass": {
+      "title": "Glass",
+      "params": {
+        "distortion": {
+          "label": "Distortion",
+          "min": 0,
+          "max": 20,
+          "step": 1
+        },
+        "smoothness": {
+          "label": "Smoothness",
+          "min": 1,
+          "max": 15,
+          "step": 1
+        },
+        "texture": {
+          "label": "Texture"
+        },
+        "scaling": {
+          "label": "Scaling",
+          "min": 50,
+          "max": 200,
+          "step": 1
+        },
+        "invert": {
+          "label": "Invert"
+        }
+      }
+    },
+    "filter.gallery.oceanRipple": {
+      "title": "Ocean ripple",
+      "params": {
+        "rippleSize": {
+          "label": "Ripple size",
+          "min": 1,
+          "max": 15,
+          "step": 1
+        },
+        "rippleMagnitude": {
+          "label": "Ripple magnitude",
+          "min": 0,
+          "max": 20,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.basRelief": {
+      "title": "Bas relief",
+      "params": {
+        "detail": {
+          "label": "Detail",
+          "min": 1,
+          "max": 15,
+          "step": 1
+        },
+        "smoothness": {
+          "label": "Smoothness",
+          "min": 1,
+          "max": 15,
+          "step": 1
+        },
+        "light": {
+          "label": "Light"
+        }
+      }
+    },
+    "filter.gallery.chalkCharcoal": {
+      "title": "Chalk and charcoal",
+      "params": {
+        "charcoalArea": {
+          "label": "Charcoal area",
+          "min": 0,
+          "max": 20,
+          "step": 1
+        },
+        "chalkArea": {
+          "label": "Chalk area",
+          "min": 0,
+          "max": 20,
+          "step": 1
+        },
+        "strokePressure": {
+          "label": "Stroke pressure",
+          "min": 0,
+          "max": 5,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.charcoal": {
+      "title": "Charcoal",
+      "params": {
+        "charcoalThickness": {
+          "label": "Charcoal thickness",
+          "min": 1,
+          "max": 7,
+          "step": 1
+        },
+        "detail": {
+          "label": "Detail",
+          "min": 0,
+          "max": 5,
+          "step": 1
+        },
+        "lightDarkBalance": {
+          "label": "Light dark balance",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.chrome": {
+      "title": "Chrome",
+      "params": {
+        "detail": {
+          "label": "Detail",
+          "min": 0,
+          "max": 10,
+          "step": 1
+        },
+        "smoothness": {
+          "label": "Smoothness",
+          "min": 0,
+          "max": 10,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.conteCrayon": {
+      "title": "Conté crayon",
+      "params": {
+        "foregroundLevel": {
+          "label": "Foreground level",
+          "min": 1,
+          "max": 15,
+          "step": 1
+        },
+        "backgroundLevel": {
+          "label": "Background level",
+          "min": 1,
+          "max": 15,
+          "step": 1
+        },
+        "texture": {
+          "label": "Texture"
+        },
+        "scaling": {
+          "label": "Scaling",
+          "min": 50,
+          "max": 200,
+          "step": 1
+        },
+        "relief": {
+          "label": "Relief",
+          "min": 0,
+          "max": 50,
+          "step": 1
+        },
+        "light": {
+          "label": "Light"
+        },
+        "invert": {
+          "label": "Invert"
+        }
+      }
+    },
+    "filter.gallery.graphicPen": {
+      "title": "Graphic pen",
+      "params": {
+        "strokeLength": {
+          "label": "Stroke length",
+          "min": 1,
+          "max": 15,
+          "step": 1
+        },
+        "lightDarkBalance": {
+          "label": "Light dark balance",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "strokeDirection": {
+          "label": "Stroke direction"
+        }
+      }
+    },
+    "filter.gallery.halftonePattern": {
+      "title": "Halftone pattern",
+      "params": {
+        "size": {
+          "label": "Size",
+          "min": 1,
+          "max": 12,
+          "step": 1
+        },
+        "contrast": {
+          "label": "Contrast",
+          "min": 0,
+          "max": 50,
+          "step": 1
+        },
+        "patternType": {
+          "label": "Pattern type"
+        }
+      }
+    },
+    "filter.gallery.notePaper": {
+      "title": "Note paper",
+      "params": {
+        "imageBalance": {
+          "label": "Image balance",
+          "min": 0,
+          "max": 50,
+          "step": 1
+        },
+        "graininess": {
+          "label": "Graininess",
+          "min": 0,
+          "max": 20,
+          "step": 1
+        },
+        "relief": {
+          "label": "Relief",
+          "min": 0,
+          "max": 25,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.photocopy": {
+      "title": "Photocopy",
+      "params": {
+        "detail": {
+          "label": "Detail",
+          "min": 1,
+          "max": 24,
+          "step": 1
+        },
+        "darkness": {
+          "label": "Darkness",
+          "min": 1,
+          "max": 50,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.plaster": {
+      "title": "Plaster",
+      "params": {
+        "imageBalance": {
+          "label": "Image balance",
+          "min": 0,
+          "max": 50,
+          "step": 1
+        },
+        "smoothness": {
+          "label": "Smoothness",
+          "min": 1,
+          "max": 15,
+          "step": 1
+        },
+        "light": {
+          "label": "Light"
+        }
+      }
+    },
+    "filter.gallery.reticulation": {
+      "title": "Reticulation",
+      "params": {
+        "density": {
+          "label": "Density",
+          "min": 0,
+          "max": 50,
+          "step": 1
+        },
+        "foregroundLevel": {
+          "label": "Foreground level",
+          "min": 0,
+          "max": 50,
+          "step": 1
+        },
+        "backgroundLevel": {
+          "label": "Background level",
+          "min": 0,
+          "max": 50,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.stamp": {
+      "title": "Stamp",
+      "params": {
+        "lightDarkBalance": {
+          "label": "Light dark balance",
+          "min": 0,
+          "max": 50,
+          "step": 1
+        },
+        "smoothness": {
+          "label": "Smoothness",
+          "min": 1,
+          "max": 50,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.tornEdges": {
+      "title": "Torn edges",
+      "params": {
+        "imageBalance": {
+          "label": "Image balance",
+          "min": 0,
+          "max": 50,
+          "step": 1
+        },
+        "smoothness": {
+          "label": "Smoothness",
+          "min": 1,
+          "max": 15,
+          "step": 1
+        },
+        "contrast": {
+          "label": "Contrast",
+          "min": 1,
+          "max": 25,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.waterPaper": {
+      "title": "Water paper",
+      "params": {
+        "fiberLength": {
+          "label": "Fiber length",
+          "min": 3,
+          "max": 50,
+          "step": 1
+        },
+        "brightness": {
+          "label": "Brightness",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "contrast": {
+          "label": "Contrast",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.glowingEdges": {
+      "title": "Glowing edges",
+      "params": {
+        "edgeWidth": {
+          "label": "Edge width",
+          "min": 1,
+          "max": 14,
+          "step": 1
+        },
+        "edgeBrightness": {
+          "label": "Edge brightness",
+          "min": 0,
+          "max": 20,
+          "step": 1
+        },
+        "smoothness": {
+          "label": "Smoothness",
+          "min": 1,
+          "max": 15,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.craquelure": {
+      "title": "Craquelure",
+      "params": {
+        "crackSpacing": {
+          "label": "Crack spacing",
+          "min": 2,
+          "max": 100,
+          "step": 1
+        },
+        "crackDepth": {
+          "label": "Crack depth",
+          "min": 0,
+          "max": 10,
+          "step": 1
+        },
+        "crackBrightness": {
+          "label": "Crack brightness",
+          "min": 0,
+          "max": 10,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.grain": {
+      "title": "Grain",
+      "params": {
+        "intensity": {
+          "label": "Intensity",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "contrast": {
+          "label": "Contrast",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "grainType": {
+          "label": "Grain type"
+        }
+      }
+    },
+    "filter.gallery.mosaicTiles": {
+      "title": "Mosaic tiles",
+      "params": {
+        "tileSize": {
+          "label": "Tile size",
+          "min": 2,
+          "max": 100,
+          "step": 1
+        },
+        "groutWidth": {
+          "label": "Grout width",
+          "min": 1,
+          "max": 15,
+          "step": 1
+        },
+        "lightenGrout": {
+          "label": "Lighten grout",
+          "min": 0,
+          "max": 10,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.patchwork": {
+      "title": "Patchwork",
+      "params": {
+        "squareSize": {
+          "label": "Square size",
+          "min": 0,
+          "max": 10,
+          "step": 1
+        },
+        "relief": {
+          "label": "Relief",
+          "min": 0,
+          "max": 25,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.stainedGlass": {
+      "title": "Stained glass",
+      "params": {
+        "cellSize": {
+          "label": "Cell size",
+          "min": 2,
+          "max": 50,
+          "step": 1,
+          "unit": "px"
+        },
+        "borderThickness": {
+          "label": "Border thickness",
+          "min": 1,
+          "max": 20,
+          "step": 1
+        },
+        "lightIntensity": {
+          "label": "Light intensity",
+          "min": 0,
+          "max": 10,
+          "step": 1
+        }
+      }
+    },
+    "filter.gallery.texturizer": {
+      "title": "Texturizer",
+      "params": {
+        "texture": {
+          "label": "Texture"
+        },
+        "scaling": {
+          "label": "Scaling",
+          "min": 50,
+          "max": 200,
+          "step": 1
+        },
+        "relief": {
+          "label": "Relief",
+          "min": 0,
+          "max": 50,
+          "step": 1
+        },
+        "light": {
+          "label": "Light"
+        },
+        "invert": {
+          "label": "Invert"
+        }
+      }
+    },
+    "image.adjustments.equalize": {
+      "title": "Equalize",
+      "params": {}
+    },
+    "filter.blur.average": {
+      "title": "Average",
+      "params": {}
+    },
+    "filter.render.clouds": {
+      "title": "Clouds",
+      "params": {
+        "seed": {
+          "label": "Random seed"
+        }
+      }
+    },
+    "filter.render.differenceClouds": {
+      "title": "Difference clouds",
+      "params": {
+        "seed": {
+          "label": "Random seed"
+        }
+      }
+    },
+    "filter.convertForSmartFilters": {
+      "title": "Convert for smart filters",
+      "params": {
+        "layer": {
+          "label": "Layer"
+        }
+      }
+    },
+    "filter.lensCorrection": {
+      "title": "Lens correction",
+      "params": {
+        "profile": {
+          "label": "Profile"
+        },
+        "focalLength": {
+          "label": "Focal length"
+        },
+        "correctDistortion": {
+          "label": "Correct distortion"
+        },
+        "correctVignette": {
+          "label": "Correct vignette"
+        },
+        "correctCA": {
+          "label": "Correct chromatic aberration"
+        },
+        "autoScale": {
+          "label": "Auto scale"
+        },
+        "distortion": {
+          "label": "Distortion",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "redCyan": {
+          "label": "Red/cyan",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "blueYellow": {
+          "label": "Blue/yellow",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "vignetteAmount": {
+          "label": "Vignette amount",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "vignetteMidpoint": {
+          "label": "Vignette midpoint",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "vertical": {
+          "label": "Vertical",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "horizontal": {
+          "label": "Horizontal",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "angle": {
+          "label": "Angle",
+          "min": -180,
+          "max": 180,
+          "step": 1
+        },
+        "scale": {
+          "label": "Scale",
+          "min": 50,
+          "max": 150,
+          "step": 1
+        },
+        "edge": {
+          "label": "Edge"
+        }
+      }
+    },
+    "filter.adaptiveWideAngle": {
+      "title": "Adaptive wide angle",
+      "params": {
+        "model": {
+          "label": "Model"
+        },
+        "focalLength": {
+          "label": "Focal length",
+          "min": 0,
+          "max": 200,
+          "step": 1
+        },
+        "cropFactor": {
+          "label": "Crop factor",
+          "min": 0.1,
+          "max": 10,
+          "step": 0.1
+        },
+        "scale": {
+          "label": "Scale",
+          "min": 50,
+          "max": 150,
+          "step": 1
+        }
+      }
+    },
+    "filter.cameraRaw": {
+      "title": "Camera Raw filter",
+      "params": {
+        "temperature": {
+          "label": "Temperature",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "tint": {
+          "label": "Tint",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "exposure": {
+          "label": "Exposure",
+          "min": -5,
+          "max": 5,
+          "step": 0.01
+        },
+        "contrast": {
+          "label": "Contrast",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "highlights": {
+          "label": "Highlights",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "shadows": {
+          "label": "Shadows",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "whites": {
+          "label": "Whites",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "blacks": {
+          "label": "Blacks",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "texture": {
+          "label": "Texture",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "clarity": {
+          "label": "Clarity",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "dehaze": {
+          "label": "Dehaze",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "vibrance": {
+          "label": "Vibrance",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "saturation": {
+          "label": "Saturation",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "curveHighlights": {
+          "label": "Curve highlights",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "curveLights": {
+          "label": "Curve lights",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "curveDarks": {
+          "label": "Curve darks",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "curveShadows": {
+          "label": "Curve shadows",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "gradeBlending": {
+          "label": "Grade blending",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "gradeBalance": {
+          "label": "Grade balance",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "sharpenAmount": {
+          "label": "Sharpen amount",
+          "min": 0,
+          "max": 150,
+          "step": 1
+        },
+        "sharpenRadius": {
+          "label": "Sharpen radius",
+          "min": 0.5,
+          "max": 3,
+          "step": 0.1
+        },
+        "sharpenDetail": {
+          "label": "Sharpen detail",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "sharpenMasking": {
+          "label": "Sharpen masking",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "noiseLuminance": {
+          "label": "Noise luminance",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "noiseLuminanceDetail": {
+          "label": "Noise luminance detail",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "noiseColor": {
+          "label": "Noise color",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "noiseColorDetail": {
+          "label": "Noise color detail",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "grainAmount": {
+          "label": "Grain amount",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "grainSize": {
+          "label": "Grain size",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "grainRoughness": {
+          "label": "Grain roughness",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "vignetteAmount": {
+          "label": "Vignette amount",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "vignetteMidpoint": {
+          "label": "Vignette midpoint",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "vignetteRoundness": {
+          "label": "Vignette roundness",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "vignetteFeather": {
+          "label": "Vignette feather",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "vignetteHighlights": {
+          "label": "Vignette highlights",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "vignetteStyle": {
+          "label": "Vignette style"
+        },
+        "seed": {
+          "label": "Random seed"
+        }
+      }
+    },
+    "filter.vanishingPoint": {
+      "title": "Vanishing point",
+      "params": {
+        "focalLength": {
+          "label": "Focal length",
+          "unit": "px"
+        },
+        "newLayer": {
+          "label": "Add as new layer"
+        }
+      }
+    },
+    "image.adjustments.shadowsHighlights": {
+      "title": "Shadows and highlights",
+      "params": {
+        "shadowAmount": {
+          "label": "Shadow amount",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "shadowTone": {
+          "label": "Shadow tone",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "shadowRadius": {
+          "label": "Shadow radius",
+          "min": 0,
+          "max": 500,
+          "step": 1
+        },
+        "highlightAmount": {
+          "label": "Highlight amount",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "highlightTone": {
+          "label": "Highlight tone",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "highlightRadius": {
+          "label": "Highlight radius",
+          "min": 0,
+          "max": 500,
+          "step": 1
+        },
+        "color": {
+          "label": "Color",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "midtone": {
+          "label": "Midtone",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "blackClip": {
+          "label": "Black clip",
+          "min": 0,
+          "max": 50,
+          "step": 0.1
+        },
+        "whiteClip": {
+          "label": "White clip",
+          "min": 0,
+          "max": 50,
+          "step": 0.1
+        }
+      }
+    },
+    "image.adjustments.replaceColor": {
+      "title": "Replace color",
+      "params": {
+        "fuzziness": {
+          "label": "Fuzziness",
+          "min": 0,
+          "max": 200,
+          "step": 1
+        },
+        "hue": {
+          "label": "Hue",
+          "min": -180,
+          "max": 180,
+          "step": 1,
+          "unit": "°"
+        },
+        "saturation": {
+          "label": "Saturation",
+          "min": -100,
+          "max": 100,
+          "step": 1,
+          "unit": "%"
+        },
+        "lightness": {
+          "label": "Lightness",
+          "min": -100,
+          "max": 100,
+          "step": 1,
+          "unit": "%"
+        }
+      }
+    },
+    "image.adjustments.matchColor": {
+      "title": "Match color",
+      "params": {
+        "luminance": {
+          "label": "Luminance",
+          "min": 1,
+          "max": 200,
+          "step": 1
+        },
+        "intensity": {
+          "label": "Intensity",
+          "min": 1,
+          "max": 200,
+          "step": 1
+        },
+        "fade": {
+          "label": "Fade",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%"
+        },
+        "neutralize": {
+          "label": "Neutralize"
+        },
+        "useSelectionInSource": {
+          "label": "Use selection in source"
+        },
+        "useSelectionInTarget": {
+          "label": "Use selection in target"
+        }
+      }
+    },
+    "image.adjustments.hdrToning": {
+      "title": "HDR toning",
+      "params": {
+        "radius": {
+          "label": "Radius",
+          "min": 1,
+          "max": 500,
+          "step": 1,
+          "unit": "px"
+        },
+        "strength": {
+          "label": "Strength",
+          "min": 0.1,
+          "max": 4,
+          "step": 0.1
+        },
+        "gamma": {
+          "label": "Gamma",
+          "min": 0.1,
+          "max": 2,
+          "step": 0.01
+        },
+        "exposure": {
+          "label": "Exposure",
+          "min": -5,
+          "max": 5,
+          "step": 0.1
+        },
+        "detail": {
+          "label": "Detail",
+          "min": -100,
+          "max": 300,
+          "step": 1
+        },
+        "shadow": {
+          "label": "Shadow",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "highlight": {
+          "label": "Highlight",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "vibrance": {
+          "label": "Vibrance",
+          "min": -100,
+          "max": 100,
+          "step": 1,
+          "unit": "%"
+        },
+        "saturation": {
+          "label": "Saturation",
+          "min": -100,
+          "max": 100,
+          "step": 1,
+          "unit": "%"
+        }
+      }
+    },
+    "image.adjustments.colorLookup.list": {
+      "title": "List color lookup looks",
+      "params": {}
+    },
+    "filter.liquify": {
+      "title": "Liquify",
+      "params": {
+        "meshSize": {
+          "label": "Mesh size",
+          "unit": "px"
+        },
+        "layer": {
+          "label": "Layer"
+        }
+      }
+    },
+    "filter.render.flame": {
+      "title": "Flame",
+      "params": {
+        "flameType": {
+          "label": "Flame type"
+        },
+        "length": {
+          "label": "Length",
+          "min": 1,
+          "max": 500,
+          "step": 1
+        },
+        "randomizeLength": {
+          "label": "Randomize length"
+        },
+        "width": {
+          "label": "Width",
+          "min": 1,
+          "max": 200,
+          "step": 1
+        },
+        "angle": {
+          "label": "Angle",
+          "min": -180,
+          "max": 180,
+          "step": 1,
+          "unit": "°"
+        },
+        "interval": {
+          "label": "Interval",
+          "min": 1,
+          "max": 500,
+          "step": 1
+        },
+        "adjustIntervalForLoops": {
+          "label": "Adjust interval for loops"
+        },
+        "useCustomColor": {
+          "label": "Use custom color"
+        },
+        "color": {
+          "label": "Color"
+        },
+        "turbulent": {
+          "label": "Turbulent",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "jag": {
+          "label": "Jag",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "opacity": {
+          "label": "Opacity",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%"
+        },
+        "flameLines": {
+          "label": "Flame lines",
+          "min": 1,
+          "max": 100,
+          "step": 1
+        },
+        "flameBottomAlignment": {
+          "label": "Flame bottom alignment",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "flameStyle": {
+          "label": "Flame style"
+        },
+        "flameShape": {
+          "label": "Flame shape"
+        },
+        "randomizeShapes": {
+          "label": "Randomize shapes"
+        },
+        "seed": {
+          "label": "Random seed"
+        },
+        "quality": {
+          "label": "Quality"
+        },
+        "path": {
+          "label": "Path"
+        },
+        "newLayer": {
+          "label": "Add as new layer"
+        }
+      }
+    },
+    "filter.render.pictureFrame": {
+      "title": "Picture frame",
+      "params": {
+        "frame": {
+          "label": "Frame"
+        },
+        "margin": {
+          "label": "Margin",
+          "min": 0,
+          "max": 30,
+          "step": 1
+        },
+        "size": {
+          "label": "Size",
+          "min": 1,
+          "max": 100,
+          "step": 1
+        },
+        "arrangement": {
+          "label": "Arrangement",
+          "min": 1,
+          "max": 100,
+          "step": 1
+        },
+        "lines": {
+          "label": "Lines",
+          "min": 1,
+          "max": 5,
+          "step": 1
+        },
+        "thickness": {
+          "label": "Thickness",
+          "min": 1,
+          "max": 100,
+          "step": 1
+        },
+        "fade": {
+          "label": "Fade",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%"
+        },
+        "vineColor": {
+          "label": "Vine color"
+        },
+        "flowerColor": {
+          "label": "Flower color"
+        },
+        "leafColor": {
+          "label": "Leaf color"
+        },
+        "seed": {
+          "label": "Random seed"
+        },
+        "newLayer": {
+          "label": "Add as new layer"
+        }
+      }
+    },
+    "filter.render.tree": {
+      "title": "Tree",
+      "params": {
+        "baseTreeType": {
+          "label": "Base tree type",
+          "min": 1,
+          "max": 34,
+          "step": 1
+        },
+        "lightDirection": {
+          "label": "Light direction",
+          "min": 1,
+          "max": 5,
+          "step": 1
+        },
+        "leavesAmount": {
+          "label": "Leaves amount",
+          "min": 0,
+          "max": 100,
+          "step": 1
+        },
+        "leavesSize": {
+          "label": "Leaves size",
+          "min": 0,
+          "max": 200,
+          "step": 1
+        },
+        "branchesHeight": {
+          "label": "Branches height",
+          "min": 50,
+          "max": 300,
+          "step": 1
+        },
+        "branchesThickness": {
+          "label": "Branches thickness",
+          "min": 50,
+          "max": 200,
+          "step": 1
+        },
+        "defaultLeaves": {
+          "label": "Default leaves"
+        },
+        "leavesColor": {
+          "label": "Leaves color"
+        },
+        "customBranchColor": {
+          "label": "Custom branch color"
+        },
+        "branchesColor": {
+          "label": "Branches color"
+        },
+        "flatShading": {
+          "label": "Flat shading"
+        },
+        "seed": {
+          "label": "Random seed"
+        },
+        "x": {
+          "label": "X",
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        },
+        "y": {
+          "label": "Y",
+          "min": 0,
+          "max": 1,
+          "step": 0.01
+        },
+        "size": {
+          "label": "Size",
+          "min": 0.05,
+          "max": 2,
+          "step": 0.01
+        },
+        "newLayer": {
+          "label": "Add as new layer"
+        }
+      }
+    }
+  }
+}

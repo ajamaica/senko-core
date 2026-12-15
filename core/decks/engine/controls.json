@@ -1,0 +1,3791 @@
+{
+  "version": 1,
+  "upstream": "0ec0cc5e815caea982a7deec51bc437f3ba187ad",
+  "controls": [
+    {
+      "id": "edit.cut",
+      "label": "Cut",
+      "group": "Clipboard",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "edit.copy",
+      "label": "Copy",
+      "group": "Clipboard",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "edit.paste",
+      "label": "Paste",
+      "group": "Clipboard",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "edit.pasteText",
+      "label": "Paste and Match Formatting",
+      "group": "Clipboard",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "edit.duplicate",
+      "label": "Duplicate",
+      "group": "Clipboard",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "edit.delete",
+      "label": "Delete",
+      "group": "Clipboard",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "edit.selectAll",
+      "label": "Select All",
+      "group": "Clipboard",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "edit.deselect",
+      "label": "Deselect",
+      "group": "Clipboard",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "edit.paste",
+      "label": "Paste text",
+      "group": "Clipboard",
+      "fields": [
+        {
+          "key": "text",
+          "label": "Paste text",
+          "type": "text"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "insert.textBox",
+      "label": "Text Box",
+      "group": "Insert",
+      "fields": [
+        {
+          "key": "text",
+          "label": "Text",
+          "type": "text"
+        },
+        {
+          "key": "rect",
+          "label": "Position and size (points)",
+          "type": "rect",
+          "components": [
+            "Left",
+            "Top",
+            "Width",
+            "Height"
+          ],
+          "default": [
+            72,
+            72,
+            360,
+            180
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "shape.insert",
+      "label": "Shapes",
+      "group": "Insert",
+      "fields": [
+        {
+          "key": "preset",
+          "label": "Shape",
+          "type": "choice",
+          "gallery": "shapes"
+        },
+        {
+          "key": "rect",
+          "label": "Position and size (points)",
+          "type": "rect",
+          "components": [
+            "Left",
+            "Top",
+            "Width",
+            "Height"
+          ],
+          "default": [
+            72,
+            72,
+            360,
+            180
+          ]
+        },
+        {
+          "key": "text",
+          "label": "Text",
+          "type": "text",
+          "optional": true
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "insert.table",
+      "label": "Table",
+      "group": "Insert",
+      "fields": [
+        {
+          "key": "rows",
+          "label": "Rows",
+          "type": "number",
+          "default": 3
+        },
+        {
+          "key": "cols",
+          "label": "Columns",
+          "type": "number",
+          "default": 3
+        },
+        {
+          "key": "rect",
+          "label": "Position and size (points)",
+          "type": "rect",
+          "components": [
+            "Left",
+            "Top",
+            "Width",
+            "Height"
+          ],
+          "default": [
+            72,
+            72,
+            360,
+            180
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "insert.chart",
+      "label": "Chart",
+      "group": "Insert",
+      "fields": [
+        {
+          "key": "type",
+          "label": "Chart type",
+          "type": "choice",
+          "default": "column",
+          "options": [
+            "column",
+            "bar",
+            "line",
+            "pie",
+            "doughnut",
+            "area",
+            "scatter",
+            "stackedColumn",
+            "stackedBar",
+            "stackedArea",
+            "percentColumn",
+            "percentBar",
+            "lineMarkers",
+            "stackedLine",
+            "bubble",
+            "radar",
+            "filledRadar",
+            "surface",
+            "stock",
+            "waterfall",
+            "funnel",
+            "histogram",
+            "pareto",
+            "treemap",
+            "sunburst",
+            "boxWhisker",
+            "combo"
+          ]
+        },
+        {
+          "key": "rect",
+          "label": "Position and size (points)",
+          "type": "rect",
+          "components": [
+            "Left",
+            "Top",
+            "Width",
+            "Height"
+          ],
+          "default": [
+            72,
+            72,
+            360,
+            180
+          ]
+        },
+        {
+          "key": "categories",
+          "label": "Categories (one per line)",
+          "type": "lines",
+          "default": "Category 1\nCategory 2\nCategory 3"
+        },
+        {
+          "key": "series",
+          "label": "Series",
+          "type": "series"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "insert.smartArt",
+      "label": "SmartArt",
+      "group": "Insert",
+      "fields": [
+        {
+          "key": "kind",
+          "label": "Diagram",
+          "type": "choice",
+          "default": "list",
+          "options": [
+            "list",
+            "process",
+            "cycle",
+            "hierarchy",
+            "pyramid",
+            "matrix"
+          ]
+        },
+        {
+          "key": "items",
+          "label": "Items (one per line)",
+          "type": "lines"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "insert.wordArt",
+      "label": "WordArt",
+      "group": "Insert",
+      "fields": [
+        {
+          "key": "text",
+          "label": "Text",
+          "type": "text"
+        },
+        {
+          "key": "style",
+          "label": "Style",
+          "type": "number",
+          "default": 0
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "insert.symbol",
+      "label": "Symbol",
+      "group": "Insert",
+      "fields": [
+        {
+          "key": "text",
+          "label": "Symbols",
+          "type": "text"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "insert.dateTime",
+      "label": "Date & Time",
+      "group": "Insert",
+      "fields": [
+        {
+          "key": "format",
+          "label": "Date format",
+          "type": "choice",
+          "default": "datetime1",
+          "options": [
+            "datetime1",
+            "datetime2",
+            "datetime3",
+            "datetime4",
+            "datetime5",
+            "datetime6",
+            "datetime7",
+            "datetime8",
+            "datetime9",
+            "datetime10",
+            "datetime11",
+            "datetime12",
+            "datetime13"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "insert.slideNumber",
+      "label": "Slide Number",
+      "group": "Insert",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "insert.textBox",
+      "label": "Equation",
+      "group": "Insert",
+      "fields": [
+        {
+          "key": "text",
+          "label": "Equation",
+          "type": "text"
+        },
+        {
+          "key": "rect",
+          "label": "Position and size (points)",
+          "type": "rect",
+          "components": [
+            "Left",
+            "Top",
+            "Width",
+            "Height"
+          ],
+          "default": [
+            72,
+            72,
+            360,
+            180
+          ]
+        }
+      ],
+      "params": {
+        "_equation": true
+      }
+    },
+    {
+      "id": "insert.hyperlink",
+      "label": "Link",
+      "group": "Insert",
+      "fields": [
+        {
+          "key": "url",
+          "label": "Web address",
+          "type": "text",
+          "optional": true
+        },
+        {
+          "key": "slide",
+          "label": "Slide index",
+          "type": "number",
+          "optional": true
+        },
+        {
+          "key": "tooltip",
+          "label": "Description",
+          "type": "text",
+          "optional": true
+        },
+        {
+          "key": "text",
+          "label": "Link text",
+          "type": "text",
+          "optional": true
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "insert.actionButton",
+      "label": "Action Buttons",
+      "group": "Insert",
+      "fields": [
+        {
+          "key": "kind",
+          "label": "Action",
+          "type": "choice",
+          "default": "back",
+          "options": [
+            "back",
+            "forward",
+            "beginning",
+            "end",
+            "home",
+            "information",
+            "return",
+            "movie",
+            "document",
+            "sound",
+            "help",
+            "custom"
+          ]
+        },
+        {
+          "key": "rect",
+          "label": "Position and size (points)",
+          "type": "rect",
+          "components": [
+            "Left",
+            "Top",
+            "Width",
+            "Height"
+          ],
+          "default": [
+            72,
+            72,
+            360,
+            180
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "shape.connect",
+      "label": "Connect Shapes",
+      "group": "Insert",
+      "fields": [
+        {
+          "key": "from",
+          "label": "Start object",
+          "type": "choice",
+          "gallery": "objects",
+          "valueType": "number"
+        },
+        {
+          "key": "to",
+          "label": "End object",
+          "type": "choice",
+          "gallery": "objects",
+          "valueType": "number"
+        },
+        {
+          "key": "preset",
+          "label": "Connector",
+          "type": "choice",
+          "default": "straightConnector1",
+          "options": [
+            "straightConnector1",
+            "bentConnector3",
+            "curvedConnector3"
+          ]
+        },
+        {
+          "key": "fromSite",
+          "label": "Start connection site",
+          "type": "number",
+          "optional": true
+        },
+        {
+          "key": "toSite",
+          "label": "End connection site",
+          "type": "number",
+          "optional": true
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "shape.freeform",
+      "label": "Freeform",
+      "group": "Insert",
+      "fields": [
+        {
+          "key": "points",
+          "label": "Points",
+          "type": "points"
+        },
+        {
+          "key": "closed",
+          "label": "Close shape",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "key": "smooth",
+          "label": "Smooth curve",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "format.bold",
+      "label": "Bold",
+      "group": "Text",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "format.italic",
+      "label": "Italic",
+      "group": "Text",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "format.strikethrough",
+      "label": "Strikethrough",
+      "group": "Text",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "format.superscript",
+      "label": "Superscript",
+      "group": "Text",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "format.subscript",
+      "label": "Subscript",
+      "group": "Text",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "format.grow",
+      "label": "Increase Font Size",
+      "group": "Text",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "format.shrink",
+      "label": "Decrease Font Size",
+      "group": "Text",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "format.clear",
+      "label": "Clear All Formatting",
+      "group": "Text",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "format.textShadow",
+      "label": "Text Shadow",
+      "group": "Text",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "format.rtl",
+      "label": "Right-to-Left Text Direction",
+      "group": "Text",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "format.indent",
+      "label": "Increase List Level",
+      "group": "Text",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "format.outdent",
+      "label": "Decrease List Level",
+      "group": "Text",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "format.painter",
+      "label": "Format Painter",
+      "group": "Text",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "format.painterApply",
+      "label": "Paste Formatting",
+      "group": "Text",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "format.underline",
+      "label": "Underline",
+      "group": "Text",
+      "fields": [
+        {
+          "key": "on",
+          "label": "Underline",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "key": "style",
+          "label": "Style",
+          "type": "choice",
+          "default": "sng",
+          "options": [
+            "sng",
+            "dbl",
+            "heavy",
+            "dotted",
+            "dash",
+            "wavy"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "format.font",
+      "label": "Font",
+      "group": "Text",
+      "fields": [
+        {
+          "key": "family",
+          "label": "Font family",
+          "type": "choice",
+          "gallery": "fonts"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "format.size",
+      "label": "Font Size",
+      "group": "Text",
+      "fields": [
+        {
+          "key": "size",
+          "label": "Font size (points)",
+          "type": "number",
+          "default": 24
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "format.color",
+      "label": "Font Color",
+      "group": "Text",
+      "fields": [
+        {
+          "key": "color",
+          "label": "Text color",
+          "type": "color",
+          "default": "#222222"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "format.highlight",
+      "label": "Text Highlight Color",
+      "group": "Text",
+      "fields": [
+        {
+          "key": "color",
+          "label": "Highlight color",
+          "type": "color",
+          "default": "#FFDD66",
+          "optional": true
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "format.case",
+      "label": "Change Case",
+      "group": "Text",
+      "fields": [
+        {
+          "key": "mode",
+          "label": "Case",
+          "type": "choice",
+          "default": "sentence",
+          "options": [
+            "sentence",
+            "lower",
+            "upper",
+            "title",
+            "toggle"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "format.caps",
+      "label": "Caps",
+      "group": "Text",
+      "fields": [
+        {
+          "key": "caps",
+          "label": "Capitals",
+          "type": "choice",
+          "default": "none",
+          "options": [
+            "none",
+            "small",
+            "all"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "format.spacing",
+      "label": "Character Spacing",
+      "group": "Text",
+      "fields": [
+        {
+          "key": "pt",
+          "label": "Character spacing (points)",
+          "type": "number",
+          "default": 0
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "format.textOutline",
+      "label": "Text Outline",
+      "group": "Text",
+      "fields": [
+        {
+          "key": "color",
+          "label": "Outline color",
+          "type": "color",
+          "optional": true
+        },
+        {
+          "key": "width",
+          "label": "Width (points)",
+          "type": "number",
+          "default": 1
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "format.align",
+      "label": "Align",
+      "group": "Text",
+      "fields": [
+        {
+          "key": "align",
+          "label": "Alignment",
+          "type": "choice",
+          "default": "left",
+          "options": [
+            "left",
+            "center",
+            "right",
+            "justify",
+            "justifyLow",
+            "distributed"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "format.bullets",
+      "label": "Bullets",
+      "group": "Text",
+      "fields": [
+        {
+          "key": "on",
+          "label": "Bullets",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "key": "char",
+          "label": "Bullet",
+          "type": "choice",
+          "default": "•",
+          "options": [
+            "•",
+            "○",
+            "■",
+            "□",
+            "◆",
+            "➢",
+            "✓",
+            "–"
+          ]
+        },
+        {
+          "key": "color",
+          "label": "Color",
+          "type": "color",
+          "optional": true
+        },
+        {
+          "key": "size",
+          "label": "Size (%)",
+          "type": "number",
+          "default": 100
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "format.numbering",
+      "label": "Numbering",
+      "group": "Text",
+      "fields": [
+        {
+          "key": "on",
+          "label": "Numbering",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "key": "scheme",
+          "label": "Number style",
+          "type": "choice",
+          "default": "arabicPeriod",
+          "options": [
+            "arabicPeriod",
+            "arabicParenR",
+            "romanUcPeriod",
+            "romanLcPeriod",
+            "alphaUcPeriod",
+            "alphaLcParenR",
+            "alphaLcPeriod"
+          ]
+        },
+        {
+          "key": "start",
+          "label": "Start at",
+          "type": "number",
+          "default": 1
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "format.lineSpacing",
+      "label": "Line Spacing",
+      "group": "Text",
+      "fields": [
+        {
+          "key": "lines",
+          "label": "Line spacing",
+          "type": "number",
+          "default": 1
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "format.lineSpacing",
+      "label": "Exact line spacing",
+      "group": "Text",
+      "fields": [
+        {
+          "key": "pt",
+          "label": "Exact line height (points)",
+          "type": "number",
+          "default": 24
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "format.paragraph",
+      "label": "Paragraph",
+      "group": "Text",
+      "fields": [
+        {
+          "key": "align",
+          "label": "Alignment",
+          "type": "choice",
+          "default": "left",
+          "options": [
+            "left",
+            "center",
+            "right",
+            "justify",
+            "distributed"
+          ]
+        },
+        {
+          "key": "indentLeft",
+          "label": "Left indent (points)",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "key": "indentFirst",
+          "label": "First line indent (points)",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "key": "spaceBefore",
+          "label": "Space before (points)",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "key": "spaceAfter",
+          "label": "Space after (points)",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "key": "lineSpacing",
+          "label": "Line spacing",
+          "type": "number",
+          "default": 1
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "format.anchor",
+      "label": "Align Text",
+      "group": "Text",
+      "fields": [
+        {
+          "key": "anchor",
+          "label": "Vertical alignment",
+          "type": "choice",
+          "default": "top",
+          "options": [
+            "top",
+            "middle",
+            "bottom"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "format.direction",
+      "label": "Text Direction",
+      "group": "Text",
+      "fields": [
+        {
+          "key": "dir",
+          "label": "Text direction",
+          "type": "choice",
+          "default": "horizontal",
+          "options": [
+            "horizontal",
+            "rotate90",
+            "rotate270",
+            "stacked"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "format.columns",
+      "label": "Columns",
+      "group": "Text",
+      "fields": [
+        {
+          "key": "count",
+          "label": "Columns",
+          "type": "number",
+          "default": 1
+        },
+        {
+          "key": "spacing",
+          "label": "Spacing (points)",
+          "type": "number",
+          "default": 12
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "format.autofit",
+      "label": "Autofit",
+      "group": "Text",
+      "fields": [
+        {
+          "key": "mode",
+          "label": "Fit",
+          "type": "choice",
+          "default": "none",
+          "options": [
+            "none",
+            "shrink",
+            "resize"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "format.wrap",
+      "label": "Wrap Text in Shape",
+      "group": "Text",
+      "fields": [
+        {
+          "key": "on",
+          "label": "Wrap text",
+          "type": "bool",
+          "default": true
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "format.margins",
+      "label": "Text Box Margins",
+      "group": "Text",
+      "fields": [
+        {
+          "key": "left",
+          "label": "Left",
+          "type": "number",
+          "default": 7.2
+        },
+        {
+          "key": "top",
+          "label": "Top",
+          "type": "number",
+          "default": 7.2
+        },
+        {
+          "key": "right",
+          "label": "Right",
+          "type": "number",
+          "default": 7.2
+        },
+        {
+          "key": "bottom",
+          "label": "Bottom",
+          "type": "number",
+          "default": 7.2
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "format.alignLeft",
+      "label": "Align Left",
+      "group": "Text",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "format.alignCenter",
+      "label": "Center",
+      "group": "Text",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "format.alignRight",
+      "label": "Align Right",
+      "group": "Text",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "format.justify",
+      "label": "Justify",
+      "group": "Text",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "slide.selectSlides",
+      "label": "Select Slides",
+      "group": "Slides",
+      "fields": [
+        {
+          "key": "indices",
+          "label": "Slides",
+          "type": "slides",
+          "default": []
+        },
+        {
+          "key": "add",
+          "label": "Add to selection",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "text.edit",
+      "label": "Edit Text",
+      "group": "Text editing",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "text.exit",
+      "label": "Stop Editing Text",
+      "group": "Text editing",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "text.selectAll",
+      "label": "Select All Text",
+      "group": "Text editing",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "text.selectWord",
+      "label": "Select Word",
+      "group": "Text editing",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "text.selectParagraph",
+      "label": "Select Paragraph",
+      "group": "Text editing",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "text.insert",
+      "label": "Type Text",
+      "group": "Text editing",
+      "fields": [
+        {
+          "key": "text",
+          "label": "Text to insert",
+          "type": "text"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "text.delete",
+      "label": "Delete Text",
+      "group": "Text editing",
+      "fields": [
+        {
+          "key": "dir",
+          "label": "Delete",
+          "type": "choice",
+          "default": "backward",
+          "options": [
+            "backward",
+            "forward",
+            "wordBackward",
+            "wordForward"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "text.move",
+      "label": "Move Insertion Point",
+      "group": "Text editing",
+      "fields": [
+        {
+          "key": "to",
+          "label": "Move caret",
+          "type": "choice",
+          "default": "left",
+          "options": [
+            "left",
+            "right",
+            "up",
+            "down",
+            "wordLeft",
+            "wordRight",
+            "lineStart",
+            "lineEnd",
+            "paraStart",
+            "paraEnd",
+            "start",
+            "end"
+          ]
+        },
+        {
+          "key": "extend",
+          "label": "Extend selection",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "text.select",
+      "label": "Select Text",
+      "group": "Text editing",
+      "fields": [
+        {
+          "key": "anchor",
+          "label": "Selection start: paragraph / character",
+          "type": "pair",
+          "components": [
+            "Paragraph",
+            "Character"
+          ],
+          "default": [
+            0,
+            0
+          ]
+        },
+        {
+          "key": "caret",
+          "label": "Selection end: paragraph / character",
+          "type": "pair",
+          "components": [
+            "Paragraph",
+            "Character"
+          ],
+          "default": [
+            0,
+            0
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "text.set",
+      "label": "Set Text",
+      "group": "Text editing",
+      "fields": [
+        {
+          "key": "text",
+          "label": "Text",
+          "type": "text"
+        },
+        {
+          "key": "cell",
+          "label": "Table cell: row / column",
+          "type": "pair",
+          "components": [
+            "Row",
+            "Column"
+          ],
+          "optional": true
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "shape.move",
+      "label": "Move",
+      "group": "Geometry",
+      "fields": [
+        {
+          "key": "dx",
+          "label": "Horizontal movement (points)",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "key": "dy",
+          "label": "Vertical movement (points)",
+          "type": "number",
+          "default": 0
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "shape.resize",
+      "label": "Size",
+      "group": "Geometry",
+      "fields": [
+        {
+          "key": "w",
+          "label": "Width (points)",
+          "type": "number",
+          "default": 200
+        },
+        {
+          "key": "h",
+          "label": "Height (points)",
+          "type": "number",
+          "default": 120
+        },
+        {
+          "key": "lockAspect",
+          "label": "Keep aspect ratio",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "shape.setBounds",
+      "label": "Position and Size",
+      "group": "Geometry",
+      "fields": [
+        {
+          "key": "x",
+          "label": "Left (points)",
+          "type": "number",
+          "default": 72
+        },
+        {
+          "key": "y",
+          "label": "Top (points)",
+          "type": "number",
+          "default": 72
+        },
+        {
+          "key": "w",
+          "label": "Width (points)",
+          "type": "number",
+          "default": 200
+        },
+        {
+          "key": "h",
+          "label": "Height (points)",
+          "type": "number",
+          "default": 120
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "shape.rotate",
+      "label": "Rotation",
+      "group": "Geometry",
+      "fields": [
+        {
+          "key": "deg",
+          "label": "Angle (degrees)",
+          "type": "number",
+          "default": 0
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "shape.adjust",
+      "label": "Adjust Shape",
+      "group": "Geometry",
+      "fields": [
+        {
+          "key": "index",
+          "label": "Adjustment",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "key": "value",
+          "label": "Adjustment value",
+          "type": "number",
+          "default": 25000
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "shape.change",
+      "label": "Change Shape",
+      "group": "Geometry",
+      "fields": [
+        {
+          "key": "preset",
+          "label": "Shape",
+          "type": "choice",
+          "gallery": "shapes"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "shape.fill",
+      "label": "Solid fill",
+      "group": "Fill and line",
+      "fields": [
+        {
+          "key": "color",
+          "label": "Fill color",
+          "type": "color",
+          "default": "#C26742"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "shape.fill",
+      "label": "Fill transparency",
+      "group": "Fill and line",
+      "fields": [
+        {
+          "key": "transparency",
+          "label": "Transparency (0–1)",
+          "type": "number",
+          "default": 0
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "shape.fill",
+      "label": "No fill",
+      "group": "Fill and line",
+      "fields": [],
+      "params": {
+        "none": true
+      }
+    },
+    {
+      "id": "shape.fill",
+      "label": "Gradient fill",
+      "group": "Fill and line",
+      "fields": [
+        {
+          "key": "gradient",
+          "label": "Gradient",
+          "type": "gradient"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "shape.fill",
+      "label": "Pattern fill",
+      "group": "Fill and line",
+      "fields": [
+        {
+          "key": "pattern.preset",
+          "label": "Pattern",
+          "type": "choice",
+          "default": "pct5",
+          "options": [
+            "pct5",
+            "pct10",
+            "pct20",
+            "pct25",
+            "pct50",
+            "pct75",
+            "ltHorz",
+            "ltVert",
+            "smGrid",
+            "dkDnDiag",
+            "wave",
+            "dotGrid",
+            "weave"
+          ]
+        },
+        {
+          "key": "pattern.fg",
+          "label": "Foreground",
+          "type": "color",
+          "default": "#C26742"
+        },
+        {
+          "key": "pattern.bg",
+          "label": "Background",
+          "type": "color",
+          "default": "#FFFFFF"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "shape.fill",
+      "label": "Reset fill",
+      "group": "Fill and line",
+      "fields": [],
+      "params": {
+        "reset": true
+      }
+    },
+    {
+      "id": "shape.line",
+      "label": "Shape Outline",
+      "group": "Fill and line",
+      "fields": [
+        {
+          "key": "color",
+          "label": "Outline color",
+          "type": "color",
+          "default": "#222222"
+        },
+        {
+          "key": "width",
+          "label": "Width (points)",
+          "type": "number",
+          "default": 1
+        },
+        {
+          "key": "dash",
+          "label": "Dash",
+          "type": "choice",
+          "default": "solid",
+          "options": [
+            "solid",
+            "dot",
+            "dash",
+            "lgDash",
+            "dashDot",
+            "sysDot",
+            "sysDash",
+            "lgDashDot",
+            "lgDashDotDot",
+            "sysDashDot",
+            "sysDashDotDot"
+          ]
+        },
+        {
+          "key": "head",
+          "label": "Start arrow",
+          "type": "choice",
+          "default": "none",
+          "options": [
+            "none",
+            "triangle",
+            "stealth",
+            "diamond",
+            "oval",
+            "arrow"
+          ]
+        },
+        {
+          "key": "tail",
+          "label": "End arrow",
+          "type": "choice",
+          "default": "none",
+          "options": [
+            "none",
+            "triangle",
+            "stealth",
+            "diamond",
+            "oval",
+            "arrow"
+          ]
+        },
+        {
+          "key": "cap",
+          "label": "Cap",
+          "type": "choice",
+          "default": "flat",
+          "options": [
+            "flat",
+            "round",
+            "square"
+          ]
+        },
+        {
+          "key": "join",
+          "label": "Join",
+          "type": "choice",
+          "default": "round",
+          "options": [
+            "round",
+            "bevel",
+            "miter"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "shape.line",
+      "label": "No outline",
+      "group": "Fill and line",
+      "fields": [],
+      "params": {
+        "none": true
+      }
+    },
+    {
+      "id": "shape.effects",
+      "label": "Shape Effects",
+      "group": "Effects",
+      "fields": [
+        {
+          "key": "shadow",
+          "label": "Shadow",
+          "type": "choice",
+          "default": "none",
+          "options": [
+            "none",
+            "outer",
+            "inner",
+            "perspective"
+          ]
+        },
+        {
+          "key": "reflection",
+          "label": "Reflection",
+          "type": "choice",
+          "default": "none",
+          "options": [
+            "none",
+            "tight",
+            "half",
+            "full"
+          ]
+        },
+        {
+          "key": "softEdges",
+          "label": "Soft edges (points)",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "key": "bevel",
+          "label": "Bevel",
+          "type": "choice",
+          "default": "none",
+          "options": [
+            "none",
+            "circle",
+            "relaxedInset",
+            "cross",
+            "coolSlant",
+            "angle",
+            "softRound",
+            "convex",
+            "slope",
+            "divot",
+            "riblet",
+            "hardEdge"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "shape.effects",
+      "label": "Glow",
+      "group": "Effects",
+      "fields": [
+        {
+          "key": "glow.color",
+          "label": "Glow color",
+          "type": "color",
+          "default": "#C26742"
+        },
+        {
+          "key": "glow.radius",
+          "label": "Radius (points)",
+          "type": "number",
+          "default": 8
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "shape.effects",
+      "label": "Custom shadow",
+      "group": "Effects",
+      "fields": [
+        {
+          "key": "shadow.color",
+          "label": "Shadow color",
+          "type": "color",
+          "default": "#000000"
+        },
+        {
+          "key": "shadow.blur",
+          "label": "Blur (points)",
+          "type": "number",
+          "default": 8
+        },
+        {
+          "key": "shadow.dist",
+          "label": "Distance (points)",
+          "type": "number",
+          "default": 4
+        },
+        {
+          "key": "shadow.dir",
+          "label": "Angle (degrees)",
+          "type": "number",
+          "default": 45
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "shape.effects",
+      "label": "Reset effects",
+      "group": "Effects",
+      "fields": [],
+      "params": {
+        "reset": true
+      }
+    },
+    {
+      "id": "shape.quickStyle",
+      "label": "Quick Styles",
+      "group": "Effects",
+      "fields": [
+        {
+          "key": "index",
+          "label": "Theme style (0–41)",
+          "type": "number",
+          "default": 0
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "arrange.bringToFront",
+      "label": "Bring to Front",
+      "group": "Arrange",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "arrange.bringForward",
+      "label": "Bring Forward",
+      "group": "Arrange",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "arrange.sendBackward",
+      "label": "Send Backward",
+      "group": "Arrange",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "arrange.sendToBack",
+      "label": "Send to Back",
+      "group": "Arrange",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "arrange.group",
+      "label": "Group",
+      "group": "Arrange",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "arrange.ungroup",
+      "label": "Ungroup",
+      "group": "Arrange",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "arrange.regroup",
+      "label": "Regroup",
+      "group": "Arrange",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "arrange.rotateLeft",
+      "label": "Rotate Left 90°",
+      "group": "Arrange",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "arrange.rotateRight",
+      "label": "Rotate Right 90°",
+      "group": "Arrange",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "arrange.flipHorizontal",
+      "label": "Flip Horizontal",
+      "group": "Arrange",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "arrange.flipVertical",
+      "label": "Flip Vertical",
+      "group": "Arrange",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "arrange.align",
+      "label": "Align",
+      "group": "Arrange",
+      "fields": [
+        {
+          "key": "edge",
+          "label": "Alignment",
+          "type": "choice",
+          "default": "left",
+          "options": [
+            "left",
+            "center",
+            "right",
+            "top",
+            "middle",
+            "bottom"
+          ]
+        },
+        {
+          "key": "to",
+          "label": "Relative to",
+          "type": "choice",
+          "default": "slide",
+          "options": [
+            "slide",
+            "selection"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "arrange.distribute",
+      "label": "Distribute",
+      "group": "Arrange",
+      "fields": [
+        {
+          "key": "dir",
+          "label": "Direction",
+          "type": "choice",
+          "default": "horizontal",
+          "options": [
+            "horizontal",
+            "vertical"
+          ]
+        },
+        {
+          "key": "to",
+          "label": "Relative to",
+          "type": "choice",
+          "default": "selection",
+          "options": [
+            "selection",
+            "slide"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "arrange.nudge",
+      "label": "Nudge",
+      "group": "Arrange",
+      "fields": [
+        {
+          "key": "dx",
+          "label": "Horizontal nudge (points)",
+          "type": "number",
+          "default": 6
+        },
+        {
+          "key": "dy",
+          "label": "Vertical nudge (points)",
+          "type": "number",
+          "default": 0
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "shape.flip",
+      "label": "Flip",
+      "group": "Arrange",
+      "fields": [
+        {
+          "key": "axis",
+          "label": "Flip direction",
+          "type": "choice",
+          "default": "horizontal",
+          "options": [
+            "horizontal",
+            "vertical"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "shape.merge",
+      "label": "Merge Shapes",
+      "group": "Arrange",
+      "fields": [
+        {
+          "key": "op",
+          "label": "Merge operation",
+          "type": "choice",
+          "default": "union",
+          "options": [
+            "union",
+            "combine",
+            "fragment",
+            "intersect",
+            "subtract"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "arrange.reorder",
+      "label": "Reorder Objects",
+      "group": "Arrange",
+      "fields": [
+        {
+          "key": "id",
+          "label": "Object",
+          "type": "choice",
+          "gallery": "objects",
+          "valueType": "number"
+        },
+        {
+          "key": "index",
+          "label": "Position (0 = back)",
+          "type": "number",
+          "default": 0
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "shape.rename",
+      "label": "Rename",
+      "group": "Objects",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Object name",
+          "type": "text"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "shape.altText",
+      "label": "Alt Text",
+      "group": "Objects",
+      "fields": [
+        {
+          "key": "text",
+          "label": "Description",
+          "type": "text"
+        },
+        {
+          "key": "decorative",
+          "label": "Decorative",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "shape.visible",
+      "label": "Show/Hide",
+      "group": "Objects",
+      "fields": [
+        {
+          "key": "visible",
+          "label": "Visible",
+          "type": "bool",
+          "default": true
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "shape.lock",
+      "label": "Lock",
+      "group": "Objects",
+      "fields": [
+        {
+          "key": "locked",
+          "label": "Locked",
+          "type": "bool",
+          "default": true
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "shape.setDefault",
+      "label": "Set as Default Shape",
+      "group": "Objects",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "picture.crop",
+      "label": "Crop",
+      "group": "Pictures",
+      "fields": [
+        {
+          "key": "left",
+          "label": "Left (0–1)",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "key": "top",
+          "label": "Top (0–1)",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "key": "right",
+          "label": "Right (0–1)",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "key": "bottom",
+          "label": "Bottom (0–1)",
+          "type": "number",
+          "default": 0
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "picture.adjust",
+      "label": "Corrections",
+      "group": "Pictures",
+      "fields": [
+        {
+          "key": "brightness",
+          "label": "Brightness (−1–1)",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "key": "contrast",
+          "label": "Contrast (−1–1)",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "key": "saturation",
+          "label": "Saturation (0–4)",
+          "type": "number",
+          "default": 1
+        },
+        {
+          "key": "transparency",
+          "label": "Transparency (0–1)",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "key": "grayscale",
+          "label": "Grayscale",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "picture.reset",
+      "label": "Reset Picture",
+      "group": "Pictures",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "table.insertRowAbove",
+      "label": "Insert Above",
+      "group": "Table",
+      "fields": [
+        {
+          "key": "row",
+          "label": "Row index",
+          "type": "number",
+          "default": 0
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "table.insertRowBelow",
+      "label": "Insert Below",
+      "group": "Table",
+      "fields": [
+        {
+          "key": "row",
+          "label": "Row index",
+          "type": "number",
+          "default": 0
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "table.deleteRow",
+      "label": "Delete Rows",
+      "group": "Table",
+      "fields": [
+        {
+          "key": "row",
+          "label": "Row index",
+          "type": "number",
+          "default": 0
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "table.insertColumnLeft",
+      "label": "Insert Left",
+      "group": "Table",
+      "fields": [
+        {
+          "key": "col",
+          "label": "Column index",
+          "type": "number",
+          "default": 0
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "table.insertColumnRight",
+      "label": "Insert Right",
+      "group": "Table",
+      "fields": [
+        {
+          "key": "col",
+          "label": "Column index",
+          "type": "number",
+          "default": 0
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "table.deleteColumn",
+      "label": "Delete Columns",
+      "group": "Table",
+      "fields": [
+        {
+          "key": "col",
+          "label": "Column index",
+          "type": "number",
+          "default": 0
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "table.selectCells",
+      "label": "Select Cells",
+      "group": "Table",
+      "fields": [
+        {
+          "key": "from",
+          "label": "Start cell: row / column",
+          "type": "pair",
+          "components": [
+            "Row",
+            "Column"
+          ],
+          "default": [
+            0,
+            0
+          ]
+        },
+        {
+          "key": "to",
+          "label": "End cell: row / column",
+          "type": "pair",
+          "components": [
+            "Row",
+            "Column"
+          ],
+          "default": [
+            0,
+            0
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "table.merge",
+      "label": "Merge Cells",
+      "group": "Table",
+      "fields": [
+        {
+          "key": "from",
+          "label": "Start cell: row / column",
+          "type": "pair",
+          "components": [
+            "Row",
+            "Column"
+          ],
+          "default": [
+            0,
+            0
+          ]
+        },
+        {
+          "key": "to",
+          "label": "End cell: row / column",
+          "type": "pair",
+          "components": [
+            "Row",
+            "Column"
+          ],
+          "default": [
+            0,
+            0
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "table.split",
+      "label": "Split Cells",
+      "group": "Table",
+      "fields": [
+        {
+          "key": "cell",
+          "label": "Cell: row / column",
+          "type": "pair",
+          "components": [
+            "Row",
+            "Column"
+          ],
+          "default": [
+            0,
+            0
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "text.set",
+      "label": "Edit cell text",
+      "group": "Table",
+      "fields": [
+        {
+          "key": "cell",
+          "label": "Cell: row / column",
+          "type": "pair",
+          "components": [
+            "Row",
+            "Column"
+          ],
+          "default": [
+            0,
+            0
+          ]
+        },
+        {
+          "key": "text",
+          "label": "Cell text",
+          "type": "text"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "table.style",
+      "label": "Table Styles",
+      "group": "Table",
+      "fields": [
+        {
+          "key": "style",
+          "label": "Table style",
+          "type": "choice",
+          "gallery": "tableStyles"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "table.options",
+      "label": "Table Style Options",
+      "group": "Table",
+      "fields": [
+        {
+          "key": "headerRow",
+          "label": "Header row",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "key": "totalRow",
+          "label": "Total row",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "bandedRows",
+          "label": "Banded rows",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "key": "firstColumn",
+          "label": "First column",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "lastColumn",
+          "label": "Last column",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "bandedColumns",
+          "label": "Banded columns",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "table.cellFill",
+      "label": "Shading",
+      "group": "Table",
+      "fields": [
+        {
+          "key": "color",
+          "label": "Cell color",
+          "type": "color",
+          "default": "#C26742"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "table.cellFill",
+      "label": "No cell fill",
+      "group": "Table",
+      "fields": [],
+      "params": {
+        "none": true
+      }
+    },
+    {
+      "id": "table.distributeRows",
+      "label": "Distribute Rows",
+      "group": "Table",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "table.distributeColumns",
+      "label": "Distribute Columns",
+      "group": "Table",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "table.columnWidth",
+      "label": "Width",
+      "group": "Table",
+      "fields": [
+        {
+          "key": "col",
+          "label": "Column index",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "key": "width",
+          "label": "Width (points)",
+          "type": "number",
+          "default": 100
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "table.rowHeight",
+      "label": "Height",
+      "group": "Table",
+      "fields": [
+        {
+          "key": "row",
+          "label": "Row index",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "key": "height",
+          "label": "Height (points)",
+          "type": "number",
+          "default": 36
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "chart.type",
+      "label": "Change Chart Type",
+      "group": "Chart",
+      "fields": [
+        {
+          "key": "type",
+          "label": "Chart type",
+          "type": "choice",
+          "default": "column",
+          "options": [
+            "column",
+            "bar",
+            "line",
+            "pie",
+            "doughnut",
+            "area",
+            "scatter",
+            "stackedColumn",
+            "stackedBar",
+            "stackedArea",
+            "percentColumn",
+            "percentBar",
+            "lineMarkers",
+            "stackedLine",
+            "bubble",
+            "radar",
+            "filledRadar",
+            "surface",
+            "stock",
+            "waterfall",
+            "funnel",
+            "histogram",
+            "pareto",
+            "treemap",
+            "sunburst",
+            "boxWhisker",
+            "combo"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "chart.data",
+      "label": "Edit Data",
+      "group": "Chart",
+      "fields": [
+        {
+          "key": "categories",
+          "label": "Categories (one per line)",
+          "type": "lines",
+          "default": "Category 1\nCategory 2\nCategory 3"
+        },
+        {
+          "key": "series",
+          "label": "Series",
+          "type": "series"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "chart.options",
+      "label": "Chart Elements",
+      "group": "Chart",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Chart title",
+          "type": "text",
+          "optional": true
+        },
+        {
+          "key": "legend",
+          "label": "Legend position",
+          "type": "choice",
+          "default": "b",
+          "options": [
+            "b",
+            "t",
+            "l",
+            "r"
+          ]
+        },
+        {
+          "key": "dataLabels",
+          "label": "Data labels",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "gridlines",
+          "label": "Gridlines",
+          "type": "bool",
+          "default": true
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "slide.new",
+      "label": "New Slide",
+      "group": "Slides",
+      "fields": [
+        {
+          "key": "layout",
+          "label": "Layout",
+          "type": "choice",
+          "gallery": "layouts",
+          "valueType": "number"
+        },
+        {
+          "key": "title",
+          "label": "Title",
+          "type": "text",
+          "optional": true
+        },
+        {
+          "key": "body",
+          "label": "Body",
+          "type": "text",
+          "optional": true
+        },
+        {
+          "key": "at",
+          "label": "Insert at index",
+          "type": "number",
+          "optional": true
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "slide.duplicate",
+      "label": "Duplicate Slide",
+      "group": "Slides",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "slide.delete",
+      "label": "Delete Slide",
+      "group": "Slides",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "slide.hide",
+      "label": "Hide Slide",
+      "group": "Slides",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "slide.reset",
+      "label": "Reset",
+      "group": "Slides",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "slide.first",
+      "label": "First Slide",
+      "group": "Slides",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "slide.previous",
+      "label": "Previous Slide",
+      "group": "Slides",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "slide.next",
+      "label": "Next Slide",
+      "group": "Slides",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "slide.last",
+      "label": "Last Slide",
+      "group": "Slides",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "slide.move",
+      "label": "Move Slide",
+      "group": "Slides",
+      "fields": [
+        {
+          "key": "to",
+          "label": "Move to index",
+          "type": "number",
+          "default": 0
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "slide.rename",
+      "label": "Rename Slide",
+      "group": "Slides",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Slide name",
+          "type": "text"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "slide.layout",
+      "label": "Layout",
+      "group": "Slides",
+      "fields": [
+        {
+          "key": "layout",
+          "label": "Layout",
+          "type": "choice",
+          "gallery": "layouts",
+          "valueType": "number"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "slide.fromOutline",
+      "label": "Slides from Outline",
+      "group": "Slides",
+      "fields": [
+        {
+          "key": "text",
+          "label": "Outline (indent body lines)",
+          "type": "text"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "section.add",
+      "label": "Add Section",
+      "group": "Slides",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Section name",
+          "type": "text",
+          "default": "Section"
+        },
+        {
+          "key": "at",
+          "label": "Start slide index",
+          "type": "number",
+          "default": 0
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "section.rename",
+      "label": "Rename Section",
+      "group": "Slides",
+      "fields": [
+        {
+          "key": "index",
+          "label": "Section index",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "key": "name",
+          "label": "Section name",
+          "type": "text"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "section.remove",
+      "label": "Remove Section",
+      "group": "Slides",
+      "fields": [
+        {
+          "key": "index",
+          "label": "Section index",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "key": "slides",
+          "label": "Delete section slides",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "section.move",
+      "label": "Move Section",
+      "group": "Slides",
+      "fields": [
+        {
+          "key": "index",
+          "label": "Section index",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "key": "to",
+          "label": "Move to index",
+          "type": "number",
+          "default": 0
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "section.removeAll",
+      "label": "Remove All Sections",
+      "group": "Slides",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "design.theme",
+      "label": "Themes",
+      "group": "Design",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Theme",
+          "type": "choice",
+          "gallery": "themes"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "design.colors",
+      "label": "Colors",
+      "group": "Design",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Color scheme",
+          "type": "choice",
+          "gallery": "colorSchemes"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "design.fonts",
+      "label": "Fonts",
+      "group": "Design",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Font scheme",
+          "type": "choice",
+          "gallery": "fontSchemes"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "design.fonts",
+      "label": "Custom fonts",
+      "group": "Design",
+      "fields": [
+        {
+          "key": "major",
+          "label": "Heading font",
+          "type": "text",
+          "default": "Arial"
+        },
+        {
+          "key": "minor",
+          "label": "Body font",
+          "type": "text",
+          "default": "Arial"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "design.background",
+      "label": "Solid background",
+      "group": "Design",
+      "fields": [
+        {
+          "key": "color",
+          "label": "Background color",
+          "type": "color",
+          "default": "#FFFFFF"
+        },
+        {
+          "key": "all",
+          "label": "Apply to every slide",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "design.background",
+      "label": "Gradient background",
+      "group": "Design",
+      "fields": [
+        {
+          "key": "gradient",
+          "label": "Gradient",
+          "type": "gradient"
+        },
+        {
+          "key": "all",
+          "label": "Apply to every slide",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "design.background",
+      "label": "Pattern background",
+      "group": "Design",
+      "fields": [
+        {
+          "key": "pattern.preset",
+          "label": "Pattern",
+          "type": "choice",
+          "default": "pct5",
+          "options": [
+            "pct5",
+            "pct10",
+            "pct20",
+            "pct25",
+            "pct50",
+            "pct75",
+            "ltHorz",
+            "ltVert",
+            "smGrid",
+            "dkDnDiag",
+            "wave",
+            "dotGrid",
+            "weave"
+          ]
+        },
+        {
+          "key": "pattern.fg",
+          "label": "Foreground",
+          "type": "color",
+          "default": "#C26742"
+        },
+        {
+          "key": "pattern.bg",
+          "label": "Background",
+          "type": "color",
+          "default": "#FFFFFF"
+        },
+        {
+          "key": "all",
+          "label": "Apply to every slide",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "design.background",
+      "label": "Theme background",
+      "group": "Design",
+      "fields": [
+        {
+          "key": "style",
+          "label": "Background style (1–12)",
+          "type": "number",
+          "default": 1
+        },
+        {
+          "key": "all",
+          "label": "Apply to every slide",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "design.background",
+      "label": "Reset background",
+      "group": "Design",
+      "fields": [
+        {
+          "key": "all",
+          "label": "Apply to every slide",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "params": {
+        "reset": true
+      }
+    },
+    {
+      "id": "design.hideBackgroundGraphics",
+      "label": "Hide Background Graphics",
+      "group": "Design",
+      "fields": [
+        {
+          "key": "hide",
+          "label": "Hide background graphics",
+          "type": "bool",
+          "default": true
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "design.slideSize",
+      "label": "Slide Size",
+      "group": "Design",
+      "fields": [
+        {
+          "key": "preset",
+          "label": "Size",
+          "type": "choice",
+          "default": "Widescreen (16:9)",
+          "options": [
+            "Widescreen (16:9)",
+            "Standard (4:3)",
+            "On-screen Show (16:10)",
+            "Letter Paper (8.5x11 in)",
+            "Ledger Paper (11x17 in)",
+            "A3 Paper (297x420 mm)",
+            "A4 Paper (210x297 mm)",
+            "B4 (ISO) Paper (250x353 mm)",
+            "B5 (ISO) Paper (176x250 mm)",
+            "35mm Slides",
+            "Overhead",
+            "Banner",
+            "Widescreen (13.333x7.5 in)",
+            "Square (1:1)",
+            "Portrait (9:16)"
+          ]
+        },
+        {
+          "key": "scale",
+          "label": "Resize content",
+          "type": "choice",
+          "default": "ensureFit",
+          "options": [
+            "ensureFit",
+            "maximize",
+            "none"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "design.slideSize",
+      "label": "Custom slide size",
+      "group": "Design",
+      "fields": [
+        {
+          "key": "w",
+          "label": "Width (points)",
+          "type": "number",
+          "default": 960
+        },
+        {
+          "key": "h",
+          "label": "Height (points)",
+          "type": "number",
+          "default": 540
+        },
+        {
+          "key": "scale",
+          "label": "Resize content",
+          "type": "choice",
+          "default": "ensureFit",
+          "options": [
+            "ensureFit",
+            "maximize",
+            "none"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "design.headerFooter",
+      "label": "Header and Footer",
+      "group": "Design",
+      "fields": [
+        {
+          "key": "date",
+          "label": "Show date",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "dateText",
+          "label": "Fixed date",
+          "type": "text",
+          "optional": true
+        },
+        {
+          "key": "slideNumber",
+          "label": "Show slide number",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "key": "footer",
+          "label": "Show footer",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "key": "footerText",
+          "label": "Footer text",
+          "type": "text",
+          "optional": true
+        },
+        {
+          "key": "hideOnTitle",
+          "label": "Hide on title slide",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "key": "all",
+          "label": "Apply to every slide",
+          "type": "bool",
+          "default": true
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "view.slideMaster",
+      "label": "Slide Master",
+      "group": "Masters",
+      "fields": [
+        {
+          "key": "master",
+          "label": "Master index",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "key": "layout",
+          "label": "Layout index",
+          "type": "number",
+          "optional": true
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "view.closeMaster",
+      "label": "Close Master View",
+      "group": "Masters",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "master.insertLayout",
+      "label": "Insert Layout",
+      "group": "Masters",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Layout name",
+          "type": "text",
+          "default": "New Layout"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "master.renameLayout",
+      "label": "Rename Layout",
+      "group": "Masters",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Layout name",
+          "type": "text"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "master.deleteLayout",
+      "label": "Delete Layout",
+      "group": "Masters",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "master.insertPlaceholder",
+      "label": "Insert Placeholder",
+      "group": "Masters",
+      "fields": [
+        {
+          "key": "kind",
+          "label": "Placeholder",
+          "type": "choice",
+          "default": "content",
+          "options": [
+            "content",
+            "text",
+            "picture",
+            "chart",
+            "table",
+            "media"
+          ]
+        },
+        {
+          "key": "rect",
+          "label": "Position and size (points)",
+          "type": "rect",
+          "components": [
+            "Left",
+            "Top",
+            "Width",
+            "Height"
+          ],
+          "default": [
+            72,
+            72,
+            360,
+            180
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "transition.set",
+      "label": "Transition",
+      "group": "Transitions",
+      "fields": [
+        {
+          "key": "kind",
+          "label": "Transition",
+          "type": "choice",
+          "gallery": "transitions"
+        },
+        {
+          "key": "option",
+          "label": "Effect option",
+          "type": "text",
+          "optional": true
+        },
+        {
+          "key": "duration",
+          "label": "Duration (milliseconds)",
+          "type": "number",
+          "default": 1000
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "transition.options",
+      "label": "Effect Options",
+      "group": "Transitions",
+      "fields": [
+        {
+          "key": "option",
+          "label": "Effect option",
+          "type": "text"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "transition.timing",
+      "label": "Timing",
+      "group": "Transitions",
+      "fields": [
+        {
+          "key": "duration",
+          "label": "Duration (milliseconds)",
+          "type": "number",
+          "default": 1000
+        },
+        {
+          "key": "onClick",
+          "label": "Advance on tap",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "key": "after",
+          "label": "Advance after (milliseconds)",
+          "type": "number",
+          "optional": true
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "transition.applyAll",
+      "label": "Apply To All",
+      "group": "Transitions",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "animation.set",
+      "label": "Animation Styles",
+      "group": "Animations",
+      "fields": [
+        {
+          "key": "class",
+          "label": "Animation class",
+          "type": "choice",
+          "default": "entrance",
+          "options": [
+            "entrance",
+            "emphasis",
+            "exit",
+            "motionPath",
+            "media"
+          ]
+        },
+        {
+          "key": "effect",
+          "label": "Effect",
+          "type": "choice",
+          "gallery": "animations"
+        },
+        {
+          "key": "option",
+          "label": "Effect option",
+          "type": "text",
+          "optional": true
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "animation.add",
+      "label": "Add Animation",
+      "group": "Animations",
+      "fields": [
+        {
+          "key": "class",
+          "label": "Animation class",
+          "type": "choice",
+          "default": "entrance",
+          "options": [
+            "entrance",
+            "emphasis",
+            "exit",
+            "motionPath",
+            "media"
+          ]
+        },
+        {
+          "key": "effect",
+          "label": "Effect",
+          "type": "choice",
+          "gallery": "animations"
+        },
+        {
+          "key": "start",
+          "label": "Start",
+          "type": "choice",
+          "default": "onClick",
+          "options": [
+            "onClick",
+            "withPrevious",
+            "afterPrevious"
+          ]
+        },
+        {
+          "key": "duration",
+          "label": "Duration (milliseconds)",
+          "type": "number",
+          "default": 1000
+        },
+        {
+          "key": "delay",
+          "label": "Delay (milliseconds)",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "key": "option",
+          "label": "Effect option",
+          "type": "text",
+          "optional": true
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "animation.remove",
+      "label": "Remove Animation",
+      "group": "Animations",
+      "fields": [
+        {
+          "key": "index",
+          "label": "Animation index",
+          "type": "number",
+          "optional": true
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "animation.move",
+      "label": "Reorder Animation",
+      "group": "Animations",
+      "fields": [
+        {
+          "key": "index",
+          "label": "Animation index",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "key": "to",
+          "label": "Move to index",
+          "type": "number",
+          "default": 0
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "animation.timing",
+      "label": "Timing",
+      "group": "Animations",
+      "fields": [
+        {
+          "key": "index",
+          "label": "Animation index",
+          "type": "number",
+          "optional": true
+        },
+        {
+          "key": "start",
+          "label": "Start",
+          "type": "choice",
+          "default": "onClick",
+          "options": [
+            "onClick",
+            "withPrevious",
+            "afterPrevious"
+          ]
+        },
+        {
+          "key": "duration",
+          "label": "Duration (milliseconds)",
+          "type": "number",
+          "default": 1000
+        },
+        {
+          "key": "delay",
+          "label": "Delay (milliseconds)",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "key": "repeat",
+          "label": "Repeat",
+          "type": "number",
+          "default": 1
+        },
+        {
+          "key": "rewind",
+          "label": "Rewind",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "trigger",
+          "label": "Trigger object",
+          "type": "choice",
+          "gallery": "objects",
+          "valueType": "number",
+          "optional": true
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "animation.options",
+      "label": "Effect Options",
+      "group": "Animations",
+      "fields": [
+        {
+          "key": "option",
+          "label": "Effect option",
+          "type": "text",
+          "optional": true
+        },
+        {
+          "key": "textBuild",
+          "label": "Text build",
+          "type": "choice",
+          "default": "asOne",
+          "options": [
+            "asOne",
+            "byParagraph",
+            "byWord",
+            "byLetter"
+          ]
+        },
+        {
+          "key": "index",
+          "label": "Animation index",
+          "type": "number",
+          "optional": true
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "animation.clear",
+      "label": "Remove All Animations",
+      "group": "Animations",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "animation.painter",
+      "label": "Animation Painter",
+      "group": "Animations",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "animation.painterApply",
+      "label": "Apply Animation",
+      "group": "Animations",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "comment.add",
+      "label": "New Comment",
+      "group": "Review",
+      "fields": [
+        {
+          "key": "text",
+          "label": "Comment",
+          "type": "text"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "comment.reply",
+      "label": "Reply",
+      "group": "Review",
+      "fields": [
+        {
+          "key": "index",
+          "label": "Thread index",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "key": "text",
+          "label": "Reply",
+          "type": "text"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "comment.resolve",
+      "label": "Resolve Thread",
+      "group": "Review",
+      "fields": [
+        {
+          "key": "index",
+          "label": "Thread index",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "key": "resolved",
+          "label": "Resolved",
+          "type": "bool",
+          "default": true
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "comment.delete",
+      "label": "Delete Comment",
+      "group": "Review",
+      "fields": [
+        {
+          "key": "index",
+          "label": "Thread index",
+          "type": "number",
+          "default": 0
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "show.setup",
+      "label": "Set Up Slide Show",
+      "group": "Slide show",
+      "fields": [
+        {
+          "key": "type",
+          "label": "Show type",
+          "type": "choice",
+          "default": "speaker",
+          "options": [
+            "speaker",
+            "browsed",
+            "kiosk"
+          ]
+        },
+        {
+          "key": "loop",
+          "label": "Loop until stopped",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "noNarration",
+          "label": "Without narration",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "noAnimation",
+          "label": "Without animation",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "useTimings",
+          "label": "Use timings",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "key": "from",
+          "label": "First slide (1-based)",
+          "type": "number",
+          "optional": true
+        },
+        {
+          "key": "to",
+          "label": "Last slide (1-based)",
+          "type": "number",
+          "optional": true
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "show.customShow",
+      "label": "Custom Slide Show",
+      "group": "Slide show",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Show name",
+          "type": "text"
+        },
+        {
+          "key": "slides",
+          "label": "Slides",
+          "type": "slides",
+          "default": []
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "show.customShow",
+      "label": "Delete custom show",
+      "group": "Slide show",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Show name",
+          "type": "text"
+        }
+      ],
+      "params": {
+        "delete": true
+      }
+    },
+    {
+      "id": "media.options",
+      "label": "Playback",
+      "group": "Media",
+      "fields": [
+        {
+          "key": "autoplay",
+          "label": "Play automatically",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "loop",
+          "label": "Loop",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "rewind",
+          "label": "Rewind after playing",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "key": "acrossSlides",
+          "label": "Play across slides",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "hide",
+          "label": "Hide while stopped",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "fullScreen",
+          "label": "Full screen",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "volume",
+          "label": "Volume (0–1)",
+          "type": "number",
+          "default": 1
+        },
+        {
+          "key": "trimStart",
+          "label": "Trim start (milliseconds)",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "key": "trimEnd",
+          "label": "Trim end (milliseconds)",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "key": "fadeIn",
+          "label": "Fade in (milliseconds)",
+          "type": "number",
+          "default": 0
+        },
+        {
+          "key": "fadeOut",
+          "label": "Fade out (milliseconds)",
+          "type": "number",
+          "default": 0
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "media.posterFrame",
+      "label": "Poster Frame",
+      "group": "Media",
+      "fields": [
+        {
+          "key": "ms",
+          "label": "Frame time (milliseconds)",
+          "type": "number",
+          "default": 0
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "file.properties",
+      "label": "Properties",
+      "group": "Properties",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Title",
+          "type": "text",
+          "optional": true
+        },
+        {
+          "key": "subject",
+          "label": "Subject",
+          "type": "text",
+          "optional": true
+        },
+        {
+          "key": "author",
+          "label": "Author",
+          "type": "text",
+          "optional": true
+        },
+        {
+          "key": "keywords",
+          "label": "Keywords",
+          "type": "text",
+          "optional": true
+        },
+        {
+          "key": "comments",
+          "label": "Comments",
+          "type": "text",
+          "optional": true
+        },
+        {
+          "key": "category",
+          "label": "Category",
+          "type": "text",
+          "optional": true
+        },
+        {
+          "key": "company",
+          "label": "Company",
+          "type": "text",
+          "optional": true
+        }
+      ],
+      "params": {}
+    }
+  ]
+}

@@ -1,0 +1,364 @@
+{
+  "schema_version": 1,
+  "label": "sim-duo-debug",
+  "host": "iOS 27.1 simulator (Apple silicon host)",
+  "machine": "arm64",
+  "recorded_at": "2026-11-09T03:47:53Z",
+  "suite_sha256": "2064eb1878397b79fb5023b9ab43bb18af5e38962194ae036d87cf92053e9796",
+  "repeat": 3,
+  "timeout_seconds": 300,
+  "transport": {
+    "transport": "rpc",
+    "url": "http://127.0.0.1:8321",
+    "app": {
+      "app": null,
+      "version": null,
+      "build": null,
+      "buildDate": "2026-11-07T20:20:14Z"
+    },
+    "device": "Senko Duo history-handle \u00b7 312E"
+  },
+  "available": {},
+  "results": [
+    {
+      "id": "baseline-true",
+      "group": "shell",
+      "command": "true",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.03065837500616908,
+          "stdout": "",
+          "stderr": "",
+          "instructions": null
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.022762666689231992,
+          "stdout": "",
+          "stderr": "",
+          "instructions": null
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.027139958343468606,
+          "stdout": "",
+          "stderr": "",
+          "instructions": null
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 0.027139958343468606,
+      "min_seconds": 0.022762666689231992
+    },
+    {
+      "id": "sh-loop-20k",
+      "group": "shell",
+      "command": "i=0; while [ $i -lt 20000 ]; do i=$((i+1)); done; echo $i",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 3.1806622083531693,
+          "stdout": "20000\n",
+          "stderr": "",
+          "instructions": null
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 2.815115791687276,
+          "stdout": "20000\n",
+          "stderr": "",
+          "instructions": null
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 2.934406583372038,
+          "stdout": "20000\n",
+          "stderr": "",
+          "instructions": null
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 2.934406583372038,
+      "min_seconds": 2.815115791687276
+    },
+    {
+      "id": "fork-exec-100",
+      "group": "shell",
+      "command": "i=0; while [ $i -lt 100 ]; do /bin/true; i=$((i+1)); done; echo $i",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.2828201249940321,
+          "stdout": "100\n",
+          "stderr": "",
+          "instructions": null
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.2054140000254847,
+          "stdout": "100\n",
+          "stderr": "",
+          "instructions": null
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.19758391665527597,
+          "stdout": "100\n",
+          "stderr": "",
+          "instructions": null
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 0.2054140000254847,
+      "min_seconds": 0.19758391665527597
+    },
+    {
+      "id": "pipeline-sort-50k",
+      "group": "shell",
+      "command": "seq 1 50000 | sort -n | tail -1",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 2.859994333353825,
+          "stdout": "50000\n",
+          "stderr": "",
+          "instructions": null
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 2.8178537500207312,
+          "stdout": "50000\n",
+          "stderr": "",
+          "instructions": null
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 2.8707868750207126,
+          "stdout": "50000\n",
+          "stderr": "",
+          "instructions": null
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 2.859994333353825,
+      "min_seconds": 2.8178537500207312
+    },
+    {
+      "id": "grep-r-etc",
+      "group": "shell",
+      "command": "grep -r . /etc | wc -l",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 1.182409416709561,
+          "stdout": "12945\n",
+          "stderr": "grep: /etc/mtab: No such file or directory\n",
+          "instructions": null
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 1.0492999583366327,
+          "stdout": "12945\n",
+          "stderr": "grep: /etc/mtab: No such file or directory\n",
+          "instructions": null
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 1.0966098333592527,
+          "stdout": "12945\n",
+          "stderr": "grep: /etc/mtab: No such file or directory\n",
+          "instructions": null
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 1.0966098333592527,
+      "min_seconds": 1.0492999583366327
+    },
+    {
+      "id": "find-usr",
+      "group": "shell",
+      "command": "find /usr -type f | wc -l",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.046310750010889024,
+          "stdout": "92\n",
+          "stderr": "",
+          "instructions": null
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.04580787499435246,
+          "stdout": "92\n",
+          "stderr": "",
+          "instructions": null
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.04512983333552256,
+          "stdout": "92\n",
+          "stderr": "",
+          "instructions": null
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 0.04580787499435246,
+      "min_seconds": 0.04512983333552256
+    },
+    {
+      "id": "write-read-16m",
+      "group": "io",
+      "command": "dd if=/dev/zero of=/tmp/bench.bin bs=1M count=16 2>/dev/null; wc -c < /tmp/bench.bin; rm -f /tmp/bench.bin",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.27126279164804146,
+          "stdout": "1048576\n",
+          "stderr": "",
+          "instructions": null
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.26876137498766184,
+          "stdout": "1048576\n",
+          "stderr": "",
+          "instructions": null
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.2724237916409038,
+          "stdout": "1048576\n",
+          "stderr": "",
+          "instructions": null
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 0.27126279164804146,
+      "min_seconds": 0.26876137498766184
+    },
+    {
+      "id": "sha256-8m",
+      "group": "io",
+      "command": "head -c 8388608 /dev/zero | sha256sum | cut -c1-8",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 5.169474125024863,
+          "stdout": "2daeb1f3\n",
+          "stderr": "",
+          "instructions": null
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 5.247730999952182,
+          "stdout": "2daeb1f3\n",
+          "stderr": "",
+          "instructions": null
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 5.146571124962065,
+          "stdout": "2daeb1f3\n",
+          "stderr": "",
+          "instructions": null
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 5.169474125024863,
+      "min_seconds": 5.146571124962065
+    },
+    {
+      "id": "gzip-4m",
+      "group": "io",
+      "command": "head -c 4194304 /dev/urandom | gzip -1 | wc -c | cut -c1-2",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 7.999709374969825,
+          "stdout": "41\n",
+          "stderr": "",
+          "instructions": null
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 8.059294625010807,
+          "stdout": "41\n",
+          "stderr": "",
+          "instructions": null
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 7.849401000014041,
+          "stdout": "41\n",
+          "stderr": "",
+          "instructions": null
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 7.999709374969825,
+      "min_seconds": 7.849401000014041
+    },
+    {
+      "id": "tar-etc",
+      "group": "io",
+      "command": "tar -cf - /etc 2>/dev/null | wc -c",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.14489179168595,
+          "stdout": "345088\n",
+          "stderr": "",
+          "instructions": null
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.13554854167159647,
+          "stdout": "345088\n",
+          "stderr": "",
+          "instructions": null
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.13247141666943207,
+          "stdout": "345088\n",
+          "stderr": "",
+          "instructions": null
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 0.13554854167159647,
+      "min_seconds": 0.13247141666943207
+    }
+  ]
+}

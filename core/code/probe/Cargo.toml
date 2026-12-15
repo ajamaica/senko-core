@@ -1,0 +1,43 @@
+# Size probe for what Senko Code's later git phase adds (git2 with libgit2, russh). It is never
+# linked into the apps and no app crate depends on it: scripts/tests/test_senko_core_size.sh builds
+# it as a staticlib for the two device slices and prints the linked size as codeLaterBytes.
+#
+# It is its own workspace with its own Cargo.lock, so nothing here enters senko-core's graph,
+# Cargo.lock or license listing (src/shared/core/scripts/licenses.py reads only senko-core's
+# graph). libgit2 is GPL-2.0 with the linking exception; OpenSSL is Apache-2.0.
+#
+# Android: the vendored OpenSSL only compiles at API 26 with CPPFLAGS set to
+# -D__ANDROID_UNAVAILABLE_SYMBOLS_ARE_WEAK__ (getentropy is API 28; see
+# deps/build_senko_core_android.sh). test_senko_core_size.sh sets it for this probe's Android
+# build. Before 2026-11-25 the probe had never been built for Android, so it had not settled the
+# Android TLS setup; the core build now has.
+[package]
+name = "senko-code-probe"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+publish = false
+license = "LicenseRef-Proprietary"
+
+[lib]
+crate-type = ["staticlib"]
+
+[dependencies]
+# Vendored libgit2; HTTPS through SecureTransport on Apple and OpenSSL elsewhere (Android: see the
+# CPPFLAGS note above). libgit2-sys
+# initialises OpenSSL on every unix target with `https`, Apple included, so OpenSSL is vendored on
+# both device slices (there is no system OpenSSL on iOS or Android).
+git2 = { version = "0.21", default-features = false, features = ["https", "vendored-libgit2", "vendored-openssl"] }
+# ring rather than the default aws-lc-rs: no CMake build for the device slices.
+russh = { version = "0.65", default-features = false, features = ["ring", "flate2", "rsa"] }
+tokio = { version = "1", default-features = false, features = ["rt"] }
+
+# The same release profile as senko-core's (src/shared/core/Cargo.toml), so the sizes compare.
+[profile.release]
+opt-level = "s"
+lto = "fat"
+codegen-units = 1
+panic = "unwind"
+debug = 0
+
+[workspace]

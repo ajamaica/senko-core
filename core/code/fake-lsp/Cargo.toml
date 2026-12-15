@@ -1,0 +1,21 @@
+[package]
+name = "senko-fake-lsp"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+publish = false
+license = "LicenseRef-Proprietary"
+description = "Tests only: a scripted language server that plays $F/*.json scripts. Never linked into libsenko_core."
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "senko-fake-lsp"
+path = "src/main.rs"
+
+[dependencies]
+serde_json = "1"
+
+[lints]
+workspace = true

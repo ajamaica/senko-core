@@ -1,0 +1,38 @@
+[package]
+name = "senko-core"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["staticlib"]
+
+[lints]
+workspace = true
+
+# One feature per engine (design §4.1). Every engine is on by default: the apps link them all.
+[features]
+default = ["sheets", "docs", "videos", "images", "decks", "code", "runtime", "skill-archive", "model-options"]
+sheets = ["dep:senko-sheets-bridge"]
+docs = ["dep:senko-docs-bridge"]
+videos = ["dep:senko-videos"]
+images = ["dep:senko-images-bridge"]
+decks = ["dep:senko-decks-bridge"]
+code = ["dep:senko-code-bridge"]
+runtime = ["dep:senko-runtime-bridge"]
+skill-archive = ["dep:senko-skill-archive"]
+
+model-options = ["dep:senko-model-options"]
+
+[dependencies]
+senko-model-options = { path = "../model-options", optional = true }
+senko-skill-archive = { path = "../skill-archive", optional = true }
+senko-sheets-bridge = { workspace = true, optional = true }
+senko-docs-bridge = { workspace = true, optional = true }
+senko-videos = { workspace = true, optional = true }
+senko-images-bridge = { workspace = true, optional = true }
+senko-decks-bridge = { workspace = true, optional = true }
+senko-code-bridge = { workspace = true, optional = true }
+senko-runtime-bridge = { workspace = true, optional = true }

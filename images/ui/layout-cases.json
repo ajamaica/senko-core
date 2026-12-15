@@ -1,0 +1,28 @@
+{
+  "rule": "Sizes are the editor's area (points on iOS, dp on Android). tabletop: posture tabletop and the crease (y from the area's top) leaves >= 160 above and >= 140 below. Else wide: not an accessibility text size, width >= 700 and height >= 480. Else compact.",
+  "cases": [
+    { "name": "iPhone portrait", "width": 402, "height": 790, "accessibility": false, "posture": "flat", "expect": "compact" },
+    { "name": "iPhone landscape", "width": 874, "height": 370, "accessibility": false, "posture": "flat", "expect": "compact" },
+    { "name": "iPad 11 portrait", "width": 834, "height": 1130, "accessibility": false, "posture": "flat", "expect": "wide" },
+    { "name": "iPad 11 landscape", "width": 1194, "height": 770, "accessibility": false, "posture": "flat", "expect": "wide" },
+    { "name": "iPad 13 landscape", "width": 1376, "height": 960, "accessibility": false, "posture": "flat", "expect": "wide" },
+    { "name": "iPad split view third", "width": 320, "height": 1130, "accessibility": false, "posture": "flat", "expect": "compact" },
+    { "name": "iPad split view half", "width": 590, "height": 770, "accessibility": false, "posture": "flat", "expect": "compact" },
+    { "name": "iPad portrait, accessibility text", "width": 834, "height": 1130, "accessibility": true, "posture": "flat", "expect": "compact" },
+    { "name": "iPad landscape, accessibility text", "width": 1194, "height": 770, "accessibility": true, "posture": "flat", "expect": "compact" },
+    { "name": "Duo folded", "width": 390, "height": 760, "accessibility": false, "posture": "flat", "expect": "compact" },
+    { "name": "Duo unfolded", "width": 760, "height": 640, "accessibility": false, "posture": "flat", "expect": "wide" },
+    { "name": "Duo unfolded portrait", "width": 700, "height": 760, "accessibility": false, "posture": "flat", "expect": "wide" },
+    { "name": "Wide at the edge", "width": 700, "height": 480, "accessibility": false, "posture": "flat", "expect": "wide" },
+    { "name": "One point too narrow", "width": 699, "height": 480, "accessibility": false, "posture": "flat", "expect": "compact" },
+    { "name": "One point too short", "width": 700, "height": 479, "accessibility": false, "posture": "flat", "expect": "compact" },
+    { "name": "Flat posture ignores a crease", "width": 880, "height": 620, "accessibility": false, "posture": "flat", "crease": 300, "expect": "wide" },
+    { "name": "Tabletop", "width": 880, "height": 620, "accessibility": false, "posture": "tabletop", "crease": 300, "expect": "tabletop" },
+    { "name": "Tabletop, accessibility text", "width": 880, "height": 620, "accessibility": true, "posture": "tabletop", "crease": 300, "expect": "tabletop" },
+    { "name": "Tabletop at the edges", "width": 880, "height": 300, "accessibility": false, "posture": "tabletop", "crease": 160, "expect": "tabletop" },
+    { "name": "Tabletop, too little above", "width": 880, "height": 620, "accessibility": false, "posture": "tabletop", "crease": 159, "expect": "wide" },
+    { "name": "Tabletop, too little below", "width": 880, "height": 620, "accessibility": false, "posture": "tabletop", "crease": 481, "expect": "wide" },
+    { "name": "Tabletop without a crease", "width": 880, "height": 620, "accessibility": false, "posture": "tabletop", "expect": "wide" },
+    { "name": "Tabletop on a short window, no room", "width": 600, "height": 280, "accessibility": false, "posture": "tabletop", "crease": 150, "expect": "compact" }
+  ]
+}

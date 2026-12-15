@@ -1,0 +1,302 @@
+//! A regular file's bytes: in memory, or a content-addressed store object that is
+//! read from disk on demand. Only in-memory bytes count toward the rootfs budget,
+//! so a store can hold far more than the guest's working set.
+use sha2::{Digest, Sha256};
+use std::{
+    fs::File,
+    io::{self, Read, Write},
+    path::{Path, PathBuf},
+    sync::{Arc, OnceLock},
+};
+
+#[derive(Clone)]
+pub(crate) enum Data {
+    Memory(Arc<Vec<u8>>),
+    Stored(Arc<Stored>),
+    /// A large file being written: a private, mutable file in the store's spool
+    /// directory, sealed into an object at the next save or before it executes.
+    Spool(Arc<Spool>),
+}
+
+/// Files at least this large are written through a spool file instead of memory.
+pub(crate) const SPOOL_MIN: usize = 8 << 20;
+/// ELF segments at least this large are paged in as they are touched. Their files are read by range
+/// so a large program never loads whole, which also means they are not hashed at exec.
+pub(crate) const DEMAND_PAGE_MIN: usize = 16 << 20;
+
+/// An immutable store object. Range reads go to the file; a full read (for exec or
+/// before a write) loads it once and verifies its hash. Range reads are not hashed.
+pub(crate) struct Stored {
+    path: PathBuf,
+    pub(crate) hash: [u8; 32],
+    len: usize,
+    handle: OnceLock<Option<File>>,
+    loaded: OnceLock<Option<Arc<Vec<u8>>>>,
+}
+
+impl Data {
+    pub(crate) fn empty() -> Self {
+        Self::Memory(Arc::new(Vec::new()))
+    }
+    pub(crate) fn len(&self) -> usize {
+        match self {
+            Self::Memory(bytes) => bytes.len(),
+            Self::Stored(stored) => stored.len,
+            Self::Spool(spool) => spool.len(),
+        }
+    }
+    /// Bytes counted toward the rootfs memory budget.
+    pub(crate) fn resident(&self) -> usize {
+        match self {
+            Self::Memory(bytes) => bytes.len(),
+            Self::Stored(_) | Self::Spool(_) => 0,
+        }
+    }
+    /// The whole file. Loads (and verifies) a stored object on first use; EIO when
+    /// the object is missing or corrupt.
+    pub(crate) fn bytes(&self) -> Result<&[u8], i64> {
+        match self {
+            Self::Memory(bytes) => Ok(bytes),
+            Self::Stored(stored) => stored.bytes().map(|bytes| bytes.as_slice()),
+            // Sealed before anything needs a whole spooled file (exec, inline snapshots).
+            Self::Spool(_) => Err(-5),
+        }
+    }
+    /// Copy up to `buf.len()` bytes from `offset`; returns 0 at or past the end.
+    pub(crate) fn read_at(&self, offset: usize, buf: &mut [u8]) -> Result<usize, i64> {
+        let count = buf.len().min(self.len().saturating_sub(offset));
+        if count == 0 {
+            return Ok(0);
+        }
+        match self {
+            Self::Memory(bytes) => buf[..count].copy_from_slice(&bytes[offset..offset + count]),
+            Self::Stored(stored) => stored.read_exact_at(offset, &mut buf[..count])?,
+            Self::Spool(spool) => spool.read_exact_at(offset, &mut buf[..count])?,
+        }
+        Ok(count)
+    }
+}
+
+impl From<Vec<u8>> for Data {
+    fn from(bytes: Vec<u8>) -> Self {
+        Self::Memory(Arc::new(bytes))
+    }
+}
+
+impl PartialEq for Data {
+    fn eq(&self, other: &Self) -> bool {
+        match (self, other) {
+            (Self::Stored(a), Self::Stored(b)) => a.hash == b.hash,
+            (Self::Spool(a), Self::Spool(b)) => Arc::ptr_eq(a, b),
+            (Self::Spool(_), _) | (_, Self::Spool(_)) => false,
+            _ => self.len() == other.len() && matches!((self.bytes(), other.bytes()), (Ok(a), Ok(b)) if a == b),
+        }
+    }
+}
+impl Eq for Data {}
+
+impl Stored {
+    /// Refer to an existing object whose length was already checked.
+    pub(crate) fn new(path: PathBuf, hash: [u8; 32], len: usize) -> Self {
+        Self { path, hash, len, handle: OnceLock::new(), loaded: OnceLock::new() }
+    }
+    pub(crate) fn path(&self) -> &Path {
+        &self.path
+    }
+    fn bytes(&self) -> Result<&Arc<Vec<u8>>, i64> {
+        self.loaded
+            .get_or_init(|| {
+                let mut bytes = Vec::new();
+                File::open(&self.path).ok()?.take(self.len as u64 + 1).read_to_end(&mut bytes).ok()?;
+                (bytes.len() == self.len && Sha256::digest(&bytes)[..] == self.hash).then(|| Arc::new(bytes))
+            })
+            .as_ref()
+            .ok_or(-5)
+    }
+    fn read_exact_at(&self, offset: usize, buf: &mut [u8]) -> Result<(), i64> {
+        if let Some(Some(bytes)) = self.loaded.get() {
+            buf.copy_from_slice(&bytes[offset..offset + buf.len()]);
+            return Ok(());
+        }
+        // Keep one handle per object: it stays readable even if a later save
+        // collects the object's name while an unlinked guest file is still open.
+        let file = self.handle.get_or_init(|| File::open(&self.path).ok()).as_ref().ok_or(-5i64)?;
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::FileExt;
+            file.read_exact_at(buf, offset as u64).map_err(|_| -5)
+        }
+        #[cfg(not(unix))]
+        {
+            let _ = file;
+            let bytes = self.bytes()?;
+            buf.copy_from_slice(&bytes[offset..offset + buf.len()]);
+            Ok(())
+        }
+    }
+}
+
+pub(crate) struct Spool {
+    path: PathBuf,
+    file: File,
+    len: std::sync::atomic::AtomicUsize,
+}
+
+impl Spool {
+    /// A new spool file in `directory` holding `initial` (an in-memory file's bytes) or a
+    /// copy of the stored object `source`.
+    pub(crate) fn create(directory: &Path, initial: &[u8], source: Option<&Path>) -> io::Result<Self> {
+        static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+        let id = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        let path = directory.join(format!(".spool-{}-{id}", std::process::id()));
+        let len = match source {
+            Some(source) => std::fs::copy(source, &path)? as usize,
+            None => {
+                std::fs::write(&path, initial)?;
+                initial.len()
+            }
+        };
+        let file = std::fs::OpenOptions::new().read(true).write(true).open(&path)?;
+        Ok(Self { path, file, len: len.into() })
+    }
+    pub(crate) fn len(&self) -> usize {
+        self.len.load(std::sync::atomic::Ordering::Relaxed)
+    }
+    pub(crate) fn write_at(&self, offset: usize, bytes: &[u8]) -> Result<(), i64> {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::FileExt;
+            self.file.write_all_at(bytes, offset as u64).map_err(|_| -5i64)?;
+        }
+        #[cfg(not(unix))]
+        {
+            use std::io::{Seek, SeekFrom};
+            let mut file = &self.file;
+            file.seek(SeekFrom::Start(offset as u64)).and_then(|_| file.write_all(bytes)).map_err(|_| -5i64)?;
+        }
+        self.len.fetch_max(offset + bytes.len(), std::sync::atomic::Ordering::Relaxed);
+        Ok(())
+    }
+    pub(crate) fn set_len(&self, len: usize) -> Result<(), i64> {
+        self.file.set_len(len as u64).map_err(|_| -5i64)?;
+        self.len.store(len, std::sync::atomic::Ordering::Relaxed);
+        Ok(())
+    }
+    fn read_exact_at(&self, offset: usize, buf: &mut [u8]) -> Result<(), i64> {
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::FileExt;
+            self.file.read_exact_at(buf, offset as u64).map_err(|_| -5)
+        }
+        #[cfg(not(unix))]
+        {
+            use std::io::{Seek, SeekFrom};
+            let mut file = &self.file;
+            file.seek(SeekFrom::Start(offset as u64)).and_then(|_| file.read_exact(buf)).map_err(|_| -5)
+        }
+    }
+    /// Turn the spool into the object it now holds. The spool file is flushed, hashed
+    /// and renamed into `objects`; an identical existing object is reused.
+    pub(crate) fn seal(&self, objects: &Path) -> io::Result<Stored> {
+        self.file.sync_all()?;
+        let len = self.len();
+        let mut digest = Sha256::new();
+        let mut input = File::open(&self.path)?.take(len as u64);
+        let mut chunk = vec![0; 1 << 16];
+        loop {
+            let count = input.read(&mut chunk)?;
+            if count == 0 {
+                break;
+            }
+            digest.update(&chunk[..count]);
+        }
+        let hash: [u8; 32] = digest.finalize().into();
+        let destination = objects.join(object_name(&hash));
+        if std::fs::symlink_metadata(&destination).is_ok_and(|m| m.is_file() && m.len() == len as u64) {
+            std::fs::remove_file(&self.path)?;
+        } else {
+            std::fs::rename(&self.path, &destination)?;
+        }
+        Ok(Stored::new(destination, hash, len))
+    }
+}
+
+impl Drop for Spool {
+    fn drop(&mut self) {
+        // A sealed spool was renamed away; an abandoned one (unlinked, replaced) goes.
+        let _ = std::fs::remove_file(&self.path);
+    }
+}
+
+/// Lowercase hex name of an object.
+pub(crate) fn object_name(hash: &[u8; 32]) -> String {
+    use std::fmt::Write;
+    let mut name = String::with_capacity(64);
+    for byte in hash {
+        let _ = write!(&mut name, "{byte:02x}");
+    }
+    name
+}
+
+/// Stream `source` into `objects/<sha256>` without holding it in memory, and return a
+/// reference to the object. A matching object already present is reused. The copy is
+/// flushed before it gets its name, so a committed index never refers to a partial object.
+pub(crate) fn store_file(objects: &Path, source: &Path, expected: u64) -> io::Result<Stored> {
+    static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+    let id = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    let temporary = objects.join(format!(".import-{}-{id}.tmp", std::process::id()));
+    let result = (|| {
+        let mut input = File::open(source)?.take(expected + 1);
+        let mut output = std::fs::OpenOptions::new().write(true).create_new(true).open(&temporary)?;
+        let mut digest = Sha256::new();
+        let mut chunk = vec![0; 1 << 16];
+        let mut total = 0u64;
+        loop {
+            let count = input.read(&mut chunk)?;
+            if count == 0 {
+                break;
+            }
+            digest.update(&chunk[..count]);
+            output.write_all(&chunk[..count])?;
+            total += count as u64;
+        }
+        if total != expected {
+            return Err(io::Error::new(io::ErrorKind::InvalidData, "Invalid runtime filesystem: source changed while importing"));
+        }
+        output.sync_all()?;
+        let hash: [u8; 32] = digest.finalize().into();
+        let destination = objects.join(object_name(&hash));
+        if std::fs::symlink_metadata(&destination).is_ok_and(|m| m.is_file() && m.len() == expected) {
+            std::fs::remove_file(&temporary)?;
+        } else {
+            std::fs::rename(&temporary, &destination)?;
+        }
+        Ok(Stored::new(destination, hash, expected as usize))
+    })();
+    if result.is_err() {
+        let _ = std::fs::remove_file(&temporary);
+    }
+    result
+}
+
+thread_local! {
+    static IMPORT_OBJECTS: std::cell::RefCell<Option<PathBuf>> = const { std::cell::RefCell::new(None) };
+}
+
+/// While alive, imports on this thread stream file contents into `objects` instead of
+/// memory. Set by a persistent store around its first-creation importer.
+pub(crate) struct ImportIntoObjects(());
+impl ImportIntoObjects {
+    pub(crate) fn begin(objects: PathBuf) -> Self {
+        IMPORT_OBJECTS.with(|slot| *slot.borrow_mut() = Some(objects));
+        Self(())
+    }
+}
+impl Drop for ImportIntoObjects {
+    fn drop(&mut self) {
+        IMPORT_OBJECTS.with(|slot| *slot.borrow_mut() = None);
+    }
+}
+pub(crate) fn import_objects() -> Option<PathBuf> {
+    IMPORT_OBJECTS.with(|slot| slot.borrow().clone())
+}

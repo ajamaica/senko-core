@@ -1,0 +1,1809 @@
+{
+ "_doc": "Shared canvas-geometry cases for Senko Images (iOS ImagesCanvasGeometry, Android twin). All numbers are document pixels, y grows downward, angles are degrees clockwise (same sense as the 6-number edit.transform matrix: x' = a*x + c*y + e, y' = b*x + d*y + f). A rect is [x, y, w, h] and rotates about its own centre by `angle`. `scale` is screen points per document pixel; compare numbers with 0.01 tolerance. Handle names: topLeft, top, topRight, right, bottomRight, bottom, bottomLeft, left, rotate. \nhandles: input rect, angle, scale; expect is the ordered list [name, x, y] in the order topLeft, top, topRight, right, bottomRight, bottom, bottomLeft, left, rotate. Edge handles (top, right, bottom, left) are omitted when min(w, h) * scale < 16. The rotate knob sits 24 / scale above the top edge midpoint in the rect's local frame; every handle is then rotated about the rect centre by angle.\nhit: input point [x, y], rect, angle, scale; expect is a handle name or \"none\" (inside = move, or outside). Every visible handle (including the knob) is a candidate; the NEAREST one within slop = 22 / scale document pixels wins (distance in document space to the position from handles()); ties (within 1e-9) go knob > corner > edge, then handles order. A point INSIDE the rect (inclusive of its border, tested in the rect's local frame) grabs a handle only within min(slop / 2, min(w, h) / 4) of it, otherwise there is no hit (= move); the min(w, h) / 4 term keeps tiny layers movable. Hidden edge handles cannot be hit. scale <= 0 is treated as 1 in handles, hit and snap.\ndrag: input handle (\"move\" for none), from [x,y], to [x,y] (document points), rect, angle, lock (1 = keep aspect, corners only); expect {rect, angle}. Points are unrotated about the rect centre into the local frame, and the delta (to - from, local) is applied. move translates the rect by to - from. Corner: the opposite corner stays fixed in the world; the moving corner follows the local delta; each side is at least 1 px (the moving side stops 1 px short of the anchor, no flipping); with lock one uniform factor keeps the aspect: sw = newW / w and sh = newH / h (after the 1 px clamp), s is whichever of the two has the larger |ln s| (the dominant relative change, so shrinking along one axis shrinks), then s = max(s, 1 / w, 1 / h). Edge: only the axis of that edge changes, the opposite edge stays fixed, minimum 1 px. rotate: angle += atan2(to - centre) - atan2(from - centre) in degrees (not normalised), rect unchanged. After a resize in the local frame the centre is moved back to the world: new centre = oldCentre + R(angle) * (localCentre - oldCentre), and rect x,y = centre - size / 2.\nsnap: input rect (the axis-aligned bounding box; callers pass the bounding box of a rotated layer), canvas [w,h], others (list of rects), scale, optional threshold (default 6); expect {delta:[dx,dy], guides:[{vertical, position, from, to}]}. X candidates: 0, canvas w / 2, canvas w and each other rect's minX, midX, maxX; Y candidates analogous. The rect's own minX, midX, maxX (minY, midY, maxY) are compared to every candidate, the smallest absolute difference <= threshold / scale wins per axis (iterate the rect's points minX, midX, maxX in that order and, for each, the candidates in the order listed; a later pair replaces the best only when strictly smaller), delta is candidate - point. Guides come after applying delta: vertical guides first, then horizontal; a vertical guide is {vertical: 1, position: x, from: y0, to: y1} where from/to is the union of the snapped rect's y extent and the matched source's y extent (canvas source extent is 0..canvas h; for a horizontal guide vertical is 0 and from/to run along x, canvas source is 0..canvas w).\ncrop: input rect, canvas [w,h], aspect (width / height, 0 = free), angle (the frame turned clockwise by angle about ITS OWN centre in document space, as the engine's rotated crop does), optional move (1 = the frame is being moved: keeps its size and slides back inside; 0 = resized); expect rect. Free aspect (aspect 0) and angle 0: the rect is clipped to the canvas per axis (intersection with [0,W] x [0,H], each side at least 1 px, shifted inside if needed) and nothing else happens. Otherwise: w,h = max(1, w), max(1, h); with an aspect, shrink the longer side about the rect centre until w / h = aspect, then scale both up if either is below 1. Then all four corners of the rect turned by angle about its own centre must lie in [0,W] x [0,H]: the rotated frame's half extents are hx = (w|cos| + h|sin|) / 2, hy = (w|sin| + h|cos|) / 2; shrink uniformly by s = min(1, (W / 2) / hx, (H / 2) / hy), then clamp the centre to [hx, W - hx] x [hy, H - hy]. A move (free aspect, angle 0) takes this same path, so it slides and never clips. Result is the rect around that centre.\nmatrix: input from rect, to rect, angle (the TOTAL rotation in degrees from an axis-aligned start, not an increment); expect [a,b,c,d,e,f]. Scales by (to.w / from.w, to.h / from.h) then rotates by angle, both about the centre of `from`, then translates by (to centre - from centre): a = cos*sx, b = sin*sx, c = -sin*sy, d = cos*sy, e = px + dx - a*px - c*py, f = py + dy - b*px - d*py with (px,py) the from centre.",
+ "handles": [
+  {
+   "rect": [
+    100,
+    100,
+    200,
+    100
+   ],
+   "angle": 0,
+   "scale": 1,
+   "expect": [
+    [
+     "topLeft",
+     100,
+     100
+    ],
+    [
+     "top",
+     200,
+     100
+    ],
+    [
+     "topRight",
+     300,
+     100
+    ],
+    [
+     "right",
+     300,
+     150
+    ],
+    [
+     "bottomRight",
+     300,
+     200
+    ],
+    [
+     "bottom",
+     200,
+     200
+    ],
+    [
+     "bottomLeft",
+     100,
+     200
+    ],
+    [
+     "left",
+     100,
+     150
+    ],
+    [
+     "rotate",
+     200,
+     76
+    ]
+   ]
+  },
+  {
+   "rect": [
+    10,
+    10,
+    10,
+    10
+   ],
+   "angle": 0,
+   "scale": 1,
+   "expect": [
+    [
+     "topLeft",
+     10,
+     10
+    ],
+    [
+     "topRight",
+     20,
+     10
+    ],
+    [
+     "bottomRight",
+     20,
+     20
+    ],
+    [
+     "bottomLeft",
+     10,
+     20
+    ],
+    [
+     "rotate",
+     15,
+     -14
+    ]
+   ]
+  },
+  {
+   "rect": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "angle": 0,
+   "scale": 2,
+   "expect": [
+    [
+     "topLeft",
+     0,
+     0
+    ],
+    [
+     "top",
+     50,
+     0
+    ],
+    [
+     "topRight",
+     100,
+     0
+    ],
+    [
+     "right",
+     100,
+     25
+    ],
+    [
+     "bottomRight",
+     100,
+     50
+    ],
+    [
+     "bottom",
+     50,
+     50
+    ],
+    [
+     "bottomLeft",
+     0,
+     50
+    ],
+    [
+     "left",
+     0,
+     25
+    ],
+    [
+     "rotate",
+     50,
+     -12
+    ]
+   ]
+  },
+  {
+   "rect": [
+    0,
+    0,
+    100,
+    100
+   ],
+   "angle": 90,
+   "scale": 1,
+   "expect": [
+    [
+     "topLeft",
+     100,
+     0
+    ],
+    [
+     "top",
+     100,
+     50
+    ],
+    [
+     "topRight",
+     100,
+     100
+    ],
+    [
+     "right",
+     50,
+     100
+    ],
+    [
+     "bottomRight",
+     0,
+     100
+    ],
+    [
+     "bottom",
+     0,
+     50
+    ],
+    [
+     "bottomLeft",
+     0,
+     0
+    ],
+    [
+     "left",
+     50,
+     0
+    ],
+    [
+     "rotate",
+     124,
+     50
+    ]
+   ]
+  },
+  {
+   "rect": [
+    0,
+    0,
+    16,
+    100
+   ],
+   "angle": 0,
+   "scale": 1,
+   "expect": [
+    [
+     "topLeft",
+     0,
+     0
+    ],
+    [
+     "top",
+     8,
+     0
+    ],
+    [
+     "topRight",
+     16,
+     0
+    ],
+    [
+     "right",
+     16,
+     50
+    ],
+    [
+     "bottomRight",
+     16,
+     100
+    ],
+    [
+     "bottom",
+     8,
+     100
+    ],
+    [
+     "bottomLeft",
+     0,
+     100
+    ],
+    [
+     "left",
+     0,
+     50
+    ],
+    [
+     "rotate",
+     8,
+     -24
+    ]
+   ]
+  },
+  {
+   "rect": [
+    0,
+    0,
+    100,
+    15
+   ],
+   "angle": 0,
+   "scale": 1,
+   "expect": [
+    [
+     "topLeft",
+     0,
+     0
+    ],
+    [
+     "topRight",
+     100,
+     0
+    ],
+    [
+     "bottomRight",
+     100,
+     15
+    ],
+    [
+     "bottomLeft",
+     0,
+     15
+    ],
+    [
+     "rotate",
+     50,
+     -24
+    ]
+   ]
+  }
+ ],
+ "hit": [
+  {
+   "point": [
+    200,
+    76
+   ],
+   "rect": [
+    100,
+    100,
+    200,
+    100
+   ],
+   "angle": 0,
+   "scale": 1,
+   "expect": "rotate"
+  },
+  {
+   "point": [
+    205,
+    80
+   ],
+   "rect": [
+    100,
+    100,
+    200,
+    100
+   ],
+   "angle": 0,
+   "scale": 1,
+   "expect": "rotate"
+  },
+  {
+   "point": [
+    102,
+    98
+   ],
+   "rect": [
+    100,
+    100,
+    200,
+    100
+   ],
+   "angle": 0,
+   "scale": 1,
+   "expect": "topLeft"
+  },
+  {
+   "point": [
+    298,
+    202
+   ],
+   "rect": [
+    100,
+    100,
+    200,
+    100
+   ],
+   "angle": 0,
+   "scale": 1,
+   "expect": "bottomRight"
+  },
+  {
+   "point": [
+    200,
+    103
+   ],
+   "rect": [
+    100,
+    100,
+    200,
+    100
+   ],
+   "angle": 0,
+   "scale": 1,
+   "expect": "top"
+  },
+  {
+   "point": [
+    300,
+    152
+   ],
+   "rect": [
+    100,
+    100,
+    200,
+    100
+   ],
+   "angle": 0,
+   "scale": 1,
+   "expect": "right"
+  },
+  {
+   "point": [
+    200,
+    150
+   ],
+   "rect": [
+    100,
+    100,
+    200,
+    100
+   ],
+   "angle": 0,
+   "scale": 1,
+   "expect": "none"
+  },
+  {
+   "point": [
+    500,
+    500
+   ],
+   "rect": [
+    100,
+    100,
+    200,
+    100
+   ],
+   "angle": 0,
+   "scale": 1,
+   "expect": "none"
+  },
+  {
+   "point": [
+    104,
+    100
+   ],
+   "rect": [
+    100,
+    100,
+    200,
+    100
+   ],
+   "angle": 0,
+   "scale": 2,
+   "expect": "topLeft"
+  },
+  {
+   "point": [
+    112,
+    100
+   ],
+   "rect": [
+    100,
+    100,
+    200,
+    100
+   ],
+   "angle": 0,
+   "scale": 2,
+   "expect": "none"
+  },
+  {
+   "point": [
+    11,
+    10
+   ],
+   "rect": [
+    10,
+    10,
+    10,
+    10
+   ],
+   "angle": 0,
+   "scale": 1,
+   "expect": "topLeft"
+  },
+  {
+   "point": [
+    18,
+    0
+   ],
+   "rect": [
+    0,
+    0,
+    40,
+    40
+   ],
+   "angle": 0,
+   "scale": 1,
+   "expect": "top"
+  },
+  {
+   "point": [
+    100,
+    50
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    100
+   ],
+   "angle": 90,
+   "scale": 1,
+   "expect": "top"
+  },
+  {
+   "point": [
+    200,
+    60
+   ],
+   "rect": [
+    100,
+    100,
+    200,
+    100
+   ],
+   "angle": 0,
+   "scale": 1,
+   "expect": "rotate"
+  },
+  {
+   "point": [
+    20,
+    2
+   ],
+   "rect": [
+    0,
+    0,
+    40,
+    40
+   ],
+   "angle": 0,
+   "scale": 1,
+   "expect": "top"
+  },
+  {
+   "point": [
+    20,
+    -3
+   ],
+   "rect": [
+    0,
+    0,
+    40,
+    40
+   ],
+   "angle": 0,
+   "scale": 1,
+   "expect": "top"
+  },
+  {
+   "point": [
+    15,
+    15
+   ],
+   "rect": [
+    10,
+    10,
+    10,
+    10
+   ],
+   "angle": 0,
+   "scale": 1,
+   "expect": "none"
+  },
+  {
+   "point": [
+    200,
+    90
+   ],
+   "rect": [
+    100,
+    100,
+    200,
+    100
+   ],
+   "angle": 0,
+   "scale": 1,
+   "expect": "top"
+  },
+  {
+   "point": [
+    200,
+    85
+   ],
+   "rect": [
+    100,
+    100,
+    200,
+    100
+   ],
+   "angle": 0,
+   "scale": 1,
+   "expect": "rotate"
+  },
+  {
+   "point": [
+    4,
+    28
+   ],
+   "rect": [
+    0,
+    0,
+    40,
+    40
+   ],
+   "angle": 0,
+   "scale": 1,
+   "expect": "left"
+  }
+ ],
+ "drag": [
+  {
+   "handle": "move",
+   "from": [
+    150,
+    150
+   ],
+   "to": [
+    170,
+    140
+   ],
+   "rect": [
+    100,
+    100,
+    200,
+    100
+   ],
+   "angle": 0,
+   "lock": 0,
+   "expect": {
+    "rect": [
+     120,
+     90,
+     200,
+     100
+    ],
+    "angle": 0
+   }
+  },
+  {
+   "handle": "bottomRight",
+   "from": [
+    300,
+    200
+   ],
+   "to": [
+    400,
+    200
+   ],
+   "rect": [
+    100,
+    100,
+    200,
+    100
+   ],
+   "angle": 0,
+   "lock": 1,
+   "expect": {
+    "rect": [
+     100,
+     100,
+     300,
+     150
+    ],
+    "angle": 0
+   }
+  },
+  {
+   "handle": "bottomRight",
+   "from": [
+    300,
+    200
+   ],
+   "to": [
+    400,
+    230
+   ],
+   "rect": [
+    100,
+    100,
+    200,
+    100
+   ],
+   "angle": 0,
+   "lock": 0,
+   "expect": {
+    "rect": [
+     100,
+     100,
+     300,
+     130
+    ],
+    "angle": 0
+   }
+  },
+  {
+   "handle": "topLeft",
+   "from": [
+    100,
+    100
+   ],
+   "to": [
+    150,
+    120
+   ],
+   "rect": [
+    100,
+    100,
+    200,
+    100
+   ],
+   "angle": 0,
+   "lock": 0,
+   "expect": {
+    "rect": [
+     150,
+     120,
+     150,
+     80
+    ],
+    "angle": 0
+   }
+  },
+  {
+   "handle": "topLeft",
+   "from": [
+    100,
+    100
+   ],
+   "to": [
+    150,
+    120
+   ],
+   "rect": [
+    100,
+    100,
+    200,
+    100
+   ],
+   "angle": 0,
+   "lock": 1,
+   "expect": {
+    "rect": [
+     150,
+     125,
+     150,
+     75
+    ],
+    "angle": 0
+   }
+  },
+  {
+   "handle": "right",
+   "from": [
+    300,
+    150
+   ],
+   "to": [
+    350,
+    170
+   ],
+   "rect": [
+    100,
+    100,
+    200,
+    100
+   ],
+   "angle": 0,
+   "lock": 0,
+   "expect": {
+    "rect": [
+     100,
+     100,
+     250,
+     100
+    ],
+    "angle": 0
+   }
+  },
+  {
+   "handle": "top",
+   "from": [
+    200,
+    100
+   ],
+   "to": [
+    200,
+    60
+   ],
+   "rect": [
+    100,
+    100,
+    200,
+    100
+   ],
+   "angle": 0,
+   "lock": 0,
+   "expect": {
+    "rect": [
+     100,
+     60,
+     200,
+     140
+    ],
+    "angle": 0
+   }
+  },
+  {
+   "handle": "left",
+   "from": [
+    100,
+    150
+   ],
+   "to": [
+    400,
+    150
+   ],
+   "rect": [
+    100,
+    100,
+    200,
+    100
+   ],
+   "angle": 0,
+   "lock": 0,
+   "expect": {
+    "rect": [
+     299,
+     100,
+     1,
+     100
+    ],
+    "angle": 0
+   }
+  },
+  {
+   "handle": "bottomRight",
+   "from": [
+    300,
+    200
+   ],
+   "to": [
+    50,
+    50
+   ],
+   "rect": [
+    100,
+    100,
+    200,
+    100
+   ],
+   "angle": 0,
+   "lock": 0,
+   "expect": {
+    "rect": [
+     100,
+     100,
+     1,
+     1
+    ],
+    "angle": 0
+   }
+  },
+  {
+   "handle": "rotate",
+   "from": [
+    50,
+    -24
+   ],
+   "to": [
+    124,
+    50
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    100
+   ],
+   "angle": 0,
+   "lock": 0,
+   "expect": {
+    "rect": [
+     0,
+     0,
+     100,
+     100
+    ],
+    "angle": 90
+   }
+  },
+  {
+   "handle": "rotate",
+   "from": [
+    100,
+    50
+   ],
+   "to": [
+    50,
+    100
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    100
+   ],
+   "angle": 45,
+   "lock": 0,
+   "expect": {
+    "rect": [
+     0,
+     0,
+     100,
+     100
+    ],
+    "angle": 135
+   }
+  },
+  {
+   "handle": "bottomRight",
+   "from": [
+    0,
+    100
+   ],
+   "to": [
+    0,
+    150
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    100
+   ],
+   "angle": 90,
+   "lock": 0,
+   "expect": {
+    "rect": [
+     -25,
+     25,
+     150,
+     100
+    ],
+    "angle": 90
+   }
+  },
+  {
+   "handle": "bottom",
+   "from": [
+    200,
+    200
+   ],
+   "to": [
+    230,
+    260
+   ],
+   "rect": [
+    100,
+    100,
+    200,
+    100
+   ],
+   "angle": 0,
+   "lock": 0,
+   "expect": {
+    "rect": [
+     100,
+     100,
+     200,
+     160
+    ],
+    "angle": 0
+   }
+  },
+  {
+   "handle": "bottomRight",
+   "from": [
+    300,
+    200
+   ],
+   "to": [
+    250,
+    200
+   ],
+   "rect": [
+    100,
+    100,
+    200,
+    100
+   ],
+   "angle": 0,
+   "lock": 1,
+   "expect": {
+    "rect": [
+     100,
+     100,
+     150,
+     75
+    ],
+    "angle": 0
+   }
+  },
+  {
+   "handle": "bottomRight",
+   "from": [
+    0,
+    100
+   ],
+   "to": [
+    0,
+    150
+   ],
+   "rect": [
+    0,
+    0,
+    100,
+    100
+   ],
+   "angle": 90,
+   "lock": 1,
+   "expect": {
+    "rect": [
+     -50,
+     0,
+     150,
+     150
+    ],
+    "angle": 90
+   }
+  }
+ ],
+ "snap": [
+  {
+   "rect": [
+    3,
+    200,
+    100,
+    100
+   ],
+   "canvas": [
+    1000,
+    800
+   ],
+   "others": [],
+   "scale": 1,
+   "expect": {
+    "delta": [
+     -3,
+     0
+    ],
+    "guides": [
+     {
+      "vertical": 1,
+      "position": 0,
+      "from": 0,
+      "to": 800
+     }
+    ]
+   }
+  },
+  {
+   "rect": [
+    448,
+    100,
+    100,
+    100
+   ],
+   "canvas": [
+    1000,
+    800
+   ],
+   "others": [],
+   "scale": 1,
+   "expect": {
+    "delta": [
+     2,
+     0
+    ],
+    "guides": [
+     {
+      "vertical": 1,
+      "position": 500,
+      "from": 0,
+      "to": 800
+     }
+    ]
+   }
+  },
+  {
+   "rect": [
+    345,
+    500,
+    100,
+    100
+   ],
+   "canvas": [
+    1000,
+    800
+   ],
+   "others": [
+    [
+     400,
+     50,
+     60,
+     100
+    ]
+   ],
+   "scale": 1,
+   "expect": {
+    "delta": [
+     5,
+     0
+    ],
+    "guides": [
+     {
+      "vertical": 1,
+      "position": 400,
+      "from": 50,
+      "to": 600
+     }
+    ]
+   }
+  },
+  {
+   "rect": [
+    10,
+    10,
+    100,
+    100
+   ],
+   "canvas": [
+    1000,
+    800
+   ],
+   "others": [],
+   "scale": 1,
+   "expect": {
+    "delta": [
+     0,
+     0
+    ],
+    "guides": []
+   }
+  },
+  {
+   "rect": [
+    4,
+    397,
+    100,
+    100
+   ],
+   "canvas": [
+    1000,
+    800
+   ],
+   "others": [],
+   "scale": 1,
+   "expect": {
+    "delta": [
+     -4,
+     3
+    ],
+    "guides": [
+     {
+      "vertical": 1,
+      "position": 0,
+      "from": 0,
+      "to": 800
+     },
+     {
+      "vertical": 0,
+      "position": 400,
+      "from": 0,
+      "to": 1000
+     }
+    ]
+   }
+  },
+  {
+   "rect": [
+    4,
+    397,
+    100,
+    100
+   ],
+   "canvas": [
+    1000,
+    800
+   ],
+   "others": [],
+   "scale": 2,
+   "expect": {
+    "delta": [
+     0,
+     3
+    ],
+    "guides": [
+     {
+      "vertical": 0,
+      "position": 400,
+      "from": 0,
+      "to": 1000
+     }
+    ]
+   }
+  },
+  {
+   "rect": [
+    895,
+    100,
+    100,
+    100
+   ],
+   "canvas": [
+    1000,
+    800
+   ],
+   "others": [],
+   "scale": 1,
+   "expect": {
+    "delta": [
+     5,
+     0
+    ],
+    "guides": [
+     {
+      "vertical": 1,
+      "position": 1000,
+      "from": 0,
+      "to": 800
+     }
+    ]
+   }
+  },
+  {
+   "rect": [
+    100,
+    100,
+    100,
+    100
+   ],
+   "canvas": [
+    1000,
+    800
+   ],
+   "others": [
+    [
+     300,
+     100,
+     50,
+     50
+    ]
+   ],
+   "scale": 1,
+   "expect": {
+    "delta": [
+     0,
+     0
+    ],
+    "guides": [
+     {
+      "vertical": 0,
+      "position": 100,
+      "from": 100,
+      "to": 350
+     }
+    ]
+   }
+  },
+  {
+   "rect": [
+    100,
+    97,
+    100,
+    100
+   ],
+   "canvas": [
+    1000,
+    800
+   ],
+   "others": [
+    [
+     300,
+     100,
+     50,
+     50
+    ]
+   ],
+   "scale": 1,
+   "expect": {
+    "delta": [
+     0,
+     3
+    ],
+    "guides": [
+     {
+      "vertical": 0,
+      "position": 100,
+      "from": 100,
+      "to": 350
+     }
+    ]
+   }
+  },
+  {
+   "rect": [
+    4,
+    200,
+    100,
+    100
+   ],
+   "canvas": [
+    1000,
+    800
+   ],
+   "others": [],
+   "scale": 1,
+   "expect": {
+    "delta": [
+     0,
+     0
+    ],
+    "guides": []
+   },
+   "threshold": 2
+  }
+ ],
+ "crop": [
+  {
+   "rect": [
+    0,
+    0,
+    400,
+    300
+   ],
+   "canvas": [
+    400,
+    300
+   ],
+   "aspect": 1,
+   "angle": 0,
+   "expect": [
+    50.0,
+    0.0,
+    300,
+    300
+   ]
+  },
+  {
+   "rect": [
+    0,
+    0,
+    400,
+    300
+   ],
+   "canvas": [
+    400,
+    300
+   ],
+   "aspect": 1.7777777777777777,
+   "angle": 0,
+   "expect": [
+    0.0,
+    37.5,
+    400,
+    225.0
+   ]
+  },
+  {
+   "rect": [
+    350,
+    250,
+    100,
+    100
+   ],
+   "canvas": [
+    400,
+    300
+   ],
+   "aspect": 0,
+   "angle": 0,
+   "expect": [
+    350,
+    250,
+    50,
+    50
+   ]
+  },
+  {
+   "rect": [
+    -50,
+    -50,
+    600,
+    500
+   ],
+   "canvas": [
+    400,
+    300
+   ],
+   "aspect": 0,
+   "angle": 0,
+   "expect": [
+    0,
+    0,
+    400,
+    300
+   ]
+  },
+  {
+   "rect": [
+    0,
+    0,
+    400,
+    300
+   ],
+   "canvas": [
+    400,
+    300
+   ],
+   "aspect": 0,
+   "angle": 90,
+   "expect": [
+    50.0,
+    37.5,
+    300.0,
+    225.0
+   ]
+  },
+  {
+   "rect": [
+    0,
+    0,
+    400,
+    300
+   ],
+   "canvas": [
+    400,
+    300
+   ],
+   "aspect": 0,
+   "angle": 10,
+   "expect": [
+    35.572,
+    26.679,
+    328.856,
+    246.642
+   ]
+  },
+  {
+   "rect": [
+    0,
+    0,
+    400,
+    300
+   ],
+   "canvas": [
+    400,
+    300
+   ],
+   "aspect": 1,
+   "angle": 10,
+   "expect": [
+    70.517,
+    20.517,
+    258.965,
+    258.965
+   ]
+  },
+  {
+   "rect": [
+    200,
+    150,
+    0,
+    0
+   ],
+   "canvas": [
+    400,
+    300
+   ],
+   "aspect": 0,
+   "angle": 0,
+   "expect": [
+    200,
+    150,
+    1,
+    1
+   ]
+  },
+  {
+   "rect": [
+    100,
+    50,
+    200,
+    100
+   ],
+   "canvas": [
+    400,
+    300
+   ],
+   "aspect": 0,
+   "angle": 0,
+   "expect": [
+    100,
+    50,
+    200,
+    100
+   ]
+  },
+  {
+   "rect": [
+    0,
+    0,
+    450,
+    300
+   ],
+   "canvas": [
+    400,
+    300
+   ],
+   "aspect": 0,
+   "angle": 0,
+   "expect": [
+    0,
+    0,
+    400,
+    300
+   ]
+  },
+  {
+   "rect": [
+    300,
+    200,
+    100,
+    100
+   ],
+   "canvas": [
+    400,
+    300
+   ],
+   "aspect": 0,
+   "angle": 10,
+   "expect": [
+    292.077,
+    192.077,
+    100,
+    100
+   ]
+  },
+  {
+   "rect": [
+    200,
+    200,
+    200,
+    100
+   ],
+   "canvas": [
+    400,
+    300
+   ],
+   "aspect": 0,
+   "angle": 10,
+   "expect": [
+    192.837,
+    183.395,
+    200,
+    100
+   ]
+  },
+  {
+   "rect": [
+    200,
+    200,
+    200,
+    100
+   ],
+   "canvas": [
+    400,
+    300
+   ],
+   "aspect": 0,
+   "angle": -10,
+   "expect": [
+    192.837,
+    183.395,
+    200,
+    100
+   ]
+  },
+  {
+   "rect": [
+    200,
+    200,
+    200,
+    100
+   ],
+   "canvas": [
+    400,
+    300
+   ],
+   "aspect": 0,
+   "angle": 30,
+   "expect": [
+    188.397,
+    156.699,
+    200,
+    100
+   ]
+  },
+  {
+   "rect": [
+    380,
+    280,
+    40,
+    20
+   ],
+   "canvas": [
+    400,
+    300
+   ],
+   "aspect": 0,
+   "angle": 45,
+   "expect": [
+    358.787,
+    268.787,
+    40,
+    20
+   ]
+  },
+  {
+   "rect": [
+    350,
+    250,
+    100,
+    100
+   ],
+   "canvas": [
+    400,
+    300
+   ],
+   "aspect": 0,
+   "angle": 0,
+   "move": 1,
+   "expect": [
+    300.0,
+    200.0,
+    100,
+    100
+   ]
+  },
+  {
+   "rect": [
+    -40,
+    -30,
+    100,
+    100
+   ],
+   "canvas": [
+    400,
+    300
+   ],
+   "aspect": 0,
+   "angle": 0,
+   "move": 1,
+   "expect": [
+    0.0,
+    0.0,
+    100,
+    100
+   ]
+  },
+  {
+   "rect": [
+    0,
+    0,
+    500,
+    200
+   ],
+   "canvas": [
+    400,
+    300
+   ],
+   "aspect": 0,
+   "angle": 0,
+   "move": 1,
+   "expect": [
+    0.0,
+    20.0,
+    400.0,
+    160.0
+   ]
+  }
+ ],
+ "matrix": [
+  {
+   "from": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "to": [
+    20,
+    30,
+    100,
+    50
+   ],
+   "angle": 0,
+   "expect": [
+    1,
+    0,
+    0,
+    1,
+    20,
+    30
+   ]
+  },
+  {
+   "from": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "to": [
+    0,
+    0,
+    200,
+    100
+   ],
+   "angle": 0,
+   "expect": [
+    2,
+    0,
+    0,
+    2,
+    0,
+    0
+   ]
+  },
+  {
+   "from": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "to": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "angle": 90,
+   "expect": [
+    0,
+    1,
+    -1,
+    0,
+    75,
+    -25
+   ]
+  },
+  {
+   "from": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "to": [
+    100,
+    100,
+    50,
+    50
+   ],
+   "angle": 0,
+   "expect": [
+    0.5,
+    0,
+    0,
+    1,
+    100,
+    100
+   ]
+  },
+  {
+   "from": [
+    0,
+    0,
+    100,
+    50
+   ],
+   "to": [
+    0,
+    0,
+    200,
+    50
+   ],
+   "angle": 90,
+   "expect": [
+    0,
+    2,
+    -1,
+    0,
+    125,
+    -75
+   ]
+  }
+ ]
+}

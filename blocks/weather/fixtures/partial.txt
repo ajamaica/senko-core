@@ -1,0 +1,6 @@
+{"v":1,
+ "location":{"name":"Mexico City","lat":19.43,"lon":-99.13},
+ "current":{"time":"2026-10-01T09:00:00-06:00","condition":"partly_cloudy","temp_c":18.2,"feels_c":17.5,
+            "humidity":0.62,"wind_kmh":9.0,"wind_deg":120,"uv":4,"is_day":true},
+ "hourly":[
+  {"time":"2026-10-01T10:00:00-06:00","temp_c":19.0,"precip_chance":0.1,"condi

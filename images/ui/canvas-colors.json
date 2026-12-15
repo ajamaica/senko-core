@@ -1,0 +1,7 @@
+{
+  "pasteboard": { "light": "#E4DCCB", "dark": "#171512" },
+  "checkerA": { "light": "#FFFFFF", "dark": "#3A3630" },
+  "checkerB": { "light": "#E9E4DA", "dark": "#2F2B26" },
+  "square": 8,
+  "thumbnailSquare": 4
+}

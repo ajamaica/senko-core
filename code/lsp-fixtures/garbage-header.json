@@ -1,0 +1,5 @@
+{
+  "comment": "Writes a header that is not one (a misspelled Content-Length with a word for a number) at start.",
+  "capabilities": {},
+  "modes": {"garbageHeader": true}
+}

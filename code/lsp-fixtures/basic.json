@@ -1,0 +1,33 @@
+{
+  "comment": "A well-behaved server: incremental sync, the usual providers, plain answers.",
+  "capabilities": {
+    "positionEncoding": "utf-16",
+    "textDocumentSync": {"openClose": true, "change": 2, "save": {"includeText": false}},
+    "completionProvider": {"triggerCharacters": ["."], "resolveProvider": false},
+    "hoverProvider": true,
+    "signatureHelpProvider": {"triggerCharacters": ["(", ","]},
+    "definitionProvider": true,
+    "referencesProvider": true,
+    "documentSymbolProvider": true,
+    "documentFormattingProvider": true,
+    "documentRangeFormattingProvider": true,
+    "renameProvider": {"prepareProvider": true},
+    "codeActionProvider": {"codeActionKinds": ["quickfix", "source.organizeImports"]}
+  },
+  "on": {
+    "textDocument/completion": {"result": {"isIncomplete": false, "items": [
+      {"label": "print", "kind": 3, "detail": "print(*values)"},
+      {"label": "property", "kind": 10}
+    ]}},
+    "textDocument/hover": {"result": {"contents": {"kind": "markdown", "value": "```python\ndef print(*values)\n```"}}},
+    "textDocument/definition": {"result": {"uri": "{{uri}}", "range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 5}}}},
+    "textDocument/references": {"result": [
+      {"uri": "{{uri}}", "range": {"start": {"line": "{{line}}", "character": "{{col}}"}, "end": {"line": "{{line}}", "character": "{{col}}"}}}
+    ]},
+    "textDocument/documentSymbol": {"result": [
+      {"name": "main", "kind": 12, "range": {"start": {"line": 0, "character": 0}, "end": {"line": 2, "character": 0}},
+       "selectionRange": {"start": {"line": 0, "character": 4}, "end": {"line": 0, "character": 8}}}
+    ]},
+    "textDocument/formatting": {"result": []}
+  }
+}

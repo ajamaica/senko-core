@@ -1,0 +1,1025 @@
+//! Guest filesystem. Guest paths never reach host filesystem calls.
+mod confine;
+mod data;
+mod host;
+mod legacy;
+mod mounts;
+mod store;
+mod transfer;
+use crate::Error;
+pub use confine::Confinement;
+pub(crate) use data::{DEMAND_PAGE_MIN, Data, Spool, Stored};
+pub use legacy::LegacyEntry;
+pub use mounts::DirectoryMount;
+use std::{
+    cell::{Cell, RefCell},
+    collections::{BTreeMap, VecDeque},
+    io::Read,
+    path::Path,
+    rc::{Rc, Weak},
+    sync::Arc,
+};
+pub(crate) use transfer::Transfer;
+pub(crate) const ENOENT: i64 = -2;
+pub(crate) type Result<T> = std::result::Result<T, i64>;
+#[derive(Clone, PartialEq, Eq)]
+pub(crate) enum Contents {
+    File(Data),
+    Dir,
+    Null,
+    /// Virtual special inode. Never open a host device, FIFO, or socket.
+    Special(u32),
+    Symlink(String),
+}
+#[derive(Clone, PartialEq, Eq)]
+pub(crate) struct Node {
+    pub contents: Contents,
+    pub mode: u32,
+    pub mtime: [u64; 2],
+    pub atime: [u64; 2],
+    pub ctime: [u64; 2],
+    pub uid: u32,
+    pub gid: u32,
+}
+impl Node {
+    fn contents_len(&self) -> usize {
+        if let Contents::File(data) = &self.contents { data.resident() } else { 0 }
+    }
+    pub(crate) fn device(&self) -> Option<u32> {
+        match self.contents {
+            Contents::Null => Some(0x103),
+            Contents::Special(rdev) if self.mode & 0o170000 == 0o20000 => Some(rdev),
+            _ => None,
+        }
+    }
+    fn new(contents: Contents, mode: u32) -> Self {
+        let time = now();
+        Self { contents, mode, mtime: time, atime: time, ctime: time, uid: 0, gid: 0 }
+    }
+}
+pub(crate) fn now() -> [u64; 2] {
+    let d = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default();
+    [d.as_secs(), u64::from(d.subsec_nanos())]
+}
+type CachedFilePage = (Weak<RefCell<[u8; 4096]>>, Rc<Cell<bool>>);
+pub(crate) struct InodeLease {
+    host: Option<host::PinnedFile>,
+}
+pub struct Rootfs {
+    pub(crate) names: BTreeMap<String, usize>,
+    pub(crate) nodes: Vec<Node>,
+    cookies: BTreeMap<String, u64>,
+    next_cookie: u64,
+    used: usize,
+    budget: usize,
+    pub(crate) dirty: bool,
+    store: Option<store::Store>,
+    file_pages: BTreeMap<(usize, usize), CachedFilePage>,
+    mounts: mounts::Mounts,
+    leases: BTreeMap<usize, Weak<InodeLease>>,
+}
+impl Rootfs {
+    pub(crate) fn native_stub(&mut self, path: &str) -> Result<String> {
+        if !store::valid_path(path) || path == "/" || path.len() > 4096 || self.mount_for(path).is_some() {
+            return Err(-22);
+        }
+        let mut parent = String::new();
+        let parts: Vec<_> = path[1..].split('/').collect();
+        for part in &parts[..parts.len() - 1] {
+            parent.push('/');
+            parent.push_str(part);
+            if self.lookup("/", &parent, true) == Err(ENOENT) {
+                self.mkdir("/", &parent, 0o755)?;
+            }
+        }
+        let resolved = self.resolve("/", path, true, true)?;
+        if self.mount_for(&resolved).is_some() {
+            return Err(-95);
+        }
+        if self.lookup("/", &resolved, true) == Err(ENOENT) {
+            let (id, _) = self.open("/", &resolved, 0x41, 0o755)?;
+            self.write(id, 0, b"#!/bin/sh\nprintf '%s\\n' 'Command unavailable in this session' >&2\nexit 127\n")?;
+        }
+        let id = self.lookup("/", &resolved, true)?;
+        self.file(id)?;
+        Ok(resolved)
+    }
+    /// Import a trusted rootfs directory without following symlinks. Guest changes stay in memory.
+    pub fn import(path: &Path, budget: usize) -> std::result::Result<Self, Error> {
+        Self::import_tree(path, budget, true)
+    }
+    fn import_tree(path: &Path, budget: usize, devices: bool) -> std::result::Result<Self, Error> {
+        let mut fs = Self {
+            names: BTreeMap::new(),
+            nodes: Vec::new(),
+            cookies: BTreeMap::new(),
+            next_cookie: 3,
+            used: 0,
+            budget,
+            dirty: false,
+            store: None,
+            file_pages: BTreeMap::new(),
+            mounts: mounts::Mounts::default(),
+            leases: BTreeMap::new(),
+        };
+        fs.insert("/".into(), Node::new(Contents::Dir, 0o40755)).map_err(|_| Error::Limit("rootfs entries"))?;
+        if !std::fs::symlink_metadata(path).map_err(|e| Error::Io(e.to_string()))?.is_dir() {
+            return Err(Error::UnsupportedElf("rootfs must be a directory"));
+        }
+        fs.import_dir(path, "/", 0, &mut BTreeMap::new())?;
+        if devices {
+            fs.ensure_devices().map_err(|_| Error::Limit("rootfs entries"))?;
+        }
+        Ok(fs)
+    }
+    /// The character devices the runtime implements (null, zero, full, random,
+    /// urandom). Also run when a saved store loads, so stores written before a
+    /// device existed gain it. Existing entries, including user replacements, stay.
+    pub(crate) fn ensure_devices(&mut self) -> Result<()> {
+        if self.lookup("/", "/dev", true).is_err() {
+            return Ok(());
+        }
+        for (name, contents) in [
+            ("null", Contents::Null),
+            ("zero", Contents::Special(0x105)),
+            ("full", Contents::Special(0x107)),
+            ("random", Contents::Special(0x108)),
+            ("urandom", Contents::Special(0x109)),
+        ] {
+            let path = format!("/dev/{name}");
+            if !self.names.contains_key(&path) {
+                self.insert(path, Node::new(contents, 0o20666))?;
+            }
+        }
+        Ok(())
+    }
+    fn insert(&mut self, path: String, node: Node) -> Result<usize> {
+        if self.names.len() >= 16384 || self.nodes.len() >= 16384 && self.mounts.free.is_empty() {
+            return Err(-28);
+        }
+        self.ensure_path_writable(&path)?;
+        self.ensure_confined_creatable(&path, matches!(node.contents, Contents::Dir))?;
+        let mount = self.mount_for(&path).map(|binding| binding.mount);
+        self.host_create(&path, &node)?;
+        let path = self.physical(&path);
+        let id = if let Some(id) = self.mounts.free.pop() {
+            self.nodes[id] = node;
+            id
+        } else {
+            let id = self.nodes.len();
+            self.nodes.push(node);
+            id
+        };
+        if let Some(mount) = mount {
+            self.mounts.owners.insert(id, mount);
+        }
+        self.dirty = true;
+        self.cookies.insert(path.clone(), self.next_cookie);
+        self.next_cookie += 1;
+        self.names.insert(path, id);
+        Ok(id)
+    }
+    fn import_dir(
+        &mut self,
+        host: &Path,
+        guest: &str,
+        depth: usize,
+        links: &mut BTreeMap<(u64, u64), usize>,
+    ) -> std::result::Result<(), Error> {
+        if depth > 64 {
+            return Err(Error::Limit("rootfs directory depth"));
+        }
+        for entry in std::fs::read_dir(host).map_err(|e| Error::Io(e.to_string()))? {
+            let entry = entry.map_err(|e| Error::Io(e.to_string()))?;
+            let name = entry.file_name().into_string().map_err(|_| Error::UnsupportedElf("non-UTF8 rootfs path"))?;
+            let path = format!("{}{name}", if guest == "/" { "/".to_owned() } else { format!("{guest}/") });
+            if path.len() > 4096 {
+                return Err(Error::Limit("rootfs path length"));
+            }
+            let metadata = std::fs::symlink_metadata(entry.path()).map_err(|e| Error::Io(e.to_string()))?;
+            #[cfg(unix)]
+            let mode = {
+                use std::os::unix::fs::PermissionsExt;
+                metadata.permissions().mode()
+            };
+            #[cfg(not(unix))]
+            let mode = if metadata.is_dir() { 0o40755 } else { 0o100755 };
+            #[cfg(unix)]
+            let identity = {
+                use std::os::unix::fs::MetadataExt;
+                (metadata.dev(), metadata.ino())
+            };
+            #[cfg(not(unix))]
+            let identity = (0, self.nodes.len() as u64);
+            if !metadata.is_dir()
+                && let Some(&id) = links.get(&identity)
+            {
+                if self.names.len() >= 16384 {
+                    return Err(Error::Limit("rootfs entries"));
+                }
+                self.names.insert(path.clone(), id);
+                self.cookies.insert(path, self.next_cookie);
+                self.next_cookie += 1;
+                continue;
+            }
+            let contents = if metadata.file_type().is_symlink() {
+                Contents::Symlink(
+                    std::fs::read_link(entry.path())
+                        .map_err(|e| Error::Io(e.to_string()))?
+                        .into_os_string()
+                        .into_string()
+                        .map_err(|_| Error::UnsupportedElf("non-UTF8 rootfs symlink"))?,
+                )
+            } else if metadata.is_dir() {
+                Contents::Dir
+            } else if metadata.is_file() {
+                if let Some(objects) = data::import_objects() {
+                    // A persistent store's first import: stream to disk, never into memory.
+                    let stored = data::store_file(&objects, &entry.path(), metadata.len()).map_err(|e| Error::Io(e.to_string()))?;
+                    Contents::File(Data::Stored(Arc::new(stored)))
+                } else {
+                    let remaining = self.budget.saturating_sub(self.used);
+                    if metadata.len() > remaining as u64 {
+                        return Err(Error::Limit("rootfs bytes"));
+                    }
+                    let mut data = Vec::new();
+                    std::fs::File::open(entry.path())
+                        .map_err(|e| Error::Io(e.to_string()))?
+                        .take(remaining as u64 + 1)
+                        .read_to_end(&mut data)
+                        .map_err(|e| Error::Io(e.to_string()))?;
+                    if data.len() > remaining {
+                        return Err(Error::Limit("rootfs bytes"));
+                    }
+                    self.used += data.len();
+                    Contents::File(data.into())
+                }
+            } else {
+                return Err(Error::UnsupportedElf("rootfs special file"));
+            };
+            self.insert(
+                path.clone(),
+                Node {
+                    contents,
+                    mode,
+                    atime: metadata
+                        .accessed()
+                        .ok()
+                        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                        .map_or([0, 0], |d| [d.as_secs(), u64::from(d.subsec_nanos())]),
+                    ctime: now(),
+                    uid: 0,
+                    gid: 0,
+                    mtime: metadata
+                        .modified()
+                        .ok()
+                        .and_then(|t| t.duration_since(std::time::UNIX_EPOCH).ok())
+                        .map_or([0, 0], |d| [d.as_secs(), u64::from(d.subsec_nanos())]),
+                },
+            )
+            .map_err(|_| Error::Limit("rootfs entries"))?;
+            links.insert(identity, self.names[&path]);
+            if metadata.is_dir() {
+                self.import_dir(&entry.path(), &path, depth + 1, links)?;
+            }
+        }
+        Ok(())
+    }
+    pub(crate) fn resolve(&self, cwd: &str, path: &str, follow: bool, missing: bool) -> Result<String> {
+        if path.is_empty() {
+            return Err(ENOENT);
+        }
+        if path.contains('\0') {
+            return Err(-22);
+        }
+        if path.len() > 4096 {
+            return Err(-36);
+        }
+        let mut components: Vec<String> =
+            if path.starts_with('/') { Vec::new() } else { cwd.split('/').filter(|s| !s.is_empty()).map(str::to_owned).collect() };
+        let mut pending: VecDeque<String> = path.split('/').map(str::to_owned).collect();
+        let mut links = 0;
+        while let Some(part) = pending.pop_front() {
+            if part.is_empty() || part == "." {
+                continue;
+            }
+            if part == ".." {
+                components.pop();
+                continue;
+            }
+            if part.len() > 255 {
+                return Err(-36);
+            }
+            components.push(part);
+            let current = format!("/{}", components.join("/"));
+            self.ensure_visible(&current)?;
+            let Some(id) = self.names.get(&self.physical(&current)) else {
+                if missing && pending.is_empty() {
+                    return Ok(current);
+                }
+                return Err(ENOENT);
+            };
+            if let Contents::Symlink(target) = &self.nodes[*id].contents
+                && (follow || !pending.is_empty())
+            {
+                links += 1;
+                if links > 40 {
+                    return Err(-40);
+                }
+                components.pop();
+                if target.starts_with('/') {
+                    components.clear();
+                }
+                for piece in target.split('/').rev() {
+                    pending.push_front(piece.to_owned());
+                }
+            } else if !pending.is_empty() && !matches!(self.nodes[*id].contents, Contents::Dir) {
+                return Err(-20);
+            }
+        }
+        let resolved = format!("/{}", components.join("/"));
+        self.ensure_visible(&resolved)?;
+        Ok(resolved)
+    }
+    pub(crate) fn lookup(&self, cwd: &str, path: &str, follow: bool) -> Result<usize> {
+        let path = self.resolve(cwd, path, follow, false)?;
+        let id = self.names.get(&self.physical(&path)).copied().ok_or(ENOENT)?;
+        self.ensure_confined_inode_readable(id)?;
+        Ok(id)
+    }
+    pub(crate) fn file(&self, id: usize) -> Result<&[u8]> {
+        match &self.nodes[id].contents {
+            Contents::File(data) => data.bytes(),
+            Contents::Dir => Err(-21),
+            _ => Err(-40),
+        }
+    }
+    /// A regular file's length, without loading a stored object.
+    pub(crate) fn file_len(&self, id: usize) -> Result<usize> {
+        match &self.nodes[id].contents {
+            Contents::File(data) => Ok(data.len()),
+            Contents::Dir => Err(-21),
+            _ => Err(-40),
+        }
+    }
+    /// Copy file bytes at `offset` into `buf`, reading a stored object by range.
+    pub(crate) fn read_at(&self, id: usize, offset: usize, buf: &mut [u8]) -> Result<usize> {
+        match &self.nodes[id].contents {
+            Contents::File(data) => data.read_at(offset, buf),
+            Contents::Dir => Err(-21),
+            _ => Err(-40),
+        }
+    }
+    pub(crate) fn executable(&self, cwd: &str, path: &str) -> Result<Data> {
+        let id = self.lookup(cwd, path, true)?;
+        if self.nodes[id].mode & 0o111 == 0 {
+            return Err(-13);
+        }
+        let Contents::File(data) = &self.nodes[id].contents else {
+            return Err(if matches!(self.nodes[id].contents, Contents::Dir) { -21 } else { -40 });
+        };
+        // Small programs load whole, verifying a stored object. A spool can't be executed unsealed.
+        if data.len() < DEMAND_PAGE_MIN || matches!(data, Data::Spool(_)) {
+            data.bytes()?;
+        }
+        Ok(data.clone())
+    }
+    /// Resolve Linux script interpreters entirely inside this guest filesystem.
+    pub(crate) fn program(&self, cwd: &str, path: &str, args: &[String]) -> Result<(Data, Vec<String>)> {
+        let mut path = path.to_owned();
+        let mut args = args.to_vec();
+        for depth in 0..=4 {
+            let program = self.executable(cwd, &path)?;
+            let mut start = [0; 256];
+            let read = program.read_at(0, &mut start)?;
+            let prefix = &start[..read];
+            if !prefix.starts_with(b"#!") {
+                return Ok((program, args));
+            }
+            if depth == 4 {
+                return Err(-40);
+            }
+            let end = prefix.iter().position(|b| *b == b'\n' || *b == 0);
+            let line = &prefix[2..end.unwrap_or(prefix.len().min(255))];
+            let text = std::str::from_utf8(line).map_err(|_| -8)?;
+            let text = text.trim_matches([' ', '\t']);
+            let split = text.find([' ', '\t']).unwrap_or(text.len());
+            if split == 0 || (end.is_none() && program.len() >= 256 && split == text.len()) {
+                return Err(-8);
+            }
+            let interpreter = &text[..split];
+            let optional = text[split..].trim_start_matches([' ', '\t']);
+            let mut next = vec![interpreter.to_owned()];
+            if !optional.is_empty() {
+                next.push(optional.to_owned());
+            }
+            next.push(path);
+            next.extend(args.into_iter().skip(1));
+            args = next;
+            path = interpreter.to_owned();
+        }
+        unreachable!()
+    }
+    /// O_PATH: names a file without opening it for I/O, so only directory and no-follow flags
+    /// matter, and a no-follow open can hold a symlink itself.
+    pub(crate) fn open_path(&self, cwd: &str, path: &str, flags: u64) -> Result<usize> {
+        let id = self.lookup(cwd, path, flags & 0x8000 == 0)?;
+        if flags & 0x4000 != 0 && !matches!(self.nodes[id].contents, Contents::Dir) {
+            return Err(-20);
+        }
+        Ok(id)
+    }
+    pub(crate) fn open(&mut self, cwd: &str, path: &str, flags: u64, mode: u32) -> Result<(usize, String)> {
+        // AArch64 overrides O_DIRECTORY/O_NOFOLLOW/O_LARGEFILE in asm/fcntl.h.
+        if flags & 3 == 3 || flags & !(3 | 0x40 | 0x80 | 0x100 | 0x200 | 0x400 | 0x800 | 0x4000 | 0x8000 | 0x20000 | 0x80000) != 0 {
+            return Err(-95);
+        }
+        if flags & 0xc0 == 0xc0 && self.lookup(cwd, path, false).is_ok() {
+            return Err(-17);
+        }
+        if flags & 0x4040 == 0x4040 {
+            return Err(-22);
+        }
+        let path = self.resolve(cwd, path, flags & 0x8000 == 0, flags & 0x40 != 0)?;
+        let id = if let Some(id) = self.names.get(&self.physical(&path)).copied() {
+            if flags & 0xc0 == 0xc0 {
+                return Err(-17);
+            }
+            self.ensure_confined_inode_readable(id)?;
+            id
+        } else {
+            let parent = path.rsplit_once('/').map(|(p, _)| if p.is_empty() { "/" } else { p }).ok_or(ENOENT)?;
+            let p = self.lookup("/", parent, true)?;
+            if !matches!(self.nodes[p].contents, Contents::Dir) {
+                return Err(-20);
+            }
+            self.insert(path.clone(), Node::new(Contents::File(Data::empty()), 0o100000 | (mode & 0o777)))?
+        };
+        if flags & 3 != 0 {
+            self.ensure_data_writable(id)?;
+        }
+        if flags & 0x200 == 0 {
+            self.refresh_host_file(id)?;
+        }
+        if matches!(self.nodes[id].contents, Contents::Symlink(_)) {
+            return Err(-40);
+        }
+        if let Contents::Special(_) = self.nodes[id].contents
+            && !self.nodes[id].device().is_some_and(|dev| matches!(dev, 0x103 | 0x105 | 0x107 | 0x108 | 0x109))
+        {
+            return Err(-6); // Retain unsupported special inodes without opening host resources.
+        }
+        if flags & 0x4000 != 0 && !matches!(self.nodes[id].contents, Contents::Dir) {
+            return Err(-20);
+        }
+        if flags & 3 != 0 && matches!(self.nodes[id].contents, Contents::Dir) {
+            return Err(-21);
+        }
+        if flags & 0x200 != 0 && flags & 3 != 0 && matches!(self.nodes[id].contents, Contents::File(_)) {
+            self.truncate(id, 0)?;
+        }
+        Ok((id, path))
+    }
+    /// `dir`: the new entry will be a directory.
+    fn destination(&self, cwd: &str, path: &str, dir: bool) -> Result<String> {
+        let path = self.resolve(cwd, path, false, true)?;
+        self.ensure_path_writable(&path)?;
+        if self.names.contains_key(&self.physical(&path)) {
+            return Err(-17);
+        }
+        self.ensure_confined_creatable(&path, dir)?;
+        let parent = path.rsplit_once('/').map(|(p, _)| if p.is_empty() { "/" } else { p }).ok_or(ENOENT)?;
+        let id = self.lookup("/", parent, true)?;
+        if !matches!(self.nodes[id].contents, Contents::Dir) {
+            return Err(-20);
+        }
+        Ok(path)
+    }
+    pub(crate) fn mkdir(&mut self, cwd: &str, path: &str, mode: u32) -> Result<()> {
+        if path.len() > 4096 {
+            return Err(-36);
+        }
+        // mkdir creates a directory, so trailing separators are valid even
+        // when the last component does not exist yet (BusyBox mkdir -p).
+        let trimmed = path.trim_end_matches('/');
+        let path = self.destination(cwd, if trimmed.is_empty() && !path.is_empty() { "/" } else { trimmed }, true)?;
+        self.insert(path, Node::new(Contents::Dir, 0o40000 | (mode & 0o7777)))?;
+        Ok(())
+    }
+    pub(crate) fn symlink(&mut self, cwd: &str, target: &str, path: &str) -> Result<()> {
+        if target.is_empty() {
+            return Err(-2);
+        }
+        if target.len() > 4096 {
+            return Err(-36);
+        }
+        let path = self.destination(cwd, path, false)?;
+        self.ensure_confined_link_allowed(&path)?;
+        self.insert(path, Node::new(Contents::Symlink(target.into()), 0o120777))?;
+        Ok(())
+    }
+    pub(crate) fn hardlink(&mut self, old_cwd: &str, old: &str, new_cwd: &str, new: &str, follow: bool) -> Result<()> {
+        let old = self.resolve(old_cwd, old, follow, false)?;
+        let id = self.lookup("/", &old, follow)?;
+        if matches!(self.nodes[id].contents, Contents::Dir) {
+            return Err(-1);
+        }
+        let path = self.destination(new_cwd, new, false)?;
+        if matches!(self.nodes[id].contents, Contents::Symlink(_)) {
+            self.ensure_confined_link_allowed(&path)?;
+        }
+        if !self.same_mount(&old, &path) {
+            return Err(-18);
+        }
+        if self.confinement().is_some() {
+            self.ensure_writable(id)?; // A new name must not reach an inode the view can't change.
+        }
+        let path = self.physical(&path);
+        if self.names.len() >= 16384 {
+            return Err(-28);
+        }
+        self.host_hardlink(&self.physical(&old), &path)?;
+        self.cookies.insert(path.clone(), self.next_cookie);
+        self.next_cookie += 1;
+        self.names.insert(path, id);
+        self.dirty = true;
+        Ok(())
+    }
+    pub(crate) fn unlink(&mut self, cwd: &str, path: &str, directory: bool) -> Result<()> {
+        if matches!(path.rsplit('/').next(), Some("." | "..")) {
+            return Err(-22);
+        }
+        let path = self.resolve(cwd, path, false, false)?;
+        if path == "/" {
+            return Err(-16);
+        }
+        self.ensure_moveable(&path)?;
+        let path = self.physical(&path);
+        let id = self.names[&path];
+        let is_dir = matches!(self.nodes[id].contents, Contents::Dir);
+        if directory && !is_dir {
+            return Err(-20);
+        }
+        if !directory && is_dir {
+            return Err(-21);
+        }
+        if is_dir && self.names.keys().any(|name| name.starts_with(&format!("{path}/"))) {
+            return Err(-39);
+        }
+        self.host_unlink(&path, directory)?;
+        self.cookies.remove(&path);
+        self.names.remove(&path);
+        self.dirty = true;
+        Ok(())
+    }
+    pub(crate) fn rename(&mut self, old_cwd: &str, old: &str, new_cwd: &str, new: &str) -> Result<(String, String)> {
+        self.rename_with(old_cwd, old, new_cwd, new, false)
+    }
+    /// Refuses any entry at `new` in the same step as the rename, including on mounted host folders.
+    pub(crate) fn rename_no_replace(&mut self, old: &str, new: &str) -> Result<(String, String)> {
+        self.rename_with("/", old, "/", new, true)
+    }
+    fn rename_with(&mut self, old_cwd: &str, old: &str, new_cwd: &str, new: &str, no_replace: bool) -> Result<(String, String)> {
+        if matches!(old.rsplit('/').next(), Some("." | "..")) || matches!(new.rsplit('/').next(), Some("." | "..")) {
+            return Err(-22);
+        }
+        let old = self.resolve(old_cwd, old, false, false)?;
+        let new = self.resolve(new_cwd, new, false, true)?;
+        if old == "/" || new == "/" {
+            return Err(-16);
+        }
+        self.ensure_moveable(&old)?;
+        self.ensure_moveable(&new)?;
+        if !self.same_mount(&old, &new) {
+            return Err(-18);
+        }
+        let logical = (old.clone(), new.clone());
+        let old = self.physical(&old);
+        let new = self.physical(&new);
+        let id = self.names[&old];
+        if no_replace && self.names.contains_key(&new) {
+            return Err(-17);
+        }
+        if old == new || self.names.get(&new) == Some(&id) {
+            return Ok((logical.0.clone(), logical.0));
+        }
+        if new.starts_with(&format!("{old}/")) {
+            return Err(-22);
+        }
+        let directory = matches!(self.nodes[id].contents, Contents::Dir);
+        if let Some(target) = self.names.get(&new) {
+            let target_dir = matches!(self.nodes[*target].contents, Contents::Dir);
+            if directory != target_dir {
+                return Err(if directory { -20 } else { -21 });
+            }
+            if target_dir && self.names.keys().any(|name| name.starts_with(&format!("{new}/"))) {
+                return Err(-39);
+            }
+        }
+        let moved: Vec<_> = self
+            .names
+            .iter()
+            .filter(|(name, _)| *name == &old || name.starts_with(&format!("{old}/")))
+            .map(|(name, id)| (name.clone(), format!("{new}{}", &name[old.len()..]), *id))
+            .collect();
+        if moved.iter().any(|(_, name, _)| logical.1.len() + name.len() - new.len() > 4096) {
+            return Err(-36);
+        }
+        // Protected git entries can't be planted whole: no moved entry may land on one
+        // (`mv stage .git/modules/x` with stage/config or stage/hooks).
+        if let Some(policy) = self.confinement()
+            && moved.iter().any(|(_, name, _)| policy.git(&format!("{}{}", logical.1, &name[new.len()..])).is_some())
+        {
+            return Err(-30);
+        }
+        // Nor can a link: not moved into a git directory, alone or inside a folder.
+        if moved.iter().any(|(_, name, id)| {
+            matches!(self.nodes[*id].contents, Contents::Symlink(_))
+                && self.ensure_confined_link_allowed(&format!("{}{}", logical.1, &name[new.len()..])).is_err()
+        }) {
+            return Err(-30);
+        }
+        self.host_rename(&old, &new, no_replace)?;
+        self.cookies.remove(&new);
+        self.names.remove(&new);
+        for (from, to, id) in moved {
+            let cookie = self.cookies.remove(&from).unwrap();
+            self.names.remove(&from);
+            self.cookies.insert(to.clone(), cookie);
+            self.names.insert(to, id);
+        }
+        self.dirty = true;
+        Ok(logical)
+    }
+    pub(crate) fn path(&self, id: usize) -> Result<String> {
+        self.names.iter().filter(|(_, node)| **node == id).find_map(|(path, _)| self.logical(path)).ok_or(ENOENT)
+    }
+    pub(crate) fn nlink(&self, id: usize) -> u32 {
+        let count = self.names.values().filter(|node| **node == id).count() as u32;
+        if matches!(self.nodes[id].contents, Contents::Dir) && count > 0 {
+            let path = self.names.iter().find_map(|(path, node)| (*node == id).then_some(path.as_str())).unwrap();
+            2 + self
+                .names
+                .iter()
+                .filter(|(name, node)| {
+                    name.as_str() != "/"
+                        && name.rsplit_once('/').is_some_and(|(parent, _)| if parent.is_empty() { path == "/" } else { parent == path })
+                        && matches!(self.nodes[**node].contents, Contents::Dir)
+                })
+                .count() as u32
+        } else {
+            count
+        }
+    }
+    pub(crate) fn entries(&self, id: usize) -> Result<Vec<(u64, u64, String, u8)>> {
+        if !matches!(self.nodes[id].contents, Contents::Dir) {
+            return Err(-20);
+        }
+        let path = self.path(id)?;
+        self.ensure_confined_listable(&path)?;
+        let physical = self.physical(&path);
+        let parent = path.rsplit_once('/').map(|(p, _)| if p.is_empty() { "/" } else { p }).unwrap_or("/");
+        let mut entries = vec![(1, id as u64 + 1, ".".into(), 4), (2, self.lookup("/", parent, true)? as u64 + 1, "..".into(), 4)];
+        for name in self.names.keys() {
+            if name == "/" {
+                continue;
+            }
+            let Some((parent, leaf)) = name.rsplit_once('/') else {
+                continue;
+            };
+            if (if parent.is_empty() { "/" } else { parent }) == physical {
+                let logical = format!("{}/{leaf}", path.trim_end_matches('/'));
+                let actual = self.physical(&logical);
+                let node = self.names[&actual];
+                entries.push((self.cookies[&actual], node as u64 + 1, leaf.to_owned(), ((self.nodes[node].mode >> 12) & 15) as u8));
+            }
+        }
+        entries.sort_by_key(|entry| entry.0);
+        Ok(entries)
+    }
+    pub(crate) fn truncate(&mut self, id: usize, len: usize) -> Result<()> {
+        self.ensure_writable(id)?;
+        if let Some(spool) = self.spool_for(id, len)? {
+            spool.set_len(len)?;
+            self.touch_file(id);
+            return Ok(());
+        }
+        self.make_resident(id, len, len)?;
+        let old = self.file_len(id)?;
+        self.reserve_file(id, len)?;
+        self.host_truncate(id, len)?;
+        let Contents::File(Data::Memory(data)) = &mut self.nodes[id].contents else { unreachable!() };
+        Arc::make_mut(data).resize(len, 0);
+        self.used = self.used - old + len;
+        self.nodes[id].mtime = now();
+        self.nodes[id].ctime = self.nodes[id].mtime;
+        self.dirty = true;
+        self.refresh_file_pages(id);
+        Ok(())
+    }
+    pub(crate) fn write(&mut self, id: usize, offset: usize, bytes: &[u8]) -> Result<usize> {
+        self.ensure_data_writable(id)?;
+        if bytes.is_empty() {
+            self.file_len(id)?;
+            return Ok(0);
+        }
+        let end = offset.checked_add(bytes.len()).ok_or(-27i64)?;
+        let size = end.max(self.file_len(id)?);
+        if let Some(spool) = self.spool_for(id, size)? {
+            spool.write_at(offset, bytes)?;
+            self.touch_file(id);
+            return Ok(bytes.len());
+        }
+        let keep = self.file_len(id)?;
+        self.make_resident(id, end.max(keep), keep)?;
+        let old = self.file_len(id)?;
+        self.reserve_file(id, end)?;
+        let count = self.host_write(id, offset, bytes)?;
+        if count == 0 {
+            return Ok(0);
+        }
+        let length = old.max(offset + count);
+        let Contents::File(Data::Memory(data)) = &mut self.nodes[id].contents else { unreachable!() };
+        let data = Arc::make_mut(data);
+        data.resize(length, 0);
+        data[offset..offset + count].copy_from_slice(&bytes[..count]);
+        self.used = self.used - old + length;
+        if !bytes.is_empty() {
+            self.nodes[id].mtime = now();
+            self.nodes[id].ctime = self.nodes[id].mtime;
+            self.dirty = true;
+        }
+        self.refresh_file_pages(id);
+        Ok(count)
+    }
+    fn reserve_file(&mut self, id: usize, length: usize) -> Result<()> {
+        let Contents::File(Data::Memory(data)) = &mut self.nodes[id].contents else {
+            return Err(-21);
+        };
+        let data = Arc::make_mut(data);
+        data.try_reserve(length.saturating_sub(data.len())).map_err(|_| -12i64)
+    }
+    /// The spool to write file `id` through when it is already spooled, or when its
+    /// resulting size `length` makes it a large file in a persistent store. Converting copies its current bytes once and
+    /// releases their memory. Host-mounted files and in-memory filesystems never spool.
+    fn spool_for(&mut self, id: usize, length: usize) -> Result<Option<Arc<Spool>>> {
+        let Contents::File(data) = &self.nodes[id].contents else {
+            return Err(-21);
+        };
+        if let Data::Spool(spool) = data {
+            return Ok(Some(spool.clone()));
+        }
+        let Some(store) = &self.store else {
+            return Ok(None);
+        };
+        if length < data::SPOOL_MIN.min(self.budget / 2) || self.mounts.owners.contains_key(&id) {
+            return Ok(None);
+        }
+        let spool = match data {
+            Data::Memory(bytes) => Spool::create(&store.objects_directory(), bytes, None),
+            Data::Stored(stored) => Spool::create(&store.objects_directory(), &[], Some(stored.path())),
+            Data::Spool(_) => unreachable!(),
+        }
+        .map(Arc::new)
+        .map_err(|_| -5i64)?;
+        self.used -= self.nodes[id].contents_len();
+        self.nodes[id].contents = Contents::File(Data::Spool(spool.clone()));
+        Ok(Some(spool))
+    }
+    fn touch_file(&mut self, id: usize) {
+        self.nodes[id].mtime = now();
+        self.nodes[id].ctime = self.nodes[id].mtime;
+        self.dirty = true;
+        self.refresh_file_pages(id);
+    }
+    /// Seal every spooled file into a store object, so it can be saved or loaded whole.
+    pub(crate) fn seal_spools(&mut self) -> std::result::Result<(), Error> {
+        let Some(store) = &self.store else {
+            return Ok(());
+        };
+        let objects = store.objects_directory();
+        for node in &mut self.nodes {
+            if let Contents::File(Data::Spool(spool)) = &node.contents {
+                let stored = spool.seal(&objects).map_err(|e| Error::Io(format!("Sealing a large file failed: {e}")))?;
+                node.contents = Contents::File(Data::Stored(Arc::new(stored)));
+            }
+        }
+        Ok(())
+    }
+    /// Make file `id` an in-memory file that may grow to `length` bytes, keeping its
+    /// first `keep` bytes (a truncate keeps only what survives, so shrinking a large
+    /// stored file never loads all of it). Spills other files to the store when the
+    /// memory budget is short; ENOSPC when it cannot.
+    fn make_resident(&mut self, id: usize, length: usize, keep: usize) -> Result<()> {
+        let Contents::File(data) = &self.nodes[id].contents else {
+            return Err(-21);
+        };
+        let resident = data.resident();
+        let total = data.len();
+        let stored = matches!(data, Data::Stored(_));
+        let needed = length.max(if stored { keep.min(data.len()) } else { data.len() });
+        let available = self.budget.saturating_sub(self.used - resident);
+        if needed > available {
+            self.spill(id, needed - available)?;
+        }
+        if let Contents::File(Data::Stored(stored)) = &self.nodes[id].contents {
+            let mut bytes = vec![0; keep.min(total)];
+            Data::Stored(stored.clone()).read_at(0, &mut bytes)?;
+            self.used += bytes.len();
+            self.nodes[id].contents = Contents::File(bytes.into());
+        }
+        Ok(())
+    }
+    /// Move in-memory files (largest first, never `keep` or host-mounted ones) into
+    /// store objects until `needed` bytes of budget are free. Only a persistent store
+    /// can spill; an in-memory filesystem reports ENOSPC as before.
+    fn spill(&mut self, keep: usize, needed: usize) -> Result<()> {
+        let Some(store) = &self.store else {
+            return Err(-28);
+        };
+        let mut candidates: Vec<(usize, usize)> = self
+            .nodes
+            .iter()
+            .enumerate()
+            .filter(|(id, _)| *id != keep && !self.mounts.owners.contains_key(id))
+            .filter_map(|(id, node)| match &node.contents {
+                Contents::File(Data::Memory(bytes)) if bytes.len() >= 4096 => Some((id, bytes.len())),
+                _ => None,
+            })
+            .collect();
+        candidates.sort_by_key(|(_, len)| std::cmp::Reverse(*len));
+        let mut moved = Vec::new();
+        let mut freed = 0;
+        for (id, len) in candidates {
+            if freed >= needed {
+                break;
+            }
+            let Contents::File(Data::Memory(bytes)) = &self.nodes[id].contents else { unreachable!() };
+            moved.push((id, store.spill(id, bytes).map_err(|_| -5i64)?));
+            freed += len;
+        }
+        for (id, stored) in moved {
+            self.used -= self.nodes[id].contents_len();
+            self.nodes[id].contents = Contents::File(Data::Stored(Arc::new(stored)));
+        }
+        if freed < needed { Err(-28) } else { Ok(()) }
+    }
+    fn refresh_file_pages(&self, id: usize) {
+        let Ok(len) = self.file_len(id) else {
+            return;
+        };
+        for ((_, offset), (weak, valid)) in self.file_pages.range((id, 0)..=(id, usize::MAX)) {
+            if let Some(page) = weak.upgrade() {
+                valid.set(*offset < len);
+                let mut bytes = page.borrow_mut();
+                bytes.fill(0);
+                let _ = self.read_at(id, *offset, &mut bytes[..]);
+            }
+        }
+    }
+    pub(crate) fn map_readonly_file(&mut self, id: usize, offset: usize, len: usize) -> Result<Vec<crate::memory::FilePage>> {
+        let size = self.file_len(id)?;
+        let inode = self.pin(id, false)?;
+        self.file_pages.retain(|_, (page, _)| page.strong_count() != 0);
+        let mut pages = Vec::new();
+        for at in (offset..offset.checked_add(len).ok_or(-22i64)?).step_by(4096) {
+            if let Some((weak, valid)) = self.file_pages.get(&(id, at))
+                && let Some(bytes) = weak.upgrade()
+            {
+                pages.push(crate::memory::FilePage { bytes, valid: valid.clone(), inode: inode.clone() });
+                continue;
+            }
+            let mut bytes = [0; 4096];
+            self.read_at(id, at, &mut bytes)?;
+            let valid = Rc::new(Cell::new(at < size));
+            let bytes = Rc::new(RefCell::new(bytes));
+            self.file_pages.insert((id, at), (Rc::downgrade(&bytes), valid.clone()));
+            pages.push(crate::memory::FilePage { bytes, valid, inode: inode.clone() });
+        }
+        Ok(pages)
+    }
+}
+
+#[cfg(test)]
+impl Rootfs {
+    pub(crate) fn fixture() -> Self {
+        let mut fs = Self {
+            names: BTreeMap::new(),
+            nodes: Vec::new(),
+            cookies: BTreeMap::new(),
+            next_cookie: 3,
+            used: 0,
+            budget: 4096,
+            dirty: false,
+            store: None,
+            file_pages: BTreeMap::new(),
+            mounts: mounts::Mounts::default(),
+            leases: BTreeMap::new(),
+        };
+        for path in ["/", "/tmp", "/etc"] {
+            fs.insert(path.into(), Node::new(Contents::Dir, 0o40755)).unwrap();
+        }
+        let (file, _) = fs.open("/", "/etc/value", 0x42, 0o644).unwrap();
+        fs.write(file, 0, b"abc").unwrap();
+        fs.insert("/tmp/absolute".into(), Node::new(Contents::Symlink("/etc/value".into()), 0o120777)).unwrap();
+        fs.insert("/tmp/relative".into(), Node::new(Contents::Symlink("../../../../etc/value".into()), 0o120777)).unwrap();
+        fs.insert("/tmp/loop".into(), Node::new(Contents::Symlink("loop".into()), 0o120777)).unwrap();
+        fs
+    }
+}
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn script_interpreters_preserve_optional_argument_and_limit_recursion() {
+        let mut fs = Rootfs::fixture();
+        for (path, bytes) in
+            [("/tmp/script", b"#!/etc/value single argument\nignored".as_slice()), ("/tmp/loop-script", b"#!/tmp/loop-script\n".as_slice())]
+        {
+            let (id, _) = fs.open("/", path, 0x41, 0o755).unwrap();
+            fs.write(id, 0, bytes).unwrap();
+        }
+        let id = fs.lookup("/", "/etc/value", true).unwrap();
+        fs.nodes[id].mode |= 0o111;
+        let (bytes, args) = fs.program("/", "/tmp/script", &["ignored-argv0".into(), "hello".into()]).unwrap();
+        assert_eq!(bytes.bytes(), Ok(b"abc".as_slice()));
+        assert_eq!(args, ["/etc/value", "single argument", "/tmp/script", "hello"]);
+        assert!(matches!(fs.program("/", "/tmp/loop-script", &[]), Err(-40)));
+    }
+    #[test]
+    fn symlinks_resolve_within_guest_root_and_loops_are_bounded() {
+        let fs = Rootfs::fixture();
+        let value = fs.lookup("/", "/etc/value", true).unwrap();
+        assert_eq!(fs.lookup("/tmp", "absolute", true), Ok(value));
+        assert_eq!(fs.lookup("/", "/tmp/relative", true), Ok(value));
+        assert_eq!(fs.lookup("/", "/tmp/loop", true), Err(-40));
+        assert_eq!(fs.lookup("/", "/etc/value/../value", true), Err(-20));
+        assert!(matches!(fs.nodes[fs.lookup("/", "/tmp/absolute", false).unwrap()].contents, Contents::Symlink(_)));
+    }
+    #[test]
+    fn hardlinks_rename_and_unlinked_open_nodes_keep_identity() {
+        let mut fs = Rootfs::fixture();
+        let id = fs.lookup("/", "/etc/value", true).unwrap();
+        fs.hardlink("/", "/etc/value", "/", "/tmp/hard", false).unwrap();
+        assert_eq!(fs.nlink(id), 2);
+        fs.rename("/", "/etc/value", "/", "/tmp/moved").unwrap();
+        assert_eq!(fs.lookup("/", "/tmp/hard", true), Ok(id));
+        assert_eq!(fs.lookup("/", "/tmp/absolute", true), Err(-2));
+        fs.unlink("/", "/tmp/hard", false).unwrap();
+        assert_eq!(fs.nlink(id), 1);
+        fs.unlink("/", "/tmp/moved", false).unwrap();
+        assert_eq!(fs.nlink(id), 0);
+        assert_eq!(fs.file(id).unwrap(), b"abc");
+    }
+    #[test]
+    fn rename_no_replace_refuses_every_existing_entry() {
+        let mut fs = Rootfs::fixture();
+        fs.mkdir("/", "/tmp/source", 0o755).unwrap();
+        fs.mkdir("/", "/tmp/empty", 0o755).unwrap();
+        fs.symlink("/", "/missing", "/tmp/dangling").unwrap();
+        for taken in ["/tmp/empty", "/tmp/dangling", "/etc/value", "/tmp/source"] {
+            assert_eq!(fs.rename_no_replace("/tmp/source", taken), Err(-17));
+        }
+        assert!(fs.lookup("/", "/tmp/source", true).is_ok());
+        fs.rename_no_replace("/tmp/source", "/tmp/free").unwrap();
+        assert!(fs.lookup("/", "/tmp/free", true).is_ok());
+    }
+    #[test]
+    fn directory_rename_errors_are_atomic_and_cookies_survive_removal() {
+        let mut fs = Rootfs::fixture();
+        fs.mkdir("/", "/tmp/a", 0o755).unwrap();
+        fs.mkdir("/", "/tmp/a/sub", 0o755).unwrap();
+        assert_eq!(fs.rename("/", "/tmp/a", "/", "/tmp/a/sub/child"), Err(-22));
+        assert_eq!(fs.unlink("/", "/tmp/a", true), Err(-39));
+        fs.mkdir("/", "/tmp/b", 0o755).unwrap();
+        let id = fs.lookup("/", "/tmp", true).unwrap();
+        let entries = fs.entries(id).unwrap();
+        let cookie = entries.iter().find(|entry| entry.2 == "a").unwrap().0;
+        fs.unlink("/", "/tmp/a/sub", true).unwrap();
+        fs.unlink("/", "/tmp/a", true).unwrap();
+        assert!(fs.entries(id).unwrap().iter().any(|entry| entry.0 > cookie && entry.2 == "b"));
+        assert_eq!(fs.rename("/", "/tmp/b", "/", "/etc/value"), Err(-20));
+        assert!(fs.lookup("/", "/tmp/b", true).is_ok());
+        fs.rename("/", "/tmp/b", "/", "/tmp/new").unwrap();
+        assert!(fs.lookup("/", "/tmp/b", true).is_err());
+        assert!(fs.lookup("/", "/tmp/new", true).is_ok());
+        assert_eq!(fs.nlink(fs.lookup("/", "/", true).unwrap()), 4);
+        fs.symlink("/", "/missing", "/tmp/dangling").unwrap();
+        assert_eq!(fs.open("/", "/tmp/dangling", 0xc2, 0o600), Err(-17));
+        assert!(fs.lookup("/", "/missing", false).is_err());
+    }
+    #[test]
+    fn aarch64_open_flags_and_file_growth_are_checked() {
+        let mut fs = Rootfs::fixture();
+        assert!(fs.open("/", "/tmp/absolute", 0x20000, 0).is_ok()); // O_LARGEFILE follows symlinks.
+        assert_eq!(fs.open("/", "/tmp/absolute", 0x8000, 0), Err(-40)); // O_NOFOLLOW
+        assert_eq!(fs.open("/", "/etc/value", 0x4000, 0), Err(-20)); // O_DIRECTORY
+        assert_eq!(fs.open("/", "/etc/value", 0xc2, 0), Err(-17));
+        let id = fs.lookup("/", "/etc/value", true).unwrap();
+        assert_eq!(fs.write(id, 4096, b"x"), Err(-28));
+        assert_eq!(fs.file(id).unwrap(), b"abc");
+        fs.truncate(id, 0).unwrap();
+        fs.write(id, 3, b"z").unwrap();
+        assert_eq!(fs.file(id).unwrap(), b"\0\0\0z");
+    }
+}

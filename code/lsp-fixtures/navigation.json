@@ -1,0 +1,37 @@
+{
+  "comment": "The editor's navigation and edit UI tests (iOS CodeNavigationUITests, Android CodeNavigationTest) on the -codeServerSeed nav project (app.py, other.py): one definition in the same file; references in both files and one outside the project (the test puts that file's file:// URI in place of __OUTSIDE_URI__); rename.json's prepareRename and two-file rename; code-actions.json's quick fix with an edit and its command-only action (no resolve, so it stays command-only and is never run); a formatter that turns line 11's x=1 into x = 1.",
+  "capabilities": {
+    "positionEncoding": "utf-16",
+    "textDocumentSync": {"openClose": true, "change": 2, "save": {"includeText": false}},
+    "definitionProvider": true,
+    "referencesProvider": true,
+    "renameProvider": {"prepareProvider": true},
+    "codeActionProvider": {"codeActionKinds": ["quickfix", "source.organizeImports"]},
+    "executeCommandProvider": {"commands": ["fake.applyFix"]},
+    "documentFormattingProvider": true
+  },
+  "on": {
+    "textDocument/definition": {"result": {"uri": "{{uri}}", "range": {"start": {"line": 4, "character": 4}, "end": {"line": 4, "character": 15}}}},
+    "textDocument/references": {"result": [
+      {"uri": "{{uri}}", "range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 3}}},
+      {"uri": "{{uri}}", "range": {"start": {"line": 1, "character": 6}, "end": {"line": 1, "character": 9}}},
+      {"uri": "{{root}}/other.py", "range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 3}}},
+      {"uri": "__OUTSIDE_URI__", "range": {"start": {"line": 1, "character": 4}, "end": {"line": 1, "character": 10}}}
+    ]},
+    "textDocument/prepareRename": {"result": {"range": {"start": {"line": "{{line}}", "character": "{{col}}"}, "end": {"line": "{{line}}", "character": 3}}, "placeholder": "old"}},
+    "textDocument/rename": {"result": {"changes": {
+      "{{uri}}": [{"range": {"start": {"line": "{{line}}", "character": "{{col}}"}, "end": {"line": "{{line}}", "character": 3}}, "newText": "renamed"}],
+      "{{root}}/other.py": [{"range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 3}}, "newText": "renamed"}]
+    }}},
+    "textDocument/codeAction": {"result": [
+      {"title": "Insert missing import", "kind": "quickfix", "edit": {"changes": {"{{uri}}": [
+        {"range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 0}}, "newText": "import os\n"}
+      ]}}},
+      {"title": "Run the fake fix", "kind": "quickfix", "command": {"title": "Run the fake fix", "command": "fake.applyFix", "arguments": ["{{uri}}"]}}
+    ]},
+    "workspace/executeCommand": {"result": null, "request": [{"method": "workspace/applyEdit", "params": {"label": "fake fix", "edit": {"changes": {}}}}]},
+    "textDocument/formatting": {"result": [
+      {"range": {"start": {"line": 10, "character": 0}, "end": {"line": 10, "character": 3}}, "newText": "x = 1"}
+    ]}
+  }
+}

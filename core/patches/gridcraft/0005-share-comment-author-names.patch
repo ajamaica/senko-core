@@ -1,0 +1,166 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Sun, 11 Oct 2026 17:14:48 -0600
+Subject: [PATCH 5/9] model, xlsx: share comment author and person names
+
+What: a comment's author and a reply's author become `Arc<str>`. The reader makes one copy of
+each name in a comments part's <authors> list and of each person's display name, and every
+comment and reply by that author shares it.
+
+Why: each comment copied its author's name from the list, and each threaded comment and reply
+copied the person's display name, so a long name used by many comments grew by length x
+comments.
+
+The model's JSON form, the values, the warnings and the saved bytes are unchanged.
+
+Senko patch set over GridCraft fb3737aa. License: MIT OR Apache-2.0, as GridCraft.
+---
+ crates/engine/src/cmd/insert.rs   | 4 ++--
+ crates/engine/src/cmd/review.rs   | 2 +-
+ crates/model/src/features.rs      | 5 +++--
+ crates/ui-egui/src/panes.rs       | 2 +-
+ crates/xlsx/src/read.rs           | 6 +++---
+ crates/xlsx/src/sheet_read.rs     | 5 +++--
+ crates/xlsx/src/sheet_write.rs    | 2 +-
+ crates/xlsx/src/tests/fixtures.rs | 2 +-
+ 8 files changed, 15 insertions(+), 13 deletions(-)
+
+diff --git a/crates/engine/src/cmd/insert.rs b/crates/engine/src/cmd/insert.rs
+index c1307b6..162595a 100644
+--- a/crates/engine/src/cmd/insert.rs
++++ b/crates/engine/src/cmd/insert.rs
+@@ -1138,7 +1138,7 @@ fn comment(s: &mut Session, p: &Json, threaded: bool) -> Result<Json> {
+     edit(s, |cx| {
+         cx.sheet_mut(sheet)?.comments.insert(
+             at,
+-            Comment { author: author.clone(), text: text.clone(), replies: vec![], threaded, resolved: false, visible: false, dates: vec![] },
++            Comment { author: author.as_str().into(), text: text.clone(), replies: vec![], threaded, resolved: false, visible: false, dates: vec![] },
+         );
+         Ok(json!({"cell": at.a1()}))
+     })
+@@ -1151,7 +1151,7 @@ fn reply_comment(s: &mut Session, p: &Json) -> Result<Json> {
+     let author = str_param(p, "author").map(str::to_string).unwrap_or_else(|| s.prefs.user_name.clone());
+     edit(s, |cx| {
+         let c = cx.sheet_mut(sheet)?.comments.get_mut(&at).ok_or_else(|| EngineError::Other("There's no comment in this cell.".into()))?;
+-        c.replies.push((author.clone(), text.clone()));
++        c.replies.push((author.as_str().into(), text.clone()));
+         Ok(Json::Null)
+     })
+ }
+diff --git a/crates/engine/src/cmd/review.rs b/crates/engine/src/cmd/review.rs
+index 70823cd..d95cf47 100644
+--- a/crates/engine/src/cmd/review.rs
++++ b/crates/engine/src/cmd/review.rs
+@@ -366,7 +366,7 @@ mod tests {
+         let a2 = &wb.sheets[0].comments[&CellRef::parse("A2").unwrap()];
+         let d4 = &wb.sheets[1].comments[&CellRef::parse("D4").unwrap()];
+         assert!(a2.threaded && d4.threaded && !d4.visible);
+-        assert_eq!((a2.author.as_str(), a2.text.as_str(), d4.author.as_str(), d4.text.as_str()), ("Bob", "note", "Cy", "second"));
++        assert_eq!((&*a2.author, a2.text.as_str(), &*d4.author, d4.text.as_str()), ("Bob", "note", "Cy", "second"));
+         // Nothing left to convert; one undo restores the notes.
+         assert_eq!(s.execute("review.convertToComments", json!({})).unwrap()["converted"], 0);
+         s.execute("edit.undo", json!({})).unwrap();
+diff --git a/crates/model/src/features.rs b/crates/model/src/features.rs
+index 9200dd6..03b3399 100644
+--- a/crates/model/src/features.rs
++++ b/crates/model/src/features.rs
+@@ -288,10 +288,11 @@ impl Default for Validation {
+ /// A note (classic comment) or a threaded comment.
+ #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+ pub struct Comment {
+-    pub author: String,
++    /// Shared with the other comments by the same author in a file.
++    pub author: Arc<str>,
+     pub text: String,
+     /// Replies of a threaded comment (author, text).
+-    pub replies: Vec<(String, String)>,
++    pub replies: Vec<(Arc<str>, String)>,
+     pub threaded: bool,
+     pub resolved: bool,
+     pub visible: bool,
+diff --git a/crates/ui-egui/src/panes.rs b/crates/ui-egui/src/panes.rs
+index 3100cfe..a281e56 100644
+--- a/crates/ui-egui/src/panes.rs
++++ b/crates/ui-egui/src/panes.rs
+@@ -67,7 +67,7 @@ fn comments(app: &mut SheetApp, ui: &mut Ui) {
+                         let _ = app.run("selection.set", json!({"cell": cell}));
+                         app.grid.ensure_visible = true;
+                     }
+-                    ui.label(egui::RichText::new(&c.author).color(Color32::from_gray(90)));
++                    ui.label(egui::RichText::new(&*c.author).color(Color32::from_gray(90)));
+                     if c.resolved {
+                         ui.label(egui::RichText::new("Resolved").small().color(Color32::from_rgb(0x10, 0x7C, 0x41)));
+                     }
+diff --git a/crates/xlsx/src/read.rs b/crates/xlsx/src/read.rs
+index 39056ff..b94a5b4 100644
+--- a/crates/xlsx/src/read.rs
++++ b/crates/xlsx/src/read.rs
+@@ -23,8 +23,8 @@ pub struct Ctx<'a> {
+     pub palette: Vec<u32>,
+     pub date_system: DateSystem,
+     pub styles: StyleTable,
+-    /// Threaded-comment person id → display name.
+-    pub persons: std::collections::HashMap<String, String>,
++    /// Threaded-comment person id → display name, shared by the person's comments and replies.
++    pub persons: std::collections::HashMap<String, Arc<str>>,
+     pub next_id: u32,
+     /// Custom number formats from the styles part, by id.
+     pub num_fmts: std::collections::HashMap<u32, String>,
+@@ -162,7 +162,7 @@ pub fn read_xlsx(bytes: &[u8]) -> Result<(Workbook, ReadReport), IoError> {
+     {
+         for p in x.kids("person") {
+             if let (Some(id), Some(n)) = (p.attr("id"), p.attr("displayName")) {
+-                cx.persons.insert(id.to_string(), n.to_string());
++                cx.persons.insert(id.to_string(), Arc::from(n));
+             }
+         }
+     }
+diff --git a/crates/xlsx/src/sheet_read.rs b/crates/xlsx/src/sheet_read.rs
+index a938bfc..77432a3 100644
+--- a/crates/xlsx/src/sheet_read.rs
++++ b/crates/xlsx/src/sheet_read.rs
+@@ -869,7 +869,8 @@ pub fn read_table(x: &El) -> Option<Table> {
+ /// The notes in a comments part, in file order.
+ fn read_comments(x: &El) -> Vec<(CellRef, Comment)> {
+     let mut out = vec![];
+-    let authors: Vec<String> = x.child("authors").map(|a| a.kids("author").map(|a| a.text.clone()).collect()).unwrap_or_default();
++    // One copy of each author's name, shared by their comments.
++    let authors: Vec<Arc<str>> = x.child("authors").map(|a| a.kids("author").map(|a| Arc::from(a.text.as_str())).collect()).unwrap_or_default();
+     let Some(list) = x.child("commentList") else { return out };
+     for c in list.kids("comment") {
+         let Some(cell) = c.attr("ref").and_then(CellRef::parse) else { continue };
+@@ -915,7 +916,7 @@ fn read_note_visibility(x: &El, sheet: &mut Sheet, depth: usize) {
+ fn read_threaded(cx: &Ctx<'_>, x: &El) -> Vec<(CellRef, Comment)> {
+     let mut threads: BTreeMap<CellRef, Comment> = BTreeMap::new();
+     let mut by_id: HashMap<String, CellRef> = HashMap::new();
+-    let mut replies: Vec<(String, String, String, String)> = vec![];
++    let mut replies: Vec<(String, Arc<str>, String, String)> = vec![];
+     for t in x.kids("threadedComment") {
+         let Some(cell) = t.attr("ref").and_then(CellRef::parse) else { continue };
+         let author = t.attr("personId").and_then(|p| cx.persons.get(p)).cloned().unwrap_or_default();
+diff --git a/crates/xlsx/src/sheet_write.rs b/crates/xlsx/src/sheet_write.rs
+index fee804c..473ddba 100644
+--- a/crates/xlsx/src/sheet_write.rs
++++ b/crates/xlsx/src/sheet_write.rs
+@@ -1024,7 +1024,7 @@ fn comments_xml(sheet: &Sheet, ids: &BTreeMap<CellRef, Vec<String>>) -> String {
+     // A threaded comment's legacy note is authored by `tc={thread id}`.
+     let author_of = |cell: &CellRef, c: &gridcraft_model::Comment| match ids.get(cell).and_then(|v| v.first()) {
+         Some(id) => format!("tc={id}"),
+-        None => c.author.clone(),
++        None => c.author.to_string(),
+     };
+     let mut authors: Vec<String> = vec![];
+     for (cell, c) in &sheet.comments {
+diff --git a/crates/xlsx/src/tests/fixtures.rs b/crates/xlsx/src/tests/fixtures.rs
+index 5533e01..bfa4eb4 100644
+--- a/crates/xlsx/src/tests/fixtures.rs
++++ b/crates/xlsx/src/tests/fixtures.rs
+@@ -241,7 +241,7 @@ Check this</t></r></text></comment></commentList></comments>"#;
+     assert_eq!(h.tooltip.as_deref(), Some("tip"));
+     assert_eq!(s.hyperlinks.get(&at("A2")).unwrap().target, "Data!B2");
+     let c = s.comments.get(&at("B2")).unwrap();
+-    assert_eq!(c.author, "Ann");
++    assert_eq!(&*c.author, "Ann");
+     assert_eq!(c.text, "Check this");
+     let t = &s.tables[0];
+     assert_eq!(t.name, "Sales");

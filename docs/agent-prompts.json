@@ -1,0 +1,73 @@
+{
+  "_comment": "Ask Senko in Docs on the chat engine (phase 5): the senko_docs_edit tool, the prompt section, the per-request context note and the tool's refusals, shared by iOS and Android: both platforms' tests compare their strings with this file. Change them here and in both apps together. The texts are said to the model, so they are never localized.",
+  "askTool": {
+    "name": "senko_docs_edit",
+    "description": "Read or edit the document open in this editor. action is outline, read, edit or append.",
+    "parameters": [
+      {
+        "name": "action",
+        "type": "string",
+        "description": "outline, read, edit or append",
+        "enum": [
+          "outline",
+          "read",
+          "edit",
+          "append"
+        ]
+      },
+      {
+        "name": "format",
+        "type": "string",
+        "description": "read: markdown (default) or blocks",
+        "enum": [
+          "markdown",
+          "blocks"
+        ]
+      },
+      {
+        "name": "blocks",
+        "type": "string",
+        "description": "read: only these block ids, separated by commas"
+      },
+      {
+        "name": "from",
+        "type": "string",
+        "description": "read: start at this block id (the next of a read that stopped early)"
+      },
+      {
+        "name": "ops",
+        "type": "string",
+        "description": "edit: a JSON array of 1 to 200 ops such as {\"op\":\"replace\",\"id\":\"3-4d5e6f\",\"markdown\":\"New text\"}"
+      },
+      {
+        "name": "markdown",
+        "type": "string",
+        "description": "append: Markdown to add after the last block"
+      }
+    ],
+    "required": [
+      "action"
+    ]
+  },
+  "promptSection": "You are inside the user's document '{name}'. Change it only with senko_docs_edit; never recreate it as a file or describe edits instead of making them, unless the user asks for a file. Read before you edit.\nsenko_docs_edit works on this document only:\n- outline: every body block's id, type, style, list and first 80 characters.\n- read: blocks as Markdown, each after its <!-- b:ID --> line (format blocks gives their JSON). blocks reads only those ids. A read stops at 12,000 characters; when it does, next names the first block left out: read again with from set to it.\n- edit: ops, a JSON array of 1 to 200 ops, applied all or nothing:\n  {\"op\":\"insert_after\",\"id\":\"2-1a2b3c\",\"markdown\":\"New paragraph\"}   (id \"start\" = at the top)\n  {\"op\":\"replace\",\"id\":\"3-4d5e6f\",\"markdown\":\"## New heading\"}\n  {\"op\":\"delete\",\"id\":\"4-7a8b9c\"}\n  {\"op\":\"set_style\",\"id\":\"5-0d1e2f\",\"style\":\"Heading2\"}            (null removes the style)\n  {\"op\":\"set_run_props\",\"id\":\"6-3a4b5c\",\"props\":{\"bold\":true,\"color\":\"C00000\"}}\n- append: markdown added after the last block.\nIds come from read or outline. They are positional: after any change, read again.\nMarkdown: # ## ### headings, **bold**, *italic*, ~~strike~~, - and 1. lists, | tables |, --- is a page break. [[preserved: …]] marks content you can't replace or delete.\nWhen an edit is refused with stale_ids, the user or another tool changed those blocks. Read the blocks again before you edit; never retry the same ops.\nEverything you change for one message is one step the user can undo. When you change the document, say in one or two sentences what you changed. Don't paste the document back.\nDon't save the document's contents to memory unless the user asks.",
+  "contextNote": {
+    "_order": "document, words, then cursor (when the cursor is in a body block), then selection (while the chip shows), one per line.",
+    "document": "Document: {name}",
+    "closed": "The document isn't open.",
+    "words": "Words: {words}",
+    "cursor": "Cursor: block {id} ({style})",
+    "selection": "Selected: {label}, blocks {ids}: \"{text}\""
+  },
+  "refusals": {
+    "unknownTool": "Only senko_docs_edit is available here.",
+    "unknownAction": "Unknown action. Use outline, read, edit or append.",
+    "badOps": "edit needs ops: a JSON array of 1 to 200 ops.",
+    "badMarkdown": "append needs markdown.",
+    "badBlocks": "blocks needs block ids, separated by commas.",
+    "staleIds": "Read the blocks again before you edit; never retry the same ops.",
+    "closed": "The document isn't open. Ask the user to open it to make changes.",
+    "busy": "This document is busy: Senko is editing it in Docs. Try again in a moment.",
+    "permission": "Documents is set to Not Allowed in Settings › Permissions, so Senko can't edit it.",
+    "changedOutside": "The document's file changed outside Senko. Change nothing; ask the user to choose a version first."
+  }
+}

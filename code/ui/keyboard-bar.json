@@ -1,0 +1,137 @@
+{
+ "about": "Senko Code's keyboard bar, in order (docs/design/code/icons.md, Keyboard bar), read by both apps (bundled as code/keyboard-bar.json; iOS CodeKeyboardBar.swift, Android CodeKeyboardBar.kt) and their tests. id: the key's test id is code.keys.<id>; an insert key's id is also its CodeCommandID. ios: an SF Symbol, or a Code asset image (code.*). android: a material-icons-extended name, or a Code drawable (ic_code_*). insert: typed through SE_COMMAND Insert; with close, both go in through SE_COMMAND insertPair (around a selection, or at the caret with the caret between them, whatever follows; one undo step). command: the CodeCommandID it runs (tab: SE_COMMAND insertTab, the indent unit at the caret or Indent with a selection). Keys keep this left-to-right order in every layout direction. phase: the Senko Code phase it ships in; later keys stay hidden, and so does a key whose command the app does not run yet (go to definition until it is built). divider: a thin line before the key. Hide keyboard is pinned at the trailing end by each app, outside this list.",
+ "keys": [
+  {
+   "id": "tab",
+   "ios": "arrow.right.to.line",
+   "android": "KeyboardTab",
+   "command": "tab",
+   "phase": 2
+  },
+  {
+   "id": "braceOpen",
+   "ios": "code.brace.open",
+   "android": "ic_code_brace_open",
+   "insert": "{",
+   "close": "}",
+   "phase": 2
+  },
+  {
+   "id": "braceClose",
+   "ios": "code.brace.close",
+   "android": "ic_code_brace_close",
+   "insert": "}",
+   "phase": 2
+  },
+  {
+   "id": "parenOpen",
+   "ios": "code.paren.open",
+   "android": "ic_code_paren_open",
+   "insert": "(",
+   "close": ")",
+   "phase": 2
+  },
+  {
+   "id": "parenClose",
+   "ios": "code.paren.close",
+   "android": "ic_code_paren_close",
+   "insert": ")",
+   "phase": 2
+  },
+  {
+   "id": "bracketOpen",
+   "ios": "code.bracket.open",
+   "android": "ic_code_bracket_open",
+   "insert": "[",
+   "close": "]",
+   "phase": 2
+  },
+  {
+   "id": "bracketClose",
+   "ios": "code.bracket.close",
+   "android": "ic_code_bracket_close",
+   "insert": "]",
+   "phase": 2
+  },
+  {
+   "id": "quote",
+   "ios": "code.quote",
+   "android": "ic_code_quote",
+   "insert": "\"",
+   "close": "\"",
+   "phase": 2
+  },
+  {
+   "id": "semicolon",
+   "ios": "code.semicolon",
+   "android": "ic_code_semicolon",
+   "insert": ";",
+   "phase": 2
+  },
+  {
+   "id": "left",
+   "ios": "arrow.left",
+   "android": "ArrowBack",
+   "command": "caretLeft",
+   "phase": 2,
+   "divider": true
+  },
+  {
+   "id": "right",
+   "ios": "arrow.right",
+   "android": "ArrowForward",
+   "command": "caretRight",
+   "phase": 2
+  },
+  {
+   "id": "up",
+   "ios": "arrow.up",
+   "android": "ArrowUpward",
+   "command": "caretUp",
+   "phase": 2
+  },
+  {
+   "id": "down",
+   "ios": "arrow.down",
+   "android": "ArrowDownward",
+   "command": "caretDown",
+   "phase": 2
+  },
+  {
+   "id": "undo",
+   "ios": "arrow.uturn.backward",
+   "android": "Undo",
+   "command": "undo",
+   "phase": 2,
+   "divider": true
+  },
+  {
+   "id": "redo",
+   "ios": "arrow.uturn.forward",
+   "android": "Redo",
+   "command": "redo",
+   "phase": 2
+  },
+  {
+   "id": "find",
+   "ios": "magnifyingglass",
+   "android": "Search",
+   "command": "find",
+   "phase": 2
+  },
+  {
+   "id": "definition",
+   "ios": "arrow.turn.down.right",
+   "android": "SubdirectoryArrowRight",
+   "command": "goToDefinition",
+   "phase": 5
+  },
+  {
+   "id": "hover",
+   "ios": "info.circle",
+   "android": "Info",
+   "command": "hover",
+   "phase": 5
+  }
+ ]
+}

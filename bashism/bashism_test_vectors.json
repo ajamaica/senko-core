@@ -1,0 +1,361 @@
+{
+  "schemaVersion": 1,
+  "_comment": "Shared bashism detector cases, run by the iOS and Android unit tests against bashism_rules.json. Each case lists the exact set of rule names the detector must report. sHits: silent-tier rules. eHits: error-tier and bash-invocation rules. compat: scripts that run under BusyBox ash and must report nothing, including bash-looking text inside heredoc bodies.",
+  "sHits": [
+    {
+      "name": "arithmetic command as an if condition",
+      "script": "if (( count > 3 )); then\n  echo many\nfi",
+      "expect": [
+        "arith-command"
+      ]
+    },
+    {
+      "name": "arithmetic command assigning on its own line",
+      "script": "n=4\n(( n = n * 2 ))\necho \"$n\"",
+      "expect": [
+        "arith-command"
+      ]
+    },
+    {
+      "name": "numeric append in a loop",
+      "script": "total=0\nfor f in a b c; do\n  total+=1\ndone\necho \"$total\"",
+      "expect": [
+        "compound-assign"
+      ]
+    },
+    {
+      "name": "string append",
+      "script": "msg=hello\nmsg+=\" world\"\necho \"$msg\"",
+      "expect": [
+        "compound-assign"
+      ]
+    },
+    {
+      "name": "numeric range in a for list",
+      "script": "for i in {1..5}; do\n  echo \"item $i\"\ndone",
+      "expect": [
+        "brace-range"
+      ]
+    },
+    {
+      "name": "letter range in echo",
+      "script": "echo {a..e}",
+      "expect": [
+        "brace-range"
+      ]
+    },
+    {
+      "name": "printf into a variable",
+      "script": "printf -v stamp '%s-%s' \"$USER\" \"$HOSTNAME\"\necho \"$stamp\"",
+      "expect": [
+        "printf-v"
+      ]
+    }
+  ],
+  "eHits": [
+    {
+      "name": "array assignment",
+      "script": "fruits=(apple pear plum)",
+      "expect": [
+        "array-def"
+      ]
+    },
+    {
+      "name": "array element and length expansion",
+      "script": "for x in \"${items[@]}\"; do echo \"$x\"; done\necho \"count: ${#items[@]}\"",
+      "expect": [
+        "array-expand"
+      ]
+    },
+    {
+      "name": "array append",
+      "script": "list+=(three four)",
+      "expect": [
+        "compound-assign"
+      ]
+    },
+    {
+      "name": "two process substitutions",
+      "script": "diff <(sort a.txt) <(sort b.txt)",
+      "expect": [
+        "process-subst"
+      ]
+    },
+    {
+      "name": "C-style for loop",
+      "script": "for (( i = 0; i < 3; i++ )); do\n  echo \"$i\"\ndone",
+      "expect": [
+        "c-for",
+        "arith-command"
+      ]
+    },
+    {
+      "name": "upper-case conversion",
+      "script": "name=world\necho \"${name^^}\"",
+      "expect": [
+        "case-conv"
+      ]
+    },
+    {
+      "name": "indirect expansion",
+      "script": "key=HOME\necho \"${!key}\"",
+      "expect": [
+        "indirect-ref"
+      ]
+    },
+    {
+      "name": "pipe with stderr",
+      "script": "make |& tee build.log",
+      "expect": [
+        "pipe-amp"
+      ]
+    },
+    {
+      "name": "local with an option",
+      "script": "setup() {\n  local -x MODE=fast\n  run_it\n}",
+      "expect": [
+        "local-opt"
+      ]
+    },
+    {
+      "name": "mapfile into lines",
+      "script": "mapfile -t lines < input.txt",
+      "expect": [
+        "mapfile"
+      ]
+    },
+    {
+      "name": "readarray into rows",
+      "script": "readarray rows < data.csv",
+      "expect": [
+        "mapfile"
+      ]
+    },
+    {
+      "name": "select menu",
+      "script": "select choice in start stop quit; do\n  echo \"$choice\"\n  break\ndone",
+      "expect": [
+        "select-in"
+      ]
+    },
+    {
+      "name": "extended glob",
+      "script": "ls @(*.jpg|*.png)",
+      "expect": [
+        "extglob"
+      ]
+    },
+    {
+      "name": "associative array declaration",
+      "script": "declare -A ages",
+      "expect": [
+        "declare"
+      ]
+    },
+    {
+      "name": "plain declare assignment",
+      "script": "declare limit=10\necho \"$limit\"",
+      "expect": [
+        "declare"
+      ]
+    },
+    {
+      "name": "exported function",
+      "script": "greet() { echo hi; }\nexport -f greet",
+      "expect": [
+        "export-f"
+      ]
+    },
+    {
+      "name": "here-string",
+      "script": "tr a-z A-Z <<< \"$word\"",
+      "expect": [
+        "here-string"
+      ]
+    },
+    {
+      "name": "read into an array",
+      "script": "IFS=, read -a fields",
+      "expect": [
+        "read-a"
+      ]
+    },
+    {
+      "name": "named coprocess",
+      "script": "coproc worker { cat; }",
+      "expect": [
+        "coproc"
+      ]
+    },
+    {
+      "name": "env bash shebang",
+      "script": "#!/usr/bin/env bash\necho hello",
+      "expect": [
+        "bash-shebang"
+      ]
+    },
+    {
+      "name": "download piped into bash",
+      "script": "curl -fsSL https://example.com/install.sh | bash",
+      "expect": [
+        "bash-invoke"
+      ]
+    },
+    {
+      "name": "bash runs a script at command start",
+      "script": "bash ./build.sh --release",
+      "expect": [
+        "bash-invoke"
+      ]
+    },
+    {
+      "name": "sudo bash -c",
+      "script": "sudo bash -c 'apt-get update'",
+      "expect": [
+        "bash-invoke"
+      ]
+    }
+  ],
+  "compat": [
+    {
+      "name": "python heredoc body with += and a range string",
+      "script": "python3 - <<'PY'\ntotal = 0\ntotal += 5\nprint(\"{1..3}\")\nPY",
+      "expect": []
+    },
+    {
+      "name": "awk heredoc body with +=",
+      "script": "awk -f /dev/stdin data.txt <<'AWK'\n{ sum+=$2 }\nEND { print sum }\nAWK",
+      "expect": []
+    },
+    {
+      "name": "sqlite heredoc body with select in",
+      "script": "sqlite3 app.db <<SQL\nselect id in (1, 2) from items;\nSQL",
+      "expect": []
+    },
+    {
+      "name": "tab-stripped heredoc with +=",
+      "script": "if true; then\n\tcat <<-END\n\tcount+=1\n\tEND\nfi",
+      "expect": []
+    },
+    {
+      "name": "heredoc inside command substitution",
+      "script": "out=$(cat <<EOF\nn+=1\nEOF\n)\necho \"$out\"",
+      "expect": []
+    },
+    {
+      "name": "two heredocs opened on one line",
+      "script": "cat <<ONE; cat <<TWO\nx+=1\nONE\necho {1..9}\nTWO",
+      "expect": []
+    },
+    {
+      "name": "regex match in [[ ]]",
+      "script": "if [[ \"$v\" =~ ^[0-9]+$ ]]; then\n  echo number\nfi",
+      "expect": []
+    },
+    {
+      "name": "glob match in [[ ]]",
+      "script": "[[ $file == *.log ]] && echo log",
+      "expect": []
+    },
+    {
+      "name": "&> redirection",
+      "script": "make &> build.log",
+      "expect": []
+    },
+    {
+      "name": "function keyword",
+      "script": "function cleanup {\n  rm -f \"$tmp\"\n}\ncleanup",
+      "expect": []
+    },
+    {
+      "name": "getopts loop",
+      "script": "while getopts \"ab:\" opt; do\n  case $opt in\n    a) all=1 ;;\n    b) base=$OPTARG ;;\n  esac\ndone",
+      "expect": []
+    },
+    {
+      "name": "arithmetic expansion, also with a nested parenthesis",
+      "script": "n=$(( (2 + 3) * 4 ))\nm=$((n + 1))\necho \"$m\"",
+      "expect": []
+    },
+    {
+      "name": "substring and replacement",
+      "script": "s=abcdef\necho \"${s:1:3}\"\necho \"${s/abc/xyz}\"",
+      "expect": []
+    },
+    {
+      "name": "let builtin",
+      "script": "let \"count = count + 1\"",
+      "expect": []
+    },
+    {
+      "name": "bash as a grep argument",
+      "script": "grep -c bash /etc/shells",
+      "expect": []
+    },
+    {
+      "name": "bash as a package name",
+      "script": "apk add --no-cache bash",
+      "expect": []
+    },
+    {
+      "name": "bash inside an echo string",
+      "script": "echo \"install bash to continue\"",
+      "expect": []
+    },
+    {
+      "name": "heredoc with a space before the delimiter",
+      "script": "cat << EOF\nhello $USER\nEOF",
+      "expect": []
+    },
+    {
+      "name": "quoted heredoc keeping $var literal",
+      "script": "cat <<'EOF'\nliteral $HOME stays\nEOF",
+      "expect": []
+    },
+    {
+      "name": "brace group",
+      "script": "{ echo start; date; } > log.txt",
+      "expect": []
+    },
+    {
+      "name": "file descriptor redirection",
+      "script": "exec 3>&1\necho note >&3\nexec 3>&-",
+      "expect": []
+    },
+    {
+      "name": "ANSI-C quoting",
+      "script": "printf '%s' $'line one\\nline two'",
+      "expect": []
+    },
+    {
+      "name": "pipefail",
+      "script": "set -o pipefail\nfind . -name '*.tmp' | xargs rm -f",
+      "expect": []
+    },
+    {
+      "name": "trap on ERR",
+      "script": "set -e\ntrap 'echo failed at line $LINENO' ERR\nrun_step",
+      "expect": []
+    },
+    {
+      "name": "dot and source",
+      "script": ". ./env.sh\nsource ./more.sh",
+      "expect": []
+    },
+    {
+      "name": "case patterns with and without a leading parenthesis",
+      "script": "case \"$1\" in\n  (start) echo go ;;\n  stop) echo halt ;;\nesac",
+      "expect": []
+    },
+    {
+      "name": "nested subshell with a space",
+      "script": "( (cd sub && make) )",
+      "expect": []
+    },
+    {
+      "name": "brace list without a range",
+      "script": "touch {a,b,c}.txt",
+      "expect": []
+    }
+  ]
+}

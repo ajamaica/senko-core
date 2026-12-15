@@ -1,0 +1,12 @@
+{"cases":[
+{"name":"exact match wins","request":"Notes.docx","entries":["notes.docx","Notes.docx","NOTES.docx"],"match":"Notes.docx","ambiguous":[]},
+{"name":"different case","request":"notes.docx","entries":["Notes.docx","Other.docx"],"match":"Notes.docx","ambiguous":[]},
+{"name":"extension case","request":"Notes.docx","entries":["NOTES.DOCX"],"match":"NOTES.DOCX","ambiguous":[]},
+{"name":"NFC request, NFD on disk","request":"R\u00e9sum\u00e9.docx","entries":["Re\u0301sume\u0301.docx"],"match":"Re\u0301sume\u0301.docx","ambiguous":[]},
+{"name":"NFD request, NFC on disk","request":"Re\u0301sume\u0301.docx","entries":["R\u00e9sum\u00e9.docx"],"match":"R\u00e9sum\u00e9.docx","ambiguous":[]},
+{"name":"case and normalization together","request":"r\u00c9SUM\u00c9.docx","entries":["Re\u0301sume\u0301.docx","a.docx"],"match":"Re\u0301sume\u0301.docx","ambiguous":[]},
+{"name":"ambiguous by case","request":"notes.docx","entries":["Notes.docx","NOTES.docx","x.docx"],"match":null,"ambiguous":["NOTES.docx","Notes.docx"]},
+{"name":"ambiguous by normalization","request":"r\u00e9sum\u00e9.docx","entries":["R\u00e9sum\u00e9.docx","Re\u0301sume\u0301.docx"],"match":null,"ambiguous":["Re\u0301sume\u0301.docx","R\u00e9sum\u00e9.docx"]},
+{"name":"no match","request":"x.docx","entries":["y.docx","x.docx.txt"],"match":null,"ambiguous":[]},
+{"name":"a prefix is not a match","request":"Note.docx","entries":["Notes.docx"],"match":null,"ambiguous":[]}
+]}

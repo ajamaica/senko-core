@@ -1,0 +1,8 @@
+{"v":1,"home":"  ","room":"Kitchen",
+ "accessories":[
+  {"name":"Strip","category":"toaster","power":"yes","brightness":150,"writable":["power","brightness","hue",3]},
+  {"name":"Back Door","category":"lock","reachable":true,"lock":"ajar","writable":["lock_target"]},
+  {"name":"Heater","category":"thermostat","reachable":true,"target_temp_c":"22","current_temp_c":19.04,"writable":["target_temperature"]},
+  {"name":""},
+  "not an object"],
+ "scenes":["Morning",7,"","A scene name that is much longer than the sixty character limit allows here"]}

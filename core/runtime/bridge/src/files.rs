@@ -1,0 +1,238 @@
+use super::*;
+use senko_runtime::{FileAccess, FileInfo};
+
+pub(super) struct Owner {
+    filesystem: SharedRootfs,
+    pub storage: Option<String>,
+    access: Option<FileAccess>,
+    directory: Option<String>,
+}
+
+#[derive(Deserialize)]
+#[serde(tag = "op", rename_all = "snake_case", deny_unknown_fields)]
+enum Operation {
+    Stat {
+        path: String,
+        #[serde(default)]
+        follow: bool,
+    },
+    List {
+        path: String,
+    },
+    Read {
+        path: String,
+        #[serde(default)]
+        offset: usize,
+        maximum: usize,
+    },
+    Path {
+        path: String,
+        #[serde(default)]
+        write: bool,
+    },
+    Mkdir {
+        path: String,
+        #[serde(default)]
+        parents: bool,
+    },
+    Remove {
+        path: String,
+        #[serde(default)]
+        directory: bool,
+    },
+    Rename {
+        old: String,
+        new: String,
+        #[serde(default)]
+        exclusive: bool,
+    },
+    Commit,
+    Refresh,
+}
+
+fn info(value: FileInfo) -> serde_json::Value {
+    serde_json::json!({"path": value.path, "mode": value.mode, "size": value.size, "modified": value.modified})
+}
+
+pub(super) fn dispatch(registry: &mut Registry, action: u32, id: u64, input: &[u8]) -> Reply {
+    if action == 17 {
+        if id != 0 || registry.files.len() >= 64 {
+            return Reply::error("File view limit or invalid create handle");
+        }
+        let Some(next) = registry.next.checked_add(1) else {
+            return Reply::error("Handle space exhausted");
+        };
+        let config = match parse_config(input) {
+            Ok(config) => config,
+            Err(error) => return Reply::error(error),
+        };
+        if config.storage.is_none() {
+            return Reply::error("File views require a shared durable store");
+        }
+        if !config.args.is_empty()
+            || !config.env.is_empty()
+            || !config.native_commands.is_empty()
+            || config.terminal.is_some()
+            || config.stdin
+            || config.confinement.is_some()
+        {
+            // Confinement is a guest session's; a host view that ignored it would fail open.
+            return Reply::error("File views do not accept process configuration");
+        }
+        let (view, base, storage) = match filesystem(registry, &config) {
+            Ok(value) => value,
+            Err(error) => return Reply::error(error),
+        };
+        if let Err(error) = view.refresh_mounts() {
+            return Reply::error(error);
+        }
+        if let Some(path) = &storage {
+            registry.stores.insert(path.clone(), (base, config.rootfs_mib << 20));
+        }
+        registry.next = next;
+        registry.files.insert(next, Owner { filesystem: view, storage, access: None, directory: config.native_directory });
+        return Reply { session: next, ..Default::default() };
+    }
+    if action == 19 {
+        if !input.is_empty() {
+            return Reply::error("File close requires empty input");
+        }
+        if let Some(owner) = registry.files.get(&id)
+            && let Err(error) = owner.filesystem.refresh_mounts().and_then(|()| owner.filesystem.checkpoint())
+        {
+            return Reply::error(error);
+        }
+        if let Some(owner) = registry.files.remove(&id) {
+            release_store(registry, owner.storage.as_deref());
+        }
+        return Reply::default();
+    }
+    let Some(owner) = registry.files.get_mut(&id) else {
+        return Reply::error("Unknown file view");
+    };
+    let operation: Operation = match serde_json::from_slice(input) {
+        Ok(operation) => operation,
+        Err(error) => return Reply::error(error),
+    };
+    let result = (|| -> Result<Vec<u8>, String> {
+        let json = match operation {
+            Operation::Stat { path, follow } => info(owner.filesystem.file_info(&path, follow).map_err(|e| e.to_string())?),
+            Operation::List { path } => {
+                serde_json::Value::Array(owner.filesystem.list_files(&path).map_err(|e| e.to_string())?.into_iter().map(info).collect())
+            }
+            Operation::Read { path, offset, maximum } => {
+                return owner.filesystem.read_file(&path, offset, maximum).map_err(|e| e.to_string());
+            }
+            Operation::Path { path, write } => {
+                if owner.access.is_none() {
+                    let directory = owner.directory.as_ref().ok_or("File checkout requires native_directory")?;
+                    owner.access = Some(owner.filesystem.file_access(std::path::Path::new(directory)).map_err(|e| e.to_string())?);
+                }
+                let path = owner.access.as_mut().unwrap().path(&path, write).map_err(|e| e.to_string())?;
+                return path.into_os_string().into_string().map(String::into_bytes).map_err(|_| "Checkout path is not UTF-8".into());
+            }
+            Operation::Mkdir { path, parents } => {
+                owner.filesystem.make_directory(&path, parents).map_err(|e| e.to_string())?;
+                return Ok(Vec::new());
+            }
+            Operation::Remove { path, directory } => {
+                owner.filesystem.remove_file(&path, directory).map_err(|e| e.to_string())?;
+                return Ok(Vec::new());
+            }
+            Operation::Rename { old, new, exclusive } => {
+                let result =
+                    if exclusive { owner.filesystem.rename_file_exclusive(&old, &new) } else { owner.filesystem.rename_file(&old, &new) };
+                result.map_err(|e| e.to_string())?;
+                return Ok(Vec::new());
+            }
+            Operation::Commit => {
+                if let Some(access) = owner.access.as_mut() {
+                    access.commit().map_err(|e| e.to_string())?;
+                } else {
+                    owner.filesystem.refresh_mounts().and_then(|()| owner.filesystem.checkpoint()).map_err(|e| e.to_string())?;
+                }
+                return Ok(Vec::new());
+            }
+            Operation::Refresh => {
+                owner.filesystem.refresh_mounts().map_err(|e| e.to_string())?;
+                return Ok(Vec::new());
+            }
+        };
+        let bytes = serde_json::to_vec(&json).map_err(|e| e.to_string())?;
+        if bytes.len() > OUTPUT_LIMIT {
+            return Err("File metadata response exceeds output limit".into());
+        }
+        Ok(bytes)
+    })();
+    match result {
+        Ok(bytes) => Reply { session: id, stdout_len: bytes.len(), bytes, ..Default::default() },
+        Err(error) => Reply::error(error),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    fn host_views_share_store_commit_reopen_and_preserve_source() {
+        let root = std::env::temp_dir().join(format!("senko-files-bridge-{}", std::process::id()));
+        std::fs::create_dir(&root).unwrap();
+        struct Cleanup(std::path::PathBuf);
+        impl Drop for Cleanup {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+        let _cleanup = Cleanup(root.clone());
+        let source = root.join("source");
+        let native = root.join("native");
+        std::fs::create_dir(&source).unwrap();
+        std::fs::create_dir(&native).unwrap();
+        std::fs::write(source.join("value"), b"original").unwrap();
+        let config =
+            serde_json::to_vec(&serde_json::json!({"rootfs":source, "storage":root.join("store"), "native_directory":native})).unwrap();
+        let mut registry = Registry::default();
+        let open = dispatch(&mut registry, 17, 0, &config);
+        assert_eq!(open.status, 0, "{}", String::from_utf8_lossy(&open.bytes));
+        let second = dispatch(&mut registry, 17, 0, &config);
+        assert_eq!(second.status, 0);
+        assert!(registry.sessions.is_empty());
+        let path = dispatch(&mut registry, 18, open.session, br#"{"op":"path","path":"/value","write":true}"#);
+        assert_eq!(path.status, 0);
+        let checkout = std::path::PathBuf::from(String::from_utf8(path.bytes).unwrap());
+        std::fs::write(&checkout, b"edited").unwrap();
+        let read = br#"{"op":"read","path":"/value","maximum":65536}"#;
+        assert_eq!(dispatch(&mut registry, 18, second.session, read).bytes, b"original");
+        assert_eq!(dispatch(&mut registry, 18, open.session, br#"{"op":"commit"}"#).status, 0);
+        assert_eq!(dispatch(&mut registry, 18, open.session, br#"{"op":"commit"}"#).status, 0);
+        assert_eq!(dispatch(&mut registry, 18, second.session, read).bytes, b"edited");
+        assert_eq!(dispatch(&mut registry, 19, open.session, b"").status, 0);
+        assert!(!checkout.exists());
+        assert_eq!(registry.stores.len(), 1);
+        assert_eq!(dispatch(&mut registry, 19, second.session, b"").status, 0);
+        assert!(registry.stores.is_empty());
+        let reopened = dispatch(&mut registry, 17, 0, &config);
+        assert_eq!(dispatch(&mut registry, 18, reopened.session, read).bytes, b"edited");
+        let abandoned = dispatch(&mut registry, 18, reopened.session, br#"{"op":"path","path":"/value","write":true}"#);
+        std::fs::write(String::from_utf8(abandoned.bytes).unwrap(), b"discard").unwrap();
+        assert_eq!(dispatch(&mut registry, 19, reopened.session, b"").status, 0);
+        let reopened = dispatch(&mut registry, 17, 0, &config);
+        assert_eq!(dispatch(&mut registry, 18, reopened.session, read).bytes, b"edited");
+        assert_eq!(dispatch(&mut registry, 18, reopened.session, br#"{"op":"read","path":"/value","maximum":65537}"#).status, 3);
+        for request in [
+            br#"{"op":"mkdir","path":"/a/b","parents":true}"#.as_slice(),
+            br#"{"op":"rename","old":"/value","new":"/a/b/moved"}"#,
+            br#"{"op":"remove","path":"/a/b/moved"}"#,
+            br#"{"op":"remove","path":"/a/b","directory":true}"#,
+        ] {
+            let reply = dispatch(&mut registry, 18, reopened.session, request);
+            assert_eq!(reply.status, 0, "{}", String::from_utf8_lossy(&reply.bytes));
+        }
+        assert_eq!(dispatch(&mut registry, 19, reopened.session, b"").status, 0);
+        let reopened = dispatch(&mut registry, 17, 0, &config);
+        assert_eq!(dispatch(&mut registry, 18, reopened.session, br#"{"op":"list","path":"/a"}"#).bytes, b"[]");
+        assert_eq!(dispatch(&mut registry, 18, reopened.session, read).status, 3);
+        assert_eq!(dispatch(&mut registry, 19, reopened.session, b"").status, 0);
+        assert_eq!(std::fs::read(source.join("value")).unwrap(), b"original");
+    }
+}

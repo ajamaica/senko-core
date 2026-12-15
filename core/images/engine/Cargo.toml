@@ -1,0 +1,32 @@
+[package]
+name = "senko-images-engine"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+publish = false
+license = "LicenseRef-Proprietary"
+
+[dependencies]
+photocraft-engine = { git = "https://github.com/storytold/photocraft.git", rev = "fd351918e52f31df3f692a063c5db959bc5c9365" }
+photocraft-ops = { git = "https://github.com/storytold/photocraft.git", rev = "fd351918e52f31df3f692a063c5db959bc5c9365" }
+photocraft-io = { git = "https://github.com/storytold/photocraft.git", rev = "fd351918e52f31df3f692a063c5db959bc5c9365" }
+photocraft-compose = { git = "https://github.com/storytold/photocraft.git", rev = "fd351918e52f31df3f692a063c5db959bc5c9365" }
+photocraft-format = { git = "https://github.com/storytold/photocraft.git", rev = "fd351918e52f31df3f692a063c5db959bc5c9365" }
+photocraft-codecs = { git = "https://github.com/storytold/photocraft.git", rev = "fd351918e52f31df3f692a063c5db959bc5c9365" }
+photocraft-psd = { git = "https://github.com/storytold/photocraft.git", rev = "fd351918e52f31df3f692a063c5db959bc5c9365" }
+photocraft-raster = { git = "https://github.com/storytold/photocraft.git", rev = "fd351918e52f31df3f692a063c5db959bc5c9365" }
+photocraft-raw = { git = "https://github.com/storytold/photocraft.git", rev = "fd351918e52f31df3f692a063c5db959bc5c9365" }
+photocraft-affinity = { git = "https://github.com/storytold/photocraft.git", rev = "fd351918e52f31df3f692a063c5db959bc5c9365" }
+roxmltree = "0.20"
+data-url = "0.3"
+flate2 = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+png = "0.18"
+
+[dev-dependencies]
+base64 = "0.22"
+flate2 = "1"
+photocraft-raw = { git = "https://github.com/storytold/photocraft.git", rev = "fd351918e52f31df3f692a063c5db959bc5c9365", features = ["testgen"] }
+photocraft-affinity = { git = "https://github.com/storytold/photocraft.git", rev = "fd351918e52f31df3f692a063c5db959bc5c9365", features = ["synth"] }

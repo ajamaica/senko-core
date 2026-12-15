@@ -1,0 +1,556 @@
+{
+  "alloc-stdlib 0.2.4": {
+    "file": "LICENSE-native-c0c56f26d9c0.txt",
+    "sha256": "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae",
+    "source": "https://raw.githubusercontent.com/dropbox/rust-alloc-no-stdlib/ae42d22078b98549e987d2f03d12df7b984fde47/LICENSE"
+  },
+  "block2 0.6.2": {
+    "also": [
+      {
+        "file": "LICENSE-objc2-MIT-f6a2e783669a.txt",
+        "sha256": "f6a2e783669a0dd7a2c3b8a4f76db40ae49033e66e1bdc30f3aa25fe5577b070",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-MIT.txt"
+      }
+    ],
+    "file": "LICENSE-objc2-7f976f7e9cb2.md",
+    "note": "objc2's pinned commit has only LICENSE.md, which names the licenses; upstream added the license texts in madsmtm/objc2#826 (commit ee9a7ada), and those are attached here.",
+    "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54",
+    "source": "https://raw.githubusercontent.com/madsmtm/objc2/b4167b582b2f75f9a1be75495c41b765344fd03c/LICENSE.md"
+  },
+  "delegate 0.13.5": {
+    "also": [
+      {
+        "file": "LICENSE-native-b40930bbcf80.txt",
+        "sha256": "b40930bbcf80744c86c46a12bc9da056641d722716c378f5659b9e555ef833e1",
+        "source": "https://raw.githubusercontent.com/kobzol/rust-delegate/b129d4cbf4cc499eff7743365dcb0fe5d8d2e820/LICENSE-APACHE"
+      }
+    ],
+    "file": "LICENSE-native-be7ee8aa49dc.txt",
+    "sha256": "be7ee8aa49dc586023669a0c600a0536fce6a9f61264a53a67cdd842564ed899",
+    "source": "https://raw.githubusercontent.com/kobzol/rust-delegate/b129d4cbf4cc499eff7743365dcb0fe5d8d2e820/LICENSE-MIT"
+  },
+  "dispatch2 0.3.1": {
+    "also": [
+      {
+        "file": "LICENSE-objc2-MIT-f6a2e783669a.txt",
+        "sha256": "f6a2e783669a0dd7a2c3b8a4f76db40ae49033e66e1bdc30f3aa25fe5577b070",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-MIT.txt"
+      },
+      {
+        "file": "LICENSE-objc2-ZLIB-fced3e7fedc2.txt",
+        "sha256": "fced3e7fedc235fa83ed0108b0df74d86b435d06436356f46917a903cbadd80a",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-ZLIB.txt"
+      },
+      {
+        "file": "LICENSE-objc2-APACHE-0c9a5f6fe28e.txt",
+        "sha256": "0c9a5f6fe28e27015e12506ffe58c9e007cead169af9670ec15c1df0d14e4f2a",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-APACHE.txt"
+      }
+    ],
+    "file": "LICENSE-objc2-7f976f7e9cb2.md",
+    "note": "objc2's pinned commit has only LICENSE.md, which names the licenses; upstream added the license texts in madsmtm/objc2#826 (commit ee9a7ada), and those are attached here.",
+    "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54",
+    "source": "https://raw.githubusercontent.com/madsmtm/objc2/8852b424193ca41602281b3d7540d7c8ed51e49a/LICENSE.md"
+  },
+  "epaint_default_fonts 0.36.2": {
+    "also": [
+      {
+        "file": "LICENSE-epaint-default-fonts-0.36.2-APACHE.txt",
+        "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90",
+        "source": "https://raw.githubusercontent.com/emilk/egui/49682f8baa058bf49e011035cfbd6e825f88a5ef/LICENSE-APACHE"
+      }
+    ],
+    "file": "LICENSE-epaint-default-fonts-0.36.2-MIT.txt",
+    "sha256": "95ca92f5f8ea5231f1580b3a2a799e8260af3114b900e1def5355a7f44bcf60c",
+    "source": "https://raw.githubusercontent.com/emilk/egui/49682f8baa058bf49e011035cfbd6e825f88a5ef/LICENSE-MIT"
+  },
+  "gl_generator 0.14.0": {
+    "file": "LICENSE-native-cfc7749b96f6.txt",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "source": "https://raw.githubusercontent.com/brendanzab/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/LICENSE"
+  },
+  "i_key_sort 0.11.0": {
+    "file": "LICENSE-i_key_sort-0.11.0-MIT.txt",
+    "sha256": "47e00f18b265d350a2860d3899f17dd1c7689b966545e929df8ffa7033f5acdc",
+    "source": "https://raw.githubusercontent.com/iShape-Rust/iKeySort/d8c914dc29afd4d4824dacd2c134dbc16168e78c/LICENSE"
+  },
+  "i_overlay 9.0.1": {
+    "also": [
+      {
+        "file": "LICENSE-i_overlay-9.0.1-APACHE.txt",
+        "sha256": "59899c6091b540582ed617e8eeaac4919dc985ccfc35459ee9752b699be5205b",
+        "source": "https://raw.githubusercontent.com/iShape-Rust/iOverlay/7a9e659a0355af272cb26383be169557a78e5ea4/LICENSE-APACHE"
+      }
+    ],
+    "file": "LICENSE-i_overlay-9.0.1-MIT.txt",
+    "sha256": "260cc580f53a756821a0f35475e2cd6da790f8fed0efc058252fe1bed8f2689e",
+    "source": "https://raw.githubusercontent.com/iShape-Rust/iOverlay/7a9e659a0355af272cb26383be169557a78e5ea4/LICENSE-MIT"
+  },
+  "jni-sys-macros 0.4.1": {
+    "file": "LICENSE-native-c6596eb7be85.txt",
+    "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08",
+    "source": "https://raw.githubusercontent.com/jni-rs/jni-sys/64d77b7a5f119d7b55b4e2c169a4668067ff59e6/LICENSE-APACHE"
+  },
+  "jpeg-encoder 0.6.1": {
+    "file": "LICENSE-native-469d5ac4bf43.txt",
+    "note": "Its forward DCT is ported from libjpeg-turbo and mozjpeg under the IJG terms (from the header of src/fdct.rs, attached here): this software is based in part on the work of the Independent JPEG Group.",
+    "sha256": "469d5ac4bf43904a48d3b6718aa126c736e041bf1460e8d67835af7145a6236f",
+    "source": "https://raw.githubusercontent.com/vstroebel/jpeg-encoder/d85bc4c329b1d9060e1c87ac8fff79a48cc4c734/src/fdct.rs",
+    "supplement": true
+  },
+  "khronos_api 3.1.0": {
+    "file": "LICENSE-native-cfc7749b96f6.txt",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "source": "https://raw.githubusercontent.com/brendanzab/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/LICENSE"
+  },
+  "krilla 0.8.2": {
+    "also": [
+      {
+        "file": "LICENSE-krilla-0.8.2-APACHE.txt",
+        "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+        "source": "https://raw.githubusercontent.com/LaurenzV/krilla/3ffdf0588cf98050aad6edba51ca70162e1fb5b5/LICENSE_APACHE"
+      },
+      {
+        "file": "NOTICE-krilla-7aa87a70e18c.md",
+        "sha256": "7aa87a70e18c9c160b5a14e24b46a8e407858b21fed635920c701657b4bd7976",
+        "source": "https://raw.githubusercontent.com/LaurenzV/krilla/3ffdf0588cf98050aad6edba51ca70162e1fb5b5/NOTICE.md"
+      }
+    ],
+    "file": "LICENSE-krilla-0.8.2-MIT.txt",
+    "sha256": "9d1eb142840c7acfd5511b4dd298cece3f0053f5809228906445cd8a3365592f",
+    "source": "https://raw.githubusercontent.com/LaurenzV/krilla/3ffdf0588cf98050aad6edba51ca70162e1fb5b5/LICENSE_MIT",
+    "note": "krilla's published crate leaves out its license texts; these are its repository's at the crate's commit 3ffdf058, with its NOTICE, which lists code adapted from resvg (MPL-2.0), typst, svg2pdf and vello (Apache-2.0)."
+  },
+  "lapce-xi-rope 0.3.2": {
+    "file": "LICENSE-native-cfc7749b96f6.txt",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "source": "https://raw.githubusercontent.com/lapce/xi-editor/a16fa97b839dd4b04840b62b09d4b65b646776a9/LICENSE",
+    "note": "The commit the published lapce-xi-rope 0.3.2 was packaged from (f9ae884e) is not in lapce/xi-editor; the license text is the repository's root LICENSE at master a16fa97b."
+  },
+  "ndk-sys 0.6.0+11769913": {
+    "file": "LICENSE-native-c71d239df917.txt",
+    "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "source": "https://raw.githubusercontent.com/rust-mobile/ndk/49bbbba16c58ff63cb8a0ad0eca5a9fb7ecaec25/LICENSE-APACHE"
+  },
+  "objc2 0.6.5": {
+    "also": [
+      {
+        "file": "LICENSE-objc2-MIT-f6a2e783669a.txt",
+        "sha256": "f6a2e783669a0dd7a2c3b8a4f76db40ae49033e66e1bdc30f3aa25fe5577b070",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-MIT.txt"
+      }
+    ],
+    "file": "LICENSE-objc2-7f976f7e9cb2.md",
+    "note": "objc2's pinned commit has only LICENSE.md, which names the licenses; upstream added the license texts in madsmtm/objc2#826 (commit ee9a7ada), and those are attached here.",
+    "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54",
+    "source": "https://raw.githubusercontent.com/madsmtm/objc2/d7d2fa23ceaa5e6096c923b081040e5d81b3b9df/LICENSE.md"
+  },
+  "objc2-core-foundation 0.3.2": {
+    "also": [
+      {
+        "file": "LICENSE-objc2-MIT-f6a2e783669a.txt",
+        "sha256": "f6a2e783669a0dd7a2c3b8a4f76db40ae49033e66e1bdc30f3aa25fe5577b070",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-MIT.txt"
+      },
+      {
+        "file": "LICENSE-objc2-ZLIB-fced3e7fedc2.txt",
+        "sha256": "fced3e7fedc235fa83ed0108b0df74d86b435d06436356f46917a903cbadd80a",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-ZLIB.txt"
+      },
+      {
+        "file": "LICENSE-objc2-APACHE-0c9a5f6fe28e.txt",
+        "sha256": "0c9a5f6fe28e27015e12506ffe58c9e007cead169af9670ec15c1df0d14e4f2a",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-APACHE.txt"
+      }
+    ],
+    "file": "LICENSE-objc2-7f976f7e9cb2.md",
+    "note": "objc2's pinned commit has only LICENSE.md, which names the licenses; upstream added the license texts in madsmtm/objc2#826 (commit ee9a7ada), and those are attached here.",
+    "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54",
+    "source": "https://raw.githubusercontent.com/madsmtm/objc2/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/LICENSE.md"
+  },
+  "objc2-core-graphics 0.3.2": {
+    "also": [
+      {
+        "file": "LICENSE-objc2-MIT-f6a2e783669a.txt",
+        "sha256": "f6a2e783669a0dd7a2c3b8a4f76db40ae49033e66e1bdc30f3aa25fe5577b070",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-MIT.txt"
+      },
+      {
+        "file": "LICENSE-objc2-ZLIB-fced3e7fedc2.txt",
+        "sha256": "fced3e7fedc235fa83ed0108b0df74d86b435d06436356f46917a903cbadd80a",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-ZLIB.txt"
+      },
+      {
+        "file": "LICENSE-objc2-APACHE-0c9a5f6fe28e.txt",
+        "sha256": "0c9a5f6fe28e27015e12506ffe58c9e007cead169af9670ec15c1df0d14e4f2a",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-APACHE.txt"
+      }
+    ],
+    "file": "LICENSE-objc2-7f976f7e9cb2.md",
+    "note": "objc2's pinned commit has only LICENSE.md, which names the licenses; upstream added the license texts in madsmtm/objc2#826 (commit ee9a7ada), and those are attached here.",
+    "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54",
+    "source": "https://raw.githubusercontent.com/madsmtm/objc2/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/LICENSE.md"
+  },
+  "objc2-core-media 0.3.2": {
+    "also": [
+      {
+        "file": "LICENSE-objc2-MIT-f6a2e783669a.txt",
+        "sha256": "f6a2e783669a0dd7a2c3b8a4f76db40ae49033e66e1bdc30f3aa25fe5577b070",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-MIT.txt"
+      },
+      {
+        "file": "LICENSE-objc2-ZLIB-fced3e7fedc2.txt",
+        "sha256": "fced3e7fedc235fa83ed0108b0df74d86b435d06436356f46917a903cbadd80a",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-ZLIB.txt"
+      },
+      {
+        "file": "LICENSE-objc2-APACHE-0c9a5f6fe28e.txt",
+        "sha256": "0c9a5f6fe28e27015e12506ffe58c9e007cead169af9670ec15c1df0d14e4f2a",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-APACHE.txt"
+      }
+    ],
+    "file": "LICENSE-objc2-7f976f7e9cb2.md",
+    "note": "objc2's pinned commit has only LICENSE.md, which names the licenses; upstream added the license texts in madsmtm/objc2#826 (commit ee9a7ada), and those are attached here.",
+    "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54",
+    "source": "https://raw.githubusercontent.com/madsmtm/objc2/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/LICENSE.md"
+  },
+  "objc2-core-video 0.3.2": {
+    "also": [
+      {
+        "file": "LICENSE-objc2-MIT-f6a2e783669a.txt",
+        "sha256": "f6a2e783669a0dd7a2c3b8a4f76db40ae49033e66e1bdc30f3aa25fe5577b070",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-MIT.txt"
+      },
+      {
+        "file": "LICENSE-objc2-ZLIB-fced3e7fedc2.txt",
+        "sha256": "fced3e7fedc235fa83ed0108b0df74d86b435d06436356f46917a903cbadd80a",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-ZLIB.txt"
+      },
+      {
+        "file": "LICENSE-objc2-APACHE-0c9a5f6fe28e.txt",
+        "sha256": "0c9a5f6fe28e27015e12506ffe58c9e007cead169af9670ec15c1df0d14e4f2a",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-APACHE.txt"
+      }
+    ],
+    "file": "LICENSE-objc2-7f976f7e9cb2.md",
+    "note": "objc2's pinned commit has only LICENSE.md, which names the licenses; upstream added the license texts in madsmtm/objc2#826 (commit ee9a7ada), and those are attached here.",
+    "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54",
+    "source": "https://raw.githubusercontent.com/madsmtm/objc2/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/LICENSE.md"
+  },
+  "objc2-encode 4.1.0": {
+    "also": [
+      {
+        "file": "LICENSE-objc2-MIT-f6a2e783669a.txt",
+        "sha256": "f6a2e783669a0dd7a2c3b8a4f76db40ae49033e66e1bdc30f3aa25fe5577b070",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-MIT.txt"
+      }
+    ],
+    "file": "LICENSE-objc2-7f976f7e9cb2.md",
+    "note": "objc2's pinned commit has only LICENSE.md, which names the licenses; upstream added the license texts in madsmtm/objc2#826 (commit ee9a7ada), and those are attached here.",
+    "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54",
+    "source": "https://raw.githubusercontent.com/madsmtm/objc2/8d214f5477365ffcbcbb7de058c86ed9a518efb7/LICENSE.md"
+  },
+  "objc2-foundation 0.3.2": {
+    "also": [
+      {
+        "file": "LICENSE-objc2-MIT-f6a2e783669a.txt",
+        "sha256": "f6a2e783669a0dd7a2c3b8a4f76db40ae49033e66e1bdc30f3aa25fe5577b070",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-MIT.txt"
+      }
+    ],
+    "file": "LICENSE-objc2-7f976f7e9cb2.md",
+    "note": "objc2's pinned commit has only LICENSE.md, which names the licenses; upstream added the license texts in madsmtm/objc2#826 (commit ee9a7ada), and those are attached here.",
+    "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54",
+    "source": "https://raw.githubusercontent.com/madsmtm/objc2/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/LICENSE.md"
+  },
+  "objc2-io-surface 0.3.2": {
+    "also": [
+      {
+        "file": "LICENSE-objc2-MIT-f6a2e783669a.txt",
+        "sha256": "f6a2e783669a0dd7a2c3b8a4f76db40ae49033e66e1bdc30f3aa25fe5577b070",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-MIT.txt"
+      },
+      {
+        "file": "LICENSE-objc2-ZLIB-fced3e7fedc2.txt",
+        "sha256": "fced3e7fedc235fa83ed0108b0df74d86b435d06436356f46917a903cbadd80a",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-ZLIB.txt"
+      },
+      {
+        "file": "LICENSE-objc2-APACHE-0c9a5f6fe28e.txt",
+        "sha256": "0c9a5f6fe28e27015e12506ffe58c9e007cead169af9670ec15c1df0d14e4f2a",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-APACHE.txt"
+      }
+    ],
+    "file": "LICENSE-objc2-7f976f7e9cb2.md",
+    "note": "objc2's pinned commit has only LICENSE.md, which names the licenses; upstream added the license texts in madsmtm/objc2#826 (commit ee9a7ada), and those are attached here.",
+    "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54",
+    "source": "https://raw.githubusercontent.com/madsmtm/objc2/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/LICENSE.md"
+  },
+  "objc2-metal 0.3.2": {
+    "also": [
+      {
+        "file": "LICENSE-objc2-MIT-f6a2e783669a.txt",
+        "sha256": "f6a2e783669a0dd7a2c3b8a4f76db40ae49033e66e1bdc30f3aa25fe5577b070",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-MIT.txt"
+      },
+      {
+        "file": "LICENSE-objc2-ZLIB-fced3e7fedc2.txt",
+        "sha256": "fced3e7fedc235fa83ed0108b0df74d86b435d06436356f46917a903cbadd80a",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-ZLIB.txt"
+      },
+      {
+        "file": "LICENSE-objc2-APACHE-0c9a5f6fe28e.txt",
+        "sha256": "0c9a5f6fe28e27015e12506ffe58c9e007cead169af9670ec15c1df0d14e4f2a",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-APACHE.txt"
+      }
+    ],
+    "file": "LICENSE-objc2-7f976f7e9cb2.md",
+    "note": "objc2's pinned commit has only LICENSE.md, which names the licenses; upstream added the license texts in madsmtm/objc2#826 (commit ee9a7ada), and those are attached here.",
+    "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54",
+    "source": "https://raw.githubusercontent.com/madsmtm/objc2/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/LICENSE.md"
+  },
+  "objc2-quartz-core 0.3.2": {
+    "also": [
+      {
+        "file": "LICENSE-objc2-MIT-f6a2e783669a.txt",
+        "sha256": "f6a2e783669a0dd7a2c3b8a4f76db40ae49033e66e1bdc30f3aa25fe5577b070",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-MIT.txt"
+      },
+      {
+        "file": "LICENSE-objc2-ZLIB-fced3e7fedc2.txt",
+        "sha256": "fced3e7fedc235fa83ed0108b0df74d86b435d06436356f46917a903cbadd80a",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-ZLIB.txt"
+      },
+      {
+        "file": "LICENSE-objc2-APACHE-0c9a5f6fe28e.txt",
+        "sha256": "0c9a5f6fe28e27015e12506ffe58c9e007cead169af9670ec15c1df0d14e4f2a",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-APACHE.txt"
+      }
+    ],
+    "file": "LICENSE-objc2-7f976f7e9cb2.md",
+    "note": "objc2's pinned commit has only LICENSE.md, which names the licenses; upstream added the license texts in madsmtm/objc2#826 (commit ee9a7ada), and those are attached here.",
+    "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54",
+    "source": "https://raw.githubusercontent.com/madsmtm/objc2/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/LICENSE.md"
+  },
+  "objc2-video-toolbox 0.3.2": {
+    "also": [
+      {
+        "file": "LICENSE-objc2-MIT-f6a2e783669a.txt",
+        "sha256": "f6a2e783669a0dd7a2c3b8a4f76db40ae49033e66e1bdc30f3aa25fe5577b070",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-MIT.txt"
+      },
+      {
+        "file": "LICENSE-objc2-ZLIB-fced3e7fedc2.txt",
+        "sha256": "fced3e7fedc235fa83ed0108b0df74d86b435d06436356f46917a903cbadd80a",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-ZLIB.txt"
+      },
+      {
+        "file": "LICENSE-objc2-APACHE-0c9a5f6fe28e.txt",
+        "sha256": "0c9a5f6fe28e27015e12506ffe58c9e007cead169af9670ec15c1df0d14e4f2a",
+        "source": "https://raw.githubusercontent.com/madsmtm/objc2/ee9a7ada2131f5944b8750428e265c15632f2a19/LICENSE-APACHE.txt"
+      }
+    ],
+    "file": "LICENSE-objc2-7f976f7e9cb2.md",
+    "note": "objc2's pinned commit has only LICENSE.md, which names the licenses; upstream added the license texts in madsmtm/objc2#826 (commit ee9a7ada), and those are attached here.",
+    "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54",
+    "source": "https://raw.githubusercontent.com/madsmtm/objc2/7b1abfd750a2cacaea71d6a56ecfb83cb7de560b/LICENSE.md"
+  },
+  "profiling 1.0.18": {
+    "file": "LICENSE-native-10d30a673cd5.txt",
+    "sha256": "10d30a673cd5e9349bdc02aeb48f14b3386d27d0da32df8f0a555d4aa16aa551",
+    "source": "https://raw.githubusercontent.com/aclysma/profiling/8271551172eb6fa4cba47369aedd93790c623df9/LICENSE-APACHE"
+  },
+  "pulp-wasm-simd-flag 0.1.1": {
+    "file": "LICENSE-native-d64f878c89bd.txt",
+    "sha256": "d64f878c89bd5f1e5ada7e4aad57690b122727cf5229b7b87ea1980c188da1d9",
+    "source": "https://raw.githubusercontent.com/sarah-quinones/pulp/5eb07fd7b68edf0a5e19f71737d315f72a510295/LICENSE"
+  },
+  "russh 0.65.4": {
+    "file": "LICENSE-native-cfc7749b96f6.txt",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "source": "https://raw.githubusercontent.com/warp-tech/russh/4977b1afba8802137ac93f3e2c8bf916c35f437c/LICENSE.txt",
+    "note": "russh's crate leaves out its license text; this is its repository's Apache-2.0 text (LICENSE.txt) at the crate's commit 4977b1af."
+  },
+  "russh-cryptovec 0.62.0": {
+    "file": "LICENSE-native-cfc7749b96f6.txt",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "source": "https://raw.githubusercontent.com/warp-tech/russh/907c732562c5732aad6c140dba958eafddc41ba0/LICENSE.txt",
+    "note": "russh-cryptovec's crate leaves out its license text; this is the russh repository's Apache-2.0 text (LICENSE.txt) at the crate's commit 907c7325."
+  },
+  "russh-util 0.52.0": {
+    "file": "LICENSE-native-cfc7749b96f6.txt",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "source": "https://raw.githubusercontent.com/warp-tech/russh/3d09c20c52a542ffa327723d3a44cb1edd9b0ca4/LICENSE-2.0.txt",
+    "note": "russh-util's crate leaves out its license text; this is the russh repository's Apache-2.0 text (LICENSE-2.0.txt) at the crate's commit 3d09c20c."
+  },
+  "spirv 0.4.0+sdk-1.4.341.0": {
+    "file": "LICENSE-native-cfc7749b96f6.txt",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "source": "https://raw.githubusercontent.com/gfx-rs/rspirv/8afc3d0ac8e158128cd1410bb2e4b4c26ab11bb4/LICENSE"
+  },
+  "tree-sitter-html 0.23.2": {
+    "file": "LICENSE-native-2e0110e07abe.txt",
+    "sha256": "2e0110e07abef7c2548b26ec9d6969775617ca539a0dc8dbeeb14d6452c711d1",
+    "source": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-html/5a5ca8551a179998360b4a4ca2c0f366a35acc03/LICENSE"
+  },
+  "tree-sitter-java 0.23.5": {
+    "file": "LICENSE-native-52ed137b039c.txt",
+    "sha256": "52ed137b039cd9c46409bc22e89938af911c95b157feae2d040b51e6084369a7",
+    "source": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-java/94703d5a6bed02b98e438d7cad1136c01a60ba2c/LICENSE"
+  },
+  "tree-sitter-json 0.24.8": {
+    "file": "LICENSE-native-2e0110e07abe.txt",
+    "sha256": "2e0110e07abef7c2548b26ec9d6969775617ca539a0dc8dbeeb14d6452c711d1",
+    "source": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-json/ee35a6ebefcef0c5c416c0d1ccec7370cfca5a24/LICENSE"
+  },
+  "tree-sitter-md 0.5.4": {
+    "file": "LICENSE-native-52ec8a1bf825.txt",
+    "sha256": "52ec8a1bf8256511e2a92613e0bb41ffefba3897f16fa958d7bb28c466dd4804",
+    "source": "https://raw.githubusercontent.com/tree-sitter-grammars/tree-sitter-markdown/41ff24a6c775492c543b09228aeb98d1cd2b3a0f/LICENSE"
+  },
+  "tree-sitter-objc 3.0.2": {
+    "file": "LICENSE-native-099c44248f8c.txt",
+    "sha256": "099c44248f8cf353123211318680e93465587c005a4b3730ce8cb5334de043d6",
+    "source": "https://raw.githubusercontent.com/tree-sitter-grammars/tree-sitter-objc/18802acf31d0b5c1c1d50bdbc9eb0e1636cab9ed/LICENSE"
+  },
+  "tree-sitter-toml-ng 0.7.0": {
+    "file": "LICENSE-native-b727eee929be.txt",
+    "sha256": "b727eee929bee836e8102cecf749a795b199f291b58c885bcd81cae727ac5a46",
+    "source": "https://raw.githubusercontent.com/tree-sitter-grammars/tree-sitter-toml/64b56832c2cffe41758f28e05c756a3a98d16f41/LICENSE"
+  },
+  "tree-sitter-typescript 0.23.2": {
+    "file": "LICENSE-native-49bf33cf78ef.txt",
+    "sha256": "49bf33cf78ef5897e4e161ce1517df7de1ae5042a65b6bcfd44401e0fc606559",
+    "source": "https://raw.githubusercontent.com/tree-sitter/tree-sitter-typescript/f975a621f4e7f532fe322e13c4f79495e0a7b2e7/LICENSE"
+  },
+  "wasmi 2.0.0": {
+    "also": [
+      {
+        "file": "LICENSE-native-f031c1608e4a.txt",
+        "sha256": "f031c1608e4a19e8cbcc3394cdba838067e79189610227459e8ffcd669e6f52d",
+        "source": "https://raw.githubusercontent.com/wasmi-labs/wasmi/2970aa871cc1001b57b267ccecdcd1e42306199e/LICENSE-APACHE"
+      }
+    ],
+    "file": "LICENSE-native-172bc1497507.txt",
+    "sha256": "172bc1497507c1c363496bc23b0f16de8fa8e94befa85db6c8d9fa790e0a8657",
+    "source": "https://raw.githubusercontent.com/wasmi-labs/wasmi/2970aa871cc1001b57b267ccecdcd1e42306199e/LICENSE-MIT"
+  },
+  "wasmi_collections 2.0.0": {
+    "also": [
+      {
+        "file": "LICENSE-native-f031c1608e4a.txt",
+        "sha256": "f031c1608e4a19e8cbcc3394cdba838067e79189610227459e8ffcd669e6f52d",
+        "source": "https://raw.githubusercontent.com/wasmi-labs/wasmi/2970aa871cc1001b57b267ccecdcd1e42306199e/LICENSE-APACHE"
+      }
+    ],
+    "file": "LICENSE-native-172bc1497507.txt",
+    "sha256": "172bc1497507c1c363496bc23b0f16de8fa8e94befa85db6c8d9fa790e0a8657",
+    "source": "https://raw.githubusercontent.com/wasmi-labs/wasmi/2970aa871cc1001b57b267ccecdcd1e42306199e/LICENSE-MIT"
+  },
+  "wasmi_core 2.0.0": {
+    "also": [
+      {
+        "file": "LICENSE-native-f031c1608e4a.txt",
+        "sha256": "f031c1608e4a19e8cbcc3394cdba838067e79189610227459e8ffcd669e6f52d",
+        "source": "https://raw.githubusercontent.com/wasmi-labs/wasmi/2970aa871cc1001b57b267ccecdcd1e42306199e/LICENSE-APACHE"
+      }
+    ],
+    "file": "LICENSE-native-172bc1497507.txt",
+    "sha256": "172bc1497507c1c363496bc23b0f16de8fa8e94befa85db6c8d9fa790e0a8657",
+    "source": "https://raw.githubusercontent.com/wasmi-labs/wasmi/2970aa871cc1001b57b267ccecdcd1e42306199e/LICENSE-MIT"
+  },
+  "wasmi_ir 2.0.0": {
+    "also": [
+      {
+        "file": "LICENSE-native-f031c1608e4a.txt",
+        "sha256": "f031c1608e4a19e8cbcc3394cdba838067e79189610227459e8ffcd669e6f52d",
+        "source": "https://raw.githubusercontent.com/wasmi-labs/wasmi/2970aa871cc1001b57b267ccecdcd1e42306199e/LICENSE-APACHE"
+      }
+    ],
+    "file": "LICENSE-native-172bc1497507.txt",
+    "sha256": "172bc1497507c1c363496bc23b0f16de8fa8e94befa85db6c8d9fa790e0a8657",
+    "source": "https://raw.githubusercontent.com/wasmi-labs/wasmi/2970aa871cc1001b57b267ccecdcd1e42306199e/LICENSE-MIT"
+  },
+  "wasmparser 0.228.0": {
+    "also": [
+      {
+        "file": "LICENSE-native-a60eea817514.txt",
+        "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+        "source": "https://raw.githubusercontent.com/bytecodealliance/wasm-tools/e66235859a6ec0502bf6f9dcc358953eda4cafcc/LICENSE-APACHE"
+      }
+    ],
+    "file": "LICENSE-native-23f18e03dc49.txt",
+    "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+    "source": "https://raw.githubusercontent.com/bytecodealliance/wasm-tools/e66235859a6ec0502bf6f9dcc358953eda4cafcc/LICENSE-MIT"
+  },
+  "windows 0.62.2": {
+    "file": "LICENSE-native-c16f8dcf1a36.txt",
+    "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b",
+    "source": "https://raw.githubusercontent.com/microsoft/windows-rs/32c3144490c016fe496a0aed769bce60987a2e9d/license-apache-2.0"
+  },
+  "windows-collections 0.3.2": {
+    "file": "LICENSE-native-c16f8dcf1a36.txt",
+    "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b",
+    "source": "https://raw.githubusercontent.com/microsoft/windows-rs/32c3144490c016fe496a0aed769bce60987a2e9d/license-apache-2.0"
+  },
+  "windows-core 0.62.2": {
+    "file": "LICENSE-native-c16f8dcf1a36.txt",
+    "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b",
+    "source": "https://raw.githubusercontent.com/microsoft/windows-rs/32c3144490c016fe496a0aed769bce60987a2e9d/license-apache-2.0"
+  },
+  "windows-future 0.3.2": {
+    "file": "LICENSE-native-c16f8dcf1a36.txt",
+    "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b",
+    "source": "https://raw.githubusercontent.com/microsoft/windows-rs/32c3144490c016fe496a0aed769bce60987a2e9d/license-apache-2.0"
+  },
+  "windows-implement 0.60.2": {
+    "file": "LICENSE-native-c16f8dcf1a36.txt",
+    "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b",
+    "source": "https://raw.githubusercontent.com/microsoft/windows-rs/32c3144490c016fe496a0aed769bce60987a2e9d/license-apache-2.0"
+  },
+  "windows-interface 0.59.3": {
+    "file": "LICENSE-native-c16f8dcf1a36.txt",
+    "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b",
+    "source": "https://raw.githubusercontent.com/microsoft/windows-rs/32c3144490c016fe496a0aed769bce60987a2e9d/license-apache-2.0"
+  },
+  "windows-link 0.2.1": {
+    "file": "LICENSE-native-c16f8dcf1a36.txt",
+    "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b",
+    "source": "https://raw.githubusercontent.com/microsoft/windows-rs/d468916ac27a36fb8a12bafc1bf5c0ec2fe92238/license-apache-2.0"
+  },
+  "windows-numerics 0.3.1": {
+    "file": "LICENSE-native-c16f8dcf1a36.txt",
+    "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b",
+    "source": "https://raw.githubusercontent.com/microsoft/windows-rs/32c3144490c016fe496a0aed769bce60987a2e9d/license-apache-2.0"
+  },
+  "windows-result 0.4.1": {
+    "file": "LICENSE-native-c16f8dcf1a36.txt",
+    "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b",
+    "source": "https://raw.githubusercontent.com/microsoft/windows-rs/32c3144490c016fe496a0aed769bce60987a2e9d/license-apache-2.0"
+  },
+  "windows-strings 0.5.1": {
+    "file": "LICENSE-native-c16f8dcf1a36.txt",
+    "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b",
+    "source": "https://raw.githubusercontent.com/microsoft/windows-rs/32c3144490c016fe496a0aed769bce60987a2e9d/license-apache-2.0"
+  },
+  "windows-threading 0.2.1": {
+    "file": "LICENSE-native-c16f8dcf1a36.txt",
+    "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b",
+    "source": "https://raw.githubusercontent.com/microsoft/windows-rs/d468916ac27a36fb8a12bafc1bf5c0ec2fe92238/license-apache-2.0"
+  },
+  "zune-core 0.4.12": {
+    "file": "LICENSE-native-7fa429541e55.txt",
+    "sha256": "7fa429541e55b1509909e058f2d21a37467e4958ec713b357f6e0cf9dc4ee352",
+    "source": "https://raw.githubusercontent.com/etemesi254/zune-image/f8fbb123d5ed04441e8324a555bfcda0cb1bd28f/LICENSE-ZLIB"
+  },
+  "zune-inflate 0.2.54": {
+    "file": "LICENSE-native-7fa429541e55.txt",
+    "sha256": "7fa429541e55b1509909e058f2d21a37467e4958ec713b357f6e0cf9dc4ee352",
+    "source": "https://raw.githubusercontent.com/etemesi254/zune-image/69502ce83fdfecdd0beefd677e2abb3781b29d98/LICENSE-ZLIB"
+  },
+  "zune-jpeg 0.4.21": {
+    "file": "LICENSE-native-7fa429541e55.txt",
+    "sha256": "7fa429541e55b1509909e058f2d21a37467e4958ec713b357f6e0cf9dc4ee352",
+    "source": "https://raw.githubusercontent.com/etemesi254/zune-image/fa2c767a01d7d9373911d0bf63e0588553d67e0e/LICENSE-ZLIB"
+  }
+}

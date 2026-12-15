@@ -1,0 +1,1283 @@
+[
+  {
+    "changed": [
+      "0-296377",
+      "1-319818"
+    ],
+    "expected": "<!-- b:0-296377 -->\n# New title\n\n<!-- b:1-319818 -->\nIntro *paragraph*\n\n<!-- b:2-f9cee5 -->\n# Seattle Coffee Culture\n\n<!-- b:3-134fc0 -->\n# Introduction\n\n<!-- b:4-05b0ed -->\nCentered\n\n<!-- b:5-9437e1 -->\n> Quoted\n\n<!-- b:6-3bf6ef -->\nIndented twice\n\n<!-- b:7-1d1fea -->\nHanging\n\n<!-- b:8-9482aa -->\nDistributed\n",
+    "fixture": "fixtures/03-paragraph-props",
+    "name": "insert-at-start",
+    "ops": [
+      {
+        "id": "start",
+        "markdown": "# New title",
+        "op": "insert_after"
+      },
+      {
+        "id": "start",
+        "markdown": "Intro *paragraph*",
+        "op": "insert_after"
+      }
+    ]
+  },
+  {
+    "changed": [
+      "3-545b8b",
+      "4-b86dc8",
+      "5-0d8012"
+    ],
+    "expected": "<!-- b:0-f9cee5 -->\n# Seattle Coffee Culture\n\n<!-- b:1-134fc0 -->\n# Introduction\n\n<!-- b:2-05b0ed -->\nCentered\n\n<!-- b:3-545b8b -->\nFirst\n\n<!-- b:4-b86dc8 -->\nSecond\n\n<!-- b:5-0d8012 -->\nThird\n\n<!-- b:6-9437e1 -->\n> Quoted\n\n<!-- b:7-3bf6ef -->\nIndented twice\n\n<!-- b:8-1d1fea -->\nHanging\n\n<!-- b:9-9482aa -->\nDistributed\n",
+    "fixture": "fixtures/03-paragraph-props",
+    "name": "two-inserts-on-one-anchor",
+    "ops": [
+      {
+        "id": "2-05b0ed",
+        "markdown": "First",
+        "op": "insert_after"
+      },
+      {
+        "id": "2-05b0ed",
+        "markdown": "Second\n\nThird",
+        "op": "insert_after"
+      }
+    ]
+  },
+  {
+    "changed": [
+      "4-12d240",
+      "5-e8f659",
+      "6-e21786",
+      "7-8b6ee1"
+    ],
+    "expected": "<!-- b:0-f9cee5 -->\n# Seattle Coffee Culture\n\n<!-- b:1-134fc0 -->\n# Introduction\n\n<!-- b:2-05b0ed -->\nCentered\n\n<!-- b:3-9437e1 -->\n> Quoted\n\n<!-- b:4-12d240 -->\nOne\n\n<!-- b:5-e8f659 -->\n## Two\n\n<!-- b:6-e21786 -->\n- three\n\n<!-- b:7-8b6ee1 -->\n- four\n\n<!-- b:8-1d1fea -->\nHanging\n\n<!-- b:9-9482aa -->\nDistributed\n",
+    "fixture": "fixtures/03-paragraph-props",
+    "name": "replace-with-several-blocks",
+    "ops": [
+      {
+        "id": "4-3bf6ef",
+        "markdown": "One\n\n## Two\n\n- three\n- four",
+        "op": "replace"
+      }
+    ]
+  },
+  {
+    "changed": [],
+    "expected": "<!-- b:0-134fc0 -->\n# Introduction\n\n<!-- b:1-05b0ed -->\nCentered\n\n<!-- b:2-9437e1 -->\n> Quoted\n\n<!-- b:3-3bf6ef -->\nIndented twice\n\n<!-- b:4-9482aa -->\nDistributed\n",
+    "fixture": "fixtures/03-paragraph-props",
+    "name": "delete",
+    "ops": [
+      {
+        "id": "5-1d1fea",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      }
+    ]
+  },
+  {
+    "changed": [
+      "0-884bf4",
+      "2-4c9ff2",
+      "4-39e0fc"
+    ],
+    "expected": "<!-- b:0-884bf4 -->\n- Beans\n\n<!-- b:1-43a436 -->\n  - Arabica\n\n<!-- b:2-4c9ff2 -->\n1. Grind\n\n<!-- b:3-c258da -->\n1. Brew\n\n<!-- b:4-39e0fc -->\n# Not a list\n\n<!-- b:5-432d7a -->\nUnknown list\n",
+    "fixture": "fixtures/04-lists",
+    "name": "set-style-keeps-the-list",
+    "ops": [
+      {
+        "id": "0-5c2b1b",
+        "op": "set_style",
+        "style": "Heading2"
+      },
+      {
+        "id": "2-4433e8",
+        "op": "set_style",
+        "style": null
+      },
+      {
+        "id": "4-fed61b",
+        "op": "set_style",
+        "style": "Heading1"
+      }
+    ]
+  },
+  {
+    "changed": [
+      "0-a9eccf"
+    ],
+    "expected": "<!-- b:0-a9eccf -->\nRaw bold and theme color\n\n<!-- b:1-b86dc8 -->\nSecond\n",
+    "fixture": "agent/fixtures/raw-run-props",
+    "name": "set-run-props-clears-raw-bold",
+    "ops": [
+      {
+        "id": "0-d4f9e4",
+        "op": "set_run_props",
+        "props": {
+          "bold": null
+        }
+      }
+    ]
+  },
+  {
+    "changed": [
+      "0-9739bc"
+    ],
+    "expected": "<!-- b:0-9739bc -->\n***Raw bold**** and theme color*\n\n<!-- b:1-b86dc8 -->\nSecond\n",
+    "fixture": "agent/fixtures/raw-run-props",
+    "name": "set-run-props-replaces-raw-color",
+    "ops": [
+      {
+        "id": "0-d4f9e4",
+        "op": "set_run_props",
+        "props": {
+          "color": "c00000",
+          "italic": true
+        }
+      }
+    ]
+  },
+  {
+    "changed": [
+      "1-0f4882"
+    ],
+    "expected": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-0f4882 -->\n| *Shop* | *Since* |\n| --- | --- |\n| *Victrola* | *2000* |\n|  | *empty left* |\n\n<!-- b:2-8b47c0 -->\n(empty)\n",
+    "fixture": "fixtures/06-table",
+    "name": "set-run-props-on-a-table",
+    "ops": [
+      {
+        "id": "1-912705",
+        "op": "set_run_props",
+        "props": {
+          "italic": true
+        }
+      }
+    ]
+  },
+  {
+    "changed": [
+      "0-143a17"
+    ],
+    "expected": "<!-- b:0-143a17 -->\n**Our machine: **![Espresso machine]()\n\n<!-- b:1-99a6dc -->\n![image]()\n",
+    "fixture": "fixtures/08-image",
+    "name": "set-run-props-on-a-protected-paragraph",
+    "ops": [
+      {
+        "id": "0-628a6c",
+        "op": "set_run_props",
+        "props": {
+          "bold": true
+        }
+      }
+    ]
+  },
+  {
+    "changed": [
+      "1-3d0207"
+    ],
+    "expected": "<!-- b:0-628a6c -->\nOur machine: ![Espresso machine]()\n\n<!-- b:1-3d0207 -->\nCaption\n\n<!-- b:2-99a6dc -->\n![image]()\n",
+    "fixture": "fixtures/08-image",
+    "name": "insert-after-a-protected-block",
+    "ops": [
+      {
+        "id": "0-628a6c",
+        "markdown": "Caption",
+        "op": "insert_after"
+      }
+    ]
+  },
+  {
+    "changed": [
+      "2-8b47c0"
+    ],
+    "expected": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-912705 -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-8b47c0 -->\n(empty)\n",
+    "fixture": "fixtures/06-table",
+    "name": "trailing-table-gets-a-paragraph",
+    "ops": [
+      {
+        "id": "2-8b47c0",
+        "op": "delete"
+      }
+    ]
+  },
+  {
+    "changed": [
+      "3-c2c24b",
+      "4-8b47c0"
+    ],
+    "expected": "<!-- b:0-2d16af -->\nHello, world.\n\n<!-- b:1-2c0fa8 -->\nSecond paragraph \n\n<!-- b:2-8b47c0 -->\n(empty)\n\n<!-- b:3-c2c24b -->\n| **A** | **B** |\n| --- | --- |\n| 1 | **2** |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
+    "fixture": "fixtures/01-plain",
+    "name": "insert-a-table-at-the-end",
+    "ops": [
+      {
+        "id": "2-8b47c0",
+        "markdown": "| A | B |\n|---|---|\n| 1 | **2** |",
+        "op": "insert_after"
+      }
+    ]
+  },
+  {
+    "changed": [
+      "3-8b47c0"
+    ],
+    "expected": "<!-- b:0-34e353 -->\n| Merged |\n| --- |\n\n<!-- b:1-8b47c0 -->\n(empty)\n\n<!-- b:2-f751ad -->\n| inner | outer |\n| --- | --- |\n\n<!-- b:3-8b47c0 -->\n(empty)\n",
+    "fixture": "fixtures/07-table-unsupported",
+    "name": "preserved-table-last-gets-a-paragraph",
+    "ops": [
+      {
+        "id": "3-8b47c0",
+        "op": "delete"
+      }
+    ]
+  },
+  {
+    "changed": [
+      "1-8b47c0"
+    ],
+    "expected": "<!-- b:0-34e353 -->\n| Merged |\n| --- |\n\n<!-- b:1-8b47c0 -->\n(empty)\n\n<!-- b:2-f751ad -->\n| inner | outer |\n| --- | --- |\n\n<!-- b:3-8b47c0 -->\n(empty)\n",
+    "fixture": "fixtures/07-table-unsupported",
+    "name": "tables-never-touch",
+    "ops": [
+      {
+        "id": "1-8b47c0",
+        "op": "delete"
+      }
+    ]
+  },
+  {
+    "changed": [
+      "2-8b47c0",
+      "3-69252a"
+    ],
+    "expected": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-912705 -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-8b47c0 -->\n(empty)\n\n<!-- b:3-69252a -->\n| **X** |\n| --- |\n| y |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
+    "fixture": "fixtures/06-table",
+    "name": "adjacent-tables-get-a-paragraph",
+    "ops": [
+      {
+        "id": "1-912705",
+        "markdown": "| X |\n|---|\n| y |",
+        "op": "insert_after"
+      }
+    ]
+  },
+  {
+    "error": "invalid_ops",
+    "fixture": "fixtures/03-paragraph-props",
+    "name": "start-on-replace",
+    "ops": [
+      {
+        "id": "start",
+        "markdown": "x",
+        "op": "replace"
+      }
+    ]
+  },
+  {
+    "changed": [
+      "0-8b47c0"
+    ],
+    "expected": "<!-- b:0-8b47c0 -->\n(empty)\n",
+    "fixture": "fixtures/01-plain",
+    "name": "delete-everything-leaves-one-paragraph",
+    "ops": [
+      {
+        "id": "0-2d16af",
+        "op": "delete"
+      },
+      {
+        "id": "1-2c0fa8",
+        "op": "delete"
+      },
+      {
+        "id": "2-8b47c0",
+        "op": "delete"
+      }
+    ]
+  },
+  {
+    "error": "stale_ids",
+    "fixture": "fixtures/03-paragraph-props",
+    "ids": [
+      "0-000000",
+      "9-abcdef"
+    ],
+    "name": "stale-id",
+    "ops": [
+      {
+        "id": "0-000000",
+        "op": "delete"
+      },
+      {
+        "id": "2-05b0ed",
+        "op": "set_style",
+        "style": null
+      },
+      {
+        "id": "9-abcdef",
+        "markdown": "x",
+        "op": "replace"
+      },
+      {
+        "id": "0-000000",
+        "op": "delete"
+      }
+    ]
+  },
+  {
+    "error": "invalid_ops",
+    "fixture": "fixtures/03-paragraph-props",
+    "name": "id-reused-after-delete",
+    "ops": [
+      {
+        "id": "2-05b0ed",
+        "op": "delete"
+      },
+      {
+        "id": "2-05b0ed",
+        "markdown": "x",
+        "op": "insert_after"
+      }
+    ]
+  },
+  {
+    "error": "invalid_ops",
+    "fixture": "fixtures/03-paragraph-props",
+    "name": "id-reused-after-replace",
+    "ops": [
+      {
+        "id": "2-05b0ed",
+        "markdown": "y",
+        "op": "replace"
+      },
+      {
+        "id": "2-05b0ed",
+        "op": "set_style",
+        "style": "Heading1"
+      }
+    ]
+  },
+  {
+    "error": "protected_block",
+    "fixture": "fixtures/08-image",
+    "name": "protected-replace",
+    "ops": [
+      {
+        "id": "0-628a6c",
+        "markdown": "x",
+        "op": "replace"
+      }
+    ]
+  },
+  {
+    "error": "protected_block",
+    "fixture": "fixtures/08-image",
+    "name": "protected-delete",
+    "ops": [
+      {
+        "id": "1-99a6dc",
+        "op": "delete"
+      }
+    ]
+  },
+  {
+    "changed": [
+      "0-4e6e1a"
+    ],
+    "expected": "<!-- b:0-4e6e1a -->\n| **Merged** |\n| --- |\n\n<!-- b:1-8b47c0 -->\n(empty)\n\n<!-- b:2-f751ad -->\n| inner | outer |\n| --- | --- |\n\n<!-- b:3-8b47c0 -->\n(empty)\n",
+    "fixture": "fixtures/07-table-unsupported",
+    "name": "protected-preserved-run-props",
+    "ops": [
+      {
+        "id": "0-34e353",
+        "op": "set_run_props",
+        "props": {
+          "bold": true
+        }
+      }
+    ]
+  },
+  {
+    "error": "unknown_style",
+    "fixture": "fixtures/03-paragraph-props",
+    "name": "unknown-style",
+    "ops": [
+      {
+        "id": "2-05b0ed",
+        "op": "set_style",
+        "style": "Fancy"
+      }
+    ]
+  },
+  {
+    "error": "invalid_ops",
+    "fixture": "fixtures/06-table",
+    "name": "set-style-on-a-table",
+    "ops": [
+      {
+        "id": "1-912705",
+        "op": "set_style",
+        "style": "Heading1"
+      }
+    ]
+  },
+  {
+    "error": "invalid_ops",
+    "fixture": "fixtures/03-paragraph-props",
+    "name": "markdown-without-blocks",
+    "ops": [
+      {
+        "id": "2-05b0ed",
+        "markdown": " \n\n",
+        "op": "replace"
+      }
+    ]
+  },
+  {
+    "error": "invalid_ops",
+    "fixture": "fixtures/03-paragraph-props",
+    "name": "invalid-props-value",
+    "ops": [
+      {
+        "id": "2-05b0ed",
+        "op": "set_run_props",
+        "props": {
+          "size": 1
+        }
+      }
+    ]
+  },
+  {
+    "error": "invalid_ops",
+    "fixture": "fixtures/03-paragraph-props",
+    "name": "201-ops",
+    "ops": [
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      },
+      {
+        "id": "0-f9cee5",
+        "op": "delete"
+      }
+    ]
+  },
+  {
+    "error": "unknown_style",
+    "fixture": "fixtures/01-plain",
+    "name": "failure-in-op-3-changes-nothing",
+    "ops": [
+      {
+        "id": "start",
+        "markdown": "- list item",
+        "op": "insert_after"
+      },
+      {
+        "id": "0-2d16af",
+        "markdown": "Changed",
+        "op": "replace"
+      },
+      {
+        "id": "1-2c0fa8",
+        "op": "set_style",
+        "style": "Nope"
+      }
+    ]
+  }
+]

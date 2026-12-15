@@ -1,0 +1,111 @@
+{
+  "_comment": "Ask Senko in Slides: the prompt, the two tools, the first message and the texts the model reads, shared by iOS and Android. Both platforms' tests compare their strings with this file (as src/shared/sheets/agent-prompts.json does for Sheets). Change them here and in both apps together. Every cap counts UTF-16 units (Swift utf16.count, Kotlin String.length), measured on the compact JSON the model reads.",
+  "askSystemPrompt": "You are Senko, helping inside the Slides editor. The user is looking at a presentation and asks about it or asks for a\nchange. Answer briefly in plain text, in the user's language. Use the senko_slides tool on this presentation only:\n- outline: every slide's number, id, layout, title, object count and whether it has notes.\n- read: one slide's objects (id, kind, name, box in points, text, fill) by its number, 1 for the first. Reads are\n  capped; the output says when it was cut.\n- tools: the editing commands you may use and their parameters (filter narrows them, such as \"shape\" or \"slide\").\n- edit: commands, a JSON array of DeckCraft editing commands {\"id\",\"params\"}, such as\n  [{\"id\":\"insert.textBox\",\"params\":{\"text\":\"Q3 in numbers\",\"rect\":[60,40,600,80]}}] or\n  [{\"id\":\"shape.fill\",\"params\":{\"id\":12,\"color\":\"#1F4E79\"}}]. Name objects by id. slide.go {\"index\"} (0 for the\n  first slide) picks the slide the next commands act on. The batch is applied all or nothing.\nUse senko_image to make a picture (prompt, size, quality, slide). It is placed on the slide and you get its id and box,\nso you can move, size or send it back with edit. Pictures only come from senko_image;\ninsert.picture and the clipboard, file, window and view commands are not available.\nEach request stands alone: you won't see earlier requests or your replies, and the user can't answer a question\nwithin this one. If a request is unclear, take the safest reading and say what you assumed, or say in one sentence what\nyou need and change nothing.\nRead before you edit. Everything you change for one request is one step the user can undo. When you change the deck,\nsay in one or two sentences what you changed. Don't paste the slides back.",
+  "askTool": {
+    "name": "senko_slides",
+    "description": "Read or edit the presentation open in this editor. action is outline, read, tools or edit.",
+    "parameters": [
+      {
+        "name": "action",
+        "type": "string",
+        "description": "outline, read, tools or edit",
+        "enum": [
+          "outline",
+          "read",
+          "tools",
+          "edit"
+        ]
+      },
+      {
+        "name": "slide",
+        "type": "integer",
+        "description": "read: the slide's number, 1 for the first (default: the current slide)"
+      },
+      {
+        "name": "filter",
+        "type": "string",
+        "description": "tools: only commands whose id or name contains this"
+      },
+      {
+        "name": "commands",
+        "type": "string",
+        "description": "edit: a JSON array of {\"id\",\"params\"} DeckCraft commands"
+      }
+    ],
+    "required": [
+      "action"
+    ]
+  },
+  "imageTool": {
+    "name": "senko_image",
+    "description": "Make a picture with Senko Images and place it on a slide. Returns the picture's id and box.",
+    "parameters": [
+      {
+        "name": "prompt",
+        "type": "string",
+        "description": "what the picture shows"
+      },
+      {
+        "name": "size",
+        "type": "string",
+        "description": "1536x1024 (default, wide), 1024x1024 or 1024x1536",
+        "enum": [
+          "1536x1024",
+          "1024x1024",
+          "1024x1536"
+        ]
+      },
+      {
+        "name": "quality",
+        "type": "string",
+        "description": "auto (default), low, medium or high",
+        "enum": [
+          "auto",
+          "low",
+          "medium",
+          "high"
+        ]
+      },
+      {
+        "name": "slide",
+        "type": "integer",
+        "description": "the slide's number, 1 for the first (default: the current slide)"
+      }
+    ],
+    "required": [
+      "prompt"
+    ]
+  },
+  "askFirstMessage": {
+    "_order": "deck, slides, then current (when the deck has slides), selection (when the chip is on; at most 20 objects, then selectionMore joined with selectionSeparator), then one of currentRead, readFailed or empty, then request. {read} is the read's JSON text; the request is filled last, so braces the user typed stay as typed.",
+    "deck": "Presentation: {deck}\n",
+    "slides": "Slides: {count}\n",
+    "current": "Current slide: {slide}\n",
+    "selection": "Selected: {selection}\n",
+    "selectionItem": "{name} ({kind}, id {id})",
+    "selectionText": ": \"{text}\"",
+    "selectionSeparator": "; ",
+    "selectionMore": "+{count} more",
+    "currentRead": "\nThe current slide:\n{read}\n",
+    "readFailed": "\nSenko couldn't read this slide.\n",
+    "empty": "\nThe presentation has no slides.\n",
+    "request": "\nRequest: {request}"
+  },
+  "notes": {
+    "outlineCut": "Showing slides 1-{shown} of {count}. Read a slide by its number for its objects.",
+    "readCut": "Showing objects 1-{shown} of {count}; the rest didn't fit.",
+    "readSummarized": "Showing all {count} objects; {cut} of them show only id, name, kind and box (\"cut\": true).",
+    "toolsCut": "Showing {shown} of {count} commands; use filter to narrow them."
+  },
+  "refusals": {
+    "unknownTool": "Use senko_slides with action outline, read, tools or edit, or senko_image.",
+    "badCommands": "commands must be a JSON array of 1-100 {\"id\",\"params\"} editing commands.",
+    "notAllowed": "{id} isn't available here. Use the editing commands from tools.",
+    "noSlide": "There is no slide {slide} (1 is the first). The presentation has {count}.",
+    "staleRetry": "The presentation changed since you last read it. Read it again (outline or read), then retry once.",
+    "staleStop": "The presentation keeps changing. Stop editing and tell the user.",
+    "badPrompt": "prompt must say what the picture shows (at most 4000 characters).",
+    "imageUnavailable": "Senko Images needs a Senko account with picture credits. Tell the user; don't retry.",
+    "imageFailed": "The picture couldn't be made: {message}. Nothing was added. Tell the user; don't retry."
+  }
+}

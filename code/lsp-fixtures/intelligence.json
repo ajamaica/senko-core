@@ -1,0 +1,26 @@
+{
+  "comment": "The editor's intelligence UI tests (iOS CodeIntelligenceUITests, Android CodeIntelligenceTest) on the -codeServerSeed app.py: completion items with a detail line and documentation, signature help with two parameters, a hover with a text part (holding a link and HTML, which must stay text) and a code part, and diagnostics published once when the file opens (an error on line 10, a warning on line 2, a hint on line 6; never again, so an edit above them shows the engine moving them with the text).",
+  "capabilities": {
+    "positionEncoding": "utf-16",
+    "textDocumentSync": {"openClose": true, "change": 2},
+    "completionProvider": {"triggerCharacters": ["."]},
+    "hoverProvider": true,
+    "signatureHelpProvider": {"triggerCharacters": ["(", ","]}
+  },
+  "on": {
+    "textDocument/didOpen": {"notify": [{"method": "textDocument/publishDiagnostics", "params": {"uri": "{{uri}}", "version": "{{version}}", "diagnostics": [
+      {"range": {"start": {"line": 10, "character": 4}, "end": {"line": 10, "character": 15}}, "severity": 1, "message": "\"print_value\" is called with the wrong arguments", "source": "fake", "code": "E0001"},
+      {"range": {"start": {"line": 2, "character": 15}, "end": {"line": 2, "character": 16}}, "severity": 2, "message": "This value is never used", "source": "fake", "code": "W0612"},
+      {"range": {"start": {"line": 6, "character": 4}, "end": {"line": 6, "character": 9}}, "severity": 4, "message": "Consider a logger", "source": "fake"}
+    ]}}]},
+    "textDocument/completion": {"result": {"isIncomplete": false, "items": [
+      {"label": "print_value", "kind": 3, "detail": "def print_value(value) -> None", "documentation": {"kind": "markdown", "value": "Prints **one** value."}, "sortText": "0001"},
+      {"label": "printer", "kind": 3, "detail": "def printer() -> None", "sortText": "0002"},
+      {"label": "print", "kind": 3, "detail": "print(*values, sep=' ')", "sortText": "0003"}
+    ]}},
+    "textDocument/signatureHelp": {"result": {"signatures": [
+      {"label": "print_value(value, sep=' ')", "parameters": [{"label": "value"}, {"label": "sep=' '"}], "documentation": "Prints one value."}
+    ], "activeSignature": 0, "activeParameter": 0}},
+    "textDocument/hover": {"result": {"contents": {"kind": "markdown", "value": "Prints **one value**. See [the docs](https://example.com/docs) <img src=x onerror=alert(1)>\n\n```python\ndef print_value(value) -> None\n```"}}}
+  }
+}

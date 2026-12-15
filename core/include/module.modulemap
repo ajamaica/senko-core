@@ -1,0 +1,9 @@
+module SenkoSheets { header "senko_sheets.h" export * }
+module SenkoDocs { header "senko_docs.h" export * }
+module SenkoVideos { header "senko_videos.h" export * }
+module SenkoImages { header "senko_images.h" export * }
+module SenkoDecks { header "senko_decks.h" export * }
+module SenkoCode { header "senko_code.h" export * }
+module SenkoRuntime { header "senko_runtime.h" export * }
+module SenkoSkillArchive { header "senko_skill_archive.h" export * }
+module SenkoModelOptions { header "senko_model_options.h" export * }

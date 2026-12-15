@@ -1,0 +1,136 @@
+{
+  "cases": [
+    {
+      "expect": "opened",
+      "file": "fixtures/01-plain.docx",
+      "text": "Hello, world.\nSecond paragraph \n"
+    },
+    {
+      "expect": "opened",
+      "file": "fixtures/02-run-props.docx",
+      "text": "bolditalicunderstrikesupfontcolornotboldextrasmixed"
+    },
+    {
+      "expect": "opened",
+      "file": "fixtures/03-paragraph-props.docx",
+      "text": "Seattle Coffee Culture\nIntroduction\nCentered\nQuoted\nIndented twice\nHanging\nDistributed"
+    },
+    {
+      "expect": "opened",
+      "file": "fixtures/04-lists.docx",
+      "text": "Beans\nArabica\nGrind\nBrew\nNot a list\nUnknown list"
+    },
+    {
+      "expect": "opened",
+      "file": "fixtures/05-tabs-breaks.docx",
+      "text": "Name\tValue\nLine one\nLine two\n\f\nAfter break\n\u000e\n\nx"
+    },
+    {
+      "expect": "opened",
+      "file": "fixtures/06-table.docx",
+      "text": "Shops\nShop\tSince\nVictrola\t2000\n\tempty left\n"
+    },
+    {
+      "expect": "opened",
+      "file": "fixtures/07-table-unsupported.docx",
+      "text": "Merged\n\ninner\t\touter\n"
+    },
+    {
+      "expect": "opened",
+      "file": "fixtures/08-image.docx",
+      "text": "Our machine: \n"
+    },
+    {
+      "expect": "opened",
+      "file": "fixtures/09-word-noise.docx",
+      "text": "Noisywrd\n"
+    },
+    {
+      "expect": "opened",
+      "file": "fixtures/10-hyperlink.docx",
+      "text": "Visit Victrola."
+    },
+    {
+      "expect": "opened",
+      "file": "fixtures/11-comments.docx",
+      "text": "Reviewed text"
+    },
+    {
+      "expect": "opened",
+      "file": "fixtures/12-tracked-changes.docx",
+      "text": "Coffee is badgreat"
+    },
+    {
+      "expect": "opened",
+      "file": "fixtures/13-body-controls.docx",
+      "text": "Inside control\nAfter"
+    },
+    {
+      "expect": "opened",
+      "file": "fixtures/14-unicode.docx",
+      "text": "Café & té <3 \"quotes\" ☕ 東京\n  \nHello"
+    },
+    {
+      "expect": "opened",
+      "file": "fixtures/15-extra-parts.docx",
+      "text": "Body"
+    },
+    {
+      "expect": "opened",
+      "file": "fixtures/16-pages-lists.docx",
+      "text": "Beans\nArabica\nGrind\nBrew\nNot a list\nUnknown list"
+    },
+    {
+      "expect": "opened",
+      "file": "fixtures/17-pages-table.docx",
+      "text": "Shops\nShop\tSince\nVictrola\t2000\n\tempty left\n"
+    },
+    {
+      "expect": "opened",
+      "file": "edge/16-colliding-entry.docx",
+      "text": "Real"
+    },
+    {
+      "expect": "opened",
+      "file": "edge/17-empty-deflated-part.docx",
+      "text": "Body"
+    },
+    {
+      "expect": "opened",
+      "file": "edge/18-xml-comments.docx",
+      "text": "Text"
+    },
+    {
+      "error": "unsupported",
+      "file": "edge/19-legacy-word.docx",
+      "reason": "format"
+    },
+    {
+      "expect": "opened",
+      "file": "wordcraft/d01-word97.doc",
+      "text": "Quarterly notes\nThis document was saved in the Word 97-2003 format.\nBold, italic and plain text.\n\t•\tFirst item\n\t•\tSecond item"
+    },
+    {
+      "expect": "opened",
+      "file": "wordcraft/d02-encrypted.docx",
+      "password": "Senko-D1a",
+      "text": "bolditalicunderstrikesupfontcolornotboldextrasmixed"
+    },
+    {
+      "error": "encrypted",
+      "file": "wordcraft/d02-encrypted.docx",
+      "reason": "password"
+    },
+    {
+      "error": "encrypted",
+      "file": "wordcraft/d02-encrypted.docx",
+      "password": "not the password",
+      "reason": "password"
+    },
+    {
+      "error": "unreadable",
+      "file": "wordcraft/d03-textedit.doc",
+      "reason": "reader"
+    }
+  ]
+}

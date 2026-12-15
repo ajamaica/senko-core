@@ -1,0 +1,11 @@
+{"note":"first instant of the local day in the zone (a day whose midnight is skipped starts after the gap)",
+"cases":[
+{"zone":"America/Mexico_City","day":"2026-09-25","epoch_ms":1790316000000},
+{"zone":"UTC","day":"2026-09-25","epoch_ms":1790294400000},
+{"zone":"Asia/Tokyo","day":"2026-09-25","epoch_ms":1790262000000},
+{"zone":"America/Sao_Paulo","day":"2018-11-04","epoch_ms":1541300400000},
+{"zone":"America/Sao_Paulo","day":"2018-11-03","epoch_ms":1541214000000},
+{"zone":"Asia/Kolkata","day":"2026-10-01","epoch_ms":1790793000000},
+{"zone":"Pacific/Kiritimati","day":"2026-10-01","epoch_ms":1790762400000},
+{"zone":"Pacific/Pago_Pago","day":"2026-10-01","epoch_ms":1790852400000}
+]}

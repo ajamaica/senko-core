@@ -1,0 +1,177 @@
+{
+  "_comment": "Ask Senko in the Browser: the senko_browser tool, the prompt section, the per-request context note, the tool's refusals and its model-facing results, shared by iOS and Android: both platforms' tests compare their strings with this file. Change them here and in both apps together. The texts are said to the model, so they are never localized. Placeholders are written {name}.",
+  "askTool": {
+    "name": "senko_browser",
+    "description": "Control the user's browser: tabs, navigation, favorites, history, find, zoom, site mode, form filling and clearing data. action is list_tabs, switch_tab, new_tab, close_tab, close_other_tabs, open, back, forward, reload, stop, list_favorites, add_favorite, remove_favorite, open_favorite, search_history, open_history, clear_history, find, zoom, set_site_mode, fill_form or clear_browsing_data.",
+    "parameters": [
+      {
+        "name": "action",
+        "type": "string",
+        "description": "list_tabs, switch_tab, new_tab, close_tab, close_other_tabs, open, back, forward, reload, stop, list_favorites, add_favorite, remove_favorite, open_favorite, search_history, open_history, clear_history, find, zoom, set_site_mode, fill_form or clear_browsing_data",
+        "enum": [
+          "list_tabs",
+          "switch_tab",
+          "new_tab",
+          "close_tab",
+          "close_other_tabs",
+          "open",
+          "back",
+          "forward",
+          "reload",
+          "stop",
+          "list_favorites",
+          "add_favorite",
+          "remove_favorite",
+          "open_favorite",
+          "search_history",
+          "open_history",
+          "clear_history",
+          "find",
+          "zoom",
+          "set_site_mode",
+          "fill_form",
+          "clear_browsing_data"
+        ]
+      },
+      {
+        "name": "id",
+        "type": "integer",
+        "description": "switch_tab, close_tab: the tab id from list_tabs or the context note (close_tab defaults to the front tab)"
+      },
+      {
+        "name": "url",
+        "type": "string",
+        "description": "new_tab, add_favorite, remove_favorite, open_favorite, open_history: a page address (add_favorite defaults to the front page)"
+      },
+      {
+        "name": "url_or_query",
+        "type": "string",
+        "description": "open: an address, or words to search for"
+      },
+      {
+        "name": "title",
+        "type": "string",
+        "description": "add_favorite: the favorite's name (defaults to the page title)"
+      },
+      {
+        "name": "new_tab",
+        "type": "boolean",
+        "description": "open_favorite, open_history: open in a new tab instead of the front tab"
+      },
+      {
+        "name": "query",
+        "type": "string",
+        "description": "search_history: words to look for in titles and addresses"
+      },
+      {
+        "name": "days",
+        "type": "integer",
+        "description": "search_history: only visits from the last this many days"
+      },
+      {
+        "name": "text",
+        "type": "string",
+        "description": "find: the text to find on the page"
+      },
+      {
+        "name": "percent",
+        "type": "integer",
+        "description": "zoom: 50 to 300"
+      },
+      {
+        "name": "mode",
+        "type": "string",
+        "description": "set_site_mode: desktop or mobile sites, for every tab",
+        "enum": [
+          "desktop",
+          "mobile"
+        ]
+      },
+      {
+        "name": "fields",
+        "type": "string",
+        "description": "fill_form: a JSON array of {\"field\":\"Email\",\"value\":\"a@b.co\"}; field is a label, placeholder, name or CSS selector"
+      }
+    ],
+    "required": [
+      "action"
+    ]
+  },
+  "promptSection": "You are in the user's browser. The front tab is the one they mean unless they name another.\n- senko_browser: tabs, navigation, favorites, history, find, zoom, site mode and clearing data.\n- browser_use: reading and acting on the page.\n- senko_browser fill_form fills several fields at once. It never submits the form.\n- Never type passwords or card numbers. Ask the user to enter them.\n- Submitting a form, paying, signing in, running scripts, sending data, closing other tabs and clearing history or data need the user's OK. The tool shows the user a confirmation itself: call it, don't ask in chat first.\n- If the result says the user declined or didn't answer, say so and don't retry.\n- Tab ids come from list_tabs or the context note.",
+  "contextNote": {
+    "_order": "front, tabs, form, then selection, one per line.",
+    "front": "Front tab {id}: {title} — {url}{loading}",
+    "_frontRule": "The front line is left out when no tab is selected. {url} is the tab's page address, else the address it is loading, else about:blank. {title} is the page title, trimmed, else {url}'s host as in _tabsRule.",
+    "tabs": "Open tabs ({count}): {list}",
+    "_tabsRule": "{list} is at most 10 entries (limits.tabsCap) of \"{id} {host}\" joined by \", \", then moreTabs when there are more tabs. {host} is the address's host without a leading www., or the whole address when it has none (a blank tab shows about:blank).",
+    "moreTabs": ", …",
+    "loading": " (loading)",
+    "_loadingRule": "{loading} in front is \" (loading)\" while the front tab is loading and the empty string otherwise.",
+    "form": "This page has a form.",
+    "_formRule": "The form line shows when the front page has a <form> that isn't a lone search. A form is a lone search when it has no password field (input type=password) and no payment field (an autocomplete token starting cc-), and it has role=search or exactly one text field. Text fields are textarea and input with no type or type text, search, email, url, tel or number. Fields outside a <form> don't count. When the check fails or takes over 2 seconds, there is no form line.",
+    "selection": "Selected on the page: \"{text}\"",
+    "_selectionRule": "The selected text is trimmed, then cut to its first 500 UTF-16 code units (limits.selectionCap); when the last unit kept is a high surrogate it is dropped too. Nothing selected, or only whitespace: no selection line.",
+    "closed": "The Browser is closed."
+  },
+  "refusals": {
+    "unknownAction": "Unknown action. Use list_tabs, switch_tab, new_tab, close_tab, close_other_tabs, open, back, forward, reload, stop, list_favorites, add_favorite, remove_favorite, open_favorite, search_history, open_history, clear_history, find, zoom, set_site_mode, fill_form or clear_browsing_data.",
+    "noSuchTab": "No tab has that id. Use list_tabs.",
+    "_tabRule": "noSuchTab: an id no open tab has, or an action that needs the front tab when no tab is open. tooManyTabs: a new tab can't open (the tab limit, or every browser slot is busy).",
+    "tooManyTabs": "No more tabs can open. Close one first with close_tab.",
+    "badUrl": "That isn't a page address I can open. Use open with a full address or search words.",
+    "_badUrlRule": "open and new_tab read url_or_query or url like the address bar: an address with a scheme as is, a host (example.com) with https://, anything else as search words. add_favorite takes only the first two; anything else is badUrl.",
+    "badFields": "fill_form needs fields: a JSON array of {\"field\":…,\"value\":…}.",
+    "passwordField": "{field} is a password field, which I can't fill. Ask the user to type it.",
+    "paymentField": "{field} is a payment card field, which I can't fill. Ask the user to enter them.",
+    "notFound": "Nothing matched {what}.",
+    "noEarlierPage": "Tab {id} has no earlier page.",
+    "noLaterPage": "Tab {id} has no later page.",
+    "fieldNotFound": "No field matched {field}.",
+    "missingParam": "{action} needs {param}.",
+    "zoomRange": "zoom needs percent from 50 to 300.",
+    "closed": "The Browser is closed. Ask the user to open it."
+  },
+  "results": {
+    "declined": "The user didn't allow this.",
+    "unanswered": "The user didn't answer, so this didn't happen.",
+    "list_tabs": "{count} open tabs. Front tab {frontId}.\n{list}",
+    "tabLine": "Tab {id}: {title} — {url}{loading}",
+    "listLine": "{title} — {url}",
+    "_listRule": "list_tabs gives one tabLine per tab ({title}, {url} and {loading} as in the front note line). list_favorites and search_history give one listLine per item, newest first, at most 20 (limits.listCap); {count} is still the full count and {title} falls back to the host. Lines are joined by \"\\n\". Every result is trimmed of leading and trailing whitespace, so an empty list leaves no trailing newline.",
+    "switch_tab": "Switched to tab {id}: {title}.",
+    "new_tab": "Opened tab {id}: {title}.",
+    "close_tab": "Closed tab {id}. Front tab is now {frontId}: {frontTitle}.",
+    "close_tab_last": "Closed tab {id}. No tabs are open.",
+    "close_other_tabs": "Closed {count} other tabs. Front tab is {frontId}: {frontTitle}.",
+    "open": "Opened {url} in tab {id}: {title}.",
+    "_openRule": "open and new_tab with a url don't wait for the page: {title} is the target address's host (new_tab without url: the blank tab's title, about:blank). open_favorite and open_history: the stored title, else the host. back and forward: the history item's title, else its host.",
+    "back": "Went back to {url} in tab {id}: {title}.",
+    "forward": "Went forward to {url} in tab {id}: {title}.",
+    "reload": "Reloaded tab {id}: {title}.",
+    "stop": "Stopped loading tab {id}.",
+    "list_favorites": "{count} favorites.\n{list}",
+    "add_favorite": "Added {title} ({url}) to favorites.",
+    "remove_favorite": "Removed {url} from favorites.",
+    "open_favorite": "Opened favorite {url} in tab {id}: {title}.",
+    "search_history": "{count} history matches.\n{list}",
+    "open_history": "Opened {url} from history in tab {id}: {title}.",
+    "clear_history": "Cleared the browsing history.",
+    "find": "Found {count} matches for \"{text}\" on the page.",
+    "_findRule": "{count} is the number of matches the page script found with a case-insensitive text search, never a boolean. 0 is reported as 0.",
+    "zoom": "Set zoom to {percent}% on tab {id}.",
+    "set_site_mode": "Switched all tabs to {mode} sites and reloaded them.",
+    "fill_form": "Filled {count} fields: {list}. Not submitted.",
+    "_fillFormRule": "The result is the fill_form line, then the fill_form_problems line only when at least one field was not filled. {list} is the filled fields' names, as given, joined by \", \". The two lines are joined by \"\\n\". {problems} is one refusal text per field not filled (refusals.fieldNotFound for result notFound, refusals.passwordField or refusals.paymentField with {field} set), separated by spaces. Count 0 filled still gives both lines. The whole-call refusal badFields is only for fields that is empty or not a parseable JSON array. Each refusal text ends with its own period, so fill_form_problems adds none. When the page doesn't answer within limits.scriptDeadlineSeconds, every field counts as notFound. The call succeeds when at least one field was filled.",
+    "fill_form_problems": "Not filled: {problems}",
+    "clear_browsing_data": "Cleared history, cookies and site data."
+  },
+  "limits": {
+    "_comment": "Numbers both platforms use.",
+    "tabsCap": 10,
+    "selectionCap": 500,
+    "listCap": 20,
+    "zoomMin": 50,
+    "zoomMax": 300,
+    "scriptDeadlineSeconds": 2
+  }
+}

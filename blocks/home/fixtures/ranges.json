@@ -1,0 +1,7 @@
+{"v":1,"accessories":[
+ {"name":"Edges","brightness":100,"current_temp_c":-50,"target_temp_c":100},
+ {"name":"Zero","brightness":0,"current_temp_c":100.0},
+ {"name":"Over","brightness":100.4,"current_temp_c":-50.01,"target_temp_c":100.01},
+ {"name":"Round","brightness":49.5,"current_temp_c":21.25,"target_temp_c":22.04},
+ {"name":"Half","brightness":0.5},
+ {"name":"Types","power":1,"brightness":true,"current_temp_c":null,"target_temp_c":"22","reachable":"true"}]}

@@ -1,0 +1,120 @@
+{
+ "cases": [
+  {
+   "name": "valid event",
+   "body": "{\"title\": \"Flight to Lisbon\", \"target\": \"2026-10-24T07:45:00-06:00\", \"kind\": \"event\", \"note\": \"Gate closes 07:15\"}",
+   "expect": {
+    "title": "Flight to Lisbon",
+    "kind": "event",
+    "note": "Gate closes 07:15",
+    "target_ms": 1792849500000,
+    "target_is_day": false
+   }
+  },
+  {
+   "name": "timer with fraction",
+   "body": "{\"title\": \"Pasta\", \"target\": \"2026-10-10T12:09:00.250Z\", \"kind\": \"timer\"}",
+   "expect": {
+    "title": "Pasta",
+    "kind": "timer",
+    "note": null,
+    "target_ms": 1791634140250,
+    "target_is_day": false
+   }
+  },
+  {
+   "name": "day target is local midnight",
+   "body": "{\"title\": \" Birthday \", \"target\": \"2026-12-03\"}",
+   "expect": {
+    "title": "Birthday",
+    "kind": "event",
+    "note": null,
+    "target_ms": 1796256000000,
+    "target_is_day": true
+   }
+  },
+  {
+   "name": "unknown kind and blank note",
+   "body": "{\"title\": \"X\", \"target\": \"2026-10-10T00:00:00Z\", \"kind\": \"Timer\", \"note\": \"  \"}",
+   "expect": {
+    "title": "X",
+    "kind": "event",
+    "note": null,
+    "target_ms": 1791590400000,
+    "target_is_day": false
+   }
+  },
+  {
+   "name": "title cut to 80",
+   "body": "{\"title\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa😀b\", \"target\": \"2026-10-10T00:00:00Z\", \"note\": \"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\"}",
+   "expect": {
+    "title": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa😀",
+    "kind": "event",
+    "note": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+    "target_ms": 1791590400000,
+    "target_is_day": false
+   }
+  },
+  {
+   "name": "v 1.0 accepted",
+   "body": "{\"v\":1.0,\"title\":\"T\",\"target\":\"2026-10-10T00:00:00+00:00\"}",
+   "expect": {
+    "title": "T",
+    "kind": "event",
+    "note": null,
+    "target_ms": 1791590400000,
+    "target_is_day": false
+   }
+  },
+  {
+   "name": "v 2 rejected",
+   "body": "{\"v\": 2, \"title\": \"T\", \"target\": \"2026-10-10T00:00:00Z\"}",
+   "expect": null
+  },
+  {
+   "name": "missing title",
+   "body": "{\"target\": \"2026-10-10T00:00:00Z\"}",
+   "expect": null
+  },
+  {
+   "name": "blank title",
+   "body": "{\"title\": \"   \", \"target\": \"2026-10-10T00:00:00Z\"}",
+   "expect": null
+  },
+  {
+   "name": "target without offset",
+   "body": "{\"title\": \"T\", \"target\": \"2026-10-10T00:00:00\"}",
+   "expect": null
+  },
+  {
+   "name": "target without seconds",
+   "body": "{\"title\": \"T\", \"target\": \"2026-10-10T00:00Z\"}",
+   "expect": null
+  },
+  {
+   "name": "target not a real day",
+   "body": "{\"title\": \"T\", \"target\": \"2026-02-30\"}",
+   "expect": null
+  },
+  {
+   "name": "target number",
+   "body": "{\"title\": \"T\", \"target\": 1790000000}",
+   "expect": null
+  },
+  {
+   "name": "partial",
+   "body": "{\"title\":\"T\",\"target\":\"2026-10-10T00:0",
+   "expect": null
+  },
+  {
+   "name": "trailing garbage",
+   "body": "{\"title\":\"T\",\"target\":\"2026-10-10T00:00:00Z\"} x",
+   "expect": null
+  },
+  {
+   "name": "not an object",
+   "body": "[\"T\"]",
+   "expect": null
+  }
+ ]
+}

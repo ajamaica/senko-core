@@ -1,0 +1,15 @@
+{
+  "comment": "Expected results for the small structural files tools/make_test_files.py writes into structure/. expect is 'opened', or code/reason (policy::Reason) for a refusal.",
+  "cases": [
+    {"file": "s01-one-end-record.xlsx", "expect": "opened", "why": "A normal workbook with one end record that validates"},
+    {"file": "s02-stored-zip-inside.xlsx", "expect": "opened", "why": "A small zip stored uncompressed inside: its end record doesn't point at the outer directory, so it isn't counted"},
+    {"file": "s03-two-end-records.xlsx", "expect": "broken/end_record", "why": "A stored part holds a copy of the archive's end record: two end records validate"},
+    {"file": "s04-shared-sheet-target.xlsx", "expect": "broken/duplicate_sheet", "why": "Two sheets whose relationships share one worksheet part"},
+    {"file": "s05-legacy.xls", "expect": "opened", "why": "An Excel 97-2003 workbook: values, a SUM, a shared formula filled down, a defined name and a reference to another sheet. It opens after the BIFF pre-scan (R5)"},
+    {"file": "s06-empty-fields.csv", "expect": "opened", "why": "104 empty fields and no stored cells: empty fields don't count against the cell cap"},
+    {"file": "s07-end-record-bytes.csv", "expect": "opened", "why": "CSV text holding the bytes PK 05 06: a CSV, not a package"},
+    {"file": "s08-external-sheet-target.xlsx", "expect": "broken/duplicate_sheet", "why": "s01 plus a sheet whose External relationship names s01's sheet part, which GridCraft reads again"},
+    {"file": "s09-text-named.xls", "expect": "opened", "why": "Tab-separated text named .xls, as banks and web sites export it: GridCraft reads it as CSV, and so does the policy (R5)"},
+    {"file": "s10-chart-formulas.xlsx", "expect": "opened", "why": "A column chart whose series formulas include three that only look like literals ({1}*SEQUENCE(10000000), a numLit point holding a formula, a string joined to REPT): it opens, and SS_CHART_RENDER draws only the reference and the literal points, the rest dropped before GridCraft evaluates them (R5 review I2)"}
+  ]
+}

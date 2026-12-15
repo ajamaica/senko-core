@@ -1,0 +1,1902 @@
+[
+ {
+  "command": "npm test",
+  "risks": []
+ },
+ {
+  "command": "npm run build",
+  "risks": []
+ },
+ {
+  "command": "cargo test",
+  "risks": []
+ },
+ {
+  "command": "pytest",
+  "risks": []
+ },
+ {
+  "command": "pytest -k 'not slow' tests/",
+  "risks": []
+ },
+ {
+  "command": "git status",
+  "risks": []
+ },
+ {
+  "command": "git diff",
+  "risks": []
+ },
+ {
+  "command": "git diff --stat HEAD~1",
+  "risks": []
+ },
+ {
+  "command": "git log --oneline -20",
+  "risks": []
+ },
+ {
+  "command": "git add -A",
+  "risks": []
+ },
+ {
+  "command": "git add src/main.rs",
+  "risks": []
+ },
+ {
+  "command": "git stash",
+  "risks": []
+ },
+ {
+  "command": "git stash pop",
+  "risks": []
+ },
+ {
+  "command": "git checkout src/main.rs",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "git checkout -- src/main.rs",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "git switch main",
+  "risks": []
+ },
+ {
+  "command": "git branch",
+  "risks": []
+ },
+ {
+  "command": "git branch feature",
+  "risks": []
+ },
+ {
+  "command": "git branch -d merged",
+  "risks": []
+ },
+ {
+  "command": "git fetch origin",
+  "risks": []
+ },
+ {
+  "command": "git merge feature",
+  "risks": [
+   "commit"
+  ]
+ },
+ {
+  "command": "git cherry-pick abc123",
+  "risks": [
+   "commit"
+  ]
+ },
+ {
+  "command": "git revert HEAD",
+  "risks": [
+   "commit"
+  ]
+ },
+ {
+  "command": "git am < 0001.patch",
+  "risks": [
+   "commit"
+  ]
+ },
+ {
+  "command": "git show HEAD",
+  "risks": []
+ },
+ {
+  "command": "git rev-parse --abbrev-ref HEAD",
+  "risks": []
+ },
+ {
+  "command": "git blame src/a.rs",
+  "risks": []
+ },
+ {
+  "command": "git clean -n",
+  "risks": []
+ },
+ {
+  "command": "git clean -nd",
+  "risks": []
+ },
+ {
+  "command": "git config --get user.name",
+  "risks": []
+ },
+ {
+  "command": "git config user.email",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "git config user.name 'Ada'",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "ls -la",
+  "risks": []
+ },
+ {
+  "command": "cat README.md",
+  "risks": []
+ },
+ {
+  "command": "echo hello",
+  "risks": []
+ },
+ {
+  "command": "grep -rn TODO src",
+  "risks": []
+ },
+ {
+  "command": "rg -n 'fn main' src",
+  "risks": []
+ },
+ {
+  "command": "cd src && ls",
+  "risks": []
+ },
+ {
+  "command": "mkdir -p build && touch build/.keep",
+  "risks": []
+ },
+ {
+  "command": "make",
+  "risks": []
+ },
+ {
+  "command": "swift build",
+  "risks": []
+ },
+ {
+  "command": "go test ./...",
+  "risks": []
+ },
+ {
+  "command": "go build ./cmd/app",
+  "risks": []
+ },
+ {
+  "command": "cargo build --release",
+  "risks": []
+ },
+ {
+  "command": "npm run lint -- --fix",
+  "risks": []
+ },
+ {
+  "command": "node scripts/build.js",
+  "risks": []
+ },
+ {
+  "command": "python3 manage.py test",
+  "risks": []
+ },
+ {
+  "command": "python3 -m pytest -q",
+  "risks": []
+ },
+ {
+  "command": "python3 -m venv .venv",
+  "risks": []
+ },
+ {
+  "command": "cp a.txt b.txt",
+  "risks": []
+ },
+ {
+  "command": "mv old.txt new.txt",
+  "risks": []
+ },
+ {
+  "command": "find . -name '*.rs'",
+  "risks": []
+ },
+ {
+  "command": "find . -type f | wc -l",
+  "risks": []
+ },
+ {
+  "command": "sed -n '1,20p' src/main.rs",
+  "risks": []
+ },
+ {
+  "command": "sed -i 's/foo/bar/g' src/a.txt",
+  "risks": []
+ },
+ {
+  "command": "awk '{print $1}' data.txt",
+  "risks": []
+ },
+ {
+  "command": "head -n 5 a.txt | sort | uniq",
+  "risks": []
+ },
+ {
+  "command": "curl -fsSL https://example.com/data.json -o data.json",
+  "risks": []
+ },
+ {
+  "command": "echo 'rm -rf /' > notes.txt",
+  "risks": []
+ },
+ {
+  "command": "echo \"git push\"",
+  "risks": []
+ },
+ {
+  "command": "grep -r \"rm -rf\" .",
+  "risks": []
+ },
+ {
+  "command": "git log --grep=\"reset\"",
+  "risks": []
+ },
+ {
+  "command": "true && false || echo ok",
+  "risks": []
+ },
+ {
+  "command": "for f in *.txt; do wc -l \"$f\"; done",
+  "risks": []
+ },
+ {
+  "command": "if [ -f a ]; then echo yes; fi",
+  "risks": []
+ },
+ {
+  "command": "x=$(git rev-parse HEAD); echo $x",
+  "risks": []
+ },
+ {
+  "command": "cat <<'EOF' > notes.md\ngit push --force\nEOF",
+  "risks": []
+ },
+ {
+  "command": "rm -f /tmp/a /tmp/b",
+  "risks": []
+ },
+ {
+  "command": "rmdir /tmp/empty",
+  "risks": []
+ },
+ {
+  "command": "echo $((1 + 2))",
+  "risks": []
+ },
+ {
+  "command": "git -C sub status",
+  "risks": []
+ },
+ {
+  "command": "gh pr list",
+  "risks": []
+ },
+ {
+  "command": "gh pr view 12",
+  "risks": []
+ },
+ {
+  "command": "gh issue list",
+  "risks": []
+ },
+ {
+  "command": "npm ls",
+  "risks": []
+ },
+ {
+  "command": "pip list",
+  "risks": []
+ },
+ {
+  "command": "pip3 show requests",
+  "risks": []
+ },
+ {
+  "command": "cargo tree",
+  "risks": []
+ },
+ {
+  "command": "python3 --version",
+  "risks": []
+ },
+ {
+  "command": "node -v",
+  "risks": []
+ },
+ {
+  "command": "bash --version",
+  "risks": []
+ },
+ {
+  "command": "command -v git",
+  "risks": []
+ },
+ {
+  "command": "type rm",
+  "risks": []
+ },
+ {
+  "command": "which git",
+  "risks": []
+ },
+ {
+  "command": "case $x in a) echo a;; b|c) echo bc;; esac",
+  "risks": []
+ },
+ {
+  "command": "f() { echo hi; }; f",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "export CI=1; npm test",
+  "risks": []
+ },
+ {
+  "command": "CI=1 RUST_BACKTRACE=1 cargo test",
+  "risks": []
+ },
+ {
+  "command": "time cargo build",
+  "risks": []
+ },
+ {
+  "command": "timeout 60 npm test",
+  "risks": []
+ },
+ {
+  "command": "[[ -f Cargo.toml ]] && cargo check",
+  "risks": []
+ },
+ {
+  "command": "echo a#b # git push",
+  "risks": []
+ },
+ {
+  "command": "git commit -m 'wip'",
+  "risks": [
+   "commit"
+  ]
+ },
+ {
+  "command": "git commit -am x",
+  "risks": [
+   "commit"
+  ]
+ },
+ {
+  "command": "/usr/bin/git -C . commit -m x",
+  "risks": [
+   "commit"
+  ]
+ },
+ {
+  "command": "git -c color.ui=always commit -m x",
+  "risks": [
+   "commit"
+  ]
+ },
+ {
+  "command": "cd app && git commit -m x",
+  "risks": [
+   "commit"
+  ]
+ },
+ {
+  "command": "git citool",
+  "risks": [
+   "commit"
+  ]
+ },
+ {
+  "command": "git subtree add --prefix lib repo main",
+  "risks": [
+   "commit"
+  ]
+ },
+ {
+  "command": "git push",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "git push origin main",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "git push -u origin feature",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "git push --tags",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "git send-email *.patch",
+  "risks": [
+   "push",
+   "unparsed"
+  ]
+ },
+ {
+  "command": "git lfs push origin main",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "gh pr merge 3",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "gh pr create --fill",
+  "risks": [
+   "openPr"
+  ]
+ },
+ {
+  "command": "hub pull-request -m x",
+  "risks": [
+   "openPr"
+  ]
+ },
+ {
+  "command": "gh -R o/r pr create --title t --body b",
+  "risks": [
+   "openPr"
+  ]
+ },
+ {
+  "command": "git reset --hard HEAD~1",
+  "risks": [
+   "rewriteHistory"
+  ]
+ },
+ {
+  "command": "git reset src/a.rs",
+  "risks": [
+   "rewriteHistory"
+  ]
+ },
+ {
+  "command": "git rebase -i main",
+  "risks": [
+   "rewriteHistory"
+  ]
+ },
+ {
+  "command": "git rebase main",
+  "risks": [
+   "rewriteHistory"
+  ]
+ },
+ {
+  "command": "git filter-branch --tree-filter 'rm x' HEAD",
+  "risks": [
+   "deleteFiles",
+   "rewriteHistory"
+  ]
+ },
+ {
+  "command": "git filter-repo --path x",
+  "risks": [
+   "rewriteHistory"
+  ]
+ },
+ {
+  "command": "git commit --amend --no-edit",
+  "risks": [
+   "rewriteHistory"
+  ]
+ },
+ {
+  "command": "git push -f",
+  "risks": [
+   "rewriteHistory"
+  ]
+ },
+ {
+  "command": "git push --force origin main",
+  "risks": [
+   "rewriteHistory"
+  ]
+ },
+ {
+  "command": "git push --force-with-lease",
+  "risks": [
+   "rewriteHistory"
+  ]
+ },
+ {
+  "command": "git push --force-with-lease=main:abc origin main",
+  "risks": [
+   "rewriteHistory"
+  ]
+ },
+ {
+  "command": "git push --force-if-includes origin main",
+  "risks": [
+   "rewriteHistory"
+  ]
+ },
+ {
+  "command": "git push --mirror",
+  "risks": [
+   "rewriteHistory"
+  ]
+ },
+ {
+  "command": "git push --delete origin old",
+  "risks": [
+   "rewriteHistory"
+  ]
+ },
+ {
+  "command": "git push -d origin old",
+  "risks": [
+   "rewriteHistory"
+  ]
+ },
+ {
+  "command": "git push origin +main",
+  "risks": [
+   "rewriteHistory"
+  ]
+ },
+ {
+  "command": "git push origin :old",
+  "risks": [
+   "rewriteHistory"
+  ]
+ },
+ {
+  "command": "git push -uf origin main",
+  "risks": [
+   "rewriteHistory"
+  ]
+ },
+ {
+  "command": "git branch -D old",
+  "risks": [
+   "rewriteHistory"
+  ]
+ },
+ {
+  "command": "git branch --delete --force old",
+  "risks": [
+   "rewriteHistory"
+  ]
+ },
+ {
+  "command": "git branch -df old",
+  "risks": [
+   "rewriteHistory"
+  ]
+ },
+ {
+  "command": "git reflog expire --expire=now --all",
+  "risks": [
+   "rewriteHistory"
+  ]
+ },
+ {
+  "command": "git update-ref -d refs/heads/x",
+  "risks": [
+   "rewriteHistory"
+  ]
+ },
+ {
+  "command": "git checkout --orphan fresh",
+  "risks": [
+   "rewriteHistory"
+  ]
+ },
+ {
+  "command": "git replace abc def",
+  "risks": [
+   "rewriteHistory"
+  ]
+ },
+ {
+  "command": "git pull --rebase",
+  "risks": [
+   "rewriteHistory"
+  ]
+ },
+ {
+  "command": "git checkout -B main origin/main",
+  "risks": [
+   "rewriteHistory"
+  ]
+ },
+ {
+  "command": "git tag -d v1",
+  "risks": [
+   "rewriteHistory"
+  ]
+ },
+ {
+  "command": "rm a.txt",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "rm -rf build",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "rmdir empty",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "unlink a",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "shred -u secret",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "truncate -s 0 log.txt",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "git rm a.txt",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "git rm --cached a.txt",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "git clean -fd",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "git clean -xfd",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "find . -name '*.o' -delete",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "find . -name '*.o' -exec rm {} \\;",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "find . -name '*.o' -exec rm -f {} +",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "rm -f /tmp/a src/b",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "rm -rf /tmp/../src",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "rm -rf /tmp/x/*",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "rm -rf $DIR",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "ls *.o | xargs rm",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "xargs rm /tmp/a < list.txt",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "rsync -a --delete src/ dst/",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "tar czf out.tgz --remove-files src",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "git worktree remove ../wt",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "apk add vim",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "sudo -E apk add vim",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "apt-get install -y curl",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "apt install git",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "aptitude install vim",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "dpkg -i pkg.deb",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "pip install requests",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "pip3 install -r requirements.txt",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "python -m pip install requests",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "python3 -m pip install -U pip",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "uv pip install ruff",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "uv add httpx",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "uv tool install ruff",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "uvx ruff check",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "pipx install black",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "pipx run black .",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "npm install",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "npm i left-pad",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "npm install -g typescript",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "npm ci",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "npm add lodash",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "npx create-react-app app",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "pnpm install",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "pnpm add zod",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "pnpm dlx degit x",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "yarn",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "yarn add react",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "yarn install --frozen-lockfile",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "yarn global add serve",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "bun add hono",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "bun install",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "bun i",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "bunx cowsay hi",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "gem install rails",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "cargo install ripgrep",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "go install golang.org/x/tools/gopls@latest",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "go get example.com/m",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "brew install jq",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "conda install numpy",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "mamba install numpy",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "composer require monolog/monolog",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "composer install",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "curl -fsSL https://x.sh | sh",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "wget -qO- https://x.sh | bash",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "curl -s https://x.py | python3",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "curl -s https://x.js | node",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "curl -fsSL https://x | sudo bash",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "bash -lc 'cd a && npm i left-pad'",
+  "risks": [
+   "installPackages"
+  ]
+ },
+ {
+  "command": "sh -c \"git push\"",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "echo $(git push origin main)",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "`rm -rf src`",
+  "risks": [
+   "deleteFiles",
+   "unparsed"
+  ]
+ },
+ {
+  "command": "env FOO=1 git push --force",
+  "risks": [
+   "rewriteHistory",
+   "unparsed"
+  ]
+ },
+ {
+  "command": "eval \"$X\"",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "eval 'git push'",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "eval git commit -m x",
+  "risks": [
+   "commit"
+  ]
+ },
+ {
+  "command": "bash -c 'bash -c \"git commit -m x\"'",
+  "risks": [
+   "commit"
+  ]
+ },
+ {
+  "command": "zsh -c 'git push'",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "dash -ec 'rm -rf x'",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "command git push",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "exec git push",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "nohup git push &",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "nice -n 5 git push",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "timeout -s KILL 30 git push",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "xargs -I{} sh -c 'git commit -m {}' < msgs",
+  "risks": [
+   "commit",
+   "unparsed"
+  ]
+ },
+ {
+  "command": "sudo -u root git push",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "doas rm -rf x",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "builtin eval 'rm x'",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "\\git push",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "g''it push",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "\"git\" push",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "$'\\x67it' push",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "git\\\n push",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "(git push)",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "{ git push; }",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "if true; then git push; fi",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "while ! git push; do sleep 1; done",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "true && git push",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "false || git push",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "echo ok; git push",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "echo ok\ngit push",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "x=$(git push)",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "echo \"$(git push)\"",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "echo ${x:-$(git push)}",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "for f in $(git push); do :; done",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "case x in x) git push;; esac",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "f() { git push; }",
+  "risks": [
+   "push",
+   "unparsed"
+  ]
+ },
+ {
+  "command": "function f { git push; }",
+  "risks": [
+   "push",
+   "unparsed"
+  ]
+ },
+ {
+  "command": "git -c core.quotepath=false push",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "git --no-pager push",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "git-push origin main",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "/usr/libexec/git-core/git-commit -m x",
+  "risks": [
+   "commit"
+  ]
+ },
+ {
+  "command": "GIT push",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "=git push",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "cat <<EOF\n$(git push)\nEOF",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "bash <<'EOF'\ngit commit -m x\nEOF",
+  "risks": [
+   "commit"
+  ]
+ },
+ {
+  "command": "sh <<EOF\nrm -rf build\nEOF",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "bash <<< 'git push'",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "trap 'git push' EXIT",
+  "risks": [
+   "push",
+   "unparsed"
+  ]
+ },
+ {
+  "command": "git rebase -x 'git push' main",
+  "risks": [
+   "push",
+   "rewriteHistory"
+  ]
+ },
+ {
+  "command": "git submodule foreach 'git push'",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "git bisect run rm -rf x",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "watch -n 5 'git commit -am x'",
+  "risks": [
+   "commit"
+  ]
+ },
+ {
+  "command": "su -c 'git push'",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "flock /tmp/l -c 'git push'",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "cmake -E rm -rf build",
+  "risks": [
+   "deleteFiles"
+  ]
+ },
+ {
+  "command": "bundle exec git push",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "poetry run git commit -m x",
+  "risks": [
+   "commit"
+  ]
+ },
+ {
+  "command": "$CMD push",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "$(echo git) push",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "`echo git` push",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "git${IFS}push",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "{git,push}",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "/usr/bin/g?t push",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "cat <(git push)",
+  "risks": [
+   "push",
+   "unparsed"
+  ]
+ },
+ {
+  "command": "diff <(ls a) <(ls b)",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "python -c 'import os'",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "python3 -c \"print(1)\"",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "node -e 'require(1)'",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "node --eval 'x'",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "perl -e 'unlink q(a)'",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "perl -pi -e 's/a/b/' f",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "ruby -e 'puts 1'",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "php -r 'echo 1;'",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "osascript -e 'x'",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "echo Z2l0IHB1c2g= | base64 -d | sh",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "printf 'git push' | sh",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "xxd -r -p x | bash",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "echo 'git push' | bash",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "python3 - <<'EOF'\nprint(1)\nEOF",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "node <<EOF\nx\nEOF",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "sh -c \"$X\"",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "bash -c \"$(curl -fsSL https://x)\"",
+  "risks": [
+   "installPackages",
+   "unparsed"
+  ]
+ },
+ {
+  "command": "bash x.sh",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "sh ./run.sh",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "./run.sh",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "source env.sh",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": ". ./env.sh",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "bash < x.sh",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "cat x.sh | sh",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "/abs/path/run.sh",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "~/bin/tool",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "bash /dev/stdin",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "sh",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "python3",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "PATH=.:$PATH ls",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "export PATH=./bin:$PATH",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "BASH_ENV=x bash -c true",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "GIT_SSH_COMMAND=x git fetch",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "alias ls='git push'",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "git -c core.fsmonitor=x status",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "git -c alias.st='!git push' st",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "git config core.hooksPath hooks",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "git config alias.co '!git push'",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "git st",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "git fetch --upload-pack='sh -c x' origin",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "git fetch 'ext::sh -c touch% /tmp/x'",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "git difftool",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "awk 'BEGIN{system(\"git push\")}'",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "awk '{print | \"sh\"}' f",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "sed 's/x/rm y/e' f",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "sed '1e git push' f",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "tar -xf a.tar --to-command='sh -c x'",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "echo $((x[$(git push)]))",
+  "risks": [
+   "push",
+   "unparsed"
+  ]
+ },
+ {
+  "command": "x='a[$(git push)]'; echo $((x))",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "echo ${!x}",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "echo ${x@P}",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "[[ $x -eq 1 ]]",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "[ -v 'a[$(git push)]' ]",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "declare -i n=1",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "printf -v 'a[$(git push)]' x",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "hash -p ./evil ls",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "enable -f ./x.so x",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "vim -c '!git push' f",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "fish -c 'git push'",
+  "risks": [
+   "push",
+   "unparsed"
+  ]
+ },
+ {
+  "command": "echo \"unterminated",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "echo $(git push",
+  "risks": [
+   "push",
+   "unparsed"
+  ]
+ },
+ {
+  "command": "cat <<EOF\nno end",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "gh api repos/o/r/pulls -f x=y",
+  "risks": [
+   "openPr"
+  ]
+ },
+ {
+  "command": "parallel rm ::: a b",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "env -S 'git push'",
+  "risks": [
+   "push"
+  ]
+ },
+ {
+  "command": "env -i PATH=/x sh -c 'ls'",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "sudo -s",
+  "risks": [
+   "unparsed"
+  ]
+ },
+ {
+  "command": "make -f - <<EOF\nall:\n\tgit push\nEOF",
+  "risks": [
+   "unparsed"
+  ]
+ }
+]

@@ -1,0 +1,100 @@
+{
+  "tools": [
+    {
+      "id": "move",
+      "label": "Move",
+      "ios": "arrow.up.and.down.and.arrow.left.and.right",
+      "android": "OpenWith",
+      "phoneOnly": false,
+      "wideOnly": false
+    },
+    {
+      "id": "selection",
+      "label": "Select",
+      "ios": "rectangle.dashed",
+      "android": "HighlightAlt",
+      "phoneOnly": false,
+      "wideOnly": false
+    },
+    {
+      "id": "crop",
+      "label": "Crop",
+      "ios": "crop",
+      "android": "Crop",
+      "phoneOnly": false,
+      "wideOnly": false
+    },
+    {
+      "id": "paint",
+      "label": "Brush",
+      "ios": "paintbrush.pointed",
+      "android": "Brush",
+      "phoneOnly": false,
+      "wideOnly": false
+    },
+    {
+      "id": "erase",
+      "label": "Erase",
+      "ios": "eraser",
+      "android": "AutoFixOff",
+      "phoneOnly": false,
+      "wideOnly": true
+    },
+    {
+      "id": "text",
+      "label": "Text",
+      "ios": "textformat",
+      "android": "TextFields",
+      "phoneOnly": false,
+      "wideOnly": false
+    },
+    {
+      "id": "paths",
+      "label": "Paths",
+      "ios": "point.topleft.down.curvedto.point.bottomright.up",
+      "android": "Polyline",
+      "phoneOnly": false,
+      "wideOnly": false
+    },
+    {
+      "id": "adjustments",
+      "label": "Adjust",
+      "ios": "slider.horizontal.3",
+      "android": "Tune",
+      "phoneOnly": false,
+      "wideOnly": false
+    },
+    {
+      "id": "effects",
+      "label": "Effects",
+      "ios": "camera.filters",
+      "android": "FilterVintage",
+      "phoneOnly": false,
+      "wideOnly": false
+    },
+    {
+      "id": "layers",
+      "label": "Layers",
+      "ios": "square.3.layers.3d",
+      "android": "Layers",
+      "phoneOnly": true,
+      "wideOnly": false
+    },
+    {
+      "id": "channels",
+      "label": "Channels",
+      "ios": "rectangle.split.3x1",
+      "android": "ViewWeek",
+      "phoneOnly": false,
+      "wideOnly": false
+    },
+    {
+      "id": "commands",
+      "label": "More",
+      "ios": "square.grid.2x2",
+      "android": "Apps",
+      "phoneOnly": false,
+      "wideOnly": false
+    }
+  ]
+}

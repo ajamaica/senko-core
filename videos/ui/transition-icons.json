@@ -1,0 +1,649 @@
+{
+  "notes": "Video transition icons, one per FilmCraft catalog id (Video Transitions folders), unique within a folder. iOS: SF Symbols; Android: Material Outlined (material-icons-extended; a name with a style prefix, such as Filled.Circle, uses that style). The folder rows are the fallback for an id FilmCraft adds later. Read by SenkoTests VideoTimelineTests and the adapter's ui_tables test; mirrored in docs/design/videos-ios/icons.md.",
+  "fallback": {
+    "ios": "rectangle.on.rectangle.angled",
+    "android": "Layers"
+  },
+  "folders": [
+    {
+      "folder": "Animation",
+      "ios": "rectangle.2.swap",
+      "android": "SwapHorizontalCircle"
+    },
+    {
+      "folder": "Dissolve",
+      "ios": "circle.lefthalf.filled",
+      "android": "Gradient"
+    },
+    {
+      "folder": "Grunge & Distort",
+      "ios": "waveform.path.ecg.rectangle",
+      "android": "BrokenImage"
+    },
+    {
+      "folder": "Immersive Video",
+      "ios": "view.3d",
+      "android": "Vrpano"
+    },
+    {
+      "folder": "Lights & Blurs",
+      "ios": "light.max",
+      "android": "BlurOn"
+    },
+    {
+      "folder": "Slide",
+      "ios": "rectangle.portrait.and.arrow.right",
+      "android": "ViewCarousel"
+    },
+    {
+      "folder": "Smart Tools",
+      "ios": "person.crop.rectangle",
+      "android": "Psychology"
+    },
+    {
+      "folder": "Text",
+      "ios": "textformat",
+      "android": "TextFields"
+    },
+    {
+      "folder": "Transformers",
+      "ios": "cube.transparent",
+      "android": "ViewInAr"
+    },
+    {
+      "folder": "Wipe",
+      "ios": "rectangle.righthalf.inset.filled",
+      "android": "VerticalSplit"
+    }
+  ],
+  "transitions": [
+    {
+      "id": "block_motion",
+      "name": "Block Motion",
+      "folder": "Animation",
+      "ios": "square.grid.2x2",
+      "android": "GridView"
+    },
+    {
+      "id": "flip_motion",
+      "name": "Flip Motion",
+      "folder": "Animation",
+      "ios": "arrow.left.and.right.righttriangle.left.righttriangle.right",
+      "android": "Flip"
+    },
+    {
+      "id": "fold_motion",
+      "name": "Fold Motion",
+      "folder": "Animation",
+      "ios": "book",
+      "android": "AutoStories"
+    },
+    {
+      "id": "pop_motion",
+      "name": "Pop Motion",
+      "folder": "Animation",
+      "ios": "arrow.up.left.and.arrow.down.right",
+      "android": "OpenInFull"
+    },
+    {
+      "id": "pull_motion",
+      "name": "Pull Motion",
+      "folder": "Animation",
+      "ios": "arrow.left.to.line",
+      "android": "FirstPage"
+    },
+    {
+      "id": "spin_motion",
+      "name": "Spin Motion",
+      "folder": "Animation",
+      "ios": "arrow.clockwise",
+      "android": "RotateRight"
+    },
+    {
+      "id": "spring_motion",
+      "name": "Spring Motion",
+      "folder": "Animation",
+      "ios": "arrow.up.arrow.down",
+      "android": "SwapVert"
+    },
+    {
+      "id": "travel_motion",
+      "name": "Travel Motion",
+      "folder": "Animation",
+      "ios": "airplane",
+      "android": "Flight"
+    },
+    {
+      "id": "additive_dissolve",
+      "name": "Additive Dissolve",
+      "folder": "Dissolve",
+      "ios": "plus.circle",
+      "android": "AddCircleOutline"
+    },
+    {
+      "id": "blur_dissolve",
+      "name": "Blur Dissolve",
+      "folder": "Dissolve",
+      "ios": "drop.halffull",
+      "android": "BlurOn"
+    },
+    {
+      "id": "burn_alpha",
+      "name": "Burn Alpha",
+      "folder": "Dissolve",
+      "ios": "flame",
+      "android": "LocalFireDepartment"
+    },
+    {
+      "id": "cross_dissolve",
+      "name": "Cross Dissolve",
+      "folder": "Dissolve",
+      "ios": "circle.lefthalf.striped.horizontal",
+      "android": "Contrast"
+    },
+    {
+      "id": "dip_to_black",
+      "name": "Dip to Black",
+      "folder": "Dissolve",
+      "ios": "circle.fill",
+      "android": "Filled.Circle"
+    },
+    {
+      "id": "dip_to_color",
+      "name": "Dip to Color",
+      "folder": "Dissolve",
+      "ios": "paintpalette",
+      "android": "Palette"
+    },
+    {
+      "id": "dip_to_white",
+      "name": "Dip to White",
+      "folder": "Dissolve",
+      "ios": "circle",
+      "android": "RadioButtonUnchecked"
+    },
+    {
+      "id": "film_dissolve",
+      "name": "Film Dissolve",
+      "folder": "Dissolve",
+      "ios": "film",
+      "android": "Movie"
+    },
+    {
+      "id": "luma_fade",
+      "name": "Luma Fade",
+      "folder": "Dissolve",
+      "ios": "sun.min",
+      "android": "Brightness6"
+    },
+    {
+      "id": "morph_cut",
+      "name": "Morph Cut",
+      "folder": "Dissolve",
+      "ios": "person.crop.circle",
+      "android": "Face"
+    },
+    {
+      "id": "mosaic_transition",
+      "name": "Mosaic",
+      "folder": "Dissolve",
+      "ios": "square.grid.3x3",
+      "android": "GridOn"
+    },
+    {
+      "id": "chaos",
+      "name": "Chaos",
+      "folder": "Grunge & Distort",
+      "ios": "tornado",
+      "android": "Tornado"
+    },
+    {
+      "id": "earthquake",
+      "name": "Earthquake",
+      "folder": "Grunge & Distort",
+      "ios": "waveform.path",
+      "android": "Vibration"
+    },
+    {
+      "id": "flicker",
+      "name": "Flicker",
+      "folder": "Grunge & Distort",
+      "ios": "lightbulb",
+      "android": "Lightbulb"
+    },
+    {
+      "id": "glass",
+      "name": "Glass",
+      "folder": "Grunge & Distort",
+      "ios": "diamond",
+      "android": "Diamond"
+    },
+    {
+      "id": "glitch",
+      "name": "Glitch",
+      "folder": "Grunge & Distort",
+      "ios": "bolt.horizontal",
+      "android": "ElectricBolt"
+    },
+    {
+      "id": "grunge",
+      "name": "Grunge",
+      "folder": "Grunge & Distort",
+      "ios": "scribble",
+      "android": "Gesture"
+    },
+    {
+      "id": "kaleidoscope",
+      "name": "Kaleidoscope",
+      "folder": "Grunge & Distort",
+      "ios": "hexagon",
+      "android": "Hexagon"
+    },
+    {
+      "id": "liquid_distortion",
+      "name": "Liquid Distortion",
+      "folder": "Grunge & Distort",
+      "ios": "drop",
+      "android": "WaterDrop"
+    },
+    {
+      "id": "tv_power",
+      "name": "TV Power",
+      "folder": "Grunge & Distort",
+      "ios": "tv",
+      "android": "Tv"
+    },
+    {
+      "id": "vhs_damage",
+      "name": "VHS Damage",
+      "folder": "Grunge & Distort",
+      "ios": "recordingtape",
+      "android": "Voicemail"
+    },
+    {
+      "id": "vr_chroma_leaks",
+      "name": "VR Chroma Leaks",
+      "folder": "Immersive Video",
+      "ios": "drop.triangle",
+      "android": "InvertColors"
+    },
+    {
+      "id": "vr_gradient_wipe",
+      "name": "VR Gradient Wipe",
+      "folder": "Immersive Video",
+      "ios": "rectangle.lefthalf.inset.filled",
+      "android": "Gradient"
+    },
+    {
+      "id": "vr_iris_wipe",
+      "name": "VR Iris Wipe",
+      "folder": "Immersive Video",
+      "ios": "camera.aperture",
+      "android": "Camera"
+    },
+    {
+      "id": "vr_light_leaks",
+      "name": "VR Light Leaks",
+      "folder": "Immersive Video",
+      "ios": "sun.haze",
+      "android": "WbTwilight"
+    },
+    {
+      "id": "vr_light_rays",
+      "name": "VR Light Rays",
+      "folder": "Immersive Video",
+      "ios": "sun.max",
+      "android": "WbSunny"
+    },
+    {
+      "id": "vr_mobius_zoom",
+      "name": "VR Mobius Zoom",
+      "folder": "Immersive Video",
+      "ios": "infinity",
+      "android": "AllInclusive"
+    },
+    {
+      "id": "vr_random_blocks",
+      "name": "VR Random Blocks",
+      "folder": "Immersive Video",
+      "ios": "square.grid.3x3",
+      "android": "GridOn"
+    },
+    {
+      "id": "vr_spherical_blur",
+      "name": "VR Spherical Blur",
+      "folder": "Immersive Video",
+      "ios": "globe",
+      "android": "Public"
+    },
+    {
+      "id": "burn_chroma",
+      "name": "Burn Chroma",
+      "folder": "Lights & Blurs",
+      "ios": "flame",
+      "android": "Whatshot"
+    },
+    {
+      "id": "chroma_leak",
+      "name": "Chroma Leak",
+      "folder": "Lights & Blurs",
+      "ios": "drop",
+      "android": "Opacity"
+    },
+    {
+      "id": "cross_zoom",
+      "name": "Cross Zoom",
+      "folder": "Lights & Blurs",
+      "ios": "arrow.up.left.and.down.right.magnifyingglass",
+      "android": "ZoomOutMap"
+    },
+    {
+      "id": "directional_blur_transition",
+      "name": "Directional Blur",
+      "folder": "Lights & Blurs",
+      "ios": "wind",
+      "android": "Air"
+    },
+    {
+      "id": "flare",
+      "name": "Flare",
+      "folder": "Lights & Blurs",
+      "ios": "sun.max",
+      "android": "Flare"
+    },
+    {
+      "id": "flash",
+      "name": "Flash",
+      "folder": "Lights & Blurs",
+      "ios": "bolt",
+      "android": "FlashOn"
+    },
+    {
+      "id": "glow",
+      "name": "Glow",
+      "folder": "Lights & Blurs",
+      "ios": "light.max",
+      "android": "Highlight"
+    },
+    {
+      "id": "lens_blur",
+      "name": "Lens Blur",
+      "folder": "Lights & Blurs",
+      "ios": "camera.aperture",
+      "android": "Camera"
+    },
+    {
+      "id": "light_leak",
+      "name": "Light Leak",
+      "folder": "Lights & Blurs",
+      "ios": "sun.haze",
+      "android": "WbTwilight"
+    },
+    {
+      "id": "light_sweep",
+      "name": "Light Sweep",
+      "folder": "Lights & Blurs",
+      "ios": "rays",
+      "android": "Fluorescent"
+    },
+    {
+      "id": "phosphor",
+      "name": "Phosphor",
+      "folder": "Lights & Blurs",
+      "ios": "circle.hexagongrid",
+      "android": "Grain"
+    },
+    {
+      "id": "radial_blur",
+      "name": "Radial Blur",
+      "folder": "Lights & Blurs",
+      "ios": "circle.dotted",
+      "android": "BlurCircular"
+    },
+    {
+      "id": "ray",
+      "name": "Ray",
+      "folder": "Lights & Blurs",
+      "ios": "light.beacon.max",
+      "android": "FlashlightOn"
+    },
+    {
+      "id": "solarize",
+      "name": "Solarize",
+      "folder": "Lights & Blurs",
+      "ios": "sun.min",
+      "android": "LightMode"
+    },
+    {
+      "id": "stripe",
+      "name": "Stripe",
+      "folder": "Lights & Blurs",
+      "ios": "line.3.horizontal",
+      "android": "Reorder"
+    },
+    {
+      "id": "zoom_blur",
+      "name": "Zoom Blur",
+      "folder": "Lights & Blurs",
+      "ios": "plus.magnifyingglass",
+      "android": "ZoomIn"
+    },
+    {
+      "id": "roll_3d",
+      "name": "3D Roll",
+      "folder": "Slide",
+      "ios": "rotate.3d",
+      "android": "_3dRotation"
+    },
+    {
+      "id": "film_roll",
+      "name": "Film Roll",
+      "folder": "Slide",
+      "ios": "film.stack",
+      "android": "Theaters"
+    },
+    {
+      "id": "push",
+      "name": "Push",
+      "folder": "Slide",
+      "ios": "arrow.forward.square",
+      "android": "Start"
+    },
+    {
+      "id": "roll",
+      "name": "Roll",
+      "folder": "Slide",
+      "ios": "scroll",
+      "android": "ViewDay"
+    },
+    {
+      "id": "slide",
+      "name": "Slide",
+      "folder": "Slide",
+      "ios": "rectangle.on.rectangle",
+      "android": "Slideshow"
+    },
+    {
+      "id": "split",
+      "name": "Split",
+      "folder": "Slide",
+      "ios": "rectangle.split.2x1",
+      "android": "VerticalSplit"
+    },
+    {
+      "id": "stretch",
+      "name": "Stretch",
+      "folder": "Slide",
+      "ios": "arrow.left.and.right",
+      "android": "Expand"
+    },
+    {
+      "id": "whip",
+      "name": "Whip",
+      "folder": "Slide",
+      "ios": "wind",
+      "android": "Air"
+    },
+    {
+      "id": "motion_camera",
+      "name": "Motion Camera",
+      "folder": "Smart Tools",
+      "ios": "video",
+      "android": "Videocam"
+    },
+    {
+      "id": "motion_tween",
+      "name": "Motion Tween",
+      "folder": "Smart Tools",
+      "ios": "point.topleft.down.to.point.bottomright.curvepath",
+      "android": "Timeline"
+    },
+    {
+      "id": "shape_dissolve",
+      "name": "Shape Dissolve",
+      "folder": "Smart Tools",
+      "ios": "circle.square",
+      "android": "Category"
+    },
+    {
+      "id": "shape_flow",
+      "name": "Shape Flow",
+      "folder": "Smart Tools",
+      "ios": "water.waves",
+      "android": "Waves"
+    },
+    {
+      "id": "text_animator",
+      "name": "Text Animator",
+      "folder": "Text",
+      "ios": "textformat.abc",
+      "android": "Abc"
+    },
+    {
+      "id": "typewriter",
+      "name": "Typewriter",
+      "folder": "Text",
+      "ios": "keyboard",
+      "android": "Keyboard"
+    },
+    {
+      "id": "spin_3d",
+      "name": "3D Spin",
+      "folder": "Transformers",
+      "ios": "rotate.3d",
+      "android": "_3dRotation"
+    },
+    {
+      "id": "spinback_3d",
+      "name": "3D Spinback",
+      "folder": "Transformers",
+      "ios": "arrow.counterclockwise",
+      "android": "RotateLeft"
+    },
+    {
+      "id": "frame",
+      "name": "Frame",
+      "folder": "Transformers",
+      "ios": "square.dashed",
+      "android": "CropFree"
+    },
+    {
+      "id": "louver",
+      "name": "Louver",
+      "folder": "Transformers",
+      "ios": "blinds.horizontal.closed",
+      "android": "Blinds"
+    },
+    {
+      "id": "mirror_transition",
+      "name": "Mirror",
+      "folder": "Transformers",
+      "ios": "arrow.left.and.right.righttriangle.left.righttriangle.right",
+      "android": "Flip"
+    },
+    {
+      "id": "page_peel",
+      "name": "Page Peel",
+      "folder": "Transformers",
+      "ios": "doc.text",
+      "android": "Description"
+    },
+    {
+      "id": "slice",
+      "name": "Slice",
+      "folder": "Transformers",
+      "ios": "scissors",
+      "android": "ContentCut"
+    },
+    {
+      "id": "wave",
+      "name": "Wave",
+      "folder": "Transformers",
+      "ios": "water.waves",
+      "android": "Waves"
+    },
+    {
+      "id": "clock_wipe",
+      "name": "Clock Wipe",
+      "folder": "Wipe",
+      "ios": "clock",
+      "android": "Schedule"
+    },
+    {
+      "id": "linear_wipe",
+      "name": "Linear Wipe",
+      "folder": "Wipe",
+      "ios": "rectangle.lefthalf.inset.filled",
+      "android": "VerticalSplit"
+    },
+    {
+      "id": "neon_wipe",
+      "name": "Neon Wipe",
+      "folder": "Wipe",
+      "ios": "lightbulb",
+      "android": "Lightbulb"
+    },
+    {
+      "id": "panel_wipe",
+      "name": "Panel Wipe",
+      "folder": "Wipe",
+      "ios": "rectangle.split.3x1",
+      "android": "ViewColumn"
+    },
+    {
+      "id": "plateau_wipe",
+      "name": "Plateau Wipe",
+      "folder": "Wipe",
+      "ios": "chart.bar",
+      "android": "BarChart"
+    },
+    {
+      "id": "radial_wipe",
+      "name": "Radial Wipe",
+      "folder": "Wipe",
+      "ios": "circle.bottomhalf.filled",
+      "android": "DataUsage"
+    },
+    {
+      "id": "soft_wipe",
+      "name": "Soft Wipe",
+      "folder": "Wipe",
+      "ios": "cloud",
+      "android": "Cloud"
+    },
+    {
+      "id": "star_wipe",
+      "name": "Star Wipe",
+      "folder": "Wipe",
+      "ios": "star",
+      "android": "StarOutline"
+    },
+    {
+      "id": "stretch_wipe",
+      "name": "Stretch Wipe",
+      "folder": "Wipe",
+      "ios": "arrow.left.and.right",
+      "android": "SwapHoriz"
+    }
+  ]
+}

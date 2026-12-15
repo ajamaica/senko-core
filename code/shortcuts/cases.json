@@ -1,0 +1,396 @@
+{
+ "about": "Senko Code's hardware-keyboard shortcuts and the command palette's filter, read by both apps (bundled as shortcuts/cases.json on iOS and assets code/shortcuts/cases.json on Android; CodeShortcuts.swift, CodeShortcuts.kt) and their tests. key: the key's character, lowercase, or a name (up, down, left, right, f2, f12). modifiers: primary is Cmd on iOS and Ctrl on Android; alt is Option on iOS. command: a CodeCommandID. hidden: a working alternate that is not listed. platforms: only there (default both). system: the platform's own key handling runs it there (iOS: UIKit's Cmd-Z and Shift-Cmd-Z reach EngineUndoManager), so the app adds no key command for it. No two entries share a key and modifiers. Which commands run now is each app's CodeShortcuts.unavailable (later phases stay listed, disabled). palette: the palette's subsequence scorer (the same bonus rules as the engine's quick open: 16 per matched character, 24 more when it follows the previous match, 16 more at a word start (the title's start, after a space or _ - . /, a lower-to-upper step, or punctuation before a letter or digit), plus 64 minus the title's length); whitespace in the query is skipped, matching ignores case; hits are UTF-16 indexes; score null means no match.",
+ "shortcuts": [
+  {
+   "id": "quickOpen",
+   "key": "p",
+   "modifiers": [
+    "primary"
+   ],
+   "command": "quickOpen"
+  },
+  {
+   "id": "commandPalette",
+   "key": "p",
+   "modifiers": [
+    "primary",
+    "shift"
+   ],
+   "command": "commandPalette"
+  },
+  {
+   "id": "projectSearch",
+   "key": "f",
+   "modifiers": [
+    "primary",
+    "shift"
+   ],
+   "command": "projectSearch"
+  },
+  {
+   "id": "find",
+   "key": "f",
+   "modifiers": [
+    "primary"
+   ],
+   "command": "find"
+  },
+  {
+   "id": "replace",
+   "key": "f",
+   "modifiers": [
+    "primary",
+    "alt"
+   ],
+   "command": "replace"
+  },
+  {
+   "id": "toggleComment",
+   "key": "/",
+   "modifiers": [
+    "primary"
+   ],
+   "command": "toggleComment"
+  },
+  {
+   "id": "moveLineUp",
+   "key": "up",
+   "modifiers": [
+    "alt"
+   ],
+   "command": "moveLineUp"
+  },
+  {
+   "id": "moveLineDown",
+   "key": "down",
+   "modifiers": [
+    "alt"
+   ],
+   "command": "moveLineDown"
+  },
+  {
+   "id": "duplicateLine",
+   "key": "down",
+   "modifiers": [
+    "shift",
+    "alt"
+   ],
+   "command": "duplicateLine"
+  },
+  {
+   "id": "selectNextMatch",
+   "key": "d",
+   "modifiers": [
+    "primary"
+   ],
+   "command": "selectNextMatch"
+  },
+  {
+   "id": "indent",
+   "key": "]",
+   "modifiers": [
+    "primary"
+   ],
+   "command": "indent"
+  },
+  {
+   "id": "outdent",
+   "key": "[",
+   "modifiers": [
+    "primary"
+   ],
+   "command": "outdent"
+  },
+  {
+   "id": "save",
+   "key": "s",
+   "modifiers": [
+    "primary"
+   ],
+   "command": "save"
+  },
+  {
+   "id": "closeTab",
+   "key": "w",
+   "modifiers": [
+    "primary"
+   ],
+   "command": "closeTab"
+  },
+  {
+   "id": "nextTab",
+   "key": "]",
+   "modifiers": [
+    "primary",
+    "shift"
+   ],
+   "command": "nextTab"
+  },
+  {
+   "id": "nextTab.shifted",
+   "key": "}",
+   "modifiers": [
+    "primary",
+    "shift"
+   ],
+   "command": "nextTab",
+   "hidden": true,
+   "platforms": [
+    "ios"
+   ]
+  },
+  {
+   "id": "previousTab",
+   "key": "[",
+   "modifiers": [
+    "primary",
+    "shift"
+   ],
+   "command": "previousTab"
+  },
+  {
+   "id": "previousTab.shifted",
+   "key": "{",
+   "modifiers": [
+    "primary",
+    "shift"
+   ],
+   "command": "previousTab",
+   "hidden": true,
+   "platforms": [
+    "ios"
+   ]
+  },
+  {
+   "id": "undo",
+   "key": "z",
+   "modifiers": [
+    "primary"
+   ],
+   "command": "undo",
+   "system": [
+    "ios"
+   ]
+  },
+  {
+   "id": "redo",
+   "key": "z",
+   "modifiers": [
+    "primary",
+    "shift"
+   ],
+   "command": "redo",
+   "system": [
+    "ios"
+   ]
+  },
+  {
+   "id": "goToDefinition",
+   "key": "f12",
+   "modifiers": [],
+   "command": "goToDefinition"
+  },
+  {
+   "id": "findReferences",
+   "key": "f12",
+   "modifiers": [
+    "shift"
+   ],
+   "command": "findReferences"
+  },
+  {
+   "id": "rename",
+   "key": "f2",
+   "modifiers": [],
+   "command": "rename"
+  },
+  {
+   "id": "codeActions",
+   "key": ".",
+   "modifiers": [
+    "primary"
+   ],
+   "command": "codeActions"
+  },
+  {
+   "id": "formatDocument",
+   "key": "f",
+   "modifiers": [
+    "shift",
+    "alt"
+   ],
+   "command": "formatDocument"
+  },
+  {
+   "id": "organizeImports",
+   "key": "o",
+   "modifiers": [
+    "shift",
+    "alt"
+   ],
+   "command": "organizeImports"
+  },
+  {
+   "id": "askSenko",
+   "key": "k",
+   "modifiers": [
+    "primary"
+   ],
+   "command": "askSenko"
+  }
+ ],
+ "palette": [
+  {
+   "query": "",
+   "title": "Toggle comment",
+   "score": 0,
+   "hits": []
+  },
+  {
+   "query": "tc",
+   "title": "Toggle comment",
+   "score": 114,
+   "hits": [
+    0,
+    7
+   ]
+  },
+  {
+   "query": "comment",
+   "title": "Toggle comment",
+   "score": 322,
+   "hits": [
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13
+   ]
+  },
+  {
+   "query": "TOGGLE",
+   "title": "Toggle comment",
+   "score": 282,
+   "hits": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5
+   ]
+  },
+  {
+   "query": "t c",
+   "title": "Toggle comment",
+   "score": 114,
+   "hits": [
+    0,
+    7
+   ]
+  },
+  {
+   "query": "ml",
+   "title": "Move line up",
+   "score": 116,
+   "hits": [
+    0,
+    5
+   ]
+  },
+  {
+   "query": "mlu",
+   "title": "Move line up",
+   "score": 148,
+   "hits": [
+    0,
+    5,
+    10
+   ]
+  },
+  {
+   "query": "xyz",
+   "title": "Toggle comment",
+   "score": null,
+   "hits": null
+  },
+  {
+   "query": "gtd",
+   "title": "Go to definition",
+   "score": 144,
+   "hits": [
+    0,
+    3,
+    6
+   ]
+  },
+  {
+   "query": "def",
+   "title": "Go to definition",
+   "score": 160,
+   "hits": [
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "query": "tab",
+   "title": "Next tab",
+   "score": 168,
+   "hits": [
+    5,
+    6,
+    7
+   ]
+  },
+  {
+   "query": "tab",
+   "title": "Close tab",
+   "score": 167,
+   "hits": [
+    6,
+    7,
+    8
+   ]
+  },
+  {
+   "query": "np",
+   "title": "Command palette",
+   "score": 97,
+   "hits": [
+    5,
+    8
+   ]
+  },
+  {
+   "query": "ee",
+   "title": "Free tree",
+   "score": 111,
+   "hits": [
+    2,
+    3
+   ]
+  },
+  {
+   "query": "sv",
+   "title": "Save now",
+   "score": 104,
+   "hits": [
+    0,
+    2
+   ]
+  },
+  {
+   "query": "oo",
+   "title": "Go to file",
+   "score": 86,
+   "hits": [
+    1,
+    4
+   ]
+  }
+ ]
+}

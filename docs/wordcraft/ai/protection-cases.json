@@ -1,0 +1,131 @@
+{
+ "about": "Hand-written D3 edit cases (fix round 1): protection of tracked changes, links as Markdown, link round trips and escapes. \"@N\" in ops is the current id of body block N; \"expected\" is the read after the edit with the id hashes left out (\"<!-- b:N -->\"); \"error\" cases give the code and a text the message holds.",
+ "cases": [
+  {
+   "name": "replace-tracked-change-is-protected",
+   "fixture": "fixtures/12-tracked-changes",
+   "ops": [
+    {
+     "op": "replace",
+     "id": "@0",
+     "markdown": "Coffee is great"
+    }
+   ],
+   "error": "protected_block",
+   "message": "holds Tracked change"
+  },
+  {
+   "name": "delete-tracked-change-is-protected",
+   "fixture": "fixtures/12-tracked-changes",
+   "ops": [
+    {
+     "op": "delete",
+     "id": "@0"
+    }
+   ],
+   "error": "protected_block",
+   "message": "holds Tracked change"
+  },
+  {
+   "name": "set-run-props-on-a-tracked-change",
+   "fixture": "fixtures/12-tracked-changes",
+   "ops": [
+    {
+     "op": "set_run_props",
+     "id": "@0",
+     "props": {
+      "italic": true
+     }
+    }
+   ],
+   "expected": "<!-- b:0 -->\n*Coffee is great*\n"
+  },
+  {
+   "name": "insert-after-a-tracked-change",
+   "fixture": "fixtures/12-tracked-changes",
+   "ops": [
+    {
+     "op": "insert_after",
+     "id": "@0",
+     "markdown": "More."
+    }
+   ],
+   "expected": "<!-- b:0 -->\nCoffee is great\n\n<!-- b:1 -->\nMore.\n"
+  },
+  {
+   "name": "replace-keeping-the-link",
+   "fixture": "fixtures/10-hyperlink",
+   "ops": [
+    {
+     "op": "replace",
+     "id": "@0",
+     "markdown": "Go to [Victrola](https://victrolacoffee.com) today."
+    }
+   ],
+   "expected": "<!-- b:0 -->\nGo to [Victrola](https://victrolacoffee.com) today.\n"
+  },
+  {
+   "name": "replace-the-same-text-keeps-the-paragraph",
+   "fixture": "fixtures/10-hyperlink",
+   "ops": [
+    {
+     "op": "replace",
+     "id": "@0",
+     "markdown": "Visit [Victrola](https://victrolacoffee.com)."
+    }
+   ],
+   "expected": "<!-- b:0 -->\nVisit [Victrola](https://victrolacoffee.com).\n",
+   "same_id": true
+  },
+  {
+   "name": "replace-dropping-the-link",
+   "fixture": "fixtures/10-hyperlink",
+   "ops": [
+    {
+     "op": "replace",
+     "id": "@0",
+     "markdown": "Visit Victrola."
+    }
+   ],
+   "expected": "<!-- b:0 -->\nVisit Victrola.\n"
+  },
+  {
+   "name": "bold-link-text",
+   "fixture": "fixtures/10-hyperlink",
+   "ops": [
+    {
+     "op": "set_run_props",
+     "id": "@0",
+     "props": {
+      "bold": true
+     }
+    }
+   ],
+   "expected": "<!-- b:0 -->\n**Visit **[**Victrola**](https://victrolacoffee.com)**.**\n"
+  },
+  {
+   "name": "insert-links-with-escapes",
+   "fixture": "fixtures/01-plain",
+   "ops": [
+    {
+     "op": "insert_after",
+     "id": "@0",
+     "markdown": "See [the *docs*](https://x.y/a_\\(b\\)?q=1) and [the top](#top)."
+    }
+   ],
+   "expected": "<!-- b:0 -->\nHello, world.\n\n<!-- b:1 -->\nSee [the *docs*](https://x.y/a_\\(b\\)?q=1) and [the top](#top).\n\n<!-- b:2 -->\nSecond paragraph \n\n<!-- b:3 -->\n(empty)\n"
+  },
+  {
+   "name": "a-link-in-a-list-and-a-table",
+   "fixture": "fixtures/01-plain",
+   "ops": [
+    {
+     "op": "replace",
+     "id": "@2",
+     "markdown": "- [one](https://one.example)\n\n| Site |\n|---|\n| [two](https://two.example) |"
+    }
+   ],
+   "expected": "<!-- b:0 -->\nHello, world.\n\n<!-- b:1 -->\nSecond paragraph \n\n<!-- b:2 -->\n- [one](https://one.example)\n\n<!-- b:3 -->\n| **Site** |\n| --- |\n| [two](https://two.example) |\n\n<!-- b:4 -->\n(empty)\n"
+  }
+ ]
+}

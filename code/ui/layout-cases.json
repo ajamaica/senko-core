@@ -1,0 +1,630 @@
+{
+ "rule": "Sizes are the workspace window (points on iOS, dp on Android). A half-open horizontal fold (tabletop) is phone. Else wide when the window is expanded (iPad idiom: width >= wideMinSide; otherwise both sides >= wideMinSide) and, with an accessibility text size, width >= accessibilityWideMinWidth; else phone. Wide columns: Files is the dragged width clamped to filesMin..filesMax (rail when hidden), Senko max(senkoMin, floor(width / 3)) or its dragged width clamped to senkoMin..max(senkoMin, floor(width / 2)), the editor the rest less one divider each side. When the editor would be under editorMin, Files gives way down to filesMin, then Senko gives way down to senkoMin; when it still is, the Senko column goes (senko 0: Senko joins the middle column's tabs) and Files takes its width back, giving way again if it must. A vertical fold that is half open (book) or separating keeps every pane and divider off it: Files fills the side before it (or, hidden, the rail and the editor do), the gap is max(fold width, 1), the editor and Senko share the side after it (Senko goes when the editor would be under editorMin), and neither divider at the fold drags. iOS has no fold geometry: a half-open hinge (posture partiallyOpen) on an expanded window is a vertical fold at x = floor(width / 2) in portrait and a horizontal one at y = floor(height / 2) in landscape. Phone on a vertical fold fills the side before it.",
+ "metrics": {
+  "wideMinSide": 600,
+  "accessibilityWideMinWidth": 900,
+  "files": 260,
+  "filesMin": 200,
+  "filesMax": 360,
+  "rail": 56,
+  "senkoMin": 320,
+  "editorMin": 360,
+  "divider": 1,
+  "dividerTarget": 44,
+  "topBar": 56,
+  "tabBar": 72
+ },
+ "cases": [
+  {
+   "name": "iPhone 17 portrait",
+   "platform": "ios",
+   "idiom": "phone",
+   "width": 402,
+   "height": 874,
+   "accessibility": false,
+   "expect": {
+    "mode": "phone"
+   }
+  },
+  {
+   "name": "iPhone 17 portrait, AX5 text",
+   "platform": "ios",
+   "idiom": "phone",
+   "width": 402,
+   "height": 874,
+   "accessibility": true,
+   "expect": {
+    "mode": "phone"
+   }
+  },
+  {
+   "name": "iPhone 17 landscape",
+   "platform": "ios",
+   "idiom": "phone",
+   "width": 874,
+   "height": 402,
+   "accessibility": false,
+   "expect": {
+    "mode": "phone"
+   }
+  },
+  {
+   "name": "iPhone 17 landscape, AX5 text",
+   "platform": "ios",
+   "idiom": "phone",
+   "width": 874,
+   "height": 402,
+   "accessibility": true,
+   "expect": {
+    "mode": "phone"
+   }
+  },
+  {
+   "name": "iPhone Duo folded (side rail)",
+   "platform": "ios",
+   "idiom": "phone",
+   "width": 466,
+   "height": 678,
+   "accessibility": false,
+   "sideRail": true,
+   "expect": {
+    "mode": "phone"
+   }
+  },
+  {
+   "name": "iPhone Duo folded (side rail), AX5 text",
+   "platform": "ios",
+   "idiom": "phone",
+   "width": 466,
+   "height": 678,
+   "accessibility": true,
+   "sideRail": true,
+   "expect": {
+    "mode": "phone"
+   }
+  },
+  {
+   "name": "iPhone Duo unfolded",
+   "platform": "ios",
+   "idiom": "phone",
+   "width": 669,
+   "height": 951,
+   "accessibility": false,
+   "expect": {
+    "mode": "wide",
+    "files": 260,
+    "editor": 408,
+    "senko": 0
+   }
+  },
+  {
+   "name": "iPhone Duo unfolded, AX5 text",
+   "platform": "ios",
+   "idiom": "phone",
+   "width": 669,
+   "height": 951,
+   "accessibility": true,
+   "expect": {
+    "mode": "phone"
+   }
+  },
+  {
+   "name": "iPhone Duo unfolded landscape",
+   "platform": "ios",
+   "idiom": "phone",
+   "width": 951,
+   "height": 669,
+   "accessibility": false,
+   "expect": {
+    "mode": "wide",
+    "files": 260,
+    "editor": 369,
+    "senko": 320
+   }
+  },
+  {
+   "name": "iPhone Duo unfolded landscape, AX5 text",
+   "platform": "ios",
+   "idiom": "phone",
+   "width": 951,
+   "height": 669,
+   "accessibility": true,
+   "expect": {
+    "mode": "wide",
+    "files": 260,
+    "editor": 369,
+    "senko": 320
+   }
+  },
+  {
+   "name": "iPhone Duo unfolded, book posture",
+   "platform": "ios",
+   "idiom": "phone",
+   "width": 669,
+   "height": 951,
+   "accessibility": false,
+   "posture": "partiallyOpen",
+   "fold": {
+    "left": 334,
+    "top": 0,
+    "right": 334,
+    "bottom": 951,
+    "vertical": true,
+    "halfOpened": true
+   },
+   "expect": {
+    "mode": "wide",
+    "files": 334,
+    "editor": 334,
+    "senko": 0
+   }
+  },
+  {
+   "name": "iPhone Duo unfolded, book posture, AX5 text",
+   "platform": "ios",
+   "idiom": "phone",
+   "width": 669,
+   "height": 951,
+   "accessibility": true,
+   "posture": "partiallyOpen",
+   "fold": {
+    "left": 334,
+    "top": 0,
+    "right": 334,
+    "bottom": 951,
+    "vertical": true,
+    "halfOpened": true
+   },
+   "expect": {
+    "mode": "phone"
+   }
+  },
+  {
+   "name": "iPhone Duo unfolded, tabletop",
+   "platform": "ios",
+   "idiom": "phone",
+   "width": 951,
+   "height": 669,
+   "accessibility": false,
+   "posture": "partiallyOpen",
+   "fold": {
+    "left": 0,
+    "top": 334,
+    "right": 951,
+    "bottom": 334,
+    "vertical": false,
+    "halfOpened": true
+   },
+   "expect": {
+    "mode": "phone"
+   }
+  },
+  {
+   "name": "iPhone Duo unfolded, tabletop, AX5 text",
+   "platform": "ios",
+   "idiom": "phone",
+   "width": 951,
+   "height": 669,
+   "accessibility": true,
+   "posture": "partiallyOpen",
+   "fold": {
+    "left": 0,
+    "top": 334,
+    "right": 951,
+    "bottom": 334,
+    "vertical": false,
+    "halfOpened": true
+   },
+   "expect": {
+    "mode": "phone"
+   }
+  },
+  {
+   "name": "iPad 11 portrait",
+   "platform": "ios",
+   "idiom": "pad",
+   "width": 834,
+   "height": 1210,
+   "accessibility": false,
+   "expect": {
+    "mode": "wide",
+    "files": 260,
+    "editor": 573,
+    "senko": 0
+   }
+  },
+  {
+   "name": "iPad 11 portrait, AX5 text",
+   "platform": "ios",
+   "idiom": "pad",
+   "width": 834,
+   "height": 1210,
+   "accessibility": true,
+   "expect": {
+    "mode": "phone"
+   }
+  },
+  {
+   "name": "iPad 11 landscape",
+   "platform": "ios",
+   "idiom": "pad",
+   "width": 1210,
+   "height": 834,
+   "accessibility": false,
+   "expect": {
+    "mode": "wide",
+    "files": 260,
+    "editor": 545,
+    "senko": 403
+   }
+  },
+  {
+   "name": "iPad 11 landscape, AX5 text",
+   "platform": "ios",
+   "idiom": "pad",
+   "width": 1210,
+   "height": 834,
+   "accessibility": true,
+   "expect": {
+    "mode": "wide",
+    "files": 260,
+    "editor": 545,
+    "senko": 403
+   }
+  },
+  {
+   "name": "iPad 11 Split View third",
+   "platform": "ios",
+   "idiom": "pad",
+   "width": 375,
+   "height": 834,
+   "accessibility": false,
+   "expect": {
+    "mode": "phone"
+   }
+  },
+  {
+   "name": "iPad 11 Split View third, AX5 text",
+   "platform": "ios",
+   "idiom": "pad",
+   "width": 375,
+   "height": 834,
+   "accessibility": true,
+   "expect": {
+    "mode": "phone"
+   }
+  },
+  {
+   "name": "iPad Stage Manager window",
+   "platform": "ios",
+   "idiom": "pad",
+   "width": 700,
+   "height": 520,
+   "accessibility": false,
+   "expect": {
+    "mode": "wide",
+    "files": 260,
+    "editor": 439,
+    "senko": 0
+   }
+  },
+  {
+   "name": "iPad Stage Manager window, AX5 text",
+   "platform": "ios",
+   "idiom": "pad",
+   "width": 700,
+   "height": 520,
+   "accessibility": true,
+   "expect": {
+    "mode": "phone"
+   }
+  },
+  {
+   "name": "Pixel 9",
+   "platform": "android",
+   "idiom": "phone",
+   "width": 412,
+   "height": 923,
+   "accessibility": false,
+   "expect": {
+    "mode": "phone"
+   }
+  },
+  {
+   "name": "Pixel 9, AX5 text",
+   "platform": "android",
+   "idiom": "phone",
+   "width": 412,
+   "height": 923,
+   "accessibility": true,
+   "expect": {
+    "mode": "phone"
+   }
+  },
+  {
+   "name": "Pixel Fold folded",
+   "platform": "android",
+   "idiom": "phone",
+   "width": 411,
+   "height": 797,
+   "accessibility": false,
+   "expect": {
+    "mode": "phone"
+   }
+  },
+  {
+   "name": "Pixel Fold folded, AX5 text",
+   "platform": "android",
+   "idiom": "phone",
+   "width": 411,
+   "height": 797,
+   "accessibility": true,
+   "expect": {
+    "mode": "phone"
+   }
+  },
+  {
+   "name": "Pixel Fold unfolded",
+   "platform": "android",
+   "idiom": "phone",
+   "width": 841,
+   "height": 701,
+   "accessibility": false,
+   "expect": {
+    "mode": "wide",
+    "files": 260,
+    "editor": 580,
+    "senko": 0
+   }
+  },
+  {
+   "name": "Pixel Fold unfolded, AX5 text",
+   "platform": "android",
+   "idiom": "phone",
+   "width": 841,
+   "height": 701,
+   "accessibility": true,
+   "expect": {
+    "mode": "phone"
+   }
+  },
+  {
+   "name": "Pixel Fold book",
+   "platform": "android",
+   "idiom": "phone",
+   "width": 841,
+   "height": 701,
+   "accessibility": false,
+   "fold": {
+    "left": 420,
+    "top": 0,
+    "right": 420,
+    "bottom": 701,
+    "vertical": true,
+    "halfOpened": true
+   },
+   "expect": {
+    "mode": "wide",
+    "files": 420,
+    "editor": 420,
+    "senko": 0
+   }
+  },
+  {
+   "name": "Pixel Fold book, AX5 text",
+   "platform": "android",
+   "idiom": "phone",
+   "width": 841,
+   "height": 701,
+   "accessibility": true,
+   "fold": {
+    "left": 420,
+    "top": 0,
+    "right": 420,
+    "bottom": 701,
+    "vertical": true,
+    "halfOpened": true
+   },
+   "expect": {
+    "mode": "phone"
+   }
+  },
+  {
+   "name": "Pixel Fold tabletop",
+   "platform": "android",
+   "idiom": "phone",
+   "width": 701,
+   "height": 841,
+   "accessibility": false,
+   "fold": {
+    "left": 0,
+    "top": 420,
+    "right": 701,
+    "bottom": 420,
+    "vertical": false,
+    "halfOpened": true
+   },
+   "expect": {
+    "mode": "phone"
+   }
+  },
+  {
+   "name": "Pixel Fold tabletop, AX5 text",
+   "platform": "android",
+   "idiom": "phone",
+   "width": 701,
+   "height": 841,
+   "accessibility": true,
+   "fold": {
+    "left": 0,
+    "top": 420,
+    "right": 701,
+    "bottom": 420,
+    "vertical": false,
+    "halfOpened": true
+   },
+   "expect": {
+    "mode": "phone"
+   }
+  },
+  {
+   "name": "Android tablet landscape",
+   "platform": "android",
+   "idiom": "phone",
+   "width": 1280,
+   "height": 800,
+   "accessibility": false,
+   "expect": {
+    "mode": "wide",
+    "files": 260,
+    "editor": 592,
+    "senko": 426
+   }
+  },
+  {
+   "name": "Android tablet landscape, AX5 text",
+   "platform": "android",
+   "idiom": "phone",
+   "width": 1280,
+   "height": 800,
+   "accessibility": true,
+   "expect": {
+    "mode": "wide",
+    "files": 260,
+    "editor": 592,
+    "senko": 426
+   }
+  },
+  {
+   "name": "iPad 11 landscape, Files hidden",
+   "platform": "ios",
+   "idiom": "pad",
+   "width": 1210,
+   "height": 834,
+   "accessibility": false,
+   "filesOpen": false,
+   "expect": {
+    "mode": "wide",
+    "files": 56,
+    "editor": 749,
+    "senko": 403
+   }
+  },
+  {
+   "name": "iPad 11 landscape, dragged widths",
+   "platform": "ios",
+   "idiom": "pad",
+   "width": 1210,
+   "height": 834,
+   "accessibility": false,
+   "filesWidth": 340,
+   "senkoWidth": 450,
+   "expect": {
+    "mode": "wide",
+    "files": 340,
+    "editor": 418,
+    "senko": 450
+   }
+  },
+  {
+   "name": "iPad 11 landscape, widths past the limits",
+   "platform": "ios",
+   "idiom": "pad",
+   "width": 1210,
+   "height": 834,
+   "accessibility": false,
+   "filesWidth": 500,
+   "senkoWidth": 900,
+   "expect": {
+    "mode": "wide",
+    "files": 243,
+    "editor": 360,
+    "senko": 605
+   }
+  },
+  {
+   "name": "Pixel Fold book, Files hidden",
+   "platform": "android",
+   "idiom": "phone",
+   "width": 841,
+   "height": 701,
+   "accessibility": false,
+   "fold": {
+    "left": 420,
+    "top": 0,
+    "right": 420,
+    "bottom": 701,
+    "vertical": true,
+    "halfOpened": true
+   },
+   "filesOpen": false,
+   "expect": {
+    "mode": "wide",
+    "files": 56,
+    "editor": 363,
+    "senko": 420
+   }
+  },
+  {
+   "name": "Wide window, Senko dragged wide",
+   "platform": "ios",
+   "idiom": "pad",
+   "width": 1000,
+   "height": 700,
+   "accessibility": false,
+   "senkoWidth": 500,
+   "expect": {
+    "mode": "wide",
+    "files": 200,
+    "editor": 360,
+    "senko": 438
+   }
+  },
+  {
+   "name": "Wide window, Senko dragged wide",
+   "platform": "android",
+   "idiom": "phone",
+   "width": 1000,
+   "height": 700,
+   "accessibility": false,
+   "senkoWidth": 500,
+   "expect": {
+    "mode": "wide",
+    "files": 200,
+    "editor": 360,
+    "senko": 438
+   }
+  },
+  {
+   "name": "Android tablet, both panes dragged wide",
+   "platform": "android",
+   "idiom": "phone",
+   "width": 1100,
+   "height": 800,
+   "accessibility": false,
+   "filesWidth": 360,
+   "senkoWidth": 550,
+   "expect": {
+    "mode": "wide",
+    "files": 200,
+    "editor": 360,
+    "senko": 538
+   }
+  },
+  {
+   "name": "Android tablet landscape, Files hidden",
+   "platform": "android",
+   "idiom": "phone",
+   "width": 1280,
+   "height": 800,
+   "accessibility": false,
+   "filesOpen": false,
+   "expect": {
+    "mode": "wide",
+    "files": 56,
+    "editor": 796,
+    "senko": 426
+   }
+  }
+ ]
+}

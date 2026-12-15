@@ -1,0 +1,207 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Sun, 11 Oct 2026 17:15:29 -0600
+Subject: [PATCH 6/9] xlsx: index array-formula ranges by row and column
+
+What: the worksheet reader keeps the cells of legacy array and dynamic-array ranges, less each
+range's top-left cell, in an index by row and column. A range minus its top-left cell is two
+rectangles (the rest of its first row, and its other rows). A rectangle's rows are split over
+the nodes of a segment tree over the sheet's rows, and each node keeps the merged union of its
+column spans, all in one ordered map keyed by node and first column. A plain cell makes one
+ordered lookup per level on its row's path, with the same result as before (inside a range and
+not its top-left cell).
+
+Why: every plain cell was checked against every array range read so far, so a sheet with many
+array formulas cost cells x ranges (100,000 array formulas and 640,000 cells took 17.7 s), also
+for tall ranges stacked in one column.
+
+The model, the values, the warnings and the saved bytes are unchanged. Unit tests check the
+index against a scan of every range, and bound the lookups for 20,000 tall ranges in one
+column. Memory: up to about 40 spans per range when ranges overlap nowhere in a node (typically
+far fewer, since overlapping spans merge).
+
+Senko patch set over GridCraft fb3737aa. License: MIT OR Apache-2.0, as GridCraft.
+---
+ crates/xlsx/src/sheet_read.rs | 151 +++++++++++++++++++++++++++++++++-
+ 1 file changed, 149 insertions(+), 2 deletions(-)
+
+diff --git a/crates/xlsx/src/sheet_read.rs b/crates/xlsx/src/sheet_read.rs
+index 77432a3..6ced6b8 100644
+--- a/crates/xlsx/src/sheet_read.rs
++++ b/crates/xlsx/src/sheet_read.rs
+@@ -32,13 +32,95 @@ struct RowState {
+     shared: HashMap<u32, Shared>,
+     /// Dynamic-array spill ranges and legacy array ranges: cached values inside them (other than
+     /// the anchor) are not stored, so the formula can fill them again.
+-    dynamic: Vec<RangeRef>,
++    dynamic: RangeIndex,
+     dropped: u64,
+     rows: u64,
+ }
+ 
+ const MAX_HYPERLINK_CELLS: u64 = 10_000;
+ 
++/// The cells of array ranges other than each range's top-left cell, indexed by row and column.
++/// A range minus its top-left cell is two rectangles: the rest of its first row, and its other
++/// rows. A rectangle's rows are split over the nodes of a segment tree over the sheet's rows (at
++/// most two per level), and each node keeps the union of the column spans filed in it as
++/// merged, disjoint spans. All spans live in one ordered map keyed by node and first column,
++/// with the last column as the value (10 bytes, not a copy of the range). A cell makes one
++/// ordered lookup per node on its row's path, so a check costs about O(log rows × log spans)
++/// however many ranges there are, and ranges that overlap within a node share one span.
++#[derive(Default)]
++struct RangeIndex {
++    spans: BTreeMap<u64, u16>,
++    /// Lookups made by `covers` (tests).
++    #[cfg(test)]
++    probes: std::cell::Cell<u64>,
++}
++
++/// The span map key of column `col` in segment-tree node `node` (columns are below 2^16).
++fn span_key(node: u32, col: u32) -> u64 {
++    (u64::from(node) << 16) | u64::from(col)
++}
++
++impl RangeIndex {
++    fn push(&mut self, r: RangeRef) {
++        let (top, left) = (r.start.row, r.start.col);
++        if r.end.col > left {
++            self.file(1, 0, MAX_ROWS - 1, (top, top), (left + 1, r.end.col));
++        }
++        if r.end.row > top {
++            self.file(1, 0, MAX_ROWS - 1, (top + 1, r.end.row), (left, r.end.col));
++        }
++    }
++    fn file(&mut self, node: u32, lo: u32, hi: u32, rows: (u32, u32), cols: (u32, u32)) {
++        if rows.1 < lo || rows.0 > hi {
++            return;
++        }
++        if rows.0 <= lo && hi <= rows.1 {
++            self.add_span(node, cols);
++            return;
++        }
++        let mid = lo + (hi - lo) / 2;
++        self.file(node * 2, lo, mid, rows, cols);
++        self.file(node * 2 + 1, mid + 1, hi, rows, cols);
++    }
++    /// Adds the columns `first..=last` to a node's spans, merging spans that overlap or touch.
++    fn add_span(&mut self, node: u32, (mut first, mut last): (u32, u32)) {
++        if let Some((&k, &l)) = self.spans.range(span_key(node, 0)..=span_key(node, first)).next_back()
++            && u32::from(l) + 1 >= first
++        {
++            if u32::from(l) >= last {
++                return;
++            }
++            self.spans.remove(&k);
++            first = (k & 0xFFFF) as u32;
++        }
++        while let Some((&k, &l)) = self.spans.range(span_key(node, first)..=span_key(node, last + 1)).next() {
++            self.spans.remove(&k);
++            last = last.max(u32::from(l));
++        }
++        self.spans.insert(span_key(node, first), last as u16);
++    }
++    /// Whether `pos` is inside a range without being its top-left cell.
++    fn covers(&self, pos: CellRef) -> bool {
++        let (mut node, mut lo, mut hi) = (1u32, 0, MAX_ROWS - 1);
++        loop {
++            #[cfg(test)]
++            self.probes.set(self.probes.get() + 1);
++            if self.spans.range(span_key(node, 0)..=span_key(node, pos.col)).next_back().is_some_and(|(_, &l)| u32::from(l) >= pos.col) {
++                return true;
++            }
++            if lo >= hi {
++                return false;
++            }
++            let mid = lo + (hi - lo) / 2;
++            if pos.row <= mid {
++                (node, hi) = (node * 2, mid);
++            } else {
++                (node, lo) = (node * 2 + 1, mid + 1);
++            }
++        }
++    }
++}
++
+ pub fn read_sheet(cx: &mut Ctx<'_>, part: &str, name: &str) -> Result<Sheet, IoError> {
+     let bytes = cx.pkg.read(part)?.ok_or_else(|| IoError::Format(format!("missing part {part}")))?;
+     let rels = match cx.parts.counted_rels(part) {
+@@ -474,7 +556,7 @@ fn read_cell(cx: &mut Ctx<'_>, sheet: &mut Sheet, st: &mut RowState, c: &El, pos
+     }
+     let dynamic = c.attr("cm").is_some();
+     let formula = c.child("f").and_then(|f| read_formula(cx, st, f, pos, dynamic));
+-    let value = if formula.is_none() && st.dynamic.iter().any(|r| r.contains(pos) && r.start != pos) { Value::Empty } else { value };
++    let value = if formula.is_none() && st.dynamic.covers(pos) { Value::Empty } else { value };
+     sheet.cells.set(pos, Cell { value, formula: formula.map(Arc::new), style });
+ }
+ 
+@@ -1002,4 +1084,69 @@ mod tests {
+         assert_eq!(parse_iso_datetime("garbage", DateSystem::D1900), None);
+         assert_eq!(parse_iso_datetime("2024-13-01", DateSystem::D1900), None);
+     }
++
++    #[test]
++    fn range_index_matches_a_scan_of_every_range() {
++        // A fixed pseudo-random mix of small, tall, wide and to-the-last-row ranges.
++        let mut seed = 0x2545_f491_u64;
++        let mut next = |n: u32| {
++            seed = seed.wrapping_mul(6_364_136_223_846_793_005).wrapping_add(1_442_695_040_888_963_407);
++            ((seed >> 33) % u64::from(n)) as u32
++        };
++        let mut index = RangeIndex::default();
++        let mut all = vec![];
++        for i in 0..1_000 {
++            let (r, c) = (next(2_000), next(50));
++            let (h, w) = match i % 4 {
++                0 => (next(4), next(4)),
++                1 => (next(1_500), 0),
++                2 => (0, next(40)),
++                _ => (MAX_ROWS - 1 - r, 0),
++            };
++            let range = RangeRef::new(CellRef::new(r, c), CellRef::new(r + h, c + w));
++            index.push(range);
++            all.push(range);
++        }
++        for _ in 0..50_000 {
++            let pos = if next(4) == 0 { all[next(1_000) as usize].start } else { CellRef::new(next(2_100), next(60)) };
++            let scan = all.iter().any(|r| r.contains(pos) && r.start != pos);
++            assert_eq!(index.covers(pos), scan, "{pos:?}");
++        }
++        assert!(index.covers(CellRef::new(MAX_ROWS - 1, all[3].start.col)));
++    }
++
++    #[test]
++    fn many_tall_ranges_in_one_column_cost_a_few_lookups_per_cell() {
++        // 20,000 array ranges in column A, each from its own row to the last row, and the cells
++        // of column B beside them (and some of column A) checked in reading order.
++        let mut index = RangeIndex::default();
++        for r in 0..20_000 {
++            index.push(RangeRef::new(CellRef::new(r, 0), CellRef::new(MAX_ROWS - 1, 0)));
++        }
++        let mut checked = 0u64;
++        for r in 0..20_000 {
++            assert!(!index.covers(CellRef::new(r, 1)));
++            assert_eq!(index.covers(CellRef::new(r, 0)), r > 0);
++            checked += 2;
++        }
++        assert!(index.covers(CellRef::new(MAX_ROWS - 1, 0)));
++        // At most one lookup per level of the tree (21 for 2^20 rows), not one per range.
++        assert!(index.probes.get() <= (checked + 1) * 21, "{} lookups for {checked} cells", index.probes.get());
++        // Overlapping spans merge: no node holds more than one span.
++        let mut nodes: Vec<u64> = index.spans.keys().map(|k| k >> 16).collect();
++        let n = nodes.len();
++        nodes.dedup();
++        assert_eq!(nodes.len(), n);
++    }
++
++    #[test]
++    fn spans_merge_when_they_overlap_or_touch() {
++        let mut index = RangeIndex::default();
++        for s in [(5, 7), (10, 12), (1, 2), (8, 9), (20, 20), (0, 0), (15, 30), (16_380, 16_383), (6, 6)] {
++            index.add_span(7, s);
++        }
++        index.add_span(8, (3, 4));
++        let spans: Vec<(u64, u32, u16)> = index.spans.into_iter().map(|(k, l)| (k >> 16, (k & 0xFFFF) as u32, l)).collect();
++        assert_eq!(spans, [(7, 0, 2), (7, 5, 12), (7, 15, 30), (7, 16_380, 16_383), (8, 3, 4)]);
++    }
+ }

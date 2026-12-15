@@ -1,0 +1,172 @@
+{
+ "cases": [
+  {
+   "name": "valid",
+   "body": "{\"title\": \"Weeknight chili\", \"servings\": \"4 servings\", \"time\": \"45 min\", \"ingredients\": [\"500 g ground beef\", \"1 onion, diced\", \"2 cans kidney beans\"], \"steps\": [\"Brown the beef with the onion.\", \"Add the beans and simmer 30 minutes.\"], \"source_url\": \"https://example.com/chili\"}",
+   "expect": {
+    "title": "Weeknight chili",
+    "servings": "4 servings",
+    "time": "45 min",
+    "source_url": "https://example.com/chili",
+    "ingredients": [
+     "500 g ground beef",
+     "1 onion, diced",
+     "2 cans kidney beans"
+    ],
+    "steps": [
+     "Brown the beef with the onion.",
+     "Add the beans and simmer 30 minutes."
+    ]
+   }
+  },
+  {
+   "name": "steps only",
+   "body": "{\"title\": \"Reset router\", \"steps\": [\" Unplug it. \", \"\", 5, \"Wait 30 s.\", null]}",
+   "expect": {
+    "title": "Reset router",
+    "servings": null,
+    "time": null,
+    "source_url": null,
+    "ingredients": [],
+    "steps": [
+     "Unplug it.",
+     "Wait 30 s."
+    ]
+   }
+  },
+  {
+   "name": "ingredients only, steps not array",
+   "body": "{\"title\": \"Snack\", \"ingredients\": [\"Apple\"], \"steps\": \"Eat\"}",
+   "expect": {
+    "title": "Snack",
+    "servings": null,
+    "time": null,
+    "source_url": null,
+    "ingredients": [
+     "Apple"
+    ],
+    "steps": []
+   }
+  },
+  {
+   "name": "caps after dropping",
+   "body": "{\"title\": \"Big\", \"ingredients\": [\"\", \"i0\", \"i1\", \"i2\", \"i3\", \"i4\", \"i5\", \"i6\", \"i7\", \"i8\", \"i9\", \"i10\", \"i11\", \"i12\", \"i13\", \"i14\", \"i15\", \"i16\", \"i17\", \"i18\", \"i19\", \"i20\", \"i21\", \"i22\", \"i23\", \"i24\", \"i25\", \"i26\", \"i27\", \"i28\", \"i29\", \"i30\", \"i31\", \"i32\", \"i33\", \"i34\", \"i35\", \"i36\", \"i37\", \"i38\", \"i39\", \"i40\", \"i41\", \"i42\", \"i43\", \"i44\"], \"steps\": [\" \", \"s0\", \"s1\", \"s2\", \"s3\", \"s4\", \"s5\", \"s6\", \"s7\", \"s8\", \"s9\", \"s10\", \"s11\", \"s12\", \"s13\", \"s14\", \"s15\", \"s16\", \"s17\", \"s18\", \"s19\", \"s20\", \"s21\", \"s22\", \"s23\", \"s24\", \"s25\", \"s26\", \"s27\", \"s28\", \"s29\", \"s30\", \"s31\", \"s32\", \"s33\", \"s34\"]}",
+   "expect": {
+    "title": "Big",
+    "servings": null,
+    "time": null,
+    "source_url": null,
+    "ingredients": [
+     "i0",
+     "i1",
+     "i2",
+     "i3",
+     "i4",
+     "i5",
+     "i6",
+     "i7",
+     "i8",
+     "i9",
+     "i10",
+     "i11",
+     "i12",
+     "i13",
+     "i14",
+     "i15",
+     "i16",
+     "i17",
+     "i18",
+     "i19",
+     "i20",
+     "i21",
+     "i22",
+     "i23",
+     "i24",
+     "i25",
+     "i26",
+     "i27",
+     "i28",
+     "i29",
+     "i30",
+     "i31",
+     "i32",
+     "i33",
+     "i34",
+     "i35",
+     "i36",
+     "i37",
+     "i38",
+     "i39"
+    ],
+    "steps": [
+     "s0",
+     "s1",
+     "s2",
+     "s3",
+     "s4",
+     "s5",
+     "s6",
+     "s7",
+     "s8",
+     "s9",
+     "s10",
+     "s11",
+     "s12",
+     "s13",
+     "s14",
+     "s15",
+     "s16",
+     "s17",
+     "s18",
+     "s19",
+     "s20",
+     "s21",
+     "s22",
+     "s23",
+     "s24",
+     "s25",
+     "s26",
+     "s27",
+     "s28",
+     "s29"
+    ]
+   }
+  },
+  {
+   "name": "text cuts",
+   "body": "{\"title\": \"ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\", \"servings\": \"sssssssssssssssssssssssssssssssssssssssss\", \"time\": \" \", \"ingredients\": [\"iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii\"], \"steps\": [\"xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx\"], \"source_url\": \"ftp://x.com\"}",
+   "expect": {
+    "title": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+    "servings": "ssssssssssssssssssssssssssssssssssssssss",
+    "time": null,
+    "source_url": null,
+    "ingredients": [
+     "iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii"
+    ],
+    "steps": [
+     "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+    ]
+   }
+  },
+  {
+   "name": "nothing kept",
+   "body": "{\"title\": \"Empty\", \"ingredients\": [\"  \"], \"steps\": []}",
+   "expect": null
+  },
+  {
+   "name": "missing title",
+   "body": "{\"ingredients\": [\"a\"]}",
+   "expect": null
+  },
+  {
+   "name": "v 2",
+   "body": "{\"v\": 2, \"title\": \"T\", \"ingredients\": [\"a\"]}",
+   "expect": null
+  },
+  {
+   "name": "partial",
+   "body": "{\"title\":\"T\",\"ingredients\":[\"a\"",
+   "expect": null
+  }
+ ]
+}

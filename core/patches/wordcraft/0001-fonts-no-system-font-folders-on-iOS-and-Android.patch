@@ -1,0 +1,39 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Mon, 12 Oct 2026 10:37:17 -0600
+Subject: [PATCH] fonts: no system font folders on iOS and Android
+
+What: `system_font_dirs()` returns no folders on iOS and Android, as it already did on wasm, so
+`FontDb::global()` never lists or reads a folder there, whatever HOME is.
+
+Why: on iOS and Android the function fell through to the Linux folders (`/usr/share/fonts`,
+`/usr/local/share/fonts`, `$HOME/.fonts`, `$HOME/.local/share/fonts`). They hold nothing an app
+may use there, but the first lookup of a family the database lacks (a document asking for
+Calibri) scanned them. An app on those systems gets its fonts from its host, which adds the font
+files it may read with `FontDb::add_font`.
+
+Desktop builds are unchanged.
+
+Senko patch set over WordCraft 30993ffb. License: MIT OR Apache-2.0, as WordCraft.
+---
+ crates/fonts/src/fontdb.rs | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/crates/fonts/src/fontdb.rs b/crates/fonts/src/fontdb.rs
+index db1180e..bd21920 100644
+--- a/crates/fonts/src/fontdb.rs
++++ b/crates/fonts/src/fontdb.rs
+@@ -422,10 +422,11 @@ fn mini_font(tables: &[([u8; 4], Vec<u8>)]) -> Vec<u8> {
+ }
+ 
+ /// The platform's font folders (the system's and the user's), scanned by [`FontDb::global`].
+-/// Empty on wasm.
++/// Empty on wasm, iOS and Android: an app there can't list the system's fonts, and its host adds
++/// the font files it may read with [`FontDb::add_font`].
+ pub fn system_font_dirs() -> Vec<std::path::PathBuf> {
+     let mut dirs: Vec<std::path::PathBuf> = Vec::new();
+-    if cfg!(target_arch = "wasm32") {
++    if cfg!(any(target_arch = "wasm32", target_os = "ios", target_os = "android")) {
+         return dirs;
+     }
+     let home = std::env::var_os("HOME").map(std::path::PathBuf::from);

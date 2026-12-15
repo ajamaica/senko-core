@@ -1,0 +1,9 @@
+{"kind":"parcel","carrier":"DHL","id":"JD014600006281230704",
+ "status":"in_transit","eta":"2026-10-03",
+ "from":"Leipzig, DE","to":"Mexico City, MX",
+ "events":[
+  {"time":"2026-09-30T22:10:00+02:00","text":"Departed facility","place":"Leipzig"},
+  {"time":"2026-09-30T08:05:00+02:00","text":"Processed at hub","place":"Leipzig"},
+  {"time":"2026-09-29T17:40:00+02:00","text":"Picked up"}],
+ "source_url":"https://www.dhl.com/mx-en/home/tracking.html?tracking-id=JD014600006281230704",
+ "checked_at":"2026-10-01T09:12:00-06:00"}

@@ -1,0 +1,176 @@
+{
+ "cases": [
+  {
+   "name": "valid",
+   "body": "{\"title\": \"Team clocks\", \"places\": [{\"label\": \"Here\"}, {\"label\": \"Tokyo office\", \"tz\": \"Asia/Tokyo\"}, {\"tz\": \"America/Mexico_City\"}]}",
+   "expect": {
+    "title": "Team clocks",
+    "places": [
+     {
+      "tz": null,
+      "label": "Here",
+      "display": "Here"
+     },
+     {
+      "tz": "Asia/Tokyo",
+      "label": "Tokyo office",
+      "display": "Tokyo office"
+     },
+     {
+      "tz": "America/Mexico_City",
+      "label": null,
+      "display": "Mexico City"
+     }
+    ]
+   }
+  },
+  {
+   "name": "local without label",
+   "body": "{\"places\": [{}]}",
+   "expect": {
+    "title": null,
+    "places": [
+     {
+      "tz": null,
+      "label": null,
+      "display": null
+     }
+    ]
+   }
+  },
+  {
+   "name": "utc and gmt",
+   "body": "{\"places\": [{\"tz\": \"UTC\"}, {\"tz\": \"GMT\", \"label\": \"  \"}]}",
+   "expect": {
+    "title": null,
+    "places": [
+     {
+      "tz": "UTC",
+      "label": null,
+      "display": "UTC"
+     },
+     {
+      "tz": "GMT",
+      "label": null,
+      "display": "GMT"
+     }
+    ]
+   }
+  },
+  {
+   "name": "three segments",
+   "body": "{\"places\": [{\"tz\": \"America/Argentina/Buenos_Aires\"}]}",
+   "expect": {
+    "title": null,
+    "places": [
+     {
+      "tz": "America/Argentina/Buenos_Aires",
+      "label": null,
+      "display": "Buenos Aires"
+     }
+    ]
+   }
+  },
+  {
+   "name": "invalid zones dropped",
+   "body": "{\"places\": [{\"tz\": \"Mars/Olympus\"}, {\"tz\": \"+05:00\"}, {\"tz\": \" Asia/Tokyo\"}, {\"tz\": \"asia/tokyo/x/y\"}, {\"tz\": \"Europe/Madrid\"}, \"x\", 5]}",
+   "expect": {
+    "title": null,
+    "places": [
+     {
+      "tz": "Europe/Madrid",
+      "label": null,
+      "display": "Madrid"
+     }
+    ]
+   }
+  },
+  {
+   "name": "non-string tz means local",
+   "body": "{\"places\": [{\"tz\": 5, \"label\": \"Home\"}]}",
+   "expect": {
+    "title": null,
+    "places": [
+     {
+      "tz": null,
+      "label": "Home",
+      "display": "Home"
+     }
+    ]
+   }
+  },
+  {
+   "name": "capped at 6",
+   "body": "{\"places\": [{\"tz\": \"Mars/X\"}, {\"label\": \"p0\"}, {\"label\": \"p1\"}, {\"label\": \"p2\"}, {\"label\": \"p3\"}, {\"label\": \"p4\"}, {\"label\": \"p5\"}, {\"label\": \"p6\"}, {\"label\": \"p7\"}]}",
+   "expect": {
+    "title": null,
+    "places": [
+     {
+      "tz": null,
+      "label": "p0",
+      "display": "p0"
+     },
+     {
+      "tz": null,
+      "label": "p1",
+      "display": "p1"
+     },
+     {
+      "tz": null,
+      "label": "p2",
+      "display": "p2"
+     },
+     {
+      "tz": null,
+      "label": "p3",
+      "display": "p3"
+     },
+     {
+      "tz": null,
+      "label": "p4",
+      "display": "p4"
+     },
+     {
+      "tz": null,
+      "label": "p5",
+      "display": "p5"
+     }
+    ]
+   }
+  },
+  {
+   "name": "label cut",
+   "body": "{\"title\": \"ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\", \"places\": [{\"label\": \"lllllllllllllllllllllllllllllllllllllllll\"}]}",
+   "expect": {
+    "title": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+    "places": [
+     {
+      "tz": null,
+      "label": "llllllllllllllllllllllllllllllllllllllll",
+      "display": "llllllllllllllllllllllllllllllllllllllll"
+     }
+    ]
+   }
+  },
+  {
+   "name": "all places invalid",
+   "body": "{\"places\": [{\"tz\": \"Nowhere/Land\"}]}",
+   "expect": null
+  },
+  {
+   "name": "empty places",
+   "body": "{\"places\": []}",
+   "expect": null
+  },
+  {
+   "name": "places not array",
+   "body": "{\"places\": {\"tz\": \"UTC\"}}",
+   "expect": null
+  },
+  {
+   "name": "v 2",
+   "body": "{\"v\": 2, \"places\": [{}]}",
+   "expect": null
+  }
+ ]
+}

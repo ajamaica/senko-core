@@ -1,0 +1,18 @@
+{
+  "allowlist": {"demo": {"apple-reminders": ["complete", "uncomplete"], "android-reminders": ["complete"]}},
+  "cases": [
+    {"name": "simple", "language": "demo", "command": "apple-reminders", "args": ["complete", "--id", "abc-123"], "allowed": true, "shell": "apple-reminders complete --id abc-123"},
+    {"name": "metacharacters", "language": "demo", "command": "apple-reminders", "args": ["complete", "--title", "Buy milk; rm -rf ~"], "allowed": true, "shell": "apple-reminders complete --title 'Buy milk; rm -rf ~'"},
+    {"name": "single quote", "language": "demo", "command": "apple-reminders", "args": ["complete", "--title", "it's"], "allowed": true, "shell": "apple-reminders complete --title 'it'\\''s'"},
+    {"name": "newline", "language": "demo", "command": "apple-reminders", "args": ["complete", "--title", "a\nb"], "allowed": true, "shell": "apple-reminders complete --title 'a\nb'"},
+    {"name": "trailing newline", "language": "demo", "command": "apple-reminders", "args": ["complete", "abc\n"], "allowed": true, "shell": "apple-reminders complete 'abc\n'"},
+    {"name": "empty argument", "language": "demo", "command": "apple-reminders", "args": ["complete", ""], "allowed": true, "shell": "apple-reminders complete ''"},
+    {"name": "nul rejected", "language": "demo", "command": "apple-reminders", "args": ["complete", "a\u0000b"], "allowed": false, "shell": null},
+    {"name": "subcommand not allowed", "language": "demo", "command": "apple-reminders", "args": ["delete", "--id", "x"], "allowed": false, "shell": null},
+    {"name": "no subcommand", "language": "demo", "command": "apple-reminders", "args": [], "allowed": false, "shell": null},
+    {"name": "unknown language", "language": "other", "command": "apple-reminders", "args": ["complete"], "allowed": false, "shell": null},
+    {"name": "unknown command", "language": "demo", "command": "apple-photos", "args": ["complete"], "allowed": false, "shell": null},
+    {"name": "path spelling", "language": "demo", "command": "/usr/local/bin/apple-reminders", "args": ["complete"], "allowed": false, "shell": null},
+    {"name": "android simple", "language": "demo", "command": "android-reminders", "args": ["complete", "--title", "Buy milk; rm -rf ~"], "allowed": true, "shell": "android-reminders complete --title 'Buy milk; rm -rf ~'"}
+  ]
+}

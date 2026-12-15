@@ -1,0 +1,13 @@
+{"v":1,"title":"Today",
+ "events":[
+  {"id":"ABC123","title":"Dentist","start":"2026-10-01T15:00:00-06:00","end":"2026-10-01T16:00:00-06:00","all_day":false,"location":"Av. Reforma 222","calendar":"Personal","color":"#3B82F6"},
+  {"id":"DEF456","title":"Team sync","start":"2026-10-01T17:30:00-06:00","end":"2026-10-01T18:00:00-06:00","calendar":"Work","color":"blue"},
+  {"id":"HOL1","title":"Holiday","start":"2026-10-02T00:00:00-06:00","end":"2026-10-02T00:00:00-06:00","all_day":true,"calendar":"Holidays","color":"#22c55e"},
+  {"id":42,"title":"Numeric id","start":"2026-10-01T19:00:00-06:00"},
+  {"title":"No start"},
+  {"id":"X","start":"2026-10-01T10:00:00-06:00"},
+  {"id":"Y","title":"Bad date","start":"tomorrow"},
+  {"id":"Z","title":"   ","start":"2026-10-01T10:00:00-06:00"},
+  "not an object"
+ ],
+ "draft":false}

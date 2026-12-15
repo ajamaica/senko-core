@@ -1,0 +1,5 @@
+{
+  "comment": "Exits with code 1 before reading anything: the crash loop.",
+  "capabilities": {},
+  "modes": {"exitOnStart": 1}
+}

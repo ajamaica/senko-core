@@ -1,0 +1,1445 @@
+{
+  "about": "SlideSelectionFormat: the snapshot's selection and format.state → the ribbon's and the Aa sheet's state. Read by iOS SlideSelectionFormatTests and Android SlideSelectionFormatTest. Every expect key is always present. Kind family rule: shape, textBox and placeholder are one family (shape; text while editing text); video and audio are one family (media). Selected shapes of one family keep that kind, shapes of different families are mixed (neutral). Hex fills are exactly six hex digits after '#' and are reported as uppercase ASCII RRGGBB. Sizes compare numerically (18 equals 18.0).",
+  "cases": [
+    {
+      "name": "nothing selected",
+      "state": {
+        "document": {
+          "selection": {
+            "slide": 0,
+            "shapes": [],
+            "text": null,
+            "target": {
+              "kind": "slides"
+            }
+          }
+        },
+        "slide": {
+          "shapes": [
+            {
+              "id": 2,
+              "kind": "placeholder"
+            }
+          ]
+        }
+      },
+      "format": {
+        "font": "Aptos",
+        "size": 44,
+        "bold": true,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": "ctr",
+        "bullets": false,
+        "numbering": false
+      },
+      "expect": {
+        "kind": "none",
+        "context": null,
+        "phoneTabs": [
+          "slide",
+          "design",
+          "animate"
+        ],
+        "phoneTab": "slide",
+        "editingText": false,
+        "font": null,
+        "size": null,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": null,
+        "bullets": false,
+        "numbering": false,
+        "fill": null
+      }
+    },
+    {
+      "name": "a filled shape",
+      "state": {
+        "document": {
+          "selection": {
+            "slide": 0,
+            "shapes": [
+              5
+            ],
+            "text": null
+          }
+        },
+        "slide": {
+          "shapes": [
+            {
+              "id": 5,
+              "kind": "shape",
+              "preset": "rect",
+              "fill": "#4472c4"
+            }
+          ]
+        }
+      },
+      "format": {
+        "font": "Aptos",
+        "size": 18,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": "l",
+        "bullets": false,
+        "numbering": false
+      },
+      "expect": {
+        "kind": "shape",
+        "context": "shape",
+        "phoneTabs": [
+          "text",
+          "shape",
+          "arrange"
+        ],
+        "phoneTab": "text",
+        "editingText": false,
+        "font": "Aptos",
+        "size": 18,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": "left",
+        "bullets": false,
+        "numbering": false,
+        "fill": "4472C4"
+      }
+    },
+    {
+      "name": "editing bold italic underlined centred text with bullets",
+      "state": {
+        "document": {
+          "selection": {
+            "slide": 0,
+            "shapes": [
+              7
+            ],
+            "text": {
+              "shape": 7
+            }
+          }
+        },
+        "slide": {
+          "shapes": [
+            {
+              "id": 7,
+              "kind": "textBox",
+              "fill": "none"
+            }
+          ]
+        }
+      },
+      "format": {
+        "font": "Georgia",
+        "size": 24,
+        "bold": true,
+        "italic": true,
+        "underline": true,
+        "strike": false,
+        "align": "ctr",
+        "bullets": true,
+        "numbering": false
+      },
+      "expect": {
+        "kind": "text",
+        "context": "shape",
+        "phoneTabs": [
+          "text",
+          "shape",
+          "arrange"
+        ],
+        "phoneTab": "text",
+        "editingText": true,
+        "font": "Georgia",
+        "size": 24,
+        "bold": true,
+        "italic": true,
+        "underline": true,
+        "strike": false,
+        "align": "center",
+        "bullets": true,
+        "numbering": false,
+        "fill": null
+      }
+    },
+    {
+      "name": "a title placeholder with theme text (no font, no size, no alignment)",
+      "state": {
+        "document": {
+          "selection": {
+            "slide": 0,
+            "shapes": [
+              2
+            ],
+            "text": null
+          }
+        },
+        "slide": {
+          "shapes": [
+            {
+              "id": 2,
+              "kind": "placeholder",
+              "placeholder": "title"
+            }
+          ]
+        }
+      },
+      "format": {
+        "font": "",
+        "size": null,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strike": true,
+        "align": null,
+        "bullets": false,
+        "numbering": true
+      },
+      "expect": {
+        "kind": "shape",
+        "context": "shape",
+        "phoneTabs": [
+          "text",
+          "shape",
+          "arrange"
+        ],
+        "phoneTab": "text",
+        "editingText": false,
+        "font": null,
+        "size": null,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strike": true,
+        "align": null,
+        "bullets": false,
+        "numbering": true,
+        "fill": null
+      }
+    },
+    {
+      "name": "a picture ignores the text state",
+      "state": {
+        "document": {
+          "selection": {
+            "slide": 0,
+            "shapes": [
+              9
+            ],
+            "text": null
+          }
+        },
+        "slide": {
+          "shapes": [
+            {
+              "id": 9,
+              "kind": "picture",
+              "fill": "#FFFFFF"
+            }
+          ]
+        }
+      },
+      "format": {
+        "font": "Aptos",
+        "size": 18,
+        "bold": true,
+        "italic": true,
+        "underline": false,
+        "strike": false,
+        "align": "l",
+        "bullets": false,
+        "numbering": false
+      },
+      "expect": {
+        "kind": "picture",
+        "context": "picture",
+        "phoneTabs": [
+          "picture",
+          "arrange"
+        ],
+        "phoneTab": "picture",
+        "editingText": false,
+        "font": null,
+        "size": null,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": null,
+        "bullets": false,
+        "numbering": false,
+        "fill": null
+      }
+    },
+    {
+      "name": "a video uses the Picture context",
+      "state": {
+        "document": {
+          "selection": {
+            "slide": 0,
+            "shapes": [
+              11
+            ],
+            "text": null
+          }
+        },
+        "slide": {
+          "shapes": [
+            {
+              "id": 11,
+              "kind": "video"
+            }
+          ]
+        }
+      },
+      "format": null,
+      "expect": {
+        "kind": "media",
+        "context": "picture",
+        "phoneTabs": [
+          "picture",
+          "arrange"
+        ],
+        "phoneTab": "picture",
+        "editingText": false,
+        "font": null,
+        "size": null,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": null,
+        "bullets": false,
+        "numbering": false,
+        "fill": null
+      }
+    },
+    {
+      "name": "a table, not editing, reads its text state",
+      "state": {
+        "document": {
+          "selection": {
+            "slide": 0,
+            "shapes": [
+              12
+            ],
+            "text": null
+          }
+        },
+        "slide": {
+          "shapes": [
+            {
+              "id": 12,
+              "kind": "table"
+            }
+          ]
+        }
+      },
+      "format": {
+        "font": "Aptos",
+        "size": 14,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": "r",
+        "bullets": false,
+        "numbering": false
+      },
+      "expect": {
+        "kind": "table",
+        "context": "table",
+        "phoneTabs": [
+          "table",
+          "text"
+        ],
+        "phoneTab": "table",
+        "editingText": false,
+        "font": "Aptos",
+        "size": 14,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": "right",
+        "bullets": false,
+        "numbering": false,
+        "fill": null
+      }
+    },
+    {
+      "name": "editing text in a table cell opens on Text",
+      "state": {
+        "document": {
+          "selection": {
+            "slide": 0,
+            "shapes": [
+              12
+            ],
+            "text": {
+              "shape": 12,
+              "cell": [
+                0,
+                1
+              ]
+            }
+          }
+        },
+        "slide": {
+          "shapes": [
+            {
+              "id": 12,
+              "kind": "table"
+            }
+          ]
+        }
+      },
+      "format": {
+        "font": "Aptos",
+        "size": 14,
+        "bold": true,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": "l",
+        "bullets": false,
+        "numbering": false
+      },
+      "expect": {
+        "kind": "table",
+        "context": "table",
+        "phoneTabs": [
+          "table",
+          "text"
+        ],
+        "phoneTab": "text",
+        "editingText": true,
+        "font": "Aptos",
+        "size": 14,
+        "bold": true,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": "left",
+        "bullets": false,
+        "numbering": false,
+        "fill": null
+      }
+    },
+    {
+      "name": "a chart",
+      "state": {
+        "document": {
+          "selection": {
+            "slide": 0,
+            "shapes": [
+              13
+            ],
+            "text": null
+          }
+        },
+        "slide": {
+          "shapes": [
+            {
+              "id": 13,
+              "kind": "chart"
+            }
+          ]
+        }
+      },
+      "format": null,
+      "expect": {
+        "kind": "chart",
+        "context": "chart",
+        "phoneTabs": [
+          "chart",
+          "arrange"
+        ],
+        "phoneTab": "chart",
+        "editingText": false,
+        "font": null,
+        "size": null,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": null,
+        "bullets": false,
+        "numbering": false,
+        "fill": null
+      }
+    },
+    {
+      "name": "a connector is a line: Shape context, no Text tab",
+      "state": {
+        "document": {
+          "selection": {
+            "slide": 0,
+            "shapes": [
+              14
+            ],
+            "text": null
+          }
+        },
+        "slide": {
+          "shapes": [
+            {
+              "id": 14,
+              "kind": "connector",
+              "preset": "straightConnector1"
+            }
+          ]
+        }
+      },
+      "format": {
+        "font": "Aptos",
+        "size": 18,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": "l",
+        "bullets": false,
+        "numbering": false
+      },
+      "expect": {
+        "kind": "line",
+        "context": "shape",
+        "phoneTabs": [
+          "shape",
+          "arrange"
+        ],
+        "phoneTab": "shape",
+        "editingText": false,
+        "font": null,
+        "size": null,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": null,
+        "bullets": false,
+        "numbering": false,
+        "fill": null
+      }
+    },
+    {
+      "name": "a shape and a picture are mixed: neutral",
+      "state": {
+        "document": {
+          "selection": {
+            "slide": 0,
+            "shapes": [
+              5,
+              9
+            ],
+            "text": null
+          }
+        },
+        "slide": {
+          "shapes": [
+            {
+              "id": 5,
+              "kind": "shape",
+              "fill": "#4472C4"
+            },
+            {
+              "id": 9,
+              "kind": "picture"
+            }
+          ]
+        }
+      },
+      "format": {
+        "font": "Aptos",
+        "size": 18,
+        "bold": true,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": "l",
+        "bullets": false,
+        "numbering": false
+      },
+      "expect": {
+        "kind": "mixed",
+        "context": "shape",
+        "phoneTabs": [
+          "shape",
+          "arrange"
+        ],
+        "phoneTab": "shape",
+        "editingText": false,
+        "font": null,
+        "size": null,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": null,
+        "bullets": false,
+        "numbering": false,
+        "fill": null
+      }
+    },
+    {
+      "name": "two shapes: text state, but no single fill",
+      "state": {
+        "document": {
+          "selection": {
+            "slide": 0,
+            "shapes": [
+              5,
+              6
+            ],
+            "text": null
+          }
+        },
+        "slide": {
+          "shapes": [
+            {
+              "id": 5,
+              "kind": "shape",
+              "fill": "#4472C4"
+            },
+            {
+              "id": 6,
+              "kind": "textBox",
+              "fill": "#C00000"
+            }
+          ]
+        }
+      },
+      "format": {
+        "font": "Aptos",
+        "size": 18,
+        "bold": false,
+        "italic": true,
+        "underline": false,
+        "strike": false,
+        "align": "l",
+        "bullets": false,
+        "numbering": false
+      },
+      "expect": {
+        "kind": "shape",
+        "context": "shape",
+        "phoneTabs": [
+          "text",
+          "shape",
+          "arrange"
+        ],
+        "phoneTab": "text",
+        "editingText": false,
+        "font": "Aptos",
+        "size": 18,
+        "bold": false,
+        "italic": true,
+        "underline": false,
+        "strike": false,
+        "align": "left",
+        "bullets": false,
+        "numbering": false,
+        "fill": null
+      }
+    },
+    {
+      "name": "a group has no context tab",
+      "state": {
+        "document": {
+          "selection": {
+            "slide": 0,
+            "shapes": [
+              20
+            ],
+            "text": null
+          }
+        },
+        "slide": {
+          "shapes": [
+            {
+              "id": 20,
+              "kind": "group"
+            }
+          ]
+        }
+      },
+      "format": null,
+      "expect": {
+        "kind": "other",
+        "context": null,
+        "phoneTabs": [
+          "arrange"
+        ],
+        "phoneTab": "arrange",
+        "editingText": false,
+        "font": null,
+        "size": null,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": null,
+        "bullets": false,
+        "numbering": false,
+        "fill": null
+      }
+    },
+    {
+      "name": "a selected id that is no longer on the slide is nothing",
+      "state": {
+        "document": {
+          "selection": {
+            "slide": 0,
+            "shapes": [
+              42
+            ],
+            "text": null
+          }
+        },
+        "slide": {
+          "shapes": [
+            {
+              "id": 5,
+              "kind": "shape"
+            }
+          ]
+        }
+      },
+      "format": {
+        "font": "Aptos",
+        "size": 18,
+        "bold": true,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": "l",
+        "bullets": false,
+        "numbering": false
+      },
+      "expect": {
+        "kind": "none",
+        "context": null,
+        "phoneTabs": [
+          "slide",
+          "design",
+          "animate"
+        ],
+        "phoneTab": "slide",
+        "editingText": false,
+        "font": null,
+        "size": null,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": null,
+        "bullets": false,
+        "numbering": false,
+        "fill": null
+      }
+    },
+    {
+      "name": "justified text with a gradient fill",
+      "state": {
+        "document": {
+          "selection": {
+            "slide": 0,
+            "shapes": [
+              5
+            ],
+            "text": null
+          }
+        },
+        "slide": {
+          "shapes": [
+            {
+              "id": 5,
+              "kind": "shape",
+              "fill": "gradient"
+            }
+          ]
+        }
+      },
+      "format": {
+        "font": "Aptos",
+        "size": 18,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": "just",
+        "bullets": false,
+        "numbering": false
+      },
+      "expect": {
+        "kind": "shape",
+        "context": "shape",
+        "phoneTabs": [
+          "text",
+          "shape",
+          "arrange"
+        ],
+        "phoneTab": "text",
+        "editingText": false,
+        "font": "Aptos",
+        "size": 18,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": "justify",
+        "bullets": false,
+        "numbering": false,
+        "fill": null
+      }
+    },
+    {
+      "name": "distributed alignment and a zero size read as unknown",
+      "state": {
+        "document": {
+          "selection": {
+            "slide": 0,
+            "shapes": [
+              5
+            ],
+            "text": null
+          }
+        },
+        "slide": {
+          "shapes": [
+            {
+              "id": 5,
+              "kind": "shape",
+              "fill": "#ed7d31"
+            }
+          ]
+        }
+      },
+      "format": {
+        "font": "Aptos",
+        "size": 0,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": "dist",
+        "bullets": false,
+        "numbering": false
+      },
+      "expect": {
+        "kind": "shape",
+        "context": "shape",
+        "phoneTabs": [
+          "text",
+          "shape",
+          "arrange"
+        ],
+        "phoneTab": "text",
+        "editingText": false,
+        "font": "Aptos",
+        "size": null,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": null,
+        "bullets": false,
+        "numbering": false,
+        "fill": "ED7D31"
+      }
+    },
+    {
+      "name": "no format state yet: neutral text, fill still known",
+      "state": {
+        "document": {
+          "selection": {
+            "slide": 0,
+            "shapes": [
+              5
+            ],
+            "text": null
+          }
+        },
+        "slide": {
+          "shapes": [
+            {
+              "id": 5,
+              "kind": "shape",
+              "fill": "#70AD47"
+            }
+          ]
+        }
+      },
+      "format": null,
+      "expect": {
+        "kind": "shape",
+        "context": "shape",
+        "phoneTabs": [
+          "text",
+          "shape",
+          "arrange"
+        ],
+        "phoneTab": "text",
+        "editingText": false,
+        "font": null,
+        "size": null,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": null,
+        "bullets": false,
+        "numbering": false,
+        "fill": "70AD47"
+      }
+    },
+    {
+      "name": "video and audio are one media family",
+      "state": {
+        "document": {
+          "selection": {
+            "slide": 0,
+            "shapes": [
+              11,
+              15
+            ],
+            "text": null
+          }
+        },
+        "slide": {
+          "shapes": [
+            {
+              "id": 11,
+              "kind": "video"
+            },
+            {
+              "id": 15,
+              "kind": "audio"
+            }
+          ]
+        }
+      },
+      "format": null,
+      "expect": {
+        "kind": "media",
+        "context": "picture",
+        "phoneTabs": [
+          "picture",
+          "arrange"
+        ],
+        "phoneTab": "picture",
+        "editingText": false,
+        "font": null,
+        "size": null,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": null,
+        "bullets": false,
+        "numbering": false,
+        "fill": null
+      }
+    },
+    {
+      "name": "audio alone is media",
+      "state": {
+        "document": {
+          "selection": {
+            "slide": 0,
+            "shapes": [
+              15
+            ],
+            "text": null
+          }
+        },
+        "slide": {
+          "shapes": [
+            {
+              "id": 15,
+              "kind": "audio"
+            }
+          ]
+        }
+      },
+      "format": {
+        "font": "Aptos",
+        "size": 18,
+        "bold": true,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": "l",
+        "bullets": false,
+        "numbering": false
+      },
+      "expect": {
+        "kind": "media",
+        "context": "picture",
+        "phoneTabs": [
+          "picture",
+          "arrange"
+        ],
+        "phoneTab": "picture",
+        "editingText": false,
+        "font": null,
+        "size": null,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": null,
+        "bullets": false,
+        "numbering": false,
+        "fill": null
+      }
+    },
+    {
+      "name": "placeholder and text box are one shape family",
+      "state": {
+        "document": {
+          "selection": {
+            "slide": 0,
+            "shapes": [
+              2,
+              7
+            ],
+            "text": null
+          }
+        },
+        "slide": {
+          "shapes": [
+            {
+              "id": 2,
+              "kind": "placeholder"
+            },
+            {
+              "id": 7,
+              "kind": "textBox"
+            }
+          ]
+        }
+      },
+      "format": {
+        "font": "Aptos",
+        "size": 18,
+        "bold": true,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": "l",
+        "bullets": false,
+        "numbering": false
+      },
+      "expect": {
+        "kind": "shape",
+        "context": "shape",
+        "phoneTabs": [
+          "text",
+          "shape",
+          "arrange"
+        ],
+        "phoneTab": "text",
+        "editingText": false,
+        "font": "Aptos",
+        "size": 18,
+        "bold": true,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": "left",
+        "bullets": false,
+        "numbering": false,
+        "fill": null
+      }
+    },
+    {
+      "name": "placeholder and shape are one shape family",
+      "state": {
+        "document": {
+          "selection": {
+            "slide": 0,
+            "shapes": [
+              2,
+              5
+            ],
+            "text": null
+          }
+        },
+        "slide": {
+          "shapes": [
+            {
+              "id": 2,
+              "kind": "placeholder"
+            },
+            {
+              "id": 5,
+              "kind": "shape",
+              "fill": "#4472C4"
+            }
+          ]
+        }
+      },
+      "format": {
+        "font": "Aptos",
+        "size": 18,
+        "bold": true,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": "l",
+        "bullets": false,
+        "numbering": false
+      },
+      "expect": {
+        "kind": "shape",
+        "context": "shape",
+        "phoneTabs": [
+          "text",
+          "shape",
+          "arrange"
+        ],
+        "phoneTab": "text",
+        "editingText": false,
+        "font": "Aptos",
+        "size": 18,
+        "bold": true,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": "left",
+        "bullets": false,
+        "numbering": false,
+        "fill": null
+      }
+    },
+    {
+      "name": "media and picture are mixed",
+      "state": {
+        "document": {
+          "selection": {
+            "slide": 0,
+            "shapes": [
+              11,
+              9
+            ],
+            "text": null
+          }
+        },
+        "slide": {
+          "shapes": [
+            {
+              "id": 11,
+              "kind": "video"
+            },
+            {
+              "id": 9,
+              "kind": "picture"
+            }
+          ]
+        }
+      },
+      "format": {
+        "font": "Aptos",
+        "size": 18,
+        "bold": true,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": "l",
+        "bullets": false,
+        "numbering": false
+      },
+      "expect": {
+        "kind": "mixed",
+        "context": "shape",
+        "phoneTabs": [
+          "shape",
+          "arrange"
+        ],
+        "phoneTab": "shape",
+        "editingText": false,
+        "font": null,
+        "size": null,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": null,
+        "bullets": false,
+        "numbering": false,
+        "fill": null
+      }
+    },
+    {
+      "name": "mixed while editing text stays neutral and not editing",
+      "state": {
+        "document": {
+          "selection": {
+            "slide": 0,
+            "shapes": [
+              5,
+              9
+            ],
+            "text": {
+              "shape": 5
+            }
+          }
+        },
+        "slide": {
+          "shapes": [
+            {
+              "id": 5,
+              "kind": "shape"
+            },
+            {
+              "id": 9,
+              "kind": "picture"
+            }
+          ]
+        }
+      },
+      "format": {
+        "font": "Aptos",
+        "size": 18,
+        "bold": true,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": "l",
+        "bullets": false,
+        "numbering": false
+      },
+      "expect": {
+        "kind": "mixed",
+        "context": "shape",
+        "phoneTabs": [
+          "shape",
+          "arrange"
+        ],
+        "phoneTab": "shape",
+        "editingText": false,
+        "font": null,
+        "size": null,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": null,
+        "bullets": false,
+        "numbering": false,
+        "fill": null
+      }
+    },
+    {
+      "name": "a picture with a text selection ignores the text state",
+      "state": {
+        "document": {
+          "selection": {
+            "slide": 0,
+            "shapes": [
+              9
+            ],
+            "text": {
+              "shape": 9
+            }
+          }
+        },
+        "slide": {
+          "shapes": [
+            {
+              "id": 9,
+              "kind": "picture"
+            }
+          ]
+        }
+      },
+      "format": {
+        "font": "Aptos",
+        "size": 18,
+        "bold": true,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": "l",
+        "bullets": false,
+        "numbering": false
+      },
+      "expect": {
+        "kind": "picture",
+        "context": "picture",
+        "phoneTabs": [
+          "picture",
+          "arrange"
+        ],
+        "phoneTab": "picture",
+        "editingText": false,
+        "font": null,
+        "size": null,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": null,
+        "bullets": false,
+        "numbering": false,
+        "fill": null
+      }
+    },
+    {
+      "name": "a fill with a plus sign is not a colour",
+      "state": {
+        "document": {
+          "selection": {
+            "slide": 0,
+            "shapes": [
+              5
+            ],
+            "text": null
+          }
+        },
+        "slide": {
+          "shapes": [
+            {
+              "id": 5,
+              "kind": "shape",
+              "fill": "#+abcde"
+            }
+          ]
+        }
+      },
+      "format": null,
+      "expect": {
+        "kind": "shape",
+        "context": "shape",
+        "phoneTabs": [
+          "text",
+          "shape",
+          "arrange"
+        ],
+        "phoneTab": "text",
+        "editingText": false,
+        "font": null,
+        "size": null,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": null,
+        "bullets": false,
+        "numbering": false,
+        "fill": null
+      }
+    },
+    {
+      "name": "wrong-typed text state reads as unknown",
+      "state": {
+        "document": {
+          "selection": {
+            "slide": 0,
+            "shapes": [
+              5
+            ],
+            "text": null
+          }
+        },
+        "slide": {
+          "shapes": [
+            {
+              "id": 5,
+              "kind": "shape"
+            }
+          ]
+        }
+      },
+      "format": {
+        "font": 12,
+        "size": "18",
+        "bold": "true",
+        "italic": 1,
+        "underline": "yes",
+        "strike": false,
+        "align": "l",
+        "bullets": "true",
+        "numbering": 0
+      },
+      "expect": {
+        "kind": "shape",
+        "context": "shape",
+        "phoneTabs": [
+          "text",
+          "shape",
+          "arrange"
+        ],
+        "phoneTab": "text",
+        "editingText": false,
+        "font": null,
+        "size": null,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": "left",
+        "bullets": false,
+        "numbering": false,
+        "fill": null
+      }
+    },
+    {
+      "name": "a string id does not match a numeric id",
+      "state": {
+        "document": {
+          "selection": {
+            "slide": 0,
+            "shapes": [
+              "5"
+            ],
+            "text": null
+          }
+        },
+        "slide": {
+          "shapes": [
+            {
+              "id": 5,
+              "kind": "shape"
+            }
+          ]
+        }
+      },
+      "format": {
+        "font": "Aptos",
+        "size": 18,
+        "bold": true
+      },
+      "expect": {
+        "kind": "none",
+        "context": null,
+        "phoneTabs": [
+          "slide",
+          "design",
+          "animate"
+        ],
+        "phoneTab": "slide",
+        "editingText": false,
+        "font": null,
+        "size": null,
+        "bold": false,
+        "italic": false,
+        "underline": false,
+        "strike": false,
+        "align": null,
+        "bullets": false,
+        "numbering": false,
+        "fill": null
+      }
+    }
+  ]
+}

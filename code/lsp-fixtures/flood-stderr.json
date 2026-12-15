@@ -1,0 +1,5 @@
+{
+  "comment": "50 MiB of stderr at start, then a last line (senko-fake-lsp: stderr flood done), then a normal server.",
+  "capabilities": {"textDocumentSync": 2},
+  "modes": {"stderrFloodBytes": 52428800}
+}

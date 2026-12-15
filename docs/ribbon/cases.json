@@ -1,0 +1,11 @@
+[
+ {"name": "all-fit", "groups": [[100, 44], [44, 44, 44]], "available": 400, "expected": {"groups": 2, "items": 0, "more": false}},
+ {"name": "exact-fit", "groups": [[100], [100]], "available": 217, "expected": {"groups": 2, "items": 0, "more": false}},
+ {"name": "last-group-overflows", "groups": [[100, 44], [44, 44, 44], [200]], "available": 400, "expected": {"groups": 2, "items": 0, "more": true}},
+ {"name": "gallery-splits", "groups": [[120, 120, 120, 120, 120, 120, 120, 120]], "available": 500, "expected": {"groups": 0, "items": 3, "more": true}},
+ {"name": "nothing-fits", "groups": [[300]], "available": 80, "expected": {"groups": 0, "items": 0, "more": true}},
+ {"name": "second-group-needs-more-room", "groups": [[200], [200]], "available": 400, "expected": {"groups": 1, "items": 0, "more": true}},
+ {"name": "more-exact", "groups": [[100], [100]], "available": 161, "expected": {"groups": 1, "items": 0, "more": true}},
+ {"name": "items-exact", "groups": [[100, 100]], "available": 161, "expected": {"groups": 0, "items": 1, "more": true}},
+ {"name": "first-group-too-wide-of-two", "groups": [[150, 150], [50]], "available": 230, "expected": {"groups": 0, "items": 1, "more": true}}
+]

@@ -1,0 +1,8 @@
+{"cases":[
+ [0,"clear"],[1,"mostly_clear"],[2,"partly_cloudy"],[3,"cloudy"],[45,"fog"],[48,"fog"],
+ [51,"drizzle"],[53,"drizzle"],[55,"drizzle"],[56,"drizzle"],[57,"drizzle"],
+ [61,"rain"],[63,"rain"],[80,"rain"],[81,"rain"],[65,"heavy_rain"],[82,"heavy_rain"],
+ [66,"sleet"],[67,"sleet"],
+ [71,"snow"],[73,"snow"],[75,"snow"],[77,"snow"],[85,"snow"],[86,"snow"],
+ [95,"thunderstorm"],[96,"hail"],[99,"hail"],
+ [4,"unknown"],[50,"unknown"],[58,"unknown"],[100,"unknown"],[-1,"unknown"]]}

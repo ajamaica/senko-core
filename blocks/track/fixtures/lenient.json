@@ -1,0 +1,11 @@
+{"kind":"boat","carrier":"An extremely long carrier name that goes past forty characters",
+ "id":"  ABC123  ","status":"teleported","eta":"soon","from":"","to":"Berlin",
+ "events":[
+  {"time":"2026-09-28T10:00:00Z","text":"Oldest"},
+  {"time":"not a time","text":"Dropped: bad time"},
+  {"time":"2026-09-30T10:00:00Z","text":"Newest","place":"Berlin"},
+  {"time":"2026-09-29T10:00:00Z","text":""},
+  {"time":"2026-09-29T12:00:00Z","text":"Middle","place":7},
+  "not an object"],
+ "source_url":"javascript:alert(1)",
+ "checked_at":"2026-10-01T09:12:00-06:00"}

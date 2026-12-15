@@ -1,0 +1,106 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Sun, 11 Oct 2026 17:10:24 -0600
+Subject: [PATCH 2/9] xlsx: share each parsed pivot cache between its
+ PivotTables
+
+What: a parsed pivot cache is kept behind an `Arc`, and every PivotTable that uses it (through
+its own relationship or the workbook's cacheId) borrows it. A field's item labels are borrowed
+from the cache instead of copied for each axis and page field. With `read-stats`, the reader
+records which cache each table was built from, so tests can see that tables share one.
+
+Why: the cache was already parsed once, but each PivotTable took a deep copy of it (every field
+and every shared item label), and each axis field copied its labels again, so many tables on one
+large cache multiplied its memory.
+
+The model, the values, the warnings and the saved bytes are unchanged.
+
+Senko patch set over GridCraft fb3737aa. License: MIT OR Apache-2.0, as GridCraft.
+---
+ crates/xlsx/src/package.rs | 11 +++++++++++
+ crates/xlsx/src/pivot.rs   | 14 +++++++++-----
+ 2 files changed, 20 insertions(+), 5 deletions(-)
+
+diff --git a/crates/xlsx/src/package.rs b/crates/xlsx/src/package.rs
+index 215db94..ac4c717 100644
+--- a/crates/xlsx/src/package.rs
++++ b/crates/xlsx/src/package.rs
+@@ -132,6 +132,17 @@ pub mod read_stats {
+         static READS: RefCell<HashMap<String, u32>> = RefCell::new(HashMap::new());
+         static KEPT: RefCell<HashMap<String, u32>> = RefCell::new(HashMap::new());
+         static LEFT_OVER: RefCell<usize> = const { RefCell::new(0) };
++        static SHARED: RefCell<Vec<(&'static str, usize)>> = const { RefCell::new(Vec::new()) };
++    }
++
++    pub(crate) fn record_shared(what: &'static str, address: usize) {
++        SHARED.with(|r| r.borrow_mut().push((what, address)));
++    }
++
++    /// Internal parsed values each use was served from, since the last call: what it is and its
++    /// address. Two uses with one address shared one value.
++    pub fn take_shared() -> Vec<(&'static str, usize)> {
++        SHARED.with(|r| std::mem::take(&mut *r.borrow_mut()))
+     }
+ 
+     pub(crate) fn record(part: &str) {
+diff --git a/crates/xlsx/src/pivot.rs b/crates/xlsx/src/pivot.rs
+index 1d16ab3..2f85a4e 100644
+--- a/crates/xlsx/src/pivot.rs
++++ b/crates/xlsx/src/pivot.rs
+@@ -13,6 +13,7 @@
+ 
+ use std::collections::HashMap;
+ use std::fmt::Write as _;
++use std::sync::Arc;
+ 
+ use gridcraft_core::date::datetime_from_serial;
+ use gridcraft_core::{CellRef, DateSystem, RangeRef, Value, number_to_text};
+@@ -1041,11 +1042,12 @@ struct CacheIn {
+     fields: Vec<FieldIn>,
+ }
+ 
+-/// Workbook-level pivot cache lookup, filled from `<pivotCaches>`; caches are parsed once.
++/// Workbook-level pivot cache lookup, filled from `<pivotCaches>`; caches are parsed once and
++/// shared by every PivotTable that uses them.
+ #[derive(Default)]
+ pub struct CachesIn {
+     by_id: HashMap<u32, String>,
+-    parsed: HashMap<String, Option<CacheIn>>,
++    parsed: HashMap<String, Option<Arc<CacheIn>>>,
+     next_id: u32,
+ }
+ 
+@@ -1165,12 +1167,14 @@ pub fn read_pivots(cx: &mut Ctx<'_>, caches: &mut CachesIn, sheet_part: &str, sh
+         let cache = match caches.parsed.get(&cache_part) {
+             Some(c) => c.clone(),
+             None => {
+-                let c = read_cache(cx, &cache_part, sheet_name);
++                let c = read_cache(cx, &cache_part, sheet_name).map(Arc::new);
+                 caches.parsed.insert(cache_part.clone(), c.clone());
+                 c
+             }
+         };
+         let Some(cache) = cache else { continue };
++        #[cfg(feature = "read-stats")]
++        crate::package::read_stats::record_shared("pivot cache", Arc::as_ptr(&cache) as usize);
+         if let Some(pt) = read_table(cx, &x, &cache, caches.next_id) {
+             caches.next_id = caches.next_id.saturating_add(1);
+             out.push(pt);
+@@ -1270,7 +1274,7 @@ fn read_table(cx: &mut Ctx<'_>, x: &El, cache: &CacheIn, id: u32) -> Option<Pivo
+             }
+             let i = i as usize;
+             let Some((name, group)) = field_ref(cx, cache, i) else { continue };
+-            let labels = cache.fields.get(i).map(|f| f.labels().to_vec()).unwrap_or_default();
++            let labels = cache.fields.get(i).map(|f| f.labels()).unwrap_or_default();
+             let mut f = PivotField { source_col: name.clone(), date_group: group, sort: PivotSort::None, collapsed_items: vec![] };
+             if let Some(e) = pf(i) {
+                 f.sort = match e.attr("sortType") {
+@@ -1296,7 +1300,7 @@ fn read_table(cx: &mut Ctx<'_>, x: &El, cache: &CacheIn, id: u32) -> Option<Pivo
+     for p in &pages {
+         let Some(i) = p.attr_i64("fld").filter(|i| *i >= 0).map(|i| i as usize) else { continue };
+         let Some((name, _)) = field_ref(cx, cache, i) else { continue };
+-        let labels = cache.fields.get(i).map(|f| f.labels().to_vec()).unwrap_or_default();
++        let labels = cache.fields.get(i).map(|f| f.labels()).unwrap_or_default();
+         let selected = if let Some(k) = p.attr_u32("item") {
+             labels.get(k as usize).map(|l| vec![l.clone()])
+         } else {

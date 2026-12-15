@@ -1,0 +1,436 @@
+{
+ "cases": [
+  {
+   "name": "valid",
+   "body": "{\"title\": \"Phones compared\", \"columns\": [\"Model\", \"Price\", \"Battery\"], \"rows\": [[\"Pixel 10\", \"799 USD\", \"24 h\"], [\"iPhone 17\", \"829 USD\", 22]], \"highlight\": 0}",
+   "expect": {
+    "title": "Phones compared",
+    "columns": [
+     "Model",
+     "Price",
+     "Battery"
+    ],
+    "rows": [
+     [
+      "Pixel 10",
+      "799 USD",
+      "24 h"
+     ],
+     [
+      "iPhone 17",
+      "829 USD",
+      "22"
+     ]
+    ],
+    "highlight": 0
+   }
+  },
+  {
+   "name": "cells padded and extra ignored",
+   "body": "{\"columns\": [\"A\", \"B\"], \"rows\": [[\"1\"], [\"1\", \"2\", \"3\"]]}",
+   "expect": {
+    "title": null,
+    "columns": [
+     "A",
+     "B"
+    ],
+    "rows": [
+     [
+      "1",
+      ""
+     ],
+     [
+      "1",
+      "2"
+     ]
+    ],
+    "highlight": null
+   }
+  },
+  {
+   "name": "non-string cells with text",
+   "body": "{\"columns\": [\"A\", \"B\", \"C\", \"D\", \"E\", \"F\"], \"rows\": [[true, null, {\"x\": 1}, [1], 2.5, \"x\"]]}",
+   "expect": {
+    "title": null,
+    "columns": [
+     "A",
+     "B",
+     "C",
+     "D",
+     "E",
+     "F"
+    ],
+    "rows": [
+     [
+      "",
+      "",
+      "",
+      "",
+      "2.5",
+      "x"
+     ]
+    ],
+    "highlight": null
+   }
+  },
+  {
+   "name": "empty rows dropped",
+   "body": "{\"columns\": [\"A\"], \"rows\": [[], [\"  \"], [null], \"x\", 5, [\"ok\"]]}",
+   "expect": {
+    "title": null,
+    "columns": [
+     "A"
+    ],
+    "rows": [
+     [
+      "ok"
+     ]
+    ],
+    "highlight": null
+   }
+  },
+  {
+   "name": "headers kept by position",
+   "body": "{\"columns\": [\"\", 5, \" Name \"], \"rows\": [[\"a\", \"b\", \"c\"]]}",
+   "expect": {
+    "title": null,
+    "columns": [
+     "",
+     "",
+     "Name"
+    ],
+    "rows": [
+     [
+      "a",
+      "b",
+      "c"
+     ]
+    ],
+    "highlight": null
+   }
+  },
+  {
+   "name": "all headers empty",
+   "body": "{\"columns\": [\"\", \" \"], \"rows\": [[\"a\"]]}",
+   "expect": null
+  },
+  {
+   "name": "columns capped at 8",
+   "body": "{\"columns\": [\"c0\", \"c1\", \"c2\", \"c3\", \"c4\", \"c5\", \"c6\", \"c7\", \"c8\", \"c9\"], \"rows\": [[\"0\", \"1\", \"2\", \"3\", \"4\", \"5\", \"6\", \"7\", \"8\", \"9\"]]}",
+   "expect": {
+    "title": null,
+    "columns": [
+     "c0",
+     "c1",
+     "c2",
+     "c3",
+     "c4",
+     "c5",
+     "c6",
+     "c7"
+    ],
+    "rows": [
+     [
+      "0",
+      "1",
+      "2",
+      "3",
+      "4",
+      "5",
+      "6",
+      "7"
+     ]
+    ],
+    "highlight": null
+   }
+  },
+  {
+   "name": "rows capped at 50 after dropping",
+   "body": "{\"columns\": [\"A\"], \"rows\": [[\"\"], [\"r0\"], [\"r1\"], [\"r2\"], [\"r3\"], [\"r4\"], [\"r5\"], [\"r6\"], [\"r7\"], [\"r8\"], [\"r9\"], [\"r10\"], [\"r11\"], [\"r12\"], [\"r13\"], [\"r14\"], [\"r15\"], [\"r16\"], [\"r17\"], [\"r18\"], [\"r19\"], [\"r20\"], [\"r21\"], [\"r22\"], [\"r23\"], [\"r24\"], [\"r25\"], [\"r26\"], [\"r27\"], [\"r28\"], [\"r29\"], [\"r30\"], [\"r31\"], [\"r32\"], [\"r33\"], [\"r34\"], [\"r35\"], [\"r36\"], [\"r37\"], [\"r38\"], [\"r39\"], [\"r40\"], [\"r41\"], [\"r42\"], [\"r43\"], [\"r44\"], [\"r45\"], [\"r46\"], [\"r47\"], [\"r48\"], [\"r49\"], [\"r50\"], [\"r51\"], [\"r52\"], [\"r53\"], [\"r54\"]]}",
+   "expect": {
+    "title": null,
+    "columns": [
+     "A"
+    ],
+    "rows": [
+     [
+      "r0"
+     ],
+     [
+      "r1"
+     ],
+     [
+      "r2"
+     ],
+     [
+      "r3"
+     ],
+     [
+      "r4"
+     ],
+     [
+      "r5"
+     ],
+     [
+      "r6"
+     ],
+     [
+      "r7"
+     ],
+     [
+      "r8"
+     ],
+     [
+      "r9"
+     ],
+     [
+      "r10"
+     ],
+     [
+      "r11"
+     ],
+     [
+      "r12"
+     ],
+     [
+      "r13"
+     ],
+     [
+      "r14"
+     ],
+     [
+      "r15"
+     ],
+     [
+      "r16"
+     ],
+     [
+      "r17"
+     ],
+     [
+      "r18"
+     ],
+     [
+      "r19"
+     ],
+     [
+      "r20"
+     ],
+     [
+      "r21"
+     ],
+     [
+      "r22"
+     ],
+     [
+      "r23"
+     ],
+     [
+      "r24"
+     ],
+     [
+      "r25"
+     ],
+     [
+      "r26"
+     ],
+     [
+      "r27"
+     ],
+     [
+      "r28"
+     ],
+     [
+      "r29"
+     ],
+     [
+      "r30"
+     ],
+     [
+      "r31"
+     ],
+     [
+      "r32"
+     ],
+     [
+      "r33"
+     ],
+     [
+      "r34"
+     ],
+     [
+      "r35"
+     ],
+     [
+      "r36"
+     ],
+     [
+      "r37"
+     ],
+     [
+      "r38"
+     ],
+     [
+      "r39"
+     ],
+     [
+      "r40"
+     ],
+     [
+      "r41"
+     ],
+     [
+      "r42"
+     ],
+     [
+      "r43"
+     ],
+     [
+      "r44"
+     ],
+     [
+      "r45"
+     ],
+     [
+      "r46"
+     ],
+     [
+      "r47"
+     ],
+     [
+      "r48"
+     ],
+     [
+      "r49"
+     ]
+    ],
+    "highlight": null
+   }
+  },
+  {
+   "name": "highlight 1.0 ok",
+   "body": "{\"columns\":[\"A\"],\"rows\":[[\"a\"],[\"b\"]],\"highlight\":1.0}",
+   "expect": {
+    "title": null,
+    "columns": [
+     "A"
+    ],
+    "rows": [
+     [
+      "a"
+     ],
+     [
+      "b"
+     ]
+    ],
+    "highlight": 1
+   }
+  },
+  {
+   "name": "highlight out of range",
+   "body": "{\"columns\": [\"A\"], \"rows\": [[\"a\"]], \"highlight\": 1}",
+   "expect": {
+    "title": null,
+    "columns": [
+     "A"
+    ],
+    "rows": [
+     [
+      "a"
+     ]
+    ],
+    "highlight": null
+   }
+  },
+  {
+   "name": "highlight fraction",
+   "body": "{\"columns\": [\"A\"], \"rows\": [[\"a\"], [\"b\"]], \"highlight\": 0.5}",
+   "expect": {
+    "title": null,
+    "columns": [
+     "A"
+    ],
+    "rows": [
+     [
+      "a"
+     ],
+     [
+      "b"
+     ]
+    ],
+    "highlight": null
+   }
+  },
+  {
+   "name": "highlight string",
+   "body": "{\"columns\": [\"A\"], \"rows\": [[\"a\"]], \"highlight\": \"0\"}",
+   "expect": {
+    "title": null,
+    "columns": [
+     "A"
+    ],
+    "rows": [
+     [
+      "a"
+     ]
+    ],
+    "highlight": null
+   }
+  },
+  {
+   "name": "highlight boolean",
+   "body": "{\"columns\": [\"A\"], \"rows\": [[\"a\"], [\"b\"]], \"highlight\": true}",
+   "expect": {
+    "title": null,
+    "columns": [
+     "A"
+    ],
+    "rows": [
+     [
+      "a"
+     ],
+     [
+      "b"
+     ]
+    ],
+    "highlight": null
+   }
+  },
+  {
+   "name": "text cuts",
+   "body": "{\"title\": \"ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\", \"columns\": [\"hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh\"], \"rows\": [[\"ccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc\"]]}",
+   "expect": {
+    "title": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+    "columns": [
+     "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh"
+    ],
+    "rows": [
+     [
+      "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+     ]
+    ],
+    "highlight": null
+   }
+  },
+  {
+   "name": "no columns",
+   "body": "{\"rows\": [[\"a\"]]}",
+   "expect": null
+  },
+  {
+   "name": "columns not array",
+   "body": "{\"columns\": \"A\", \"rows\": [[\"a\"]]}",
+   "expect": null
+  },
+  {
+   "name": "no rows",
+   "body": "{\"columns\": [\"A\"], \"rows\": []}",
+   "expect": null
+  },
+  {
+   "name": "rows not array",
+   "body": "{\"columns\": [\"A\"], \"rows\": {\"a\": 1}}",
+   "expect": null
+  }
+ ]
+}

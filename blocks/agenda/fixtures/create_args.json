@@ -1,0 +1,23 @@
+{
+  "offset_seconds": -21600,
+  "cases": [
+    {"fixture": "draft.json",
+     "ios": ["create", "--title", "Lunch with Ana", "--start", "2026-10-03T13:00:00-06:00", "--end", "2026-10-03T14:30:00-06:00", "--location", "Café de Tacuba", "--calendar", "Personal"],
+     "android": ["create", "--title=Lunch with Ana", "--start=2026-10-03T13:00:00-06:00", "--end=2026-10-03T14:30:00-06:00", "--location=Café de Tacuba", "--calendar=Personal"]},
+    {"fixture": "draft_all_day.json",
+     "ios": ["create", "--title", "Conference", "--start", "2026-10-05", "--end", "2026-10-06", "--calendar", "Work", "--all-day"],
+     "android": ["create", "--title=Conference", "--start=2026-10-05", "--end=2026-10-06", "--calendar=Work", "--all-day"]},
+    {"fixture": "draft_no_end.json",
+     "ios": ["create", "--title", "Call", "--start", "2026-10-03T23:30:00-06:00", "--end", "2026-10-04T00:30:00-06:00"],
+     "android": ["create", "--title=Call", "--start=2026-10-03T23:30:00-06:00", "--end=2026-10-04T00:30:00-06:00"]},
+    {"fixture": "draft_all_day_no_end.json",
+     "ios": ["create", "--title", "Birthday", "--start", "2026-10-07", "--end", "2026-10-07", "--all-day"],
+     "android": ["create", "--title=Birthday", "--start=2026-10-07", "--end=2026-10-07", "--all-day"]},
+    {"fixture": "draft_utc.json",
+     "ios": ["create", "--title", "Sync", "--start", "2026-10-03T14:00:00-06:00", "--end", "2026-10-03T15:00:00-06:00", "--calendar", "Work"],
+     "android": ["create", "--title=Sync", "--start=2026-10-03T14:00:00-06:00", "--end=2026-10-03T15:00:00-06:00", "--calendar=Work"]},
+    {"fixture": "draft_dash.json",
+     "ios": ["create", "--title", "-rf test", "--start", "2026-10-03T08:00:00-06:00", "--end", "2026-10-03T09:00:00-06:00", "--location", "--here", "--calendar", "-Cal"],
+     "android": ["create", "--title=-rf test", "--start=2026-10-03T08:00:00-06:00", "--end=2026-10-03T09:00:00-06:00", "--location=--here", "--calendar=-Cal"]}
+  ]
+}

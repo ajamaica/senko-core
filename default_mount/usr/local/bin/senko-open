@@ -1,0 +1,60 @@
+#!/bin/sh
+# senko-open <url-or-path>...
+#
+# Asks the app to show a web address or a chat file. This script cannot open
+# anything itself: for every argument it recognises it writes a record to its
+# standard output, and the app reads that record from the command's output.
+# Arguments it does not recognise, and arguments holding a control character,
+# are reported on standard error and skipped.
+#
+# Only shell built-ins are used, so it also works with an empty environment.
+
+# Write one record carrying the text given as $1.
+send_record() {
+    printf '\033]1337;SenkoOpenURL=%s\007\n' "$1" || exit
+}
+
+if [ "$#" -eq 0 ]; then
+    printf 'Usage: senko-open <url-or-path>\n' >&2 || exit
+    printf '  url-or-path: http(s):// URL, senko:// URL, or /var/senko/<host>/<path>\n' >&2 || exit
+    exit 1
+fi
+
+for arg in "$@"; do
+    # A control byte could end the record early or start a second one, and a
+    # line break would add lines to this command's output: refuse the argument
+    # without repeating it.
+    case $arg in
+        *[[:cntrl:]]*)
+            printf 'senko-open: refusing an argument with control characters\n' >&2 || exit
+            continue
+            ;;
+    esac
+    case $arg in
+        http://* | https://* | about:*)
+            send_record "$arg"
+            printf 'Opened in Senko browser: %s\n' "$arg" || exit
+            ;;
+        senko://*)
+            send_record "$arg"
+            printf 'Opened in Senko preview: %s\n' "$arg" || exit
+            ;;
+        /var/senko/*)
+            rest=${arg#/var/senko/}
+            case $rest in
+                */*)
+                    send_record "senko://$rest"
+                    printf 'Opened in Senko preview: senko://%s\n' "$rest" || exit
+                    ;;
+                *)
+                    printf 'senko-open: not a previewable resource: %s\n' "$arg" >&2 || exit
+                    ;;
+            esac
+            ;;
+        *)
+            printf 'senko-open: not a URL or chat resource, ignoring: %s\n' "$arg" >&2 || exit
+            ;;
+    esac
+done
+
+exit 0

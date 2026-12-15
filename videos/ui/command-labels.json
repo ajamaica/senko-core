@@ -1,0 +1,428 @@
+{
+  "notes": {
+    "schema": "commands.<id>: title, symbol (SF Symbol), icon (Material icon name), params.<name>: label, control (slider|swatch|toggle|menu|timecode|text|hidden), optional min, max, step, unit (px|%|dB|s|°|×), choices {engine value: English label}. Every adapter field of a curated command is listed; hidden fields are filled by the form (selection, playhead, defaults) or left out. Effect parameters are not here: they use the engine's paramInfo (label, min, max, unit, options).",
+    "choicesFrom": "A menu whose values depend on the project. Static choices come first, then: mixer.submixes = inspect mixer.strips with kind \"submix\" (value: ref, e.g. S1; label: name); mixer.strips = every inspect mixer.strips entry (value: ref A1/S1/Mix; label: name); effects = the effects.apply field's choices (labels: inspect effects names); fonts = host op 17 {\"op\":\"fonts\"} families (FilmCraft's bundled fonts, the ones the renderer draws; no system font scan); fonts.styles = the chosen family's styles from the same list.",
+    "bound": "A slider with min and no max takes its max from the picture it measures: \"frame\" = the sequence frame size, \"source\" = the clip's source size (masks live in source pixels; the frame size until the source size is known); width for x/w, height for y/h. The default sits at the middle (centre) or half (size) of that size.",
+    "arrays": "A slider on an array field ([x,y] or [w,h]) is one slider per axis, labelled \"<label> X\"/\"<label> Y\" or \"Width\"/\"Height\". timeline.move.moves is one timecode row per selected clip editing its time (clip and track kept from the selection); timeline.trim.delta is one timecode row with frame steppers."
+  },
+  "commands": {
+    "file.newColorMatte": {
+      "title": "Color clip",
+      "symbol": "paintpalette",
+      "icon": "Palette",
+      "params": {
+        "color": {
+          "label": "Color",
+          "control": "swatch"
+        },
+        "seconds": {
+          "label": "Duration",
+          "control": "slider",
+          "min": 0.5,
+          "max": 60,
+          "step": 0.5,
+          "unit": "s"
+        }
+      }
+    },
+    "clip.audioGain": {
+      "title": "Audio gain",
+      "symbol": "speaker.wave.2",
+      "icon": "VolumeUp",
+      "params": {
+        "clips": {
+          "label": "Clips",
+          "control": "hidden"
+        },
+        "mode": {
+          "label": "Mode",
+          "control": "menu",
+          "choices": {
+            "set": "Set",
+            "adjust": "Adjust",
+            "normalizeMax": "Normalize peak",
+            "normalizeAll": "Normalize all"
+          }
+        },
+        "db": {
+          "label": "Gain",
+          "control": "slider",
+          "min": -96,
+          "max": 15,
+          "step": 0.5,
+          "unit": "dB"
+        },
+        "relative": {
+          "label": "Relative",
+          "control": "hidden"
+        }
+      }
+    },
+    "effects.apply": {
+      "title": "Add effect",
+      "symbol": "camera.filters",
+      "icon": "Filter",
+      "params": {
+        "clips": {
+          "label": "Clips",
+          "control": "hidden"
+        },
+        "effect": {
+          "label": "Effect",
+          "control": "menu",
+          "choicesFrom": "effects"
+        }
+      }
+    },
+    "clip.scaleToFrameSize": {
+      "title": "Fit to frame",
+      "symbol": "arrow.up.left.and.arrow.down.right",
+      "icon": "FitScreen",
+      "params": {}
+    },
+    "sequence.addEdit": {
+      "title": "Split at playhead",
+      "symbol": "scissors",
+      "icon": "ContentCut",
+      "params": {
+        "time": {
+          "label": "Time",
+          "control": "hidden"
+        }
+      }
+    },
+    "edit.clear": {
+      "title": "Delete clip",
+      "symbol": "trash",
+      "icon": "Delete",
+      "params": {
+        "clips": {
+          "label": "Clips",
+          "control": "hidden"
+        }
+      }
+    },
+    "masks.add": {
+      "title": "Create mask",
+      "symbol": "circle.dashed",
+      "icon": "PanoramaFishEye",
+      "params": {
+        "clip": {
+          "label": "Clip",
+          "control": "hidden"
+        },
+        "effect": {
+          "label": "Effect",
+          "control": "hidden"
+        },
+        "shape": {
+          "label": "Shape",
+          "control": "menu",
+          "choices": {
+            "ellipse": "Ellipse",
+            "polygon": "Polygon",
+            "rectangle": "Rectangle",
+            "bezier": "Bézier"
+          }
+        },
+        "path": {
+          "label": "Path",
+          "control": "hidden"
+        },
+        "center": {
+          "label": "Center",
+          "control": "slider",
+          "min": 0,
+          "step": 1,
+          "unit": "px",
+          "bound": "source"
+        },
+        "size": {
+          "label": "Size",
+          "control": "slider",
+          "min": 0,
+          "step": 1,
+          "unit": "px",
+          "bound": "source"
+        },
+        "cornerRadius": {
+          "label": "Corner radius",
+          "control": "hidden"
+        }
+      }
+    },
+    "masks.set": {
+      "title": "Mask controls",
+      "symbol": "circle.lefthalf.filled",
+      "icon": "Tonality",
+      "params": {
+        "clip": {
+          "label": "Clip",
+          "control": "hidden"
+        },
+        "effect": {
+          "label": "Effect",
+          "control": "hidden"
+        },
+        "mask": {
+          "label": "Mask",
+          "control": "hidden"
+        },
+        "name": {
+          "label": "Name",
+          "control": "text"
+        },
+        "inverted": {
+          "label": "Inverted",
+          "control": "toggle"
+        },
+        "mode": {
+          "label": "Mode",
+          "control": "menu",
+          "choices": {
+            "none": "None",
+            "add": "Add",
+            "subtract": "Subtract",
+            "intersect": "Intersect",
+            "lighten": "Lighten",
+            "darken": "Darken",
+            "difference": "Difference"
+          }
+        },
+        "trackMethod": {
+          "label": "Tracking",
+          "control": "menu",
+          "choices": {
+            "position": "Position",
+            "positionRotation": "Position and rotation",
+            "positionScaleRotation": "Position, scale and rotation"
+          }
+        },
+        "feather": {
+          "label": "Feather",
+          "control": "slider",
+          "min": 0,
+          "max": 500,
+          "step": 1,
+          "unit": "px"
+        },
+        "opacity": {
+          "label": "Opacity",
+          "control": "slider",
+          "min": 0,
+          "max": 100,
+          "step": 1,
+          "unit": "%"
+        },
+        "expansion": {
+          "label": "Expansion",
+          "control": "slider",
+          "min": -500,
+          "max": 500,
+          "step": 1,
+          "unit": "px"
+        },
+        "path": {
+          "label": "Path",
+          "control": "hidden"
+        },
+        "time": {
+          "label": "Time",
+          "control": "hidden"
+        },
+        "merge": {
+          "label": "Merge",
+          "control": "hidden"
+        }
+      }
+    },
+    "mixer.setStrip": {
+      "title": "Audio mixer",
+      "symbol": "slider.vertical.3",
+      "icon": "GraphicEq",
+      "params": {
+        "strip": {
+          "label": "Track",
+          "control": "menu",
+          "choicesFrom": "mixer.strips"
+        },
+        "name": {
+          "label": "Name",
+          "control": "hidden"
+        },
+        "volumeDb": {
+          "label": "Volume",
+          "control": "slider",
+          "min": -96,
+          "max": 15,
+          "step": 0.5,
+          "unit": "dB"
+        },
+        "pan": {
+          "label": "Pan",
+          "control": "slider",
+          "min": -100,
+          "max": 100,
+          "step": 1
+        },
+        "muted": {
+          "label": "Mute",
+          "control": "toggle"
+        },
+        "solo": {
+          "label": "Solo",
+          "control": "toggle"
+        },
+        "recordArm": {
+          "label": "Record",
+          "control": "hidden"
+        },
+        "soloSafe": {
+          "label": "Solo safe",
+          "control": "hidden"
+        },
+        "mode": {
+          "label": "Automation",
+          "control": "menu",
+          "choices": {
+            "Off": "Off",
+            "Read": "Read",
+            "Latch": "Latch",
+            "Touch": "Touch",
+            "Write": "Write"
+          }
+        },
+        "output": {
+          "label": "Output",
+          "control": "menu",
+          "choices": {
+            "Mix": "Mix"
+          },
+          "choicesFrom": "mixer.submixes"
+        },
+        "inputMap": {
+          "label": "Input",
+          "control": "hidden"
+        },
+        "channels": {
+          "label": "Channels",
+          "control": "hidden"
+        }
+      }
+    },
+    "timeline.trim": {
+      "title": "Trim",
+      "symbol": "timeline.selection",
+      "icon": "Straighten",
+      "params": {
+        "clip": {
+          "label": "Clip",
+          "control": "hidden"
+        },
+        "edge": {
+          "label": "Edge",
+          "control": "menu",
+          "choices": {
+            "in": "Start",
+            "out": "End"
+          }
+        },
+        "mode": {
+          "label": "Mode",
+          "control": "menu",
+          "choices": {
+            "regular": "Trim",
+            "ripple": "Ripple trim"
+          }
+        },
+        "delta": {
+          "label": "Trim by",
+          "control": "timecode"
+        }
+      }
+    },
+    "timeline.move": {
+      "title": "Move",
+      "symbol": "arrow.left.arrow.right",
+      "icon": "SwapHoriz",
+      "params": {
+        "moves": {
+          "label": "Start",
+          "control": "timecode"
+        },
+        "insert": {
+          "label": "Insert and shift clips",
+          "control": "toggle"
+        },
+        "linked": {
+          "label": "Move linked clips",
+          "control": "toggle"
+        },
+        "copy": {
+          "label": "Copy",
+          "control": "hidden"
+        }
+      }
+    },
+    "sequence.settings": {
+      "title": "Project settings",
+      "symbol": "gearshape",
+      "icon": "Settings",
+      "params": {
+        "width": {
+          "label": "Width",
+          "control": "hidden"
+        },
+        "height": {
+          "label": "Height",
+          "control": "hidden"
+        },
+        "fps": {
+          "label": "Frame rate",
+          "control": "hidden"
+        },
+        "name": {
+          "label": "Name",
+          "control": "hidden"
+        },
+        "sampleRate": {
+          "label": "Sample rate",
+          "control": "hidden"
+        },
+        "mix": {
+          "label": "Audio channels",
+          "control": "hidden"
+        },
+        "dropFrame": {
+          "label": "Drop frame",
+          "control": "hidden"
+        },
+        "maxRenderQuality": {
+          "label": "Maximum render quality",
+          "control": "hidden"
+        },
+        "workingSpace": {
+          "label": "Working space",
+          "control": "menu",
+          "choices": {
+            "rec709": "Rec. 709 (SDR)",
+            "rec2100-pq": "Rec. 2100 PQ (HDR)",
+            "rec2100-hlg": "Rec. 2100 HLG (HDR)"
+          }
+        },
+        "wideGamut": {
+          "label": "Wide gamut",
+          "control": "hidden"
+        },
+        "autoToneMap": {
+          "label": "Auto tone map",
+          "control": "hidden"
+        },
+        "scaleMotion": {
+          "label": "Scale motion",
+          "control": "hidden"
+        }
+      }
+    }
+  }
+}

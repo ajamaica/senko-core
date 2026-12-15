@@ -1,0 +1,26 @@
+[
+  {
+    "path": "src/app.ts",
+    "start_line": 12,
+    "end_line": 12,
+    "start_column": 5,
+    "end_column": 20,
+    "annotation_level": "failure",
+    "title": "TypeError",
+    "message": "Cannot read properties of undefined (reading 'id')",
+    "raw_details": null,
+    "blob_href": "https://github.com/octocat/Hello-World/blob/6dcb09b5b57875f334f61aebed695e2e4193db5e/src/app.ts"
+  },
+  {
+    "path": ".github",
+    "start_line": 1,
+    "end_line": 1,
+    "start_column": null,
+    "end_column": null,
+    "annotation_level": "warning",
+    "title": "",
+    "message": "Node.js 20 actions are deprecated.",
+    "raw_details": null,
+    "blob_href": "https://github.com/octocat/Hello-World/blob/6dcb09b5b57875f334f61aebed695e2e4193db5e/.github"
+  }
+]

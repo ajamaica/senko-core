@@ -1,0 +1,1024 @@
+{
+ "chrome": [
+  {
+   "name": "phone-portrait",
+   "input": {
+    "width": 402.0,
+    "height": 874.0,
+    "keyboard": 0.0,
+    "textWidthTwips": 9360,
+    "editingCell": false,
+    "formatOpen": false,
+    "saveError": false
+   },
+   "expected": {
+    "pageColumnWidth": 402.0,
+    "formatAsSidePanel": false,
+    "showsTitleRow": true,
+    "cellBar": "none",
+    "draftCardWidth": 402.0
+   }
+  },
+  {
+   "name": "phone-keyboard-cell",
+   "input": {
+    "width": 402.0,
+    "height": 874.0,
+    "keyboard": 336.0,
+    "textWidthTwips": 9360,
+    "editingCell": true,
+    "formatOpen": false,
+    "saveError": false
+   },
+   "expected": {
+    "pageColumnWidth": 402.0,
+    "formatAsSidePanel": false,
+    "showsTitleRow": true,
+    "cellBar": "toolbar",
+    "draftCardWidth": 402.0
+   }
+  },
+  {
+   "name": "fold-cover-keyboard-cell",
+   "input": {
+    "width": 475.0,
+    "height": 751.0,
+    "keyboard": 381.0,
+    "textWidthTwips": 9360,
+    "editingCell": true,
+    "formatOpen": false,
+    "saveError": false
+   },
+   "expected": {
+    "pageColumnWidth": 475.0,
+    "formatAsSidePanel": false,
+    "showsTitleRow": false,
+    "cellBar": "menu",
+    "draftCardWidth": 475.0
+   }
+  },
+  {
+   "name": "fold-cover-keyboard-save-error",
+   "input": {
+    "width": 475.0,
+    "height": 751.0,
+    "keyboard": 381.0,
+    "textWidthTwips": 9360,
+    "editingCell": false,
+    "formatOpen": false,
+    "saveError": true
+   },
+   "expected": {
+    "pageColumnWidth": 475.0,
+    "formatAsSidePanel": false,
+    "showsTitleRow": true,
+    "cellBar": "none",
+    "draftCardWidth": 475.0
+   }
+  },
+  {
+   "name": "iphone-landscape-format-open",
+   "input": {
+    "width": 874.0,
+    "height": 402.0,
+    "keyboard": 0.0,
+    "textWidthTwips": 9360,
+    "editingCell": false,
+    "formatOpen": true,
+    "saveError": false
+   },
+   "expected": {
+    "pageColumnWidth": 554.0,
+    "formatAsSidePanel": true,
+    "showsTitleRow": true,
+    "cellBar": "none",
+    "draftCardWidth": 640.0
+   }
+  },
+  {
+   "name": "iphone-landscape-keyboard-cell",
+   "input": {
+    "width": 874.0,
+    "height": 402.0,
+    "keyboard": 200.0,
+    "textWidthTwips": 9360,
+    "editingCell": true,
+    "formatOpen": false,
+    "saveError": false
+   },
+   "expected": {
+    "pageColumnWidth": 671.8,
+    "formatAsSidePanel": true,
+    "showsTitleRow": false,
+    "cellBar": "menu",
+    "draftCardWidth": 640.0
+   }
+  },
+  {
+   "name": "ipad-landscape",
+   "input": {
+    "width": 1366.0,
+    "height": 1024.0,
+    "keyboard": 0.0,
+    "textWidthTwips": 9360,
+    "editingCell": false,
+    "formatOpen": false,
+    "saveError": false
+   },
+   "expected": {
+    "pageColumnWidth": 671.8,
+    "formatAsSidePanel": true,
+    "showsTitleRow": true,
+    "cellBar": "none",
+    "draftCardWidth": 640.0
+   }
+  },
+  {
+   "name": "ipad-a4-format-open",
+   "input": {
+    "width": 1366.0,
+    "height": 1024.0,
+    "keyboard": 0.0,
+    "textWidthTwips": 9026,
+    "editingCell": false,
+    "formatOpen": true,
+    "saveError": false
+   },
+   "expected": {
+    "pageColumnWidth": 649.255,
+    "formatAsSidePanel": true,
+    "showsTitleRow": true,
+    "cellBar": "none",
+    "draftCardWidth": 640.0
+   }
+  },
+  {
+   "name": "fold-unfolded-format-open",
+   "input": {
+    "width": 707.0,
+    "height": 841.0,
+    "keyboard": 0.0,
+    "textWidthTwips": 9360,
+    "editingCell": false,
+    "formatOpen": true,
+    "saveError": false
+   },
+   "expected": {
+    "pageColumnWidth": 387.0,
+    "formatAsSidePanel": true,
+    "showsTitleRow": true,
+    "cellBar": "none",
+    "draftCardWidth": 640.0
+   }
+  },
+  {
+   "name": "just-below-side-panel",
+   "input": {
+    "width": 699.0,
+    "height": 900.0,
+    "keyboard": 0.0,
+    "textWidthTwips": 9360,
+    "editingCell": false,
+    "formatOpen": true,
+    "saveError": false
+   },
+   "expected": {
+    "pageColumnWidth": 671.8,
+    "formatAsSidePanel": false,
+    "showsTitleRow": true,
+    "cellBar": "none",
+    "draftCardWidth": 640.0
+   }
+  },
+  {
+   "name": "narrow-section",
+   "input": {
+    "width": 402.0,
+    "height": 874.0,
+    "keyboard": 0.0,
+    "textWidthTwips": 1440,
+    "editingCell": false,
+    "formatOpen": false,
+    "saveError": false
+   },
+   "expected": {
+    "pageColumnWidth": 320.0,
+    "formatAsSidePanel": false,
+    "showsTitleRow": true,
+    "cellBar": "none",
+    "draftCardWidth": 402.0
+   }
+  },
+  {
+   "name": "side-panel-at-700",
+   "input": {
+    "width": 700.0,
+    "height": 900.0,
+    "keyboard": 0.0,
+    "textWidthTwips": 9360,
+    "editingCell": false,
+    "formatOpen": true,
+    "saveError": false
+   },
+   "expected": {
+    "pageColumnWidth": 380.0,
+    "formatAsSidePanel": true,
+    "showsTitleRow": true,
+    "cellBar": "none",
+    "draftCardWidth": 640.0
+   }
+  },
+  {
+   "name": "compact-boundary-420",
+   "input": {
+    "width": 402.0,
+    "height": 756.0,
+    "keyboard": 336.0,
+    "textWidthTwips": 9360,
+    "editingCell": true,
+    "formatOpen": false,
+    "saveError": false
+   },
+   "expected": {
+    "pageColumnWidth": 402.0,
+    "formatAsSidePanel": false,
+    "showsTitleRow": true,
+    "cellBar": "toolbar",
+    "draftCardWidth": 402.0
+   }
+  },
+  {
+   "name": "compact-just-below-420",
+   "input": {
+    "width": 402.0,
+    "height": 755.5,
+    "keyboard": 336.0,
+    "textWidthTwips": 9360,
+    "editingCell": true,
+    "formatOpen": false,
+    "saveError": false
+   },
+   "expected": {
+    "pageColumnWidth": 402.0,
+    "formatAsSidePanel": false,
+    "showsTitleRow": false,
+    "cellBar": "menu",
+    "draftCardWidth": 402.0
+   }
+  }
+ ],
+ "resize": [
+  {
+   "drawn": 200.0,
+   "larger": true,
+   "column": 350.0,
+   "expected": 220.0
+  },
+  {
+   "drawn": 340.0,
+   "larger": true,
+   "column": 350.0,
+   "expected": 350.0
+  },
+  {
+   "drawn": 200.0,
+   "larger": false,
+   "column": 350.0,
+   "expected": 180.0
+  },
+  {
+   "drawn": 25.0,
+   "larger": false,
+   "column": 350.0,
+   "expected": 24.0
+  },
+  {
+   "drawn": 24.0,
+   "larger": false,
+   "column": 350.0,
+   "expected": 24.0
+  },
+  {
+   "drawn": 30.0,
+   "larger": true,
+   "column": 20.0,
+   "expected": 20.0
+  }
+ ],
+ "page": [
+  {
+   "name": "ipad-11-landscape",
+   "input": {
+    "width": 1194.0,
+    "height": 834.0,
+    "keyboard": 0.0,
+    "textWidthTwips": 9360,
+    "editingCell": false,
+    "formatOpen": false,
+    "saveError": false,
+    "wideClass": true,
+    "hardwareKeyboard": false,
+    "page": {
+     "width": 12240,
+     "left": 1440,
+     "right": 1440
+    }
+   },
+   "expected": {
+    "mode": "page",
+    "pageColumnWidth": 1194.0,
+    "formatAsSidePanel": false,
+    "showsTitleRow": true,
+    "cellBar": "none",
+    "showsKeyboardBar": true,
+    "page": {
+     "zoom": 1.0,
+     "sheetX": 183.9,
+     "sheetWidth": 826.2,
+     "textLeft": 281.1,
+     "textRight": 912.9,
+     "textTop": 72.6
+    }
+   }
+  },
+  {
+   "name": "ipad-11-portrait",
+   "input": {
+    "width": 834.0,
+    "height": 1194.0,
+    "keyboard": 0.0,
+    "textWidthTwips": 9360,
+    "editingCell": false,
+    "formatOpen": false,
+    "saveError": false,
+    "wideClass": true,
+    "hardwareKeyboard": false,
+    "page": {
+     "width": 12240,
+     "left": 1440,
+     "right": 1440
+    }
+   },
+   "expected": {
+    "mode": "page",
+    "pageColumnWidth": 834.0,
+    "formatAsSidePanel": false,
+    "showsTitleRow": true,
+    "cellBar": "none",
+    "showsKeyboardBar": true,
+    "page": {
+     "zoom": 0.95,
+     "sheetX": 24.555,
+     "sheetWidth": 784.89,
+     "textLeft": 116.895,
+     "textRight": 717.105,
+     "textTop": 70.17
+    }
+   }
+  },
+  {
+   "name": "ipad-13-portrait",
+   "input": {
+    "width": 1032.0,
+    "height": 1376.0,
+    "keyboard": 0.0,
+    "textWidthTwips": 9360,
+    "editingCell": false,
+    "formatOpen": false,
+    "saveError": false,
+    "wideClass": true,
+    "hardwareKeyboard": false,
+    "page": {
+     "width": 12240,
+     "left": 1440,
+     "right": 1440
+    }
+   },
+   "expected": {
+    "mode": "page",
+    "pageColumnWidth": 1032.0,
+    "formatAsSidePanel": false,
+    "showsTitleRow": true,
+    "cellBar": "none",
+    "showsKeyboardBar": true,
+    "page": {
+     "zoom": 1.0,
+     "sheetX": 102.9,
+     "sheetWidth": 826.2,
+     "textLeft": 200.1,
+     "textRight": 831.9,
+     "textTop": 72.6
+    }
+   }
+  },
+  {
+   "name": "ipad-13-half-split",
+   "input": {
+    "width": 678.0,
+    "height": 1024.0,
+    "keyboard": 0.0,
+    "textWidthTwips": 9360,
+    "editingCell": false,
+    "formatOpen": false,
+    "saveError": false,
+    "wideClass": true,
+    "hardwareKeyboard": false,
+    "page": {
+     "width": 12240,
+     "left": 1440,
+     "right": 1440
+    }
+   },
+   "expected": {
+    "mode": "page",
+    "pageColumnWidth": 678.0,
+    "formatAsSidePanel": false,
+    "showsTitleRow": true,
+    "cellBar": "none",
+    "showsKeyboardBar": true,
+    "page": {
+     "zoom": 0.76,
+     "sheetX": 25.044,
+     "sheetWidth": 627.912,
+     "textLeft": 98.916,
+     "textRight": 579.084,
+     "textTop": 60.936
+    }
+   }
+  },
+  {
+   "name": "fold-unfolded-wide",
+   "input": {
+    "width": 841.0,
+    "height": 701.0,
+    "keyboard": 0.0,
+    "textWidthTwips": 9360,
+    "editingCell": false,
+    "formatOpen": false,
+    "saveError": false,
+    "wideClass": true,
+    "hardwareKeyboard": false,
+    "page": {
+     "width": 12240,
+     "left": 1440,
+     "right": 1440
+    }
+   },
+   "expected": {
+    "mode": "page",
+    "pageColumnWidth": 841.0,
+    "formatAsSidePanel": false,
+    "showsTitleRow": true,
+    "cellBar": "none",
+    "showsKeyboardBar": true,
+    "page": {
+     "zoom": 0.95,
+     "sheetX": 28.055,
+     "sheetWidth": 784.89,
+     "textLeft": 120.395,
+     "textRight": 720.605,
+     "textTop": 70.17
+    }
+   }
+  },
+  {
+   "name": "fold-unfolded-upright",
+   "input": {
+    "width": 701.0,
+    "height": 841.0,
+    "keyboard": 0.0,
+    "textWidthTwips": 9360,
+    "editingCell": false,
+    "formatOpen": false,
+    "saveError": false,
+    "wideClass": true,
+    "hardwareKeyboard": false,
+    "page": {
+     "width": 12240,
+     "left": 1440,
+     "right": 1440
+    }
+   },
+   "expected": {
+    "mode": "page",
+    "pageColumnWidth": 701.0,
+    "formatAsSidePanel": false,
+    "showsTitleRow": true,
+    "cellBar": "none",
+    "showsKeyboardBar": true,
+    "page": {
+     "zoom": 0.79,
+     "sheetX": 24.151,
+     "sheetWidth": 652.698,
+     "textLeft": 100.939,
+     "textRight": 600.061,
+     "textTop": 62.394
+    }
+   }
+  },
+  {
+   "name": "boundary-668",
+   "input": {
+    "width": 668.0,
+    "height": 900.0,
+    "keyboard": 0.0,
+    "textWidthTwips": 9360,
+    "editingCell": false,
+    "formatOpen": false,
+    "saveError": false,
+    "wideClass": true,
+    "hardwareKeyboard": false,
+    "page": {
+     "width": 12240,
+     "left": 1440,
+     "right": 1440
+    }
+   },
+   "expected": {
+    "mode": "page",
+    "pageColumnWidth": 668.0,
+    "formatAsSidePanel": false,
+    "showsTitleRow": true,
+    "cellBar": "none",
+    "showsKeyboardBar": true,
+    "page": {
+     "zoom": 0.75,
+     "sheetX": 24.175,
+     "sheetWidth": 619.65,
+     "textLeft": 97.075,
+     "textRight": 570.925,
+     "textTop": 60.45
+    }
+   }
+  },
+  {
+   "name": "boundary-667",
+   "input": {
+    "width": 667.0,
+    "height": 900.0,
+    "keyboard": 0.0,
+    "textWidthTwips": 9360,
+    "editingCell": false,
+    "formatOpen": false,
+    "saveError": false,
+    "wideClass": true,
+    "hardwareKeyboard": false,
+    "page": {
+     "width": 12240,
+     "left": 1440,
+     "right": 1440
+    }
+   },
+   "expected": {
+    "mode": "phone",
+    "pageColumnWidth": 667.0,
+    "formatAsSidePanel": false,
+    "showsTitleRow": true,
+    "cellBar": "none",
+    "showsKeyboardBar": true,
+    "page": null
+   }
+  },
+  {
+   "name": "boundary-exact-075",
+   "input": {
+    "width": 667.65,
+    "height": 900.0,
+    "keyboard": 0.0,
+    "textWidthTwips": 9360,
+    "editingCell": false,
+    "formatOpen": false,
+    "saveError": false,
+    "wideClass": true,
+    "hardwareKeyboard": false,
+    "page": {
+     "width": 12240,
+     "left": 1440,
+     "right": 1440
+    }
+   },
+   "expected": {
+    "mode": "page",
+    "pageColumnWidth": 667.65,
+    "formatAsSidePanel": false,
+    "showsTitleRow": true,
+    "cellBar": "none",
+    "showsKeyboardBar": true,
+    "page": {
+     "zoom": 0.75,
+     "sheetX": 24.0,
+     "sheetWidth": 619.65,
+     "textLeft": 96.9,
+     "textRight": 570.75,
+     "textTop": 60.45
+    }
+   }
+  },
+  {
+   "name": "a4-ipad-portrait",
+   "input": {
+    "width": 834.0,
+    "height": 1194.0,
+    "keyboard": 0.0,
+    "textWidthTwips": 9026,
+    "editingCell": false,
+    "formatOpen": false,
+    "saveError": false,
+    "wideClass": true,
+    "hardwareKeyboard": false,
+    "page": {
+     "width": 11906,
+     "left": 1440,
+     "right": 1440
+    }
+   },
+   "expected": {
+    "mode": "page",
+    "pageColumnWidth": 834.0,
+    "formatAsSidePanel": false,
+    "showsTitleRow": true,
+    "cellBar": "none",
+    "showsKeyboardBar": true,
+    "page": {
+     "zoom": 0.97,
+     "sheetX": 27.2273,
+     "sheetWidth": 779.5453,
+     "textLeft": 121.5113,
+     "textRight": 712.4887,
+     "textTop": 71.142
+    }
+   }
+  },
+  {
+   "name": "landscape-section-ipad-portrait",
+   "input": {
+    "width": 834.0,
+    "height": 1194.0,
+    "keyboard": 0.0,
+    "textWidthTwips": 12960,
+    "editingCell": false,
+    "formatOpen": false,
+    "saveError": false,
+    "wideClass": true,
+    "hardwareKeyboard": false,
+    "page": {
+     "width": 15840,
+     "left": 1440,
+     "right": 1440
+    }
+   },
+   "expected": {
+    "mode": "phone",
+    "pageColumnWidth": 834.0,
+    "formatAsSidePanel": true,
+    "showsTitleRow": true,
+    "cellBar": "none",
+    "showsKeyboardBar": true,
+    "page": null
+   }
+  },
+  {
+   "name": "landscape-section-ipad-landscape",
+   "input": {
+    "width": 1194.0,
+    "height": 834.0,
+    "keyboard": 0.0,
+    "textWidthTwips": 12960,
+    "editingCell": false,
+    "formatOpen": false,
+    "saveError": false,
+    "wideClass": true,
+    "hardwareKeyboard": false,
+    "page": {
+     "width": 15840,
+     "left": 1440,
+     "right": 1440
+    }
+   },
+   "expected": {
+    "mode": "page",
+    "pageColumnWidth": 1194.0,
+    "formatAsSidePanel": false,
+    "showsTitleRow": true,
+    "cellBar": "none",
+    "showsKeyboardBar": true,
+    "page": {
+     "zoom": 1.0,
+     "sheetX": 62.4,
+     "sheetWidth": 1069.2,
+     "textLeft": 159.6,
+     "textRight": 1034.4,
+     "textTop": 72.6
+    }
+   }
+  },
+  {
+   "name": "gutter",
+   "input": {
+    "width": 1194.0,
+    "height": 834.0,
+    "keyboard": 0.0,
+    "textWidthTwips": 9000,
+    "editingCell": false,
+    "formatOpen": false,
+    "saveError": false,
+    "wideClass": true,
+    "hardwareKeyboard": false,
+    "page": {
+     "width": 12240,
+     "left": 1800,
+     "right": 1440
+    }
+   },
+   "expected": {
+    "mode": "page",
+    "pageColumnWidth": 1194.0,
+    "formatAsSidePanel": false,
+    "showsTitleRow": true,
+    "cellBar": "none",
+    "showsKeyboardBar": true,
+    "page": {
+     "zoom": 1.0,
+     "sheetX": 183.9,
+     "sheetWidth": 826.2,
+     "textLeft": 305.4,
+     "textRight": 912.9,
+     "textTop": 72.6
+    }
+   }
+  },
+  {
+   "name": "narrow-margins",
+   "input": {
+    "width": 834.0,
+    "height": 1194.0,
+    "keyboard": 0.0,
+    "textWidthTwips": 10800,
+    "editingCell": false,
+    "formatOpen": false,
+    "saveError": false,
+    "wideClass": true,
+    "hardwareKeyboard": false,
+    "page": {
+     "width": 12240,
+     "left": 720,
+     "right": 720
+    }
+   },
+   "expected": {
+    "mode": "page",
+    "pageColumnWidth": 834.0,
+    "formatAsSidePanel": false,
+    "showsTitleRow": true,
+    "cellBar": "none",
+    "showsKeyboardBar": true,
+    "page": {
+     "zoom": 0.95,
+     "sheetX": 24.555,
+     "sheetWidth": 784.89,
+     "textLeft": 70.725,
+     "textRight": 763.275,
+     "textTop": 70.17
+    }
+   }
+  },
+  {
+   "name": "iphone-max-landscape",
+   "input": {
+    "width": 932.0,
+    "height": 430.0,
+    "keyboard": 0.0,
+    "textWidthTwips": 9360,
+    "editingCell": false,
+    "formatOpen": false,
+    "saveError": false,
+    "wideClass": false,
+    "hardwareKeyboard": false,
+    "page": {
+     "width": 12240,
+     "left": 1440,
+     "right": 1440
+    }
+   },
+   "expected": {
+    "mode": "phone",
+    "pageColumnWidth": 671.8,
+    "formatAsSidePanel": true,
+    "showsTitleRow": true,
+    "cellBar": "none",
+    "showsKeyboardBar": true,
+    "page": null
+   }
+  },
+  {
+   "name": "hardware-keyboard-cell",
+   "input": {
+    "width": 1194.0,
+    "height": 834.0,
+    "keyboard": 0.0,
+    "textWidthTwips": 9360,
+    "editingCell": true,
+    "formatOpen": false,
+    "saveError": false,
+    "wideClass": true,
+    "hardwareKeyboard": true,
+    "page": {
+     "width": 12240,
+     "left": 1440,
+     "right": 1440
+    }
+   },
+   "expected": {
+    "mode": "page",
+    "pageColumnWidth": 1194.0,
+    "formatAsSidePanel": false,
+    "showsTitleRow": true,
+    "cellBar": "none",
+    "showsKeyboardBar": false,
+    "page": {
+     "zoom": 1.0,
+     "sheetX": 183.9,
+     "sheetWidth": 826.2,
+     "textLeft": 281.1,
+     "textRight": 912.9,
+     "textTop": 72.6
+    }
+   }
+  },
+  {
+   "name": "soft-keyboard-cell",
+   "input": {
+    "width": 1194.0,
+    "height": 834.0,
+    "keyboard": 400.0,
+    "textWidthTwips": 9360,
+    "editingCell": true,
+    "formatOpen": false,
+    "saveError": false,
+    "wideClass": true,
+    "hardwareKeyboard": false,
+    "page": {
+     "width": 12240,
+     "left": 1440,
+     "right": 1440
+    }
+   },
+   "expected": {
+    "mode": "page",
+    "pageColumnWidth": 1194.0,
+    "formatAsSidePanel": false,
+    "showsTitleRow": true,
+    "cellBar": "toolbar",
+    "showsKeyboardBar": true,
+    "page": {
+     "zoom": 1.0,
+     "sheetX": 183.9,
+     "sheetWidth": 826.2,
+     "textLeft": 281.1,
+     "textRight": 912.9,
+     "textTop": 72.6
+    }
+   }
+  },
+  {
+   "name": "fold-keyboard-cell",
+   "input": {
+    "width": 841.0,
+    "height": 701.0,
+    "keyboard": 320.0,
+    "textWidthTwips": 9360,
+    "editingCell": true,
+    "formatOpen": false,
+    "saveError": false,
+    "wideClass": true,
+    "hardwareKeyboard": false,
+    "page": {
+     "width": 12240,
+     "left": 1440,
+     "right": 1440
+    }
+   },
+   "expected": {
+    "mode": "page",
+    "pageColumnWidth": 841.0,
+    "formatAsSidePanel": false,
+    "showsTitleRow": false,
+    "cellBar": "menu",
+    "showsKeyboardBar": true,
+    "page": {
+     "zoom": 0.95,
+     "sheetX": 28.055,
+     "sheetWidth": 784.89,
+     "textLeft": 120.395,
+     "textRight": 720.605,
+     "textTop": 70.17
+    }
+   }
+  },
+  {
+   "name": "phone-hardware-keyboard",
+   "input": {
+    "width": 402.0,
+    "height": 874.0,
+    "keyboard": 0.0,
+    "textWidthTwips": 9360,
+    "editingCell": false,
+    "formatOpen": false,
+    "saveError": false,
+    "wideClass": false,
+    "hardwareKeyboard": true,
+    "page": {
+     "width": 12240,
+     "left": 1440,
+     "right": 1440
+    }
+   },
+   "expected": {
+    "mode": "phone",
+    "pageColumnWidth": 402.0,
+    "formatAsSidePanel": false,
+    "showsTitleRow": true,
+    "cellBar": "none",
+    "showsKeyboardBar": true,
+    "page": null
+   }
+  },
+  {
+   "name": "format-open-page-view",
+   "input": {
+    "width": 1194.0,
+    "height": 834.0,
+    "keyboard": 0.0,
+    "textWidthTwips": 9360,
+    "editingCell": false,
+    "formatOpen": true,
+    "saveError": false,
+    "wideClass": true,
+    "hardwareKeyboard": false,
+    "page": {
+     "width": 12240,
+     "left": 1440,
+     "right": 1440
+    }
+   },
+   "expected": {
+    "mode": "page",
+    "pageColumnWidth": 1194.0,
+    "formatAsSidePanel": false,
+    "showsTitleRow": true,
+    "cellBar": "none",
+    "showsKeyboardBar": true,
+    "page": {
+     "zoom": 1.0,
+     "sheetX": 183.9,
+     "sheetWidth": 826.2,
+     "textLeft": 281.1,
+     "textRight": 912.9,
+     "textTop": 72.6
+    }
+   }
+  }
+ ],
+ "wide": [
+  {
+   "width": 841.0,
+   "height": 701.0,
+   "expected": true
+  },
+  {
+   "width": 701.0,
+   "height": 841.0,
+   "expected": true
+  },
+  {
+   "width": 600.0,
+   "height": 480.0,
+   "expected": true
+  },
+  {
+   "width": 1280.0,
+   "height": 800.0,
+   "expected": true
+  },
+  {
+   "width": 599.0,
+   "height": 900.0,
+   "expected": false
+  },
+  {
+   "width": 914.0,
+   "height": 411.0,
+   "expected": false
+  },
+  {
+   "width": 751.0,
+   "height": 475.0,
+   "expected": false
+  },
+  {
+   "width": 475.0,
+   "height": 751.0,
+   "expected": false
+  }
+ ]
+}

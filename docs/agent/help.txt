@@ -1,0 +1,40 @@
+senko-docs - Create, read and edit Word documents in /var/senko/shared/Documents
+
+USAGE:
+  senko-docs create  <path> [--template blank|letter|resume|report] [--from-markdown <file>]
+  senko-docs read    <path> [--format markdown|json] [--blocks <id,…>] [--from <id>]
+  senko-docs outline <path>
+  senko-docs edit    <path> --ops <file>
+  senko-docs append  <path> --markdown <file>
+  senko-docs export  <path> --to pdf|md [--out <path>]
+  senko-docs open    <path>
+  common: --help, -h, --compact, -q/--quiet
+
+<path> is NAME, NAME.docx, /var/senko/shared/Documents/NAME.docx or
+senko://shared/Documents/NAME.docx: only documents directly in that folder.
+<file> is a guest path to a UTF-8 file of at most 1 MiB (write it first; no stdin).
+create never overwrites: it takes the first free name ("NAME 2.docx") and prints it.
+read shows whole blocks up to 12,000 characters; when it stops early, next names the
+first block left out: continue with --from <next>.
+
+EXAMPLES:
+  senko-docs create "Q3 Report" --template report --from-markdown /var/senko/workspace/q3.md
+  senko-docs read "Q3 Report"
+  senko-docs outline "Q3 Report"
+  senko-docs edit "Q3 Report" --ops /var/senko/workspace/ops.json
+  senko-docs append "Q3 Report" --markdown /var/senko/workspace/more.md
+  senko-docs export "Q3 Report" --to pdf --out /var/senko/workspace/Q3.pdf
+  senko-docs open "Q3 Report"
+
+EDIT OPS (ops.json is {"ops":[...]} or an array, 1 to 200 ops, applied all or nothing):
+  {"op":"insert_after","id":"2-1a2b3c","markdown":"New paragraph"}   (id "start" = at the top)
+  {"op":"replace","id":"3-4d5e6f","markdown":"## New heading"}
+  {"op":"delete","id":"4-7a8b9c"}
+  {"op":"set_style","id":"5-0d1e2f","style":"Heading2"}            (null removes the style)
+  {"op":"set_run_props","id":"6-3a4b5c","props":{"bold":true,"color":"C00000"}}
+Ids come from read or outline. They are positional: after any change, read again.
+Markdown: # ## ### headings, **bold**, *italic*, ~~strike~~, - and 1. lists, | tables |,
+--- is a page break. [[preserved: …]] marks content you can't replace or delete.
+
+OUTPUT: create, edit and append print a card field: paste it into your reply, as is,
+to show the document card. link opens the document in Senko.

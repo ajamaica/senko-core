@@ -1,0 +1,656 @@
+{
+  "schema_version": 1,
+  "label": "mac-local-fast",
+  "host": "macOS (Apple silicon)",
+  "machine": "arm64",
+  "recorded_at": "2026-11-09T03:46:10Z",
+  "suite_sha256": "2064eb1878397b79fb5023b9ab43bb18af5e38962194ae036d87cf92053e9796",
+  "repeat": 3,
+  "timeout_seconds": 300,
+  "transport": {
+    "transport": "cli",
+    "runner": "senko-run",
+    "runner_sha256": "e1872c00abcef9422077ed75a948a3b61e1fe2fc9c6784e17bbd2d1770ac2477",
+    "rootfs": "root",
+    "storage": "store",
+    "network": "disabled",
+    "memory_mib": 512,
+    "rootfs_mib": 512
+  },
+  "available": {
+    "node": true,
+    "python3": true
+  },
+  "results": [
+    {
+      "id": "baseline-true",
+      "group": "shell",
+      "command": "true",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.020685583003796637,
+          "stdout": "",
+          "stderr": "",
+          "instructions": 182306
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.014745207969099283,
+          "stdout": "",
+          "stderr": "",
+          "instructions": 182306
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.014091959048528224,
+          "stdout": "",
+          "stderr": "",
+          "instructions": 182306
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 0.014745207969099283,
+      "min_seconds": 0.014091959048528224,
+      "median_instructions": 182306
+    },
+    {
+      "id": "sh-loop-20k",
+      "group": "shell",
+      "command": "i=0; while [ $i -lt 20000 ]; do i=$((i+1)); done; echo $i",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 2.255551708978601,
+          "stdout": "20000\n",
+          "stderr": "",
+          "instructions": 305480293
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 2.2193787089781836,
+          "stdout": "20000\n",
+          "stderr": "",
+          "instructions": 305480293
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 2.29271275002975,
+          "stdout": "20000\n",
+          "stderr": "",
+          "instructions": 305480293
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 2.255551708978601,
+      "min_seconds": 2.2193787089781836,
+      "median_instructions": 305480293
+    },
+    {
+      "id": "fork-exec-100",
+      "group": "shell",
+      "command": "i=0; while [ $i -lt 100 ]; do /bin/true; i=$((i+1)); done; echo $i",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.13382966595236212,
+          "stdout": "100\n",
+          "stderr": "",
+          "instructions": 17428581
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.14133262500399724,
+          "stdout": "100\n",
+          "stderr": "",
+          "instructions": 17428581
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.13528333295835182,
+          "stdout": "100\n",
+          "stderr": "",
+          "instructions": 17428581
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 0.13528333295835182,
+      "min_seconds": 0.13382966595236212,
+      "median_instructions": 17428581
+    },
+    {
+      "id": "pipeline-sort-50k",
+      "group": "shell",
+      "command": "seq 1 50000 | sort -n | tail -1",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 2.1830878339824267,
+          "stdout": "50000\n",
+          "stderr": "senko-run: 135 unimplemented syscall(s) returned ENOSYS\n",
+          "instructions": 339960522
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 2.239318916981574,
+          "stdout": "50000\n",
+          "stderr": "senko-run: 135 unimplemented syscall(s) returned ENOSYS\n",
+          "instructions": 339960522
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 2.1492304999846965,
+          "stdout": "50000\n",
+          "stderr": "senko-run: 135 unimplemented syscall(s) returned ENOSYS\n",
+          "instructions": 339960522
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 2.1830878339824267,
+      "min_seconds": 2.1492304999846965,
+      "median_instructions": 339960522
+    },
+    {
+      "id": "grep-r-etc",
+      "group": "shell",
+      "command": "grep -r . /etc | wc -l",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 1.5246508329873905,
+          "stdout": "28505\n",
+          "stderr": "grep: /etc/mtab: No such file or directory\n",
+          "instructions": 242680161
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 1.4976257079979405,
+          "stdout": "28505\n",
+          "stderr": "grep: /etc/mtab: No such file or directory\n",
+          "instructions": 242680161
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 1.524296041985508,
+          "stdout": "28505\n",
+          "stderr": "grep: /etc/mtab: No such file or directory\n",
+          "instructions": 242680161
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 1.524296041985508,
+      "min_seconds": 1.4976257079979405,
+      "median_instructions": 242680161
+    },
+    {
+      "id": "find-usr",
+      "group": "shell",
+      "command": "find /usr -type f | wc -l",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.15918612497625872,
+          "stdout": "1583\n",
+          "stderr": "",
+          "instructions": 12260435
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.15945825004018843,
+          "stdout": "1583\n",
+          "stderr": "",
+          "instructions": 12260435
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.15814858296653256,
+          "stdout": "1583\n",
+          "stderr": "",
+          "instructions": 12260435
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 0.15918612497625872,
+      "min_seconds": 0.15814858296653256,
+      "median_instructions": 12260435
+    },
+    {
+      "id": "write-read-16m",
+      "group": "io",
+      "command": "dd if=/dev/zero of=/tmp/bench.bin bs=1M count=16 2>/dev/null; wc -c < /tmp/bench.bin; rm -f /tmp/bench.bin",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.19215012504719198,
+          "stdout": "1048576\n",
+          "stderr": "",
+          "instructions": 35414864
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.19289912498788908,
+          "stdout": "1048576\n",
+          "stderr": "",
+          "instructions": 35414897
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.1952965409727767,
+          "stdout": "1048576\n",
+          "stderr": "",
+          "instructions": 35414870
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 0.19289912498788908,
+      "min_seconds": 0.19215012504719198,
+      "median_instructions": 35414870
+    },
+    {
+      "id": "sha256-8m",
+      "group": "io",
+      "command": "head -c 8388608 /dev/zero | sha256sum | cut -c1-8",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 3.773638500017114,
+          "stdout": "2daeb1f3\n",
+          "stderr": "",
+          "instructions": 762763041
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 3.7069697080296464,
+          "stdout": "2daeb1f3\n",
+          "stderr": "",
+          "instructions": 762763041
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 3.7602721249568276,
+          "stdout": "2daeb1f3\n",
+          "stderr": "",
+          "instructions": 762763041
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 3.7602721249568276,
+      "min_seconds": 3.7069697080296464,
+      "median_instructions": 762763041
+    },
+    {
+      "id": "gzip-4m",
+      "group": "io",
+      "command": "head -c 4194304 /dev/urandom | gzip -1 | wc -c | cut -c1-2",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 5.963776999968104,
+          "stdout": "41\n",
+          "stderr": "",
+          "instructions": 969220605
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 5.997459792008158,
+          "stdout": "41\n",
+          "stderr": "",
+          "instructions": 969222458
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 6.171658458013553,
+          "stdout": "41\n",
+          "stderr": "",
+          "instructions": 969150210
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 5.997459792008158,
+      "min_seconds": 5.963776999968104,
+      "median_instructions": 969220605
+    },
+    {
+      "id": "tar-etc",
+      "group": "io",
+      "command": "tar -cf - /etc 2>/dev/null | wc -c",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.17391424998641014,
+          "stdout": "560640\n",
+          "stderr": "",
+          "instructions": 25256863
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.177864583034534,
+          "stdout": "560640\n",
+          "stderr": "",
+          "instructions": 25256863
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.17730962502537295,
+          "stdout": "560640\n",
+          "stderr": "",
+          "instructions": 25256863
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 0.17730962502537295,
+      "min_seconds": 0.17391424998641014,
+      "median_instructions": 25256863
+    },
+    {
+      "id": "python-startup",
+      "group": "python",
+      "command": "python3 -c pass; echo ok",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.30149879097007215,
+          "stdout": "ok\n",
+          "stderr": "",
+          "instructions": 38793569
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.2856109580025077,
+          "stdout": "ok\n",
+          "stderr": "",
+          "instructions": 38852246
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.28597658296348527,
+          "stdout": "ok\n",
+          "stderr": "",
+          "instructions": 38772053
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 0.28597658296348527,
+      "min_seconds": 0.2856109580025077,
+      "median_instructions": 38793569
+    },
+    {
+      "id": "python-json-hash",
+      "group": "python",
+      "command": "python3 -c 'import json,hashlib; d=[{\"i\":i,\"s\":\"x\"*20} for i in range(60000)]; t=json.dumps(d); print(hashlib.sha256(json.dumps(json.loads(t)).encode()).hexdigest()[:8])'",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 5.775683999992907,
+          "stdout": "9274e5c2\n",
+          "stderr": "senko-run: 52 unimplemented syscall(s) returned ENOSYS\n",
+          "instructions": 935632368
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 5.762686250032857,
+          "stdout": "9274e5c2\n",
+          "stderr": "senko-run: 52 unimplemented syscall(s) returned ENOSYS\n",
+          "instructions": 935575847
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 5.810188666975591,
+          "stdout": "9274e5c2\n",
+          "stderr": "senko-run: 52 unimplemented syscall(s) returned ENOSYS\n",
+          "instructions": 935695836
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 5.775683999992907,
+      "min_seconds": 5.762686250032857,
+      "median_instructions": 935632368
+    },
+    {
+      "id": "python-sqlite-20k",
+      "group": "python",
+      "command": "python3 -c 'import sqlite3; c=sqlite3.connect(\":memory:\"); c.execute(\"create table t(a,b)\"); c.executemany(\"insert into t values(?,?)\",((i,str(i)) for i in range(20000))); print(c.execute(\"select sum(a) from t\").fetchone()[0])'",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 1.5199409159831703,
+          "stdout": "199990000\n",
+          "stderr": "",
+          "instructions": 205855930
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 1.550915542000439,
+          "stdout": "199990000\n",
+          "stderr": "",
+          "instructions": 205753258
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 1.5812222919776104,
+          "stdout": "199990000\n",
+          "stderr": "",
+          "instructions": 205778979
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 1.550915542000439,
+      "min_seconds": 1.5199409159831703,
+      "median_instructions": 205778979
+    },
+    {
+      "id": "python-regex-text",
+      "group": "python",
+      "command": "python3 -c 'import re; s=(\"the quick brown fox %d jumps\\n\" % 7)*40000; print(len(re.findall(r\"\\b\\w+x\\b\", s)))'",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 2.1849844589596614,
+          "stdout": "40000\n",
+          "stderr": "senko-run: 8 unimplemented syscall(s) returned ENOSYS\n",
+          "instructions": 350882032
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 2.1035137500148267,
+          "stdout": "40000\n",
+          "stderr": "senko-run: 8 unimplemented syscall(s) returned ENOSYS\n",
+          "instructions": 351053572
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 2.1191643750062212,
+          "stdout": "40000\n",
+          "stderr": "senko-run: 8 unimplemented syscall(s) returned ENOSYS\n",
+          "instructions": 350853659
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 2.1191643750062212,
+      "min_seconds": 2.1035137500148267,
+      "median_instructions": 350882032
+    },
+    {
+      "id": "node-startup",
+      "group": "node",
+      "command": "node -e 0; echo ok",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.8134414159576409,
+          "stdout": "ok\n",
+          "stderr": "senko-run: 5 unimplemented syscall(s) returned ENOSYS\n",
+          "instructions": 114823045
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.7362547089578584,
+          "stdout": "ok\n",
+          "stderr": "senko-run: 5 unimplemented syscall(s) returned ENOSYS\n",
+          "instructions": 122796556
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 0.6692909999983385,
+          "stdout": "ok\n",
+          "stderr": "senko-run: 5 unimplemented syscall(s) returned ENOSYS\n",
+          "instructions": 108728011
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 0.7362547089578584,
+      "min_seconds": 0.6692909999983385,
+      "median_instructions": 114823045
+    },
+    {
+      "id": "node-loop-5m",
+      "group": "node",
+      "command": "node -e 'let s=0; for (let i=0;i<5e6;i++) s+=i*i%7; console.log(s)'",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 10.665044959052466,
+          "stdout": "9999999\n",
+          "stderr": "senko-run: 5 unimplemented syscall(s) returned ENOSYS\n",
+          "instructions": 2118766868
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 10.55382508301409,
+          "stdout": "9999999\n",
+          "stderr": "senko-run: 5 unimplemented syscall(s) returned ENOSYS\n",
+          "instructions": 2117368621
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 10.599018292035908,
+          "stdout": "9999999\n",
+          "stderr": "senko-run: 5 unimplemented syscall(s) returned ENOSYS\n",
+          "instructions": 2117215023
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 10.599018292035908,
+      "min_seconds": 10.55382508301409,
+      "median_instructions": 2117368621
+    },
+    {
+      "id": "node-json",
+      "group": "node",
+      "command": "node -e 'const d=[]; for (let i=0;i<60000;i++) d.push({i, s:\"x\".repeat(20)}); const t=JSON.stringify(d); console.log(JSON.stringify(JSON.parse(t)).length)'",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 5.63531837501796,
+          "stdout": "2328891\n",
+          "stderr": "senko-run: 5 unimplemented syscall(s) returned ENOSYS\n",
+          "instructions": 890932034
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 5.587383083009627,
+          "stdout": "2328891\n",
+          "stderr": "senko-run: 5 unimplemented syscall(s) returned ENOSYS\n",
+          "instructions": 884432125
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 5.656827958009671,
+          "stdout": "2328891\n",
+          "stderr": "senko-run: 5 unimplemented syscall(s) returned ENOSYS\n",
+          "instructions": 886512508
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 5.63531837501796,
+      "min_seconds": 5.587383083009627,
+      "median_instructions": 886512508
+    },
+    {
+      "id": "node-crypto-8m",
+      "group": "node",
+      "command": "node -e 'const c=require(\"crypto\"); const b=Buffer.alloc(1<<20); const h=c.createHash(\"sha256\"); for (let i=0;i<8;i++) h.update(b); console.log(h.digest(\"hex\").slice(0,8))'",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 2.182119083008729,
+          "stdout": "2daeb1f3\n",
+          "stderr": "senko-run: 5 unimplemented syscall(s) returned ENOSYS\n",
+          "instructions": 381643965
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 2.155577083991375,
+          "stdout": "2daeb1f3\n",
+          "stderr": "senko-run: 5 unimplemented syscall(s) returned ENOSYS\n",
+          "instructions": 381082009
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 2.1721487500471994,
+          "stdout": "2daeb1f3\n",
+          "stderr": "senko-run: 5 unimplemented syscall(s) returned ENOSYS\n",
+          "instructions": 382745809
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 2.1721487500471994,
+      "min_seconds": 2.155577083991375,
+      "median_instructions": 381643965
+    }
+  ]
+}

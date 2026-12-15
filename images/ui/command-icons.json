@@ -1,0 +1,239 @@
+{
+  "about": "Leading icon per command-list group (Effects, All adjustments, More). Keys are each group's full engine menu path joined with \" › \"; More shows it as the heading, Effects and Adjust drop what their panel already says. A group missing here falls back by the command id's family. Covers every group the command lists show; both platforms list the same commands.",
+  "categories": {
+    "Edit": {
+      "ios": "pencil",
+      "android": "Edit"
+    },
+    "Edit › Paste Special": {
+      "ios": "doc.on.clipboard",
+      "android": "ContentPaste"
+    },
+    "Edit › Preferences": {
+      "ios": "gearshape",
+      "android": "Settings"
+    },
+    "Edit › Presets": {
+      "ios": "square.grid.2x2",
+      "android": "GridView"
+    },
+    "Edit › Purge": {
+      "ios": "trash.slash",
+      "android": "DeleteSweep"
+    },
+    "Edit › Transform": {
+      "ios": "skew",
+      "android": "Transform"
+    },
+    "File": {
+      "ios": "doc",
+      "android": "Description"
+    },
+    "File › Automate": {
+      "ios": "gearshape.2",
+      "android": "SettingsSuggest"
+    },
+    "File › Export": {
+      "ios": "square.and.arrow.up",
+      "android": "IosShare"
+    },
+    "File › Generate": {
+      "ios": "doc.badge.plus",
+      "android": "NoteAdd"
+    },
+    "File › Import": {
+      "ios": "square.and.arrow.down",
+      "android": "Download"
+    },
+    "File › Scripts": {
+      "ios": "chevron.left.forwardslash.chevron.right",
+      "android": "Code"
+    },
+    "Filter": {
+      "ios": "camera.filters",
+      "android": "FilterVintage"
+    },
+    "Filter › Blur": {
+      "ios": "drop",
+      "android": "BlurOn"
+    },
+    "Filter › Blur Gallery": {
+      "ios": "camera.aperture",
+      "android": "BlurCircular"
+    },
+    "Filter › Distort": {
+      "ios": "water.waves",
+      "android": "Waves"
+    },
+    "Filter › Noise": {
+      "ios": "circle.dotted",
+      "android": "Grain"
+    },
+    "Filter › Other": {
+      "ios": "ellipsis.circle",
+      "android": "MoreHoriz"
+    },
+    "Filter › Pixelate": {
+      "ios": "square.grid.3x3",
+      "android": "GridOn"
+    },
+    "Filter › Plug-ins": {
+      "ios": "puzzlepiece.extension",
+      "android": "Extension"
+    },
+    "Filter › Render": {
+      "ios": "sun.max",
+      "android": "WbSunny"
+    },
+    "Filter › Sharpen": {
+      "ios": "triangle",
+      "android": "Details"
+    },
+    "Filter › Stylize": {
+      "ios": "paintpalette",
+      "android": "Palette"
+    },
+    "Filter › Video": {
+      "ios": "film",
+      "android": "Movie"
+    },
+    "Image": {
+      "ios": "photo",
+      "android": "Image"
+    },
+    "Image › Adjustments": {
+      "ios": "slider.horizontal.3",
+      "android": "Tune"
+    },
+    "Image › Analysis": {
+      "ios": "chart.bar",
+      "android": "BarChart"
+    },
+    "Image › Image Rotation": {
+      "ios": "rotate.right",
+      "android": "RotateRight"
+    },
+    "Image › Mode": {
+      "ios": "circle.lefthalf.filled",
+      "android": "Contrast"
+    },
+    "Image › Variables": {
+      "ios": "curlybraces",
+      "android": "DataObject"
+    },
+    "Layer": {
+      "ios": "square.3.layers.3d",
+      "android": "Layers"
+    },
+    "Layer › Align": {
+      "ios": "align.horizontal.left",
+      "android": "AlignHorizontalLeft"
+    },
+    "Layer › Arrange": {
+      "ios": "square.3.layers.3d.top.filled",
+      "android": "FlipToFront"
+    },
+    "Layer › Delete": {
+      "ios": "trash",
+      "android": "Delete"
+    },
+    "Layer › Distribute": {
+      "ios": "distribute.horizontal",
+      "android": "HorizontalDistribute"
+    },
+    "Layer › Layer Mask": {
+      "ios": "theatermasks",
+      "android": "TheaterComedy"
+    },
+    "Layer › Layer Style": {
+      "ios": "shadow",
+      "android": "Style"
+    },
+    "Layer › Matting": {
+      "ios": "scissors",
+      "android": "ContentCut"
+    },
+    "Layer › New": {
+      "ios": "plus.square",
+      "android": "AddBox"
+    },
+    "Layer › New Adjustment Layer": {
+      "ios": "slider.vertical.3",
+      "android": "Equalizer"
+    },
+    "Layer › New Fill Layer": {
+      "ios": "drop.fill",
+      "android": "FormatColorFill"
+    },
+    "Layer › Rasterize": {
+      "ios": "checkerboard.rectangle",
+      "android": "ViewModule"
+    },
+    "Layer › Smart Filter": {
+      "ios": "camera.filters",
+      "android": "PhotoFilter"
+    },
+    "Layer › Smart Objects": {
+      "ios": "shippingbox",
+      "android": "Inventory2"
+    },
+    "Layer › Smart Objects › Stack Mode": {
+      "ios": "square.stack.3d.down.right",
+      "android": "AutoAwesomeMotion"
+    },
+    "Layer › Vector Mask": {
+      "ios": "scribble.variable",
+      "android": "Gesture"
+    },
+    "Layer › Video Layers": {
+      "ios": "film.stack",
+      "android": "VideoLibrary"
+    },
+    "Select": {
+      "ios": "rectangle.dashed",
+      "android": "HighlightAlt"
+    },
+    "Select › Modify": {
+      "ios": "selection.pin.in.out",
+      "android": "SelectAll"
+    },
+    "Type": {
+      "ios": "textformat",
+      "android": "TextFields"
+    },
+    "Type › Anti-Alias": {
+      "ios": "textformat.alt",
+      "android": "FontDownload"
+    },
+    "Type › OpenType": {
+      "ios": "textformat.abc",
+      "android": "Abc"
+    },
+    "Type › Orientation": {
+      "ios": "arrow.up.and.down.text.horizontal",
+      "android": "TextRotateVertical"
+    },
+    "View": {
+      "ios": "eye",
+      "android": "Visibility"
+    },
+    "View › Proof Setup": {
+      "ios": "printer",
+      "android": "Print"
+    }
+  },
+  "fallback": {
+    "filter": {
+      "ios": "camera.filters",
+      "android": "FilterVintage"
+    },
+    "adjustment": {
+      "ios": "slider.horizontal.3",
+      "android": "Tune"
+    },
+    "other": {
+      "ios": "wand.and.rays",
+      "android": "AutoFixHigh"
+    }
+  }
+}

@@ -1,0 +1,5 @@
+{
+  "comment": "Answers initialize, then sends one 9 MiB message (over MAX_MESSAGE_BYTES, 8 MiB).",
+  "capabilities": {"textDocumentSync": 2},
+  "modes": {"oversizedBytes": 9437184}
+}

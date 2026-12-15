@@ -1,0 +1,88 @@
+{
+  "01-plain.docx": [
+    "0-2d16af",
+    "1-2c0fa8",
+    "2-8b47c0"
+  ],
+  "02-run-props.docx": [
+    "0-e04b8d"
+  ],
+  "03-paragraph-props.docx": [
+    "0-f9cee5",
+    "1-134fc0",
+    "2-05b0ed",
+    "3-9437e1",
+    "4-3bf6ef",
+    "5-1d1fea",
+    "6-9482aa"
+  ],
+  "04-lists.docx": [
+    "0-5c2b1b",
+    "1-43a436",
+    "2-4433e8",
+    "3-c258da",
+    "4-fed61b",
+    "5-432d7a"
+  ],
+  "05-tabs-breaks.docx": [
+    "0-afaa48",
+    "1-624223",
+    "2-5d8930",
+    "3-a97247",
+    "4-54db53",
+    "5-dfece2"
+  ],
+  "06-table.docx": [
+    "0-f80220",
+    "1-912705",
+    "2-8b47c0"
+  ],
+  "07-table-unsupported.docx": [
+    "0-34e353",
+    "1-8b47c0",
+    "2-f751ad",
+    "3-8b47c0"
+  ],
+  "08-image.docx": [
+    "0-628a6c",
+    "1-99a6dc"
+  ],
+  "09-word-noise.docx": [
+    "0-87d273",
+    "1-26bfd9"
+  ],
+  "10-hyperlink.docx": [
+    "0-2c2091"
+  ],
+  "11-comments.docx": [
+    "0-3c28c6"
+  ],
+  "12-tracked-changes.docx": [
+    "0-18e2b8"
+  ],
+  "13-body-controls.docx": [
+    "0-88d963",
+    "1-69973c"
+  ],
+  "14-unicode.docx": [
+    "0-d48485",
+    "1-e64a31",
+    "2-ab086f"
+  ],
+  "15-extra-parts.docx": [
+    "0-b1e15e"
+  ],
+  "16-pages-lists.docx": [
+    "0-ad67b3",
+    "1-fc4e08",
+    "2-926937",
+    "3-8c7575",
+    "4-4dde3c",
+    "5-5681c5"
+  ],
+  "17-pages-table.docx": [
+    "0-0eddda",
+    "1-75777f",
+    "2-d2831c"
+  ]
+}

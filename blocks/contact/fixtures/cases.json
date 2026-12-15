@@ -1,0 +1,384 @@
+{
+ "cases": [
+  {
+   "name": "full place",
+   "body": "{\"kind\": \"place\", \"name\": \"Café Tacuba\", \"subtitle\": \"Mexican restaurant\", \"phone\": \"+52 55 5521 2048\", \"email\": \"hola@cafe-tacuba.example\", \"address\": \"Tacuba 28, Centro, Mexico City\", \"hours\": \"Open today 08:00–23:30\", \"url\": \"https://cafetacuba.com.mx\", \"lat\": 19.4361, \"lon\": -99.1379}",
+   "expect": {
+    "kind": "place",
+    "name": "Café Tacuba",
+    "subtitle": "Mexican restaurant",
+    "phone": "+52 55 5521 2048",
+    "email": "hola@cafe-tacuba.example",
+    "address": "Tacuba 28, Centro, Mexico City",
+    "hours": "Open today 08:00–23:30",
+    "url": "https://cafetacuba.com.mx",
+    "dial": "tel:+525555212048",
+    "mailto": "mailto:hola@cafe-tacuba.example",
+    "maps_ios": "maps://?q=Tacuba%2028%2C%20Centro%2C%20Mexico%20City&ll=19.436100,-99.137900",
+    "maps_android": "geo:19.436100,-99.137900?q=Tacuba%2028%2C%20Centro%2C%20Mexico%20City"
+   }
+  },
+  {
+   "name": "person phone only",
+   "body": "{\"kind\": \"person\", \"name\": \" Ana López \", \"phone\": \"(555) 010-4477\"}",
+   "expect": {
+    "kind": "person",
+    "name": "Ana López",
+    "subtitle": null,
+    "phone": "(555) 010-4477",
+    "email": null,
+    "address": null,
+    "hours": null,
+    "url": null,
+    "dial": "tel:5550104477",
+    "mailto": null,
+    "maps_ios": null,
+    "maps_android": null
+   }
+  },
+  {
+   "name": "address only",
+   "body": "{\"name\": \"Office\", \"address\": \"1 Main St\"}",
+   "expect": {
+    "kind": "place",
+    "name": "Office",
+    "subtitle": null,
+    "phone": null,
+    "email": null,
+    "address": "1 Main St",
+    "hours": null,
+    "url": null,
+    "dial": null,
+    "mailto": null,
+    "maps_ios": "maps://?q=1%20Main%20St",
+    "maps_android": "geo:0,0?q=1%20Main%20St"
+   }
+  },
+  {
+   "name": "coordinates only",
+   "body": "{\"name\": \"Trailhead & Café\", \"lat\": -33.5, \"lon\": 151}",
+   "expect": {
+    "kind": "place",
+    "name": "Trailhead & Café",
+    "subtitle": null,
+    "phone": null,
+    "email": null,
+    "address": null,
+    "hours": null,
+    "url": null,
+    "dial": null,
+    "mailto": null,
+    "maps_ios": "maps://?ll=-33.500000,151.000000&q=Trailhead%20%26%20Caf%C3%A9",
+    "maps_android": "geo:0,0?q=-33.500000,151.000000(Trailhead%20%26%20Caf%C3%A9)"
+   }
+  },
+  {
+   "name": "one coordinate out of range drops both",
+   "body": "{\"name\": \"N\", \"address\": \"A\", \"lat\": 91, \"lon\": 0}",
+   "expect": {
+    "kind": "place",
+    "name": "N",
+    "subtitle": null,
+    "phone": null,
+    "email": null,
+    "address": "A",
+    "hours": null,
+    "url": null,
+    "dial": null,
+    "mailto": null,
+    "maps_ios": "maps://?q=A",
+    "maps_android": "geo:0,0?q=A"
+   }
+  },
+  {
+   "name": "string coordinates ignored",
+   "body": "{\"name\": \"N\", \"lat\": \"1\", \"lon\": \"2\"}",
+   "expect": {
+    "kind": "place",
+    "name": "N",
+    "subtitle": null,
+    "phone": null,
+    "email": null,
+    "address": null,
+    "hours": null,
+    "url": null,
+    "dial": null,
+    "mailto": null,
+    "maps_ios": null,
+    "maps_android": null
+   }
+  },
+  {
+   "name": "boolean coordinate ignored",
+   "body": "{\"name\": \"N\", \"lat\": true, \"lon\": 2}",
+   "expect": {
+    "kind": "place",
+    "name": "N",
+    "subtitle": null,
+    "phone": null,
+    "email": null,
+    "address": null,
+    "hours": null,
+    "url": null,
+    "dial": null,
+    "mailto": null,
+    "maps_ios": null,
+    "maps_android": null
+   }
+  },
+  {
+   "name": "unknown kind",
+   "body": "{\"kind\": \"Person\", \"name\": \"N\"}",
+   "expect": {
+    "kind": "place",
+    "name": "N",
+    "subtitle": null,
+    "phone": null,
+    "email": null,
+    "address": null,
+    "hours": null,
+    "url": null,
+    "dial": null,
+    "mailto": null,
+    "maps_ios": null,
+    "maps_android": null
+   }
+  },
+  {
+   "name": "bad phone and email",
+   "body": "{\"name\": \"N\", \"phone\": \"call 555 0100\", \"email\": \"a@b\"}",
+   "expect": {
+    "kind": "place",
+    "name": "N",
+    "subtitle": null,
+    "phone": null,
+    "email": null,
+    "address": null,
+    "hours": null,
+    "url": null,
+    "dial": null,
+    "mailto": null,
+    "maps_ios": null,
+    "maps_android": null
+   }
+  },
+  {
+   "name": "plus inside phone",
+   "body": "{\"name\": \"N\", \"phone\": \"55+5 0100\"}",
+   "expect": {
+    "kind": "place",
+    "name": "N",
+    "subtitle": null,
+    "phone": null,
+    "email": null,
+    "address": null,
+    "hours": null,
+    "url": null,
+    "dial": null,
+    "mailto": null,
+    "maps_ios": null,
+    "maps_android": null
+   }
+  },
+  {
+   "name": "too few digits",
+   "body": "{\"name\": \"N\", \"phone\": \"12\"}",
+   "expect": {
+    "kind": "place",
+    "name": "N",
+    "subtitle": null,
+    "phone": null,
+    "email": null,
+    "address": null,
+    "hours": null,
+    "url": null,
+    "dial": null,
+    "mailto": null,
+    "maps_ios": null,
+    "maps_android": null
+   }
+  },
+  {
+   "name": "21 digits",
+   "body": "{\"name\": \"N\", \"phone\": \"111111111111111111111\"}",
+   "expect": {
+    "kind": "place",
+    "name": "N",
+    "subtitle": null,
+    "phone": null,
+    "email": null,
+    "address": null,
+    "hours": null,
+    "url": null,
+    "dial": null,
+    "mailto": null,
+    "maps_ios": null,
+    "maps_android": null
+   }
+  },
+  {
+   "name": "phone 33 chars",
+   "body": "{\"name\": \"N\", \"phone\": \"1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1\"}",
+   "expect": {
+    "kind": "place",
+    "name": "N",
+    "subtitle": null,
+    "phone": null,
+    "email": null,
+    "address": null,
+    "hours": null,
+    "url": null,
+    "dial": null,
+    "mailto": null,
+    "maps_ios": null,
+    "maps_android": null
+   }
+  },
+  {
+   "name": "phone 32 chars",
+   "body": "{\"name\": \"N\", \"phone\": \" 1-1-1-1-1-1-1-1-1-1-1-1-1-1-1-12 \"}",
+   "expect": {
+    "kind": "place",
+    "name": "N",
+    "subtitle": null,
+    "phone": "1-1-1-1-1-1-1-1-1-1-1-1-1-1-1-12",
+    "email": null,
+    "address": null,
+    "hours": null,
+    "url": null,
+    "dial": "tel:11111111111111112",
+    "mailto": null,
+    "maps_ios": null,
+    "maps_android": null
+   }
+  },
+  {
+   "name": "email two at",
+   "body": "{\"name\": \"N\", \"email\": \"a@b@c.com\"}",
+   "expect": {
+    "kind": "place",
+    "name": "N",
+    "subtitle": null,
+    "phone": null,
+    "email": null,
+    "address": null,
+    "hours": null,
+    "url": null,
+    "dial": null,
+    "mailto": null,
+    "maps_ios": null,
+    "maps_android": null
+   }
+  },
+  {
+   "name": "email bad local char",
+   "body": "{\"name\": \"N\", \"email\": \"a b@c.com\"}",
+   "expect": {
+    "kind": "place",
+    "name": "N",
+    "subtitle": null,
+    "phone": null,
+    "email": null,
+    "address": null,
+    "hours": null,
+    "url": null,
+    "dial": null,
+    "mailto": null,
+    "maps_ios": null,
+    "maps_android": null
+   }
+  },
+  {
+   "name": "email empty label",
+   "body": "{\"name\": \"N\", \"email\": \"a@c..com\"}",
+   "expect": {
+    "kind": "place",
+    "name": "N",
+    "subtitle": null,
+    "phone": null,
+    "email": null,
+    "address": null,
+    "hours": null,
+    "url": null,
+    "dial": null,
+    "mailto": null,
+    "maps_ios": null,
+    "maps_android": null
+   }
+  },
+  {
+   "name": "email trimmed",
+   "body": "{\"name\": \"N\", \"email\": \" first.last+tag@mail.example.org \"}",
+   "expect": {
+    "kind": "place",
+    "name": "N",
+    "subtitle": null,
+    "phone": null,
+    "email": "first.last+tag@mail.example.org",
+    "address": null,
+    "hours": null,
+    "url": null,
+    "dial": null,
+    "mailto": "mailto:first.last+tag@mail.example.org",
+    "maps_ios": null,
+    "maps_android": null
+   }
+  },
+  {
+   "name": "javascript url dropped",
+   "body": "{\"name\": \"N\", \"url\": \"javascript:alert(1)\"}",
+   "expect": {
+    "kind": "place",
+    "name": "N",
+    "subtitle": null,
+    "phone": null,
+    "email": null,
+    "address": null,
+    "hours": null,
+    "url": null,
+    "dial": null,
+    "mailto": null,
+    "maps_ios": null,
+    "maps_android": null
+   }
+  },
+  {
+   "name": "text cuts",
+   "body": "{\"name\": \"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\", \"subtitle\": \"sssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss\", \"address\": \"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\", \"hours\": \"hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh\"}",
+   "expect": {
+    "kind": "place",
+    "name": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+    "subtitle": "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
+    "phone": null,
+    "email": null,
+    "address": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "hours": "hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",
+    "url": null,
+    "dial": null,
+    "mailto": null,
+    "maps_ios": "maps://?q=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "maps_android": "geo:0,0?q=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+   }
+  },
+  {
+   "name": "missing name",
+   "body": "{\"phone\": \"5550100\"}",
+   "expect": null
+  },
+  {
+   "name": "blank name",
+   "body": "{\"name\": \" \\n \"}",
+   "expect": null
+  },
+  {
+   "name": "number name",
+   "body": "{\"name\": 5}",
+   "expect": null
+  },
+  {
+   "name": "v string rejected",
+   "body": "{\"v\": \"1\", \"name\": \"N\"}",
+   "expect": null
+  }
+ ]
+}

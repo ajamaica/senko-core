@@ -1,0 +1,6 @@
+{
+  "_note": "The Ask Senko chat panel's ids after `<idPrefix>.`, in this order. iOS EditorChatPanelID (EditorChatPanelLayout.swift) and Android's twin must list exactly these; both platforms' model tests read this file. Plan 2026-11-17 Ask Senko chat phase 2, Global Constraints.",
+  "ids": ["panel", "grabber", "header", "context", "model", "expand", "collapse", "close", "transcript", "earlier", "chip", "chip.remove",
+          "updated", "undo", "undoOff", "composer", "field", "send", "stop", "attach", "mic", "editExit",
+          "settings", "minimize"]
+}

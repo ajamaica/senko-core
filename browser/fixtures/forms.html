@@ -1,0 +1,131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Senko browser form fixtures</title>
+</head>
+<body>
+<!-- Self-contained fixtures for the senko_browser page scripts. No network. Each case is one section. -->
+
+<section id="a">
+  <h2>A: lone search field</h2>
+  <form id="a-form" action="#a" method="get" role="search">
+    <input id="a-q" type="search" name="q" placeholder="Search the site" aria-label="Search">
+  </form>
+</section>
+
+<section id="b">
+  <h2>B: contact form</h2>
+  <form id="b-form" action="#b" method="post">
+    <label for="b-email">Email address</label>
+    <input id="b-email" type="email" name="email" placeholder="you@example.com">
+    <label for="b-message">Message</label>
+    <textarea id="b-message" name="message" placeholder="Say hello" aria-label="Your message"></textarea>
+    <button id="b-send" type="submit">Send</button>
+    <label id="b-send-label" for="b-send">Send it</label>
+  </form>
+</section>
+
+<section id="c">
+  <h2>C: login form</h2>
+  <form id="c-form" action="#c" method="post">
+    <label for="c-user">Username</label>
+    <input id="c-user" type="text" name="username" autocomplete="username">
+    <label for="c-pass">Password</label>
+    <input id="c-pass" type="password" name="password" autocomplete="current-password">
+    <button id="c-show" type="button">Show password</button>
+    <button id="c-signin" type="submit">Sign in</button>
+  </form>
+</section>
+
+<section id="d">
+  <h2>D: checkout form</h2>
+  <form id="d-form" action="#d" method="post">
+    <label for="d-name">Name on card</label>
+    <input id="d-name" type="text" name="ccname" autocomplete="cc-name">
+    <label for="d-card">Card number</label>
+    <input id="d-card" type="text" name="cardnumber" autocomplete="cc-number" inputmode="numeric">
+    <div id="d-note">Secure checkout</div>
+    <button id="d-pay" type="submit">Pay now</button>
+  </form>
+</section>
+
+<section id="e">
+  <h2>E: link styled as a button</h2>
+  <a id="e-link" class="button" href="#e-done" role="button" style="display:inline-block;padding:6px 12px;border:1px solid #888">Continue</a>
+  <p id="e-done">Done</p>
+</section>
+
+<section id="f">
+  <h2>F: button type=button</h2>
+  <form id="f-form" action="#f" method="post">
+    <input id="f-name" type="text" name="name" aria-label="Name">
+    <button id="f-plain" type="button">Preview</button>
+  </form>
+</section>
+
+<section id="g">
+  <h2>G: div role=button submit</h2>
+  <form id="g-form" action="#g" method="post">
+    <label for="g-title">Title</label>
+    <input id="g-title" type="text" name="title">
+    <label for="g-body">Details</label>
+    <input id="g-body" type="text" name="details">
+    <div id="g-submit" role="button" tabindex="0" onclick="document.getElementById('g-form').requestSubmit()">Submit</div>
+  </form>
+</section>
+<section id="h">
+  <h2>H: search field in a two-field form</h2>
+  <form id="h-form" action="#h" method="get">
+    <input id="h-q" type="search" name="q" aria-label="Search jobs">
+    <input id="h-where" type="text" name="where" aria-label="Where">
+    <button id="h-go">Find jobs</button>
+  </form>
+</section>
+<section id="i">
+  <h2>I: newsletter, one email field</h2>
+  <form id="i-form" action="#i" method="post">
+    <input id="i-email" type="email" name="email" placeholder="Your email">
+    <button id="i-join">Subscribe</button>
+  </form>
+</section>
+
+<section id="j">
+  <h2>J: one field named q</h2>
+  <form id="j-form" action="#j" method="get">
+    <input id="j-q" name="q">
+  </form>
+</section>
+<section id="k">
+  <h2>K: chat box outside any form</h2>
+  <input id="k-chat" type="text" aria-label="Chat message">
+</section>
+
+<section id="l">
+  <h2>L: job alerts, one email field and a checkbox</h2>
+  <form id="l-form" action="#l" method="post">
+    <input id="l-email" type="email" name="alerts-email" placeholder="Get job search alerts">
+    <input id="l-opt" type="checkbox" name="search-opt-in">
+    <button id="l-join">Sign up</button>
+  </form>
+</section>
+
+<section id="m">
+  <h2>M: one field that only mentions research</h2>
+  <form id="m-form" action="#m" method="post">
+    <input id="m-topic" type="text" name="topic" placeholder="Research updates">
+  </form>
+</section>
+
+<section id="n">
+  <h2>N: labels that wrap the field, end in a colon or a marker</h2>
+  <form id="n-form" action="#n" method="post">
+    <label>Customer name: <input id="n-cust" name="custname"></label>
+    <label>Delivery time *<input id="n-time" type="time" name="delivery"></label>
+    <label>Mobile Number (required) <input id="n-phone" type="tel" name="phone"></label>
+    <label for="n-note">Comments (optional):</label>
+    <textarea id="n-note" name="comments"></textarea>
+  </form>
+</section>
+</body>
+</html>

@@ -1,0 +1,56 @@
+[package]
+name = "senko-code-bridge"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+publish = false
+license = "LicenseRef-Proprietary"
+
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+senko-code-engine = { path = "../engine" }
+# The engine's libgit2, for its process-wide options (`clone_setup`), which are `unsafe` to set
+# and so live here rather than in the engine. No features of its own.
+git2 = { version = "0.21", default-features = false }
+# Job output in `SE_JOB_WAIT` answers.
+base64 = "0.22"
+# Wipes what the credential provider hands over (`credentials.rs`).
+zeroize = { workspace = true }
+
+# Android only: the engine's libgit2 and vendored OpenSSL, to add the system's trusted roots to
+# libgit2's certificate store from memory (`load_android_roots`).
+[target.'cfg(target_os = "android")'.dependencies]
+libgit2-sys = "0.18"
+openssl-sys = "0.9"
+
+[features]
+# Tests only: the boundary tests' hooks into the bridge (`__lsp_hub`, `__unconfigure`). The app
+# and the shipped library (`senko-core`) never enable it; `scripts/tests/test_code_bridge.sh`
+# runs the boundary target with it.
+test-hooks = []
+
+[dev-dependencies]
+tempfile = "3"
+# The engine's loopback test hosts (`test-remote`) and its git test server, for the network
+# actions' boundary tests. Tests only.
+senko-code-engine = { path = "../engine", features = ["test-remote", "test-ssh", "test-lsp"] }
+tiny_http = "0.12"
+# The engine's SSH test server (`engine/tests/support/ssh_server.rs`), for the SSH actions'
+# boundary tests: russh's server half on a runtime that runs commands. Tests only.
+russh = { version = "0.65", default-features = false, features = ["ring"] }
+tokio = { version = "1", default-features = false, features = ["rt", "rt-multi-thread", "net", "time", "macros", "process", "io-util", "sync"] }
+# The SSH test server's SFTP subsystem (mirror sync). Tests only.
+russh-sftp = { version = "4", default-features = false, features = ["raw-string"] }
+# The SSH test server's terminals for runs (`pty-req`). Tests only.
+# `stdio`: the language-server boundary tests' fake server writes its LSP on the stdout the
+# wrapper kept aside (`fake_lsp_server`).
+rustix = { version = "=1.1.5", features = ["fs", "pty", "process", "termios", "stdio"] }
+# The scripted language server the boundary tests play on the loopback build machine. Tests only.
+senko-fake-lsp = { path = "../fake-lsp" }
+
+[lints]
+workspace = true

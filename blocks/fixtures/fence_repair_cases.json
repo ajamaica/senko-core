@@ -1,0 +1,72 @@
+{
+ "languages": [
+  "score",
+  "chart"
+ ],
+ "cases": [
+  [
+   "```score {\"a\":1}```",
+   "```score\n{\"a\":1}\n```"
+  ],
+  [
+   "Scores:\n\n```score {\"a\":1}```\n\n```score {\"b\":2}```\nDone",
+   "Scores:\n\n```score\n{\"a\":1}\n```\n\n```score\n{\"b\":2}\n```\nDone"
+  ],
+  [
+   "```score\n{\"a\":1}```",
+   "```score\n{\"a\":1}\n```"
+  ],
+  [
+   "```score\n{\"a\":1}\n```",
+   "```score\n{\"a\":1}\n```"
+  ],
+  [
+   "```Score{\"a\":1}```",
+   "```Score\n{\"a\":1}\n```"
+  ],
+  [
+   "```chart {\"a\":1}\n```",
+   "```chart\n{\"a\":1}\n```"
+  ],
+  [
+   "```score {\"a\":",
+   "```score\n{\"a\":"
+  ],
+  [
+   "  ```score {\"a\":1}```",
+   "  ```score\n  {\"a\":1}\n  ```"
+  ],
+  [
+   "```python {\"a\":1}```",
+   "```python {\"a\":1}```"
+  ],
+  [
+   "```python x```\n```score {\"a\":1}```",
+   "```python x```\n```score\n{\"a\":1}\n```"
+  ],
+  [
+   "```python\n```score {\"a\":1}```\n```",
+   "```python\n```score {\"a\":1}```\n```"
+  ],
+  [
+   "~~~\n```score {\"a\":1}```\n~~~\n```score {\"b\":2}```",
+   "~~~\n```score {\"a\":1}```\n~~~\n```score\n{\"b\":2}\n```"
+  ],
+  [
+   "```score title words\n{\"a\":1}\n```",
+   "```score title words\n{\"a\":1}\n```"
+  ],
+  [
+   "Use `score` cards: ```score {\"a\":1}``` inline",
+   "Use `score` cards: ```score {\"a\":1}``` inline"
+  ],
+  [
+   "```score```",
+   "```score```"
+  ],
+  [
+   "plain text, no fences",
+   "plain text, no fences"
+  ]
+ ]
+}

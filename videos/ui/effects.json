@@ -1,0 +1,8478 @@
+{
+  "effects": [
+    {
+      "id": "motion",
+      "name": "Motion",
+      "params": [
+        {
+          "id": "position",
+          "label": "Position"
+        },
+        {
+          "id": "scale",
+          "label": "Scale"
+        },
+        {
+          "id": "scale_width",
+          "label": "Scale Width"
+        },
+        {
+          "id": "uniform_scale",
+          "label": "Uniform Scale"
+        },
+        {
+          "id": "rotation",
+          "label": "Rotation"
+        },
+        {
+          "id": "anchor",
+          "label": "Anchor Point"
+        },
+        {
+          "id": "anti_flicker",
+          "label": "Anti-flicker Filter"
+        }
+      ]
+    },
+    {
+      "id": "opacity",
+      "name": "Opacity",
+      "params": [
+        {
+          "id": "opacity",
+          "label": "Opacity"
+        },
+        {
+          "id": "blend",
+          "label": "Blend Mode",
+          "options": [
+            "Normal",
+            "Dissolve",
+            "Darken",
+            "Multiply",
+            "Color Burn",
+            "Linear Burn",
+            "Darker Color",
+            "Lighten",
+            "Screen",
+            "Color Dodge",
+            "Linear Dodge (Add)",
+            "Lighter Color",
+            "Overlay",
+            "Soft Light",
+            "Hard Light",
+            "Vivid Light",
+            "Linear Light",
+            "Pin Light",
+            "Hard Mix",
+            "Difference",
+            "Exclusion",
+            "Subtract",
+            "Divide",
+            "Hue",
+            "Saturation",
+            "Color",
+            "Luminosity"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "time_remap",
+      "name": "Time Remapping",
+      "params": [
+        {
+          "id": "speed",
+          "label": "Speed"
+        }
+      ]
+    },
+    {
+      "id": "volume",
+      "name": "Volume",
+      "params": [
+        {
+          "id": "bypass",
+          "label": "Bypass"
+        },
+        {
+          "id": "level",
+          "label": "Level"
+        }
+      ]
+    },
+    {
+      "id": "channel_volume",
+      "name": "Channel Volume",
+      "params": [
+        {
+          "id": "bypass",
+          "label": "Bypass"
+        },
+        {
+          "id": "left",
+          "label": "Left"
+        },
+        {
+          "id": "right",
+          "label": "Right"
+        }
+      ]
+    },
+    {
+      "id": "panner",
+      "name": "Panner",
+      "params": [
+        {
+          "id": "balance",
+          "label": "Balance"
+        }
+      ]
+    },
+    {
+      "id": "brightness_contrast",
+      "name": "Brightness & Contrast",
+      "params": [
+        {
+          "id": "brightness",
+          "label": "Brightness"
+        },
+        {
+          "id": "contrast",
+          "label": "Contrast"
+        }
+      ]
+    },
+    {
+      "id": "tint",
+      "name": "Tint",
+      "params": [
+        {
+          "id": "black",
+          "label": "Map Black To"
+        },
+        {
+          "id": "white",
+          "label": "Map White To"
+        },
+        {
+          "id": "amount",
+          "label": "Amount to Tint"
+        }
+      ]
+    },
+    {
+      "id": "color_balance",
+      "name": "Color Balance",
+      "params": [
+        {
+          "id": "shadow_r",
+          "label": "Shadow Red Balance"
+        },
+        {
+          "id": "shadow_g",
+          "label": "Shadow Green Balance"
+        },
+        {
+          "id": "shadow_b",
+          "label": "Shadow Blue Balance"
+        },
+        {
+          "id": "mid_r",
+          "label": "Midtone Red Balance"
+        },
+        {
+          "id": "mid_g",
+          "label": "Midtone Green Balance"
+        },
+        {
+          "id": "mid_b",
+          "label": "Midtone Blue Balance"
+        },
+        {
+          "id": "hi_r",
+          "label": "Highlight Red Balance"
+        },
+        {
+          "id": "hi_g",
+          "label": "Highlight Green Balance"
+        },
+        {
+          "id": "hi_b",
+          "label": "Highlight Blue Balance"
+        },
+        {
+          "id": "preserve",
+          "label": "Preserve Luminosity"
+        }
+      ]
+    },
+    {
+      "id": "leave_color",
+      "name": "Leave Color",
+      "params": [
+        {
+          "id": "amount",
+          "label": "Amount to Decolor"
+        },
+        {
+          "id": "color",
+          "label": "Color To Leave"
+        },
+        {
+          "id": "tolerance",
+          "label": "Tolerance"
+        },
+        {
+          "id": "softness",
+          "label": "Edge Softness"
+        }
+      ]
+    },
+    {
+      "id": "change_to_color",
+      "name": "Change to Color",
+      "params": [
+        {
+          "id": "from",
+          "label": "From"
+        },
+        {
+          "id": "to",
+          "label": "To"
+        },
+        {
+          "id": "hue_tol",
+          "label": "Hue Tolerance"
+        },
+        {
+          "id": "softness",
+          "label": "Softness"
+        }
+      ]
+    },
+    {
+      "id": "lumetri",
+      "name": "Lumetri Color",
+      "params": [
+        {
+          "id": "basic_on",
+          "label": "Basic Correction"
+        },
+        {
+          "id": "input_lut",
+          "label": "Input LUT"
+        },
+        {
+          "id": "temperature",
+          "label": "Temperature"
+        },
+        {
+          "id": "tint",
+          "label": "Tint"
+        },
+        {
+          "id": "exposure",
+          "label": "Exposure"
+        },
+        {
+          "id": "contrast",
+          "label": "Contrast"
+        },
+        {
+          "id": "highlights",
+          "label": "Highlights"
+        },
+        {
+          "id": "shadows",
+          "label": "Shadows"
+        },
+        {
+          "id": "whites",
+          "label": "Whites"
+        },
+        {
+          "id": "blacks",
+          "label": "Blacks"
+        },
+        {
+          "id": "saturation",
+          "label": "Saturation"
+        },
+        {
+          "id": "hdr_white",
+          "label": "HDR White"
+        },
+        {
+          "id": "hdr_specular",
+          "label": "HDR Specular"
+        },
+        {
+          "id": "creative_on",
+          "label": "Creative"
+        },
+        {
+          "id": "look",
+          "label": "Look",
+          "options": [
+            "None",
+            "Teal & Orange",
+            "Warm Film",
+            "Cool Blue",
+            "Bleach Bypass",
+            "Faded Matte",
+            "Monochrome",
+            "Golden Hour",
+            "Night"
+          ]
+        },
+        {
+          "id": "look_lut",
+          "label": "Look LUT"
+        },
+        {
+          "id": "look_intensity",
+          "label": "Intensity"
+        },
+        {
+          "id": "faded_film",
+          "label": "Faded Film"
+        },
+        {
+          "id": "sharpen",
+          "label": "Sharpen"
+        },
+        {
+          "id": "vibrance",
+          "label": "Vibrance"
+        },
+        {
+          "id": "creative_sat",
+          "label": "Saturation"
+        },
+        {
+          "id": "shadow_tint",
+          "label": "Shadow Tint"
+        },
+        {
+          "id": "highlight_tint",
+          "label": "Highlight Tint"
+        },
+        {
+          "id": "curves_on",
+          "label": "Curves"
+        },
+        {
+          "id": "curve_luma",
+          "label": "Luma Curve"
+        },
+        {
+          "id": "curve_red",
+          "label": "Red Curve"
+        },
+        {
+          "id": "curve_green",
+          "label": "Green Curve"
+        },
+        {
+          "id": "curve_blue",
+          "label": "Blue Curve"
+        },
+        {
+          "id": "hue_vs_sat",
+          "label": "Hue vs Sat"
+        },
+        {
+          "id": "hue_vs_hue",
+          "label": "Hue vs Hue"
+        },
+        {
+          "id": "hue_vs_luma",
+          "label": "Hue vs Luma"
+        },
+        {
+          "id": "luma_vs_sat",
+          "label": "Luma vs Sat"
+        },
+        {
+          "id": "sat_vs_sat",
+          "label": "Sat vs Sat"
+        },
+        {
+          "id": "curves_hdr_range",
+          "label": "HDR Range"
+        },
+        {
+          "id": "wheels_on",
+          "label": "Color Wheels & Match"
+        },
+        {
+          "id": "wheel_shadows",
+          "label": "Shadows"
+        },
+        {
+          "id": "wheel_shadows_l",
+          "label": "Shadows Lightness"
+        },
+        {
+          "id": "wheel_midtones",
+          "label": "Midtones"
+        },
+        {
+          "id": "wheel_midtones_l",
+          "label": "Midtones Lightness"
+        },
+        {
+          "id": "wheel_highlights",
+          "label": "Highlights"
+        },
+        {
+          "id": "wheel_highlights_l",
+          "label": "Highlights Lightness"
+        },
+        {
+          "id": "hsl_on",
+          "label": "Enable HSL Secondary"
+        },
+        {
+          "id": "hsl_hue",
+          "label": "Hue Center"
+        },
+        {
+          "id": "hsl_hue_range",
+          "label": "Hue Range"
+        },
+        {
+          "id": "hsl_sat_min",
+          "label": "Saturation Min"
+        },
+        {
+          "id": "hsl_luma_min",
+          "label": "Luma Min"
+        },
+        {
+          "id": "hsl_luma_max",
+          "label": "Luma Max"
+        },
+        {
+          "id": "hsl_soft",
+          "label": "Soften"
+        },
+        {
+          "id": "hsl_show_mask",
+          "label": "Show Mask",
+          "options": [
+            "Off",
+            "Color/Gray",
+            "Color/Black",
+            "White/Black"
+          ]
+        },
+        {
+          "id": "hsl_denoise",
+          "label": "Denoise"
+        },
+        {
+          "id": "hsl_blur",
+          "label": "Blur"
+        },
+        {
+          "id": "hsl_temp",
+          "label": "Temperature"
+        },
+        {
+          "id": "hsl_tint",
+          "label": "Tint"
+        },
+        {
+          "id": "hsl_sat",
+          "label": "Saturation"
+        },
+        {
+          "id": "hsl_hue_shift",
+          "label": "Hue Shift"
+        },
+        {
+          "id": "vignette_on",
+          "label": "Vignette"
+        },
+        {
+          "id": "vignette_amount",
+          "label": "Amount"
+        },
+        {
+          "id": "vignette_midpoint",
+          "label": "Midpoint"
+        },
+        {
+          "id": "vignette_roundness",
+          "label": "Roundness"
+        },
+        {
+          "id": "vignette_feather",
+          "label": "Feather"
+        }
+      ]
+    },
+    {
+      "id": "gaussian_blur",
+      "name": "Gaussian Blur",
+      "params": [
+        {
+          "id": "blurriness",
+          "label": "Blurriness"
+        },
+        {
+          "id": "dimensions",
+          "label": "Blur Dimensions",
+          "options": [
+            "Horizontal and Vertical",
+            "Horizontal",
+            "Vertical"
+          ]
+        },
+        {
+          "id": "repeat_edge",
+          "label": "Repeat Edge Pixels"
+        }
+      ]
+    },
+    {
+      "id": "directional_blur",
+      "name": "Directional Blur",
+      "params": [
+        {
+          "id": "direction",
+          "label": "Direction"
+        },
+        {
+          "id": "length",
+          "label": "Blur Length"
+        }
+      ]
+    },
+    {
+      "id": "sharpen",
+      "name": "Sharpen",
+      "params": [
+        {
+          "id": "amount",
+          "label": "Sharpen Amount"
+        }
+      ]
+    },
+    {
+      "id": "unsharp_mask",
+      "name": "Unsharp Mask",
+      "params": [
+        {
+          "id": "amount",
+          "label": "Amount"
+        },
+        {
+          "id": "radius",
+          "label": "Radius"
+        },
+        {
+          "id": "threshold",
+          "label": "Threshold"
+        }
+      ]
+    },
+    {
+      "id": "camera_blur",
+      "name": "Camera Blur",
+      "params": [
+        {
+          "id": "percent",
+          "label": "Percent Blur"
+        }
+      ]
+    },
+    {
+      "id": "black_white",
+      "name": "Black & White",
+      "params": []
+    },
+    {
+      "id": "color_pass",
+      "name": "Color Pass",
+      "params": [
+        {
+          "id": "color",
+          "label": "Color"
+        },
+        {
+          "id": "similarity",
+          "label": "Similarity"
+        },
+        {
+          "id": "reverse",
+          "label": "Reverse"
+        }
+      ]
+    },
+    {
+      "id": "gamma_correction",
+      "name": "Gamma Correction",
+      "params": [
+        {
+          "id": "gamma",
+          "label": "Gamma"
+        }
+      ]
+    },
+    {
+      "id": "invert",
+      "name": "Invert",
+      "params": [
+        {
+          "id": "channel",
+          "label": "Channel",
+          "options": [
+            "RGB",
+            "Red",
+            "Green",
+            "Blue",
+            "Alpha"
+          ]
+        },
+        {
+          "id": "blend",
+          "label": "Blend With Original"
+        }
+      ]
+    },
+    {
+      "id": "levels",
+      "name": "Levels",
+      "params": [
+        {
+          "id": "in_black",
+          "label": "(RGB) Input Black Level"
+        },
+        {
+          "id": "in_white",
+          "label": "(RGB) Input White Level"
+        },
+        {
+          "id": "out_black",
+          "label": "(RGB) Output Black Level"
+        },
+        {
+          "id": "out_white",
+          "label": "(RGB) Output White Level"
+        },
+        {
+          "id": "gamma",
+          "label": "(RGB) Gamma"
+        }
+      ]
+    },
+    {
+      "id": "proc_amp",
+      "name": "ProcAmp",
+      "params": [
+        {
+          "id": "brightness",
+          "label": "Brightness"
+        },
+        {
+          "id": "contrast",
+          "label": "Contrast"
+        },
+        {
+          "id": "hue",
+          "label": "Hue"
+        },
+        {
+          "id": "saturation",
+          "label": "Saturation"
+        }
+      ]
+    },
+    {
+      "id": "extract",
+      "name": "Extract",
+      "params": [
+        {
+          "id": "black",
+          "label": "Black Input Level"
+        },
+        {
+          "id": "white",
+          "label": "White Input Level"
+        },
+        {
+          "id": "softness",
+          "label": "Softness"
+        },
+        {
+          "id": "invert",
+          "label": "Invert"
+        }
+      ]
+    },
+    {
+      "id": "posterize",
+      "name": "Posterize",
+      "params": [
+        {
+          "id": "levels",
+          "label": "Level"
+        }
+      ]
+    },
+    {
+      "id": "mosaic",
+      "name": "Mosaic",
+      "params": [
+        {
+          "id": "horizontal",
+          "label": "Horizontal Blocks"
+        },
+        {
+          "id": "vertical",
+          "label": "Vertical Blocks"
+        },
+        {
+          "id": "sharp",
+          "label": "Sharp Colors"
+        },
+        {
+          "id": "softness",
+          "label": "Softness"
+        }
+      ]
+    },
+    {
+      "id": "find_edges",
+      "name": "Find Edges",
+      "params": [
+        {
+          "id": "invert",
+          "label": "Invert"
+        },
+        {
+          "id": "blend",
+          "label": "Blend With Original"
+        }
+      ]
+    },
+    {
+      "id": "emboss",
+      "name": "Emboss",
+      "params": [
+        {
+          "id": "direction",
+          "label": "Direction"
+        },
+        {
+          "id": "relief",
+          "label": "Relief"
+        },
+        {
+          "id": "contrast",
+          "label": "Contrast"
+        },
+        {
+          "id": "blend",
+          "label": "Blend With Original"
+        }
+      ]
+    },
+    {
+      "id": "replicate",
+      "name": "Replicate",
+      "params": [
+        {
+          "id": "count",
+          "label": "Count"
+        }
+      ]
+    },
+    {
+      "id": "strobe",
+      "name": "Strobe Light",
+      "params": [
+        {
+          "id": "color",
+          "label": "Strobe Color"
+        },
+        {
+          "id": "blend",
+          "label": "Blend With Original"
+        },
+        {
+          "id": "duration",
+          "label": "Strobe Duration (secs)"
+        },
+        {
+          "id": "period",
+          "label": "Strobe Period (secs)"
+        }
+      ]
+    },
+    {
+      "id": "noise",
+      "name": "Noise",
+      "params": [
+        {
+          "id": "amount",
+          "label": "Amount of Noise"
+        },
+        {
+          "id": "color",
+          "label": "Use Color Noise"
+        },
+        {
+          "id": "clip",
+          "label": "Clipping"
+        },
+        {
+          "id": "grain_size",
+          "label": "Grain Size"
+        }
+      ]
+    },
+    {
+      "id": "median",
+      "name": "Median",
+      "params": [
+        {
+          "id": "radius",
+          "label": "Radius"
+        }
+      ]
+    },
+    {
+      "id": "crop",
+      "name": "Crop",
+      "params": [
+        {
+          "id": "left",
+          "label": "Left"
+        },
+        {
+          "id": "top",
+          "label": "Top"
+        },
+        {
+          "id": "right",
+          "label": "Right"
+        },
+        {
+          "id": "bottom",
+          "label": "Bottom"
+        },
+        {
+          "id": "zoom",
+          "label": "Zoom"
+        },
+        {
+          "id": "feather",
+          "label": "Edge Feather"
+        }
+      ]
+    },
+    {
+      "id": "horizontal_flip",
+      "name": "Horizontal Flip",
+      "params": []
+    },
+    {
+      "id": "vertical_flip",
+      "name": "Vertical Flip",
+      "params": []
+    },
+    {
+      "id": "edge_feather",
+      "name": "Edge Feather",
+      "params": [
+        {
+          "id": "amount",
+          "label": "Amount"
+        }
+      ]
+    },
+    {
+      "id": "transform",
+      "name": "Transform",
+      "params": [
+        {
+          "id": "anchor",
+          "label": "Anchor Point"
+        },
+        {
+          "id": "position",
+          "label": "Position"
+        },
+        {
+          "id": "uniform_scale",
+          "label": "Uniform Scale"
+        },
+        {
+          "id": "scale_height",
+          "label": "Scale Height"
+        },
+        {
+          "id": "scale_width",
+          "label": "Scale Width"
+        },
+        {
+          "id": "skew",
+          "label": "Skew"
+        },
+        {
+          "id": "skew_axis",
+          "label": "Skew Axis"
+        },
+        {
+          "id": "rotation",
+          "label": "Rotation"
+        },
+        {
+          "id": "opacity",
+          "label": "Opacity"
+        },
+        {
+          "id": "shutter_override",
+          "label": "Use Effect Shutter Angle"
+        },
+        {
+          "id": "shutter_angle",
+          "label": "Shutter Angle"
+        }
+      ]
+    },
+    {
+      "id": "mirror",
+      "name": "Mirror",
+      "params": [
+        {
+          "id": "center",
+          "label": "Reflection Center"
+        },
+        {
+          "id": "angle",
+          "label": "Reflection Angle"
+        }
+      ]
+    },
+    {
+      "id": "offset",
+      "name": "Offset",
+      "params": [
+        {
+          "id": "shift",
+          "label": "Shift Center To"
+        },
+        {
+          "id": "blend",
+          "label": "Blend With Original"
+        }
+      ]
+    },
+    {
+      "id": "lens_distortion",
+      "name": "Lens Distortion",
+      "params": [
+        {
+          "id": "curvature",
+          "label": "Curvature"
+        },
+        {
+          "id": "v_decentering",
+          "label": "Vertical Decentering"
+        },
+        {
+          "id": "h_decentering",
+          "label": "Horizontal Decentering"
+        }
+      ]
+    },
+    {
+      "id": "twirl",
+      "name": "Twirl",
+      "params": [
+        {
+          "id": "angle",
+          "label": "Angle"
+        },
+        {
+          "id": "radius",
+          "label": "Twirl Radius"
+        },
+        {
+          "id": "center",
+          "label": "Twirl Center"
+        }
+      ]
+    },
+    {
+      "id": "wave_warp",
+      "name": "Wave Warp",
+      "params": [
+        {
+          "id": "height",
+          "label": "Wave Height"
+        },
+        {
+          "id": "width",
+          "label": "Wave Width"
+        },
+        {
+          "id": "direction",
+          "label": "Direction"
+        },
+        {
+          "id": "speed",
+          "label": "Wave Speed"
+        }
+      ]
+    },
+    {
+      "id": "basic_3d",
+      "name": "Basic 3D",
+      "params": [
+        {
+          "id": "swivel",
+          "label": "Swivel"
+        },
+        {
+          "id": "tilt",
+          "label": "Tilt"
+        },
+        {
+          "id": "distance",
+          "label": "Distance to Image"
+        }
+      ]
+    },
+    {
+      "id": "drop_shadow",
+      "name": "Drop Shadow",
+      "params": [
+        {
+          "id": "color",
+          "label": "Shadow Color"
+        },
+        {
+          "id": "opacity",
+          "label": "Opacity"
+        },
+        {
+          "id": "direction",
+          "label": "Direction"
+        },
+        {
+          "id": "distance",
+          "label": "Distance"
+        },
+        {
+          "id": "softness",
+          "label": "Softness"
+        },
+        {
+          "id": "only",
+          "label": "Shadow Only"
+        }
+      ]
+    },
+    {
+      "id": "bevel_alpha",
+      "name": "Bevel Alpha",
+      "params": [
+        {
+          "id": "thickness",
+          "label": "Edge Thickness"
+        },
+        {
+          "id": "angle",
+          "label": "Light Angle"
+        },
+        {
+          "id": "color",
+          "label": "Light Color"
+        },
+        {
+          "id": "intensity",
+          "label": "Light Intensity"
+        }
+      ]
+    },
+    {
+      "id": "ultra_key",
+      "name": "Ultra Key",
+      "params": [
+        {
+          "id": "key_color",
+          "label": "Key Color"
+        },
+        {
+          "id": "output",
+          "label": "Output",
+          "options": [
+            "Composite",
+            "Alpha Channel",
+            "Color Channel"
+          ]
+        },
+        {
+          "id": "setting",
+          "label": "Setting",
+          "options": [
+            "Default",
+            "Relaxed",
+            "Aggressive",
+            "Custom"
+          ]
+        },
+        {
+          "id": "transparency",
+          "label": "Transparency"
+        },
+        {
+          "id": "highlight",
+          "label": "Highlight"
+        },
+        {
+          "id": "shadow",
+          "label": "Shadow"
+        },
+        {
+          "id": "tolerance",
+          "label": "Tolerance"
+        },
+        {
+          "id": "pedestal",
+          "label": "Pedestal"
+        },
+        {
+          "id": "choke",
+          "label": "Choke"
+        },
+        {
+          "id": "soften",
+          "label": "Soften"
+        },
+        {
+          "id": "spill",
+          "label": "Spill"
+        },
+        {
+          "id": "contrast",
+          "label": "Contrast"
+        },
+        {
+          "id": "mid_point",
+          "label": "Mid Point"
+        },
+        {
+          "id": "desaturate",
+          "label": "Desaturate"
+        },
+        {
+          "id": "range",
+          "label": "Range"
+        },
+        {
+          "id": "spill_luma",
+          "label": "Luma"
+        },
+        {
+          "id": "cc_saturation",
+          "label": "Saturation"
+        },
+        {
+          "id": "cc_hue",
+          "label": "Hue"
+        },
+        {
+          "id": "cc_luminance",
+          "label": "Luminance"
+        }
+      ]
+    },
+    {
+      "id": "track_matte",
+      "name": "Track Matte Key",
+      "params": [
+        {
+          "id": "matte",
+          "label": "Matte",
+          "options": [
+            "None",
+            "Video 1",
+            "Video 2",
+            "Video 3",
+            "Video 4",
+            "Video 5",
+            "Video 6",
+            "Video 7",
+            "Video 8"
+          ]
+        },
+        {
+          "id": "composite",
+          "label": "Composite Using",
+          "options": [
+            "Matte Alpha",
+            "Matte Luma"
+          ]
+        },
+        {
+          "id": "reverse",
+          "label": "Reverse"
+        }
+      ]
+    },
+    {
+      "id": "color_key",
+      "name": "Color Key",
+      "params": [
+        {
+          "id": "color",
+          "label": "Key Color"
+        },
+        {
+          "id": "tolerance",
+          "label": "Color Tolerance"
+        },
+        {
+          "id": "thin",
+          "label": "Edge Thin"
+        },
+        {
+          "id": "feather",
+          "label": "Edge Feather"
+        }
+      ]
+    },
+    {
+      "id": "luma_key",
+      "name": "Luma Key",
+      "params": [
+        {
+          "id": "threshold",
+          "label": "Threshold"
+        },
+        {
+          "id": "cutoff",
+          "label": "Cutoff"
+        }
+      ]
+    },
+    {
+      "id": "four_color_gradient",
+      "name": "4-Color Gradient",
+      "params": [
+        {
+          "id": "c1",
+          "label": "Color 1"
+        },
+        {
+          "id": "c2",
+          "label": "Color 2"
+        },
+        {
+          "id": "c3",
+          "label": "Color 3"
+        },
+        {
+          "id": "c4",
+          "label": "Color 4"
+        },
+        {
+          "id": "blend",
+          "label": "Blend"
+        },
+        {
+          "id": "opacity",
+          "label": "Opacity"
+        }
+      ]
+    },
+    {
+      "id": "ramp",
+      "name": "Ramp",
+      "params": [
+        {
+          "id": "start",
+          "label": "Start of Ramp"
+        },
+        {
+          "id": "start_color",
+          "label": "Start Color"
+        },
+        {
+          "id": "end",
+          "label": "End of Ramp"
+        },
+        {
+          "id": "end_color",
+          "label": "End Color"
+        },
+        {
+          "id": "shape",
+          "label": "Ramp Shape",
+          "options": [
+            "Linear Ramp",
+            "Radial Ramp"
+          ]
+        },
+        {
+          "id": "blend",
+          "label": "Blend With Original"
+        }
+      ]
+    },
+    {
+      "id": "circle",
+      "name": "Circle",
+      "params": [
+        {
+          "id": "center",
+          "label": "Center"
+        },
+        {
+          "id": "radius",
+          "label": "Radius"
+        },
+        {
+          "id": "color",
+          "label": "Color"
+        },
+        {
+          "id": "opacity",
+          "label": "Opacity"
+        }
+      ]
+    },
+    {
+      "id": "grid",
+      "name": "Grid",
+      "params": [
+        {
+          "id": "size",
+          "label": "Width"
+        },
+        {
+          "id": "border",
+          "label": "Border"
+        },
+        {
+          "id": "color",
+          "label": "Color"
+        },
+        {
+          "id": "opacity",
+          "label": "Opacity"
+        }
+      ]
+    },
+    {
+      "id": "lens_flare",
+      "name": "Lens Flare",
+      "params": [
+        {
+          "id": "center",
+          "label": "Flare Center"
+        },
+        {
+          "id": "brightness",
+          "label": "Flare Brightness"
+        },
+        {
+          "id": "blend",
+          "label": "Blend With Original"
+        },
+        {
+          "id": "lens_type",
+          "label": "Lens Type",
+          "options": [
+            "50-300mm Zoom",
+            "35mm Prime",
+            "105mm Prime",
+            "Anamorphic"
+          ]
+        },
+        {
+          "id": "color",
+          "label": "Flare Color"
+        },
+        {
+          "id": "size",
+          "label": "Size"
+        },
+        {
+          "id": "ghosts",
+          "label": "Ghosts"
+        }
+      ]
+    },
+    {
+      "id": "timecode",
+      "name": "Timecode",
+      "params": [
+        {
+          "id": "position",
+          "label": "Position"
+        },
+        {
+          "id": "size",
+          "label": "Size"
+        },
+        {
+          "id": "opacity",
+          "label": "Opacity"
+        }
+      ]
+    },
+    {
+      "id": "clip_name",
+      "name": "Clip Name",
+      "params": [
+        {
+          "id": "position",
+          "label": "Position"
+        },
+        {
+          "id": "size",
+          "label": "Size"
+        }
+      ]
+    },
+    {
+      "id": "simple_text",
+      "name": "Simple Text",
+      "params": [
+        {
+          "id": "text",
+          "label": "Text"
+        },
+        {
+          "id": "position",
+          "label": "Position"
+        },
+        {
+          "id": "size",
+          "label": "Size"
+        },
+        {
+          "id": "font",
+          "label": "Font",
+          "options": [
+            "Inter",
+            "JetBrains Mono"
+          ]
+        },
+        {
+          "id": "alignment",
+          "label": "Alignment",
+          "options": [
+            "Left",
+            "Center",
+            "Right"
+          ]
+        },
+        {
+          "id": "color",
+          "label": "Color"
+        },
+        {
+          "id": "bg_opacity",
+          "label": "Background Opacity"
+        }
+      ]
+    },
+    {
+      "id": "constant_power",
+      "name": "Constant Power",
+      "params": []
+    },
+    {
+      "id": "constant_gain",
+      "name": "Constant Gain",
+      "params": []
+    },
+    {
+      "id": "exponential_fade",
+      "name": "Exponential Fade",
+      "params": []
+    },
+    {
+      "id": "amplify",
+      "name": "Amplify",
+      "params": [
+        {
+          "id": "gain",
+          "label": "Gain"
+        }
+      ]
+    },
+    {
+      "id": "channel_mixer_a",
+      "name": "Channel Mixer",
+      "params": [
+        {
+          "id": "l_from_l",
+          "label": "Left - Left"
+        },
+        {
+          "id": "l_from_r",
+          "label": "Left - Right"
+        },
+        {
+          "id": "invert_l",
+          "label": "Invert Left"
+        },
+        {
+          "id": "r_from_l",
+          "label": "Right - Left"
+        },
+        {
+          "id": "r_from_r",
+          "label": "Right - Right"
+        },
+        {
+          "id": "invert_r",
+          "label": "Invert Right"
+        }
+      ]
+    },
+    {
+      "id": "channel_volume_a",
+      "name": "Channel Volume",
+      "params": [
+        {
+          "id": "left",
+          "label": "Left"
+        },
+        {
+          "id": "right",
+          "label": "Right"
+        }
+      ]
+    },
+    {
+      "id": "deesser",
+      "name": "DeEsser",
+      "params": [
+        {
+          "id": "frequency",
+          "label": "Frequency"
+        },
+        {
+          "id": "threshold",
+          "label": "Threshold"
+        },
+        {
+          "id": "reduction",
+          "label": "Maximum Reduction"
+        }
+      ]
+    },
+    {
+      "id": "dynamics_rack",
+      "name": "Dynamics",
+      "params": [
+        {
+          "id": "gate_on",
+          "label": "Auto Gate"
+        },
+        {
+          "id": "gate_threshold",
+          "label": "Threshold"
+        },
+        {
+          "id": "gate_attack",
+          "label": "Attack"
+        },
+        {
+          "id": "gate_release",
+          "label": "Release"
+        },
+        {
+          "id": "gate_hold",
+          "label": "Hold"
+        },
+        {
+          "id": "comp_on",
+          "label": "Compressor"
+        },
+        {
+          "id": "comp_threshold",
+          "label": "Threshold"
+        },
+        {
+          "id": "comp_ratio",
+          "label": "Ratio"
+        },
+        {
+          "id": "comp_attack",
+          "label": "Attack"
+        },
+        {
+          "id": "comp_release",
+          "label": "Release"
+        },
+        {
+          "id": "comp_auto",
+          "label": "Auto Makeup"
+        },
+        {
+          "id": "comp_makeup",
+          "label": "Makeup"
+        },
+        {
+          "id": "exp_on",
+          "label": "Expander"
+        },
+        {
+          "id": "exp_threshold",
+          "label": "Threshold"
+        },
+        {
+          "id": "exp_ratio",
+          "label": "Ratio"
+        },
+        {
+          "id": "lim_on",
+          "label": "Limiter"
+        },
+        {
+          "id": "lim_threshold",
+          "label": "Threshold"
+        },
+        {
+          "id": "lim_release",
+          "label": "Release"
+        },
+        {
+          "id": "soft_clip",
+          "label": "Soft Clip"
+        },
+        {
+          "id": "output",
+          "label": "Output Gain"
+        }
+      ]
+    },
+    {
+      "id": "dynamics",
+      "name": "Dynamics Processing",
+      "params": [
+        {
+          "id": "threshold",
+          "label": "Threshold"
+        },
+        {
+          "id": "ratio",
+          "label": "Ratio"
+        },
+        {
+          "id": "attack",
+          "label": "Attack"
+        },
+        {
+          "id": "release",
+          "label": "Release"
+        }
+      ]
+    },
+    {
+      "id": "hard_limiter",
+      "name": "Hard Limiter",
+      "params": [
+        {
+          "id": "max",
+          "label": "Maximum Amplitude"
+        },
+        {
+          "id": "boost",
+          "label": "Input Boost"
+        },
+        {
+          "id": "lookahead",
+          "label": "Look-Ahead Time"
+        },
+        {
+          "id": "release",
+          "label": "Release Time"
+        }
+      ]
+    },
+    {
+      "id": "multiband_compressor",
+      "name": "Multiband Compressor",
+      "params": [
+        {
+          "id": "xo1",
+          "label": "Low"
+        },
+        {
+          "id": "xo2",
+          "label": "Mid"
+        },
+        {
+          "id": "xo3",
+          "label": "High"
+        },
+        {
+          "id": "b1_threshold",
+          "label": "Threshold"
+        },
+        {
+          "id": "b1_ratio",
+          "label": "Ratio"
+        },
+        {
+          "id": "b1_attack",
+          "label": "Attack"
+        },
+        {
+          "id": "b1_release",
+          "label": "Release"
+        },
+        {
+          "id": "b1_gain",
+          "label": "Gain"
+        },
+        {
+          "id": "b1_solo",
+          "label": "Solo"
+        },
+        {
+          "id": "b1_bypass",
+          "label": "Bypass"
+        },
+        {
+          "id": "b2_threshold",
+          "label": "Threshold"
+        },
+        {
+          "id": "b2_ratio",
+          "label": "Ratio"
+        },
+        {
+          "id": "b2_attack",
+          "label": "Attack"
+        },
+        {
+          "id": "b2_release",
+          "label": "Release"
+        },
+        {
+          "id": "b2_gain",
+          "label": "Gain"
+        },
+        {
+          "id": "b2_solo",
+          "label": "Solo"
+        },
+        {
+          "id": "b2_bypass",
+          "label": "Bypass"
+        },
+        {
+          "id": "b3_threshold",
+          "label": "Threshold"
+        },
+        {
+          "id": "b3_ratio",
+          "label": "Ratio"
+        },
+        {
+          "id": "b3_attack",
+          "label": "Attack"
+        },
+        {
+          "id": "b3_release",
+          "label": "Release"
+        },
+        {
+          "id": "b3_gain",
+          "label": "Gain"
+        },
+        {
+          "id": "b3_solo",
+          "label": "Solo"
+        },
+        {
+          "id": "b3_bypass",
+          "label": "Bypass"
+        },
+        {
+          "id": "b4_threshold",
+          "label": "Threshold"
+        },
+        {
+          "id": "b4_ratio",
+          "label": "Ratio"
+        },
+        {
+          "id": "b4_attack",
+          "label": "Attack"
+        },
+        {
+          "id": "b4_release",
+          "label": "Release"
+        },
+        {
+          "id": "b4_gain",
+          "label": "Gain"
+        },
+        {
+          "id": "b4_solo",
+          "label": "Solo"
+        },
+        {
+          "id": "b4_bypass",
+          "label": "Bypass"
+        },
+        {
+          "id": "output",
+          "label": "Output Gain"
+        },
+        {
+          "id": "lim_on",
+          "label": "Limiter"
+        },
+        {
+          "id": "lim_threshold",
+          "label": "Limiter Threshold"
+        },
+        {
+          "id": "lim_release",
+          "label": "Limiter Release"
+        },
+        {
+          "id": "link",
+          "label": "Link Channels"
+        }
+      ]
+    },
+    {
+      "id": "single_band_compressor",
+      "name": "Single-band Compressor",
+      "params": [
+        {
+          "id": "threshold",
+          "label": "Threshold"
+        },
+        {
+          "id": "ratio",
+          "label": "Ratio"
+        },
+        {
+          "id": "attack",
+          "label": "Attack"
+        },
+        {
+          "id": "release",
+          "label": "Release"
+        },
+        {
+          "id": "output",
+          "label": "Output Gain"
+        }
+      ]
+    },
+    {
+      "id": "tube_compressor",
+      "name": "Tube-modeled Compressor",
+      "params": [
+        {
+          "id": "threshold",
+          "label": "Threshold"
+        },
+        {
+          "id": "ratio",
+          "label": "Ratio"
+        },
+        {
+          "id": "attack",
+          "label": "Attack"
+        },
+        {
+          "id": "release",
+          "label": "Release"
+        },
+        {
+          "id": "output",
+          "label": "Output Gain"
+        }
+      ]
+    },
+    {
+      "id": "analog_delay",
+      "name": "Analog Delay",
+      "params": [
+        {
+          "id": "mode",
+          "label": "Mode",
+          "options": [
+            "Tape",
+            "Tape/Tube",
+            "Analog"
+          ]
+        },
+        {
+          "id": "dry",
+          "label": "Dry Out"
+        },
+        {
+          "id": "wet",
+          "label": "Wet Out"
+        },
+        {
+          "id": "delay",
+          "label": "Delay"
+        },
+        {
+          "id": "feedback",
+          "label": "Feedback"
+        },
+        {
+          "id": "trash",
+          "label": "Trash"
+        },
+        {
+          "id": "spread",
+          "label": "Spread"
+        }
+      ]
+    },
+    {
+      "id": "delay",
+      "name": "Delay",
+      "params": [
+        {
+          "id": "delay",
+          "label": "Delay"
+        },
+        {
+          "id": "feedback",
+          "label": "Feedback"
+        },
+        {
+          "id": "mix",
+          "label": "Mix"
+        }
+      ]
+    },
+    {
+      "id": "multitap_delay",
+      "name": "Multitap Delay",
+      "params": [
+        {
+          "id": "delay1",
+          "label": "Delay 1"
+        },
+        {
+          "id": "feedback1",
+          "label": "Feedback 1"
+        },
+        {
+          "id": "level1",
+          "label": "Level 1"
+        },
+        {
+          "id": "delay2",
+          "label": "Delay 2"
+        },
+        {
+          "id": "feedback2",
+          "label": "Feedback 2"
+        },
+        {
+          "id": "level2",
+          "label": "Level 2"
+        },
+        {
+          "id": "delay3",
+          "label": "Delay 3"
+        },
+        {
+          "id": "feedback3",
+          "label": "Feedback 3"
+        },
+        {
+          "id": "level3",
+          "label": "Level 3"
+        },
+        {
+          "id": "delay4",
+          "label": "Delay 4"
+        },
+        {
+          "id": "feedback4",
+          "label": "Feedback 4"
+        },
+        {
+          "id": "level4",
+          "label": "Level 4"
+        },
+        {
+          "id": "mix",
+          "label": "Mix"
+        }
+      ]
+    },
+    {
+      "id": "bandpass",
+      "name": "Bandpass",
+      "params": [
+        {
+          "id": "center",
+          "label": "Center"
+        },
+        {
+          "id": "q",
+          "label": "Q"
+        }
+      ]
+    },
+    {
+      "id": "bass",
+      "name": "Bass",
+      "params": [
+        {
+          "id": "boost",
+          "label": "Boost"
+        }
+      ]
+    },
+    {
+      "id": "fft_filter",
+      "name": "FFT Filter",
+      "params": [
+        {
+          "id": "p1_freq",
+          "label": "Frequency"
+        },
+        {
+          "id": "p1_gain",
+          "label": "Gain"
+        },
+        {
+          "id": "p2_freq",
+          "label": "Frequency"
+        },
+        {
+          "id": "p2_gain",
+          "label": "Gain"
+        },
+        {
+          "id": "p3_freq",
+          "label": "Frequency"
+        },
+        {
+          "id": "p3_gain",
+          "label": "Gain"
+        },
+        {
+          "id": "p4_freq",
+          "label": "Frequency"
+        },
+        {
+          "id": "p4_gain",
+          "label": "Gain"
+        },
+        {
+          "id": "p5_freq",
+          "label": "Frequency"
+        },
+        {
+          "id": "p5_gain",
+          "label": "Gain"
+        },
+        {
+          "id": "p6_freq",
+          "label": "Frequency"
+        },
+        {
+          "id": "p6_gain",
+          "label": "Gain"
+        },
+        {
+          "id": "p7_freq",
+          "label": "Frequency"
+        },
+        {
+          "id": "p7_gain",
+          "label": "Gain"
+        },
+        {
+          "id": "p8_freq",
+          "label": "Frequency"
+        },
+        {
+          "id": "p8_gain",
+          "label": "Gain"
+        },
+        {
+          "id": "interp",
+          "label": "Interpolation",
+          "options": [
+            "Linear",
+            "Smooth"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "graphic_eq",
+      "name": "Graphic Equalizer (10 Bands)",
+      "params": [
+        {
+          "id": "b1",
+          "label": "31.5 Hz"
+        },
+        {
+          "id": "b2",
+          "label": "63 Hz"
+        },
+        {
+          "id": "b3",
+          "label": "125 Hz"
+        },
+        {
+          "id": "b4",
+          "label": "250 Hz"
+        },
+        {
+          "id": "b5",
+          "label": "500 Hz"
+        },
+        {
+          "id": "b6",
+          "label": "1 kHz"
+        },
+        {
+          "id": "b7",
+          "label": "2 kHz"
+        },
+        {
+          "id": "b8",
+          "label": "4 kHz"
+        },
+        {
+          "id": "b9",
+          "label": "8 kHz"
+        },
+        {
+          "id": "b10",
+          "label": "16 kHz"
+        },
+        {
+          "id": "gain",
+          "label": "Master Gain"
+        }
+      ]
+    },
+    {
+      "id": "graphic_eq_20",
+      "name": "Graphic Equalizer (20 Bands)",
+      "params": [
+        {
+          "id": "b1",
+          "label": "31.5 Hz"
+        },
+        {
+          "id": "b2",
+          "label": "44 Hz"
+        },
+        {
+          "id": "b3",
+          "label": "63 Hz"
+        },
+        {
+          "id": "b4",
+          "label": "88 Hz"
+        },
+        {
+          "id": "b5",
+          "label": "125 Hz"
+        },
+        {
+          "id": "b6",
+          "label": "177 Hz"
+        },
+        {
+          "id": "b7",
+          "label": "250 Hz"
+        },
+        {
+          "id": "b8",
+          "label": "355 Hz"
+        },
+        {
+          "id": "b9",
+          "label": "500 Hz"
+        },
+        {
+          "id": "b10",
+          "label": "710 Hz"
+        },
+        {
+          "id": "b11",
+          "label": "1 kHz"
+        },
+        {
+          "id": "b12",
+          "label": "1.4 kHz"
+        },
+        {
+          "id": "b13",
+          "label": "2 kHz"
+        },
+        {
+          "id": "b14",
+          "label": "2.8 kHz"
+        },
+        {
+          "id": "b15",
+          "label": "4 kHz"
+        },
+        {
+          "id": "b16",
+          "label": "5.6 kHz"
+        },
+        {
+          "id": "b17",
+          "label": "8 kHz"
+        },
+        {
+          "id": "b18",
+          "label": "11.2 kHz"
+        },
+        {
+          "id": "b19",
+          "label": "16 kHz"
+        },
+        {
+          "id": "b20",
+          "label": "22.4 kHz"
+        },
+        {
+          "id": "gain",
+          "label": "Master Gain"
+        }
+      ]
+    },
+    {
+      "id": "graphic_eq_30",
+      "name": "Graphic Equalizer (30 Bands)",
+      "params": [
+        {
+          "id": "b1",
+          "label": "25 Hz"
+        },
+        {
+          "id": "b2",
+          "label": "31.5 Hz"
+        },
+        {
+          "id": "b3",
+          "label": "40 Hz"
+        },
+        {
+          "id": "b4",
+          "label": "50 Hz"
+        },
+        {
+          "id": "b5",
+          "label": "63 Hz"
+        },
+        {
+          "id": "b6",
+          "label": "80 Hz"
+        },
+        {
+          "id": "b7",
+          "label": "100 Hz"
+        },
+        {
+          "id": "b8",
+          "label": "125 Hz"
+        },
+        {
+          "id": "b9",
+          "label": "160 Hz"
+        },
+        {
+          "id": "b10",
+          "label": "200 Hz"
+        },
+        {
+          "id": "b11",
+          "label": "250 Hz"
+        },
+        {
+          "id": "b12",
+          "label": "315 Hz"
+        },
+        {
+          "id": "b13",
+          "label": "400 Hz"
+        },
+        {
+          "id": "b14",
+          "label": "500 Hz"
+        },
+        {
+          "id": "b15",
+          "label": "630 Hz"
+        },
+        {
+          "id": "b16",
+          "label": "800 Hz"
+        },
+        {
+          "id": "b17",
+          "label": "1 kHz"
+        },
+        {
+          "id": "b18",
+          "label": "1.25 kHz"
+        },
+        {
+          "id": "b19",
+          "label": "1.6 kHz"
+        },
+        {
+          "id": "b20",
+          "label": "2 kHz"
+        },
+        {
+          "id": "b21",
+          "label": "2.5 kHz"
+        },
+        {
+          "id": "b22",
+          "label": "3.15 kHz"
+        },
+        {
+          "id": "b23",
+          "label": "4 kHz"
+        },
+        {
+          "id": "b24",
+          "label": "5 kHz"
+        },
+        {
+          "id": "b25",
+          "label": "6.3 kHz"
+        },
+        {
+          "id": "b26",
+          "label": "8 kHz"
+        },
+        {
+          "id": "b27",
+          "label": "10 kHz"
+        },
+        {
+          "id": "b28",
+          "label": "12.5 kHz"
+        },
+        {
+          "id": "b29",
+          "label": "16 kHz"
+        },
+        {
+          "id": "b30",
+          "label": "20 kHz"
+        },
+        {
+          "id": "gain",
+          "label": "Master Gain"
+        }
+      ]
+    },
+    {
+      "id": "highpass",
+      "name": "Highpass",
+      "params": [
+        {
+          "id": "cutoff",
+          "label": "Cutoff"
+        }
+      ]
+    },
+    {
+      "id": "lowpass",
+      "name": "Lowpass",
+      "params": [
+        {
+          "id": "cutoff",
+          "label": "Cutoff"
+        }
+      ]
+    },
+    {
+      "id": "notch",
+      "name": "Notch Filter",
+      "params": [
+        {
+          "id": "n1_on",
+          "label": "On"
+        },
+        {
+          "id": "n1_freq",
+          "label": "Frequency"
+        },
+        {
+          "id": "n1_gain",
+          "label": "Gain"
+        },
+        {
+          "id": "n2_on",
+          "label": "On"
+        },
+        {
+          "id": "n2_freq",
+          "label": "Frequency"
+        },
+        {
+          "id": "n2_gain",
+          "label": "Gain"
+        },
+        {
+          "id": "n3_on",
+          "label": "On"
+        },
+        {
+          "id": "n3_freq",
+          "label": "Frequency"
+        },
+        {
+          "id": "n3_gain",
+          "label": "Gain"
+        },
+        {
+          "id": "n4_on",
+          "label": "On"
+        },
+        {
+          "id": "n4_freq",
+          "label": "Frequency"
+        },
+        {
+          "id": "n4_gain",
+          "label": "Gain"
+        },
+        {
+          "id": "n5_on",
+          "label": "On"
+        },
+        {
+          "id": "n5_freq",
+          "label": "Frequency"
+        },
+        {
+          "id": "n5_gain",
+          "label": "Gain"
+        },
+        {
+          "id": "n6_on",
+          "label": "On"
+        },
+        {
+          "id": "n6_freq",
+          "label": "Frequency"
+        },
+        {
+          "id": "n6_gain",
+          "label": "Gain"
+        },
+        {
+          "id": "width",
+          "label": "Notch Width",
+          "options": [
+            "Narrow",
+            "Very Narrow",
+            "Super Narrow"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "parametric_eq",
+      "name": "Parametric Equalizer",
+      "params": [
+        {
+          "id": "master_gain",
+          "label": "Master Gain"
+        },
+        {
+          "id": "hp_on",
+          "label": "On"
+        },
+        {
+          "id": "hp_freq",
+          "label": "Frequency"
+        },
+        {
+          "id": "hp_slope",
+          "label": "Slope",
+          "options": [
+            "12 dB/oct",
+            "24 dB/oct",
+            "36 dB/oct",
+            "48 dB/oct"
+          ]
+        },
+        {
+          "id": "low_on",
+          "label": "On"
+        },
+        {
+          "id": "low_freq",
+          "label": "Frequency"
+        },
+        {
+          "id": "low_gain",
+          "label": "Gain"
+        },
+        {
+          "id": "low_q",
+          "label": "Q"
+        },
+        {
+          "id": "b1_on",
+          "label": "On"
+        },
+        {
+          "id": "b1_freq",
+          "label": "Frequency"
+        },
+        {
+          "id": "b1_gain",
+          "label": "Gain"
+        },
+        {
+          "id": "b1_q",
+          "label": "Q"
+        },
+        {
+          "id": "b2_on",
+          "label": "On"
+        },
+        {
+          "id": "b2_freq",
+          "label": "Frequency"
+        },
+        {
+          "id": "b2_gain",
+          "label": "Gain"
+        },
+        {
+          "id": "b2_q",
+          "label": "Q"
+        },
+        {
+          "id": "mid_on",
+          "label": "On"
+        },
+        {
+          "id": "mid_freq",
+          "label": "Frequency"
+        },
+        {
+          "id": "mid_gain",
+          "label": "Gain"
+        },
+        {
+          "id": "mid_q",
+          "label": "Q"
+        },
+        {
+          "id": "b4_on",
+          "label": "On"
+        },
+        {
+          "id": "b4_freq",
+          "label": "Frequency"
+        },
+        {
+          "id": "b4_gain",
+          "label": "Gain"
+        },
+        {
+          "id": "b4_q",
+          "label": "Q"
+        },
+        {
+          "id": "b5_on",
+          "label": "On"
+        },
+        {
+          "id": "b5_freq",
+          "label": "Frequency"
+        },
+        {
+          "id": "b5_gain",
+          "label": "Gain"
+        },
+        {
+          "id": "b5_q",
+          "label": "Q"
+        },
+        {
+          "id": "high_on",
+          "label": "On"
+        },
+        {
+          "id": "high_freq",
+          "label": "Frequency"
+        },
+        {
+          "id": "high_gain",
+          "label": "Gain"
+        },
+        {
+          "id": "high_q",
+          "label": "Q"
+        },
+        {
+          "id": "lp_on",
+          "label": "On"
+        },
+        {
+          "id": "lp_freq",
+          "label": "Frequency"
+        },
+        {
+          "id": "lp_slope",
+          "label": "Slope",
+          "options": [
+            "12 dB/oct",
+            "24 dB/oct",
+            "36 dB/oct",
+            "48 dB/oct"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "scientific_filter",
+      "name": "Scientific Filter",
+      "params": [
+        {
+          "id": "type",
+          "label": "Type",
+          "options": [
+            "Bessel",
+            "Butterworth",
+            "Chebyshev",
+            "Elliptical"
+          ]
+        },
+        {
+          "id": "mode",
+          "label": "Mode",
+          "options": [
+            "Low Pass",
+            "High Pass",
+            "Band Pass",
+            "Band Stop"
+          ]
+        },
+        {
+          "id": "order",
+          "label": "Order"
+        },
+        {
+          "id": "cutoff",
+          "label": "Cutoff"
+        },
+        {
+          "id": "high_cutoff",
+          "label": "High Cutoff"
+        },
+        {
+          "id": "ripple",
+          "label": "Passband Ripple"
+        },
+        {
+          "id": "stop_atten",
+          "label": "Stopband Attenuation"
+        },
+        {
+          "id": "gain",
+          "label": "Master Gain"
+        }
+      ]
+    },
+    {
+      "id": "simple_notch",
+      "name": "Simple Notch Filter",
+      "params": [
+        {
+          "id": "center",
+          "label": "Center"
+        },
+        {
+          "id": "q",
+          "label": "Q"
+        }
+      ]
+    },
+    {
+      "id": "simple_eq",
+      "name": "Simple Parametric EQ",
+      "params": [
+        {
+          "id": "center",
+          "label": "Center"
+        },
+        {
+          "id": "q",
+          "label": "Q"
+        },
+        {
+          "id": "boost",
+          "label": "Boost"
+        }
+      ]
+    },
+    {
+      "id": "treble",
+      "name": "Treble",
+      "params": [
+        {
+          "id": "boost",
+          "label": "Boost"
+        }
+      ]
+    },
+    {
+      "id": "chorus_flanger",
+      "name": "Chorus/Flanger",
+      "params": [
+        {
+          "id": "mode",
+          "label": "Mode",
+          "options": [
+            "Chorus",
+            "Flanger"
+          ]
+        },
+        {
+          "id": "speed",
+          "label": "Speed"
+        },
+        {
+          "id": "width",
+          "label": "Width"
+        },
+        {
+          "id": "intensity",
+          "label": "Intensity"
+        },
+        {
+          "id": "transience",
+          "label": "Transience"
+        },
+        {
+          "id": "mix",
+          "label": "Mix"
+        }
+      ]
+    },
+    {
+      "id": "flanger",
+      "name": "Flanger",
+      "params": [
+        {
+          "id": "initial_delay",
+          "label": "Initial Delay"
+        },
+        {
+          "id": "final_delay",
+          "label": "Final Delay"
+        },
+        {
+          "id": "stereo_phasing",
+          "label": "Stereo Phasing"
+        },
+        {
+          "id": "feedback",
+          "label": "Feedback"
+        },
+        {
+          "id": "rate",
+          "label": "Modulation Rate"
+        },
+        {
+          "id": "inverted",
+          "label": "Inverted"
+        },
+        {
+          "id": "special",
+          "label": "Special Effects"
+        },
+        {
+          "id": "sinusoidal",
+          "label": "Sinusoidal"
+        },
+        {
+          "id": "mix",
+          "label": "Mix"
+        }
+      ]
+    },
+    {
+      "id": "phaser",
+      "name": "Phaser",
+      "params": [
+        {
+          "id": "stages",
+          "label": "Stages"
+        },
+        {
+          "id": "intensity",
+          "label": "Intensity"
+        },
+        {
+          "id": "depth",
+          "label": "Depth"
+        },
+        {
+          "id": "rate",
+          "label": "Modulation Rate"
+        },
+        {
+          "id": "phase_diff",
+          "label": "Phase Difference"
+        },
+        {
+          "id": "upper_freq",
+          "label": "Upper Frequency"
+        },
+        {
+          "id": "feedback",
+          "label": "Feedback"
+        },
+        {
+          "id": "mix",
+          "label": "Mix"
+        },
+        {
+          "id": "output",
+          "label": "Output Gain"
+        }
+      ]
+    },
+    {
+      "id": "declicker",
+      "name": "Automatic Click Remover",
+      "params": [
+        {
+          "id": "threshold",
+          "label": "Threshold"
+        },
+        {
+          "id": "complexity",
+          "label": "Complexity"
+        }
+      ]
+    },
+    {
+      "id": "dehummer",
+      "name": "DeHummer",
+      "params": [
+        {
+          "id": "freq",
+          "label": "Frequency",
+          "options": [
+            "50 Hz",
+            "60 Hz"
+          ]
+        },
+        {
+          "id": "gain",
+          "label": "Gain"
+        },
+        {
+          "id": "harmonics",
+          "label": "Number of Harmonics"
+        },
+        {
+          "id": "q",
+          "label": "Q"
+        }
+      ]
+    },
+    {
+      "id": "denoise",
+      "name": "DeNoise",
+      "params": [
+        {
+          "id": "amount",
+          "label": "Amount"
+        }
+      ]
+    },
+    {
+      "id": "dereverb",
+      "name": "DeReverb",
+      "params": [
+        {
+          "id": "amount",
+          "label": "Amount"
+        },
+        {
+          "id": "rt60",
+          "label": "Decay Time (RT60)"
+        }
+      ]
+    },
+    {
+      "id": "speech_enhance",
+      "name": "Enhance Speech",
+      "params": [
+        {
+          "id": "mix",
+          "label": "Mix"
+        },
+        {
+          "id": "tone",
+          "label": "Voice",
+          "options": [
+            "Low Tone",
+            "High Tone"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "convolution_reverb",
+      "name": "Convolution Reverb",
+      "params": [
+        {
+          "id": "impulse",
+          "label": "Impulse",
+          "options": [
+            "Small Room",
+            "Medium Room",
+            "Large Hall",
+            "Cathedral",
+            "Plate",
+            "Ambience",
+            "Vocal Booth"
+          ]
+        },
+        {
+          "id": "mix",
+          "label": "Mix"
+        },
+        {
+          "id": "room_size",
+          "label": "Room Size"
+        },
+        {
+          "id": "damping_lf",
+          "label": "Damping LF"
+        },
+        {
+          "id": "damping_hf",
+          "label": "Damping HF"
+        },
+        {
+          "id": "predelay",
+          "label": "Pre-Delay"
+        },
+        {
+          "id": "width",
+          "label": "Width"
+        },
+        {
+          "id": "gain",
+          "label": "Gain"
+        }
+      ]
+    },
+    {
+      "id": "studio_reverb",
+      "name": "Studio Reverb",
+      "params": [
+        {
+          "id": "room",
+          "label": "Room Size"
+        },
+        {
+          "id": "decay",
+          "label": "Decay"
+        },
+        {
+          "id": "damping",
+          "label": "High Frequency Damping"
+        },
+        {
+          "id": "dry",
+          "label": "Dry"
+        },
+        {
+          "id": "wet",
+          "label": "Wet"
+        }
+      ]
+    },
+    {
+      "id": "surround_reverb",
+      "name": "Surround Reverb",
+      "params": [
+        {
+          "id": "center_input",
+          "label": "Center Input"
+        },
+        {
+          "id": "room_size",
+          "label": "Room Size"
+        },
+        {
+          "id": "decay",
+          "label": "Decay"
+        },
+        {
+          "id": "predelay",
+          "label": "Pre-Delay"
+        },
+        {
+          "id": "damping",
+          "label": "Damping"
+        },
+        {
+          "id": "early",
+          "label": "Early Reflections"
+        },
+        {
+          "id": "low_cut",
+          "label": "Low Frequency Cut"
+        },
+        {
+          "id": "high_cut",
+          "label": "High Frequency Cut"
+        },
+        {
+          "id": "width",
+          "label": "Width"
+        },
+        {
+          "id": "dry",
+          "label": "Dry"
+        },
+        {
+          "id": "wet",
+          "label": "Wet"
+        }
+      ]
+    },
+    {
+      "id": "binauralizer",
+      "name": "Binauralizer - Ambisonics",
+      "params": [
+        {
+          "id": "angle",
+          "label": "Speaker Angle"
+        },
+        {
+          "id": "head_size",
+          "label": "Head Size"
+        },
+        {
+          "id": "mix",
+          "label": "Mix"
+        }
+      ]
+    },
+    {
+      "id": "distortion",
+      "name": "Distortion",
+      "params": [
+        {
+          "id": "drive",
+          "label": "Drive"
+        },
+        {
+          "id": "curve",
+          "label": "Curve",
+          "options": [
+            "Soft Clip",
+            "Hard Clip",
+            "Tube",
+            "Foldback"
+          ]
+        },
+        {
+          "id": "symmetry",
+          "label": "Asymmetry"
+        },
+        {
+          "id": "tone",
+          "label": "Tone"
+        },
+        {
+          "id": "output",
+          "label": "Output Gain"
+        },
+        {
+          "id": "mix",
+          "label": "Mix"
+        }
+      ]
+    },
+    {
+      "id": "fill_left",
+      "name": "Fill Left with Right",
+      "params": []
+    },
+    {
+      "id": "fill_right",
+      "name": "Fill Right with Left",
+      "params": []
+    },
+    {
+      "id": "guitar_suite",
+      "name": "GuitarSuite",
+      "params": [
+        {
+          "id": "compressor",
+          "label": "Compressor"
+        },
+        {
+          "id": "distortion",
+          "label": "Distortion"
+        },
+        {
+          "id": "dist_type",
+          "label": "Distortion Type",
+          "options": [
+            "Soft",
+            "Hard",
+            "Fuzz"
+          ]
+        },
+        {
+          "id": "amp",
+          "label": "Amplifier",
+          "options": [
+            "None",
+            "Clean Combo",
+            "British Stack",
+            "Tweed",
+            "Modern High Gain"
+          ]
+        },
+        {
+          "id": "filter",
+          "label": "Filter",
+          "options": [
+            "None",
+            "Low Pass",
+            "High Pass",
+            "Band Pass"
+          ]
+        },
+        {
+          "id": "filter_freq",
+          "label": "Filter Frequency"
+        },
+        {
+          "id": "filter_res",
+          "label": "Filter Resonance"
+        },
+        {
+          "id": "mix",
+          "label": "Mix"
+        },
+        {
+          "id": "output",
+          "label": "Output Gain"
+        }
+      ]
+    },
+    {
+      "id": "invert_a",
+      "name": "Invert",
+      "params": []
+    },
+    {
+      "id": "loudness_radar",
+      "name": "Loudness Meter",
+      "params": [
+        {
+          "id": "target",
+          "label": "Target Loudness"
+        }
+      ]
+    },
+    {
+      "id": "mastering",
+      "name": "Mastering",
+      "params": [
+        {
+          "id": "eq_low",
+          "label": "Low Shelf Gain"
+        },
+        {
+          "id": "eq_mid_freq",
+          "label": "Peak Frequency"
+        },
+        {
+          "id": "eq_mid",
+          "label": "Peak Gain"
+        },
+        {
+          "id": "eq_high",
+          "label": "High Shelf Gain"
+        },
+        {
+          "id": "reverb",
+          "label": "Reverb Amount"
+        },
+        {
+          "id": "exciter",
+          "label": "Exciter Amount"
+        },
+        {
+          "id": "exciter_mode",
+          "label": "Exciter Mode",
+          "options": [
+            "Retro",
+            "Tape",
+            "Tube"
+          ]
+        },
+        {
+          "id": "widener",
+          "label": "Widener"
+        },
+        {
+          "id": "loudness",
+          "label": "Loudness Maximizer"
+        },
+        {
+          "id": "output",
+          "label": "Output Gain"
+        }
+      ]
+    },
+    {
+      "id": "panner_ambisonics",
+      "name": "Panner - Ambisonics",
+      "params": [
+        {
+          "id": "pan",
+          "label": "Pan"
+        },
+        {
+          "id": "tilt",
+          "label": "Tilt"
+        },
+        {
+          "id": "roll",
+          "label": "Roll"
+        }
+      ]
+    },
+    {
+      "id": "swap_channels",
+      "name": "Swap Channels",
+      "params": []
+    },
+    {
+      "id": "vocal_enhancer",
+      "name": "Vocal Enhancer",
+      "params": [
+        {
+          "id": "mode",
+          "label": "Mode",
+          "options": [
+            "Male",
+            "Female",
+            "Music"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stereo_expander",
+      "name": "Stereo Expander",
+      "params": [
+        {
+          "id": "center_pan",
+          "label": "Center Channel Pan"
+        },
+        {
+          "id": "expand",
+          "label": "Stereo Expand"
+        }
+      ]
+    },
+    {
+      "id": "stereo_width",
+      "name": "Stereo Width",
+      "params": [
+        {
+          "id": "width",
+          "label": "Width"
+        }
+      ]
+    },
+    {
+      "id": "pitch_shifter",
+      "name": "Pitch Shifter",
+      "params": [
+        {
+          "id": "semitones",
+          "label": "Semi-tones"
+        },
+        {
+          "id": "cents",
+          "label": "Cents"
+        }
+      ]
+    },
+    {
+      "id": "balance_a",
+      "name": "Balance",
+      "params": [
+        {
+          "id": "balance",
+          "label": "Balance"
+        }
+      ]
+    },
+    {
+      "id": "mute",
+      "name": "Mute",
+      "params": [
+        {
+          "id": "mute",
+          "label": "Mute"
+        }
+      ]
+    },
+    {
+      "id": "volume_a",
+      "name": "Volume",
+      "params": [
+        {
+          "id": "bypass",
+          "label": "Bypass"
+        },
+        {
+          "id": "level",
+          "label": "Level"
+        }
+      ]
+    },
+    {
+      "id": "lighting_effects",
+      "name": "Lighting Effects",
+      "params": [
+        {
+          "id": "l1_type",
+          "label": "Light Type",
+          "options": [
+            "None",
+            "Directional",
+            "Omni",
+            "Spotlight"
+          ]
+        },
+        {
+          "id": "l1_color",
+          "label": "Light Color"
+        },
+        {
+          "id": "l1_center",
+          "label": "Center"
+        },
+        {
+          "id": "l1_major",
+          "label": "Major Radius"
+        },
+        {
+          "id": "l1_minor",
+          "label": "Minor Radius"
+        },
+        {
+          "id": "l1_angle",
+          "label": "Angle"
+        },
+        {
+          "id": "l1_intensity",
+          "label": "Intensity"
+        },
+        {
+          "id": "l1_focus",
+          "label": "Focus"
+        },
+        {
+          "id": "l2_type",
+          "label": "Light Type",
+          "options": [
+            "None",
+            "Directional",
+            "Omni",
+            "Spotlight"
+          ]
+        },
+        {
+          "id": "l2_color",
+          "label": "Light Color"
+        },
+        {
+          "id": "l2_center",
+          "label": "Center"
+        },
+        {
+          "id": "l2_major",
+          "label": "Major Radius"
+        },
+        {
+          "id": "l2_minor",
+          "label": "Minor Radius"
+        },
+        {
+          "id": "l2_angle",
+          "label": "Angle"
+        },
+        {
+          "id": "l2_intensity",
+          "label": "Intensity"
+        },
+        {
+          "id": "l2_focus",
+          "label": "Focus"
+        },
+        {
+          "id": "l3_type",
+          "label": "Light Type",
+          "options": [
+            "None",
+            "Directional",
+            "Omni",
+            "Spotlight"
+          ]
+        },
+        {
+          "id": "l3_color",
+          "label": "Light Color"
+        },
+        {
+          "id": "l3_center",
+          "label": "Center"
+        },
+        {
+          "id": "l3_major",
+          "label": "Major Radius"
+        },
+        {
+          "id": "l3_minor",
+          "label": "Minor Radius"
+        },
+        {
+          "id": "l3_angle",
+          "label": "Angle"
+        },
+        {
+          "id": "l3_intensity",
+          "label": "Intensity"
+        },
+        {
+          "id": "l3_focus",
+          "label": "Focus"
+        },
+        {
+          "id": "l4_type",
+          "label": "Light Type",
+          "options": [
+            "None",
+            "Directional",
+            "Omni",
+            "Spotlight"
+          ]
+        },
+        {
+          "id": "l4_color",
+          "label": "Light Color"
+        },
+        {
+          "id": "l4_center",
+          "label": "Center"
+        },
+        {
+          "id": "l4_major",
+          "label": "Major Radius"
+        },
+        {
+          "id": "l4_minor",
+          "label": "Minor Radius"
+        },
+        {
+          "id": "l4_angle",
+          "label": "Angle"
+        },
+        {
+          "id": "l4_intensity",
+          "label": "Intensity"
+        },
+        {
+          "id": "l4_focus",
+          "label": "Focus"
+        },
+        {
+          "id": "l5_type",
+          "label": "Light Type",
+          "options": [
+            "None",
+            "Directional",
+            "Omni",
+            "Spotlight"
+          ]
+        },
+        {
+          "id": "l5_color",
+          "label": "Light Color"
+        },
+        {
+          "id": "l5_center",
+          "label": "Center"
+        },
+        {
+          "id": "l5_major",
+          "label": "Major Radius"
+        },
+        {
+          "id": "l5_minor",
+          "label": "Minor Radius"
+        },
+        {
+          "id": "l5_angle",
+          "label": "Angle"
+        },
+        {
+          "id": "l5_intensity",
+          "label": "Intensity"
+        },
+        {
+          "id": "l5_focus",
+          "label": "Focus"
+        },
+        {
+          "id": "ambient_color",
+          "label": "Ambience Light Color"
+        },
+        {
+          "id": "ambient",
+          "label": "Ambience Intensity"
+        },
+        {
+          "id": "gloss",
+          "label": "Surface Gloss"
+        },
+        {
+          "id": "material",
+          "label": "Surface Material"
+        },
+        {
+          "id": "exposure",
+          "label": "Exposure"
+        },
+        {
+          "id": "bump_height",
+          "label": "Bump Height"
+        },
+        {
+          "id": "white_high",
+          "label": "White Is High"
+        }
+      ]
+    },
+    {
+      "id": "bokeh_blur",
+      "name": "Bokeh Blur",
+      "params": [
+        {
+          "id": "amount",
+          "label": "Blur Amount"
+        },
+        {
+          "id": "shape",
+          "label": "Iris Shape",
+          "options": [
+            "Circle",
+            "Triangle",
+            "Square",
+            "Pentagon",
+            "Hexagon",
+            "Octagon"
+          ]
+        },
+        {
+          "id": "rotation",
+          "label": "Iris Rotation"
+        },
+        {
+          "id": "highlight",
+          "label": "Highlight Brightness"
+        },
+        {
+          "id": "threshold",
+          "label": "Highlight Threshold"
+        }
+      ]
+    },
+    {
+      "id": "channel_blur",
+      "name": "Channel Blur",
+      "params": [
+        {
+          "id": "red",
+          "label": "Red Blurriness"
+        },
+        {
+          "id": "green",
+          "label": "Green Blurriness"
+        },
+        {
+          "id": "blue",
+          "label": "Blue Blurriness"
+        },
+        {
+          "id": "alpha",
+          "label": "Alpha Blurriness"
+        },
+        {
+          "id": "repeat_edge",
+          "label": "Repeat Edge Pixels"
+        },
+        {
+          "id": "dimensions",
+          "label": "Blur Dimensions",
+          "options": [
+            "Horizontal and Vertical",
+            "Horizontal",
+            "Vertical"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "compound_blur",
+      "name": "Compound Blur",
+      "params": [
+        {
+          "id": "layer",
+          "label": "Blur Layer",
+          "options": [
+            "None",
+            "Video 1",
+            "Video 2",
+            "Video 3",
+            "Video 4",
+            "Video 5",
+            "Video 6",
+            "Video 7",
+            "Video 8"
+          ]
+        },
+        {
+          "id": "max",
+          "label": "Maximum Blur"
+        },
+        {
+          "id": "stretch",
+          "label": "Stretch Map to Fit"
+        },
+        {
+          "id": "invert",
+          "label": "Invert Blur"
+        }
+      ]
+    },
+    {
+      "id": "focus_blur",
+      "name": "Focus Blur",
+      "params": [
+        {
+          "id": "shape",
+          "label": "Focus Shape",
+          "options": [
+            "Radial",
+            "Linear"
+          ]
+        },
+        {
+          "id": "center",
+          "label": "Focus Point"
+        },
+        {
+          "id": "angle",
+          "label": "Angle"
+        },
+        {
+          "id": "size",
+          "label": "Focus Size"
+        },
+        {
+          "id": "feather",
+          "label": "Feather"
+        },
+        {
+          "id": "amount",
+          "label": "Blur Amount"
+        },
+        {
+          "id": "show",
+          "label": "Show Focus Area"
+        }
+      ]
+    },
+    {
+      "id": "reduce_interlace_flicker",
+      "name": "Reduce Interlace Flicker",
+      "params": [
+        {
+          "id": "softness",
+          "label": "Softness"
+        }
+      ]
+    },
+    {
+      "id": "asc_cdl",
+      "name": "ASC CDL",
+      "params": [
+        {
+          "id": "r_slope",
+          "label": "Red Slope"
+        },
+        {
+          "id": "r_offset",
+          "label": "Red Offset"
+        },
+        {
+          "id": "r_power",
+          "label": "Red Power"
+        },
+        {
+          "id": "g_slope",
+          "label": "Green Slope"
+        },
+        {
+          "id": "g_offset",
+          "label": "Green Offset"
+        },
+        {
+          "id": "g_power",
+          "label": "Green Power"
+        },
+        {
+          "id": "b_slope",
+          "label": "Blue Slope"
+        },
+        {
+          "id": "b_offset",
+          "label": "Blue Offset"
+        },
+        {
+          "id": "b_power",
+          "label": "Blue Power"
+        },
+        {
+          "id": "saturation",
+          "label": "Saturation"
+        }
+      ]
+    },
+    {
+      "id": "video_limiter",
+      "name": "Video Limiter",
+      "params": [
+        {
+          "id": "clip_level",
+          "label": "Clip Level",
+          "options": [
+            "100 IRE",
+            "101 IRE",
+            "102 IRE",
+            "103 IRE",
+            "104 IRE",
+            "105 IRE",
+            "106 IRE",
+            "107 IRE",
+            "108 IRE",
+            "109 IRE"
+          ]
+        },
+        {
+          "id": "compression",
+          "label": "Compression Before Clipping",
+          "options": [
+            "None",
+            "3%",
+            "5%",
+            "10%",
+            "20%"
+          ]
+        },
+        {
+          "id": "axis",
+          "label": "Reduce Axis",
+          "options": [
+            "Luma",
+            "Chroma",
+            "Luma and Chroma",
+            "Smart Limit"
+          ]
+        },
+        {
+          "id": "gamut_warning",
+          "label": "Gamut Warning"
+        },
+        {
+          "id": "warning_color",
+          "label": "Gamut Warning Color"
+        }
+      ]
+    },
+    {
+      "id": "vignette",
+      "name": "Vignette",
+      "params": [
+        {
+          "id": "amount",
+          "label": "Amount"
+        },
+        {
+          "id": "midpoint",
+          "label": "Midpoint"
+        },
+        {
+          "id": "roundness",
+          "label": "Roundness"
+        },
+        {
+          "id": "feather",
+          "label": "Feather"
+        },
+        {
+          "id": "color",
+          "label": "Color"
+        }
+      ]
+    },
+    {
+      "id": "corner_pin",
+      "name": "Corner Pin",
+      "params": [
+        {
+          "id": "upper_left",
+          "label": "Upper Left"
+        },
+        {
+          "id": "upper_right",
+          "label": "Upper Right"
+        },
+        {
+          "id": "lower_left",
+          "label": "Lower Left"
+        },
+        {
+          "id": "lower_right",
+          "label": "Lower Right"
+        }
+      ]
+    },
+    {
+      "id": "magnify",
+      "name": "Magnify",
+      "params": [
+        {
+          "id": "shape",
+          "label": "Shape",
+          "options": [
+            "Circle",
+            "Square"
+          ]
+        },
+        {
+          "id": "center",
+          "label": "Center"
+        },
+        {
+          "id": "magnification",
+          "label": "Magnification"
+        },
+        {
+          "id": "size",
+          "label": "Size"
+        },
+        {
+          "id": "feather",
+          "label": "Feather"
+        },
+        {
+          "id": "opacity",
+          "label": "Opacity"
+        },
+        {
+          "id": "mode",
+          "label": "Blending Mode",
+          "options": [
+            "Normal",
+            "Add",
+            "Screen",
+            "Multiply",
+            "Overlay"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "spherize",
+      "name": "Spherize",
+      "params": [
+        {
+          "id": "radius",
+          "label": "Radius"
+        },
+        {
+          "id": "center",
+          "label": "Center of Sphere"
+        }
+      ]
+    },
+    {
+      "id": "turbulent_displace",
+      "name": "Turbulent Displace",
+      "params": [
+        {
+          "id": "displacement",
+          "label": "Displacement",
+          "options": [
+            "Turbulent",
+            "Bulge",
+            "Twist",
+            "Turbulent Smoother",
+            "Bulge Smoother",
+            "Twist Smoother",
+            "Vertical Displacement",
+            "Horizontal Displacement",
+            "Cross Displacement"
+          ]
+        },
+        {
+          "id": "amount",
+          "label": "Amount"
+        },
+        {
+          "id": "size",
+          "label": "Size"
+        },
+        {
+          "id": "offset",
+          "label": "Offset (Turbulence)"
+        },
+        {
+          "id": "complexity",
+          "label": "Complexity"
+        },
+        {
+          "id": "evolution",
+          "label": "Evolution"
+        },
+        {
+          "id": "cycle",
+          "label": "Cycle Evolution"
+        },
+        {
+          "id": "cycle_revs",
+          "label": "Cycle (in Revolutions)"
+        },
+        {
+          "id": "seed",
+          "label": "Random Seed"
+        },
+        {
+          "id": "pinning",
+          "label": "Pinning",
+          "options": [
+            "None",
+            "Pin All",
+            "Pin Horizontal",
+            "Pin Vertical"
+          ]
+        },
+        {
+          "id": "antialias",
+          "label": "Antialiasing for Best Quality",
+          "options": [
+            "Low",
+            "High"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "warp_stabilizer",
+      "name": "Warp Stabilizer",
+      "params": [
+        {
+          "id": "result",
+          "label": "Result",
+          "options": [
+            "Smooth Motion",
+            "No Motion"
+          ]
+        },
+        {
+          "id": "smoothness",
+          "label": "Smoothness"
+        },
+        {
+          "id": "method",
+          "label": "Method",
+          "options": [
+            "Position",
+            "Position, Scale, Rotation",
+            "Perspective",
+            "Subspace Warp"
+          ]
+        },
+        {
+          "id": "preserve_scale",
+          "label": "Preserve Scale"
+        },
+        {
+          "id": "framing",
+          "label": "Framing",
+          "options": [
+            "Stabilize Only",
+            "Stabilize, Crop",
+            "Stabilize, Crop, Auto-scale",
+            "Stabilize, Synthesize Edges"
+          ]
+        },
+        {
+          "id": "max_scale",
+          "label": "Maximum Scale"
+        },
+        {
+          "id": "action_safe",
+          "label": "Action-Safe Margin"
+        },
+        {
+          "id": "additional_scale",
+          "label": "Additional Scale"
+        },
+        {
+          "id": "detailed",
+          "label": "Detailed Analysis"
+        },
+        {
+          "id": "crop_less",
+          "label": "Crop Less <-> Smooth More"
+        }
+      ]
+    },
+    {
+      "id": "gradient",
+      "name": "Gradient",
+      "params": [
+        {
+          "id": "start",
+          "label": "Gradient Start"
+        },
+        {
+          "id": "start_color",
+          "label": "Start Color"
+        },
+        {
+          "id": "end",
+          "label": "Gradient End"
+        },
+        {
+          "id": "end_color",
+          "label": "End Color"
+        },
+        {
+          "id": "shape",
+          "label": "Gradient Shape",
+          "options": [
+            "Linear",
+            "Radial",
+            "Reflected",
+            "Diamond"
+          ]
+        },
+        {
+          "id": "scatter",
+          "label": "Gradient Scatter"
+        },
+        {
+          "id": "midpoint",
+          "label": "Midpoint"
+        },
+        {
+          "id": "blend",
+          "label": "Blend With Original"
+        }
+      ]
+    },
+    {
+      "id": "channel_mix",
+      "name": "Channel Mix",
+      "params": [
+        {
+          "id": "rr",
+          "label": "Red-Red"
+        },
+        {
+          "id": "rg",
+          "label": "Red-Green"
+        },
+        {
+          "id": "rb",
+          "label": "Red-Blue"
+        },
+        {
+          "id": "rc",
+          "label": "Red-Const"
+        },
+        {
+          "id": "gr",
+          "label": "Green-Red"
+        },
+        {
+          "id": "gg",
+          "label": "Green-Green"
+        },
+        {
+          "id": "gb",
+          "label": "Green-Blue"
+        },
+        {
+          "id": "gc",
+          "label": "Green-Const"
+        },
+        {
+          "id": "br",
+          "label": "Blue-Red"
+        },
+        {
+          "id": "bg",
+          "label": "Blue-Green"
+        },
+        {
+          "id": "bb",
+          "label": "Blue-Blue"
+        },
+        {
+          "id": "bc",
+          "label": "Blue-Const"
+        },
+        {
+          "id": "monochrome",
+          "label": "Monochrome"
+        }
+      ]
+    },
+    {
+      "id": "color_replace",
+      "name": "Color Replace",
+      "params": [
+        {
+          "id": "similarity",
+          "label": "Similarity"
+        },
+        {
+          "id": "solid",
+          "label": "Solid Colors"
+        },
+        {
+          "id": "target",
+          "label": "Target Color"
+        },
+        {
+          "id": "replace",
+          "label": "Replace Color"
+        }
+      ]
+    },
+    {
+      "id": "rounded_crop",
+      "name": "Rounded Crop",
+      "params": [
+        {
+          "id": "left",
+          "label": "Left"
+        },
+        {
+          "id": "top",
+          "label": "Top"
+        },
+        {
+          "id": "right",
+          "label": "Right"
+        },
+        {
+          "id": "bottom",
+          "label": "Bottom"
+        },
+        {
+          "id": "radius",
+          "label": "Roundness"
+        },
+        {
+          "id": "feather",
+          "label": "Feather"
+        },
+        {
+          "id": "border",
+          "label": "Border Width"
+        },
+        {
+          "id": "border_color",
+          "label": "Border Color"
+        }
+      ]
+    },
+    {
+      "id": "alpha_adjust",
+      "name": "Alpha Adjust",
+      "params": [
+        {
+          "id": "opacity",
+          "label": "Opacity"
+        },
+        {
+          "id": "ignore",
+          "label": "Ignore Alpha"
+        },
+        {
+          "id": "invert",
+          "label": "Invert Alpha"
+        },
+        {
+          "id": "mask_only",
+          "label": "Mask Only"
+        }
+      ]
+    },
+    {
+      "id": "logo_cutout",
+      "name": "Logo Cutout",
+      "params": [
+        {
+          "id": "background",
+          "label": "Background",
+          "options": [
+            "White",
+            "Black",
+            "Custom Color"
+          ]
+        },
+        {
+          "id": "color",
+          "label": "Background Color"
+        },
+        {
+          "id": "threshold",
+          "label": "Threshold"
+        },
+        {
+          "id": "softness",
+          "label": "Softness"
+        },
+        {
+          "id": "unmultiply",
+          "label": "Remove Fringe"
+        },
+        {
+          "id": "invert",
+          "label": "Invert"
+        }
+      ]
+    },
+    {
+      "id": "echo_glow",
+      "name": "Echo Glow",
+      "params": [
+        {
+          "id": "threshold",
+          "label": "Threshold"
+        },
+        {
+          "id": "echoes",
+          "label": "Echoes"
+        },
+        {
+          "id": "radius",
+          "label": "Radius"
+        },
+        {
+          "id": "spread",
+          "label": "Spread"
+        },
+        {
+          "id": "intensity",
+          "label": "Intensity"
+        },
+        {
+          "id": "decay",
+          "label": "Decay"
+        },
+        {
+          "id": "color",
+          "label": "Glow Color"
+        }
+      ]
+    },
+    {
+      "id": "edge_glow",
+      "name": "Edge Glow",
+      "params": [
+        {
+          "id": "threshold",
+          "label": "Edge Threshold"
+        },
+        {
+          "id": "width",
+          "label": "Edge Width"
+        },
+        {
+          "id": "radius",
+          "label": "Glow Radius"
+        },
+        {
+          "id": "intensity",
+          "label": "Intensity"
+        },
+        {
+          "id": "color",
+          "label": "Glow Color"
+        },
+        {
+          "id": "only",
+          "label": "Glow Only"
+        }
+      ]
+    },
+    {
+      "id": "glint",
+      "name": "Glint",
+      "params": [
+        {
+          "id": "threshold",
+          "label": "Threshold"
+        },
+        {
+          "id": "rays",
+          "label": "Rays",
+          "options": [
+            "2",
+            "4",
+            "6",
+            "8"
+          ]
+        },
+        {
+          "id": "length",
+          "label": "Length"
+        },
+        {
+          "id": "rotation",
+          "label": "Rotation"
+        },
+        {
+          "id": "intensity",
+          "label": "Intensity"
+        },
+        {
+          "id": "color",
+          "label": "Color"
+        },
+        {
+          "id": "colorize",
+          "label": "Colorize"
+        }
+      ]
+    },
+    {
+      "id": "light_leaks",
+      "name": "Light Leaks",
+      "params": [
+        {
+          "id": "c1",
+          "label": "Color 1"
+        },
+        {
+          "id": "c2",
+          "label": "Color 2"
+        },
+        {
+          "id": "intensity",
+          "label": "Intensity"
+        },
+        {
+          "id": "scale",
+          "label": "Scale"
+        },
+        {
+          "id": "direction",
+          "label": "Direction"
+        },
+        {
+          "id": "speed",
+          "label": "Speed"
+        },
+        {
+          "id": "seed",
+          "label": "Random Seed"
+        },
+        {
+          "id": "mode",
+          "label": "Blending Mode",
+          "options": [
+            "Screen",
+            "Add",
+            "Overlay"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "rgb_split",
+      "name": "RGB Split",
+      "params": [
+        {
+          "id": "mode",
+          "label": "Mode",
+          "options": [
+            "Linear",
+            "Radial"
+          ]
+        },
+        {
+          "id": "amount",
+          "label": "Amount"
+        },
+        {
+          "id": "angle",
+          "label": "Angle"
+        },
+        {
+          "id": "center",
+          "label": "Center"
+        },
+        {
+          "id": "blend",
+          "label": "Blend With Original"
+        }
+      ]
+    },
+    {
+      "id": "volumetric_rays",
+      "name": "Volumetric Rays",
+      "params": [
+        {
+          "id": "center",
+          "label": "Source Point"
+        },
+        {
+          "id": "threshold",
+          "label": "Threshold"
+        },
+        {
+          "id": "length",
+          "label": "Ray Length"
+        },
+        {
+          "id": "intensity",
+          "label": "Intensity"
+        },
+        {
+          "id": "color",
+          "label": "Ray Color"
+        },
+        {
+          "id": "only",
+          "label": "Rays Only"
+        }
+      ]
+    },
+    {
+      "id": "wonder_glow",
+      "name": "Wonder Glow",
+      "params": [
+        {
+          "id": "threshold",
+          "label": "Threshold"
+        },
+        {
+          "id": "radius",
+          "label": "Radius"
+        },
+        {
+          "id": "intensity",
+          "label": "Intensity"
+        },
+        {
+          "id": "saturation",
+          "label": "Saturation"
+        },
+        {
+          "id": "use_color",
+          "label": "Use Glow Color"
+        },
+        {
+          "id": "color",
+          "label": "Glow Color"
+        },
+        {
+          "id": "mode",
+          "label": "Blending Mode",
+          "options": [
+            "Add",
+            "Screen"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "long_shadow",
+      "name": "Long Shadow",
+      "params": [
+        {
+          "id": "angle",
+          "label": "Angle"
+        },
+        {
+          "id": "length",
+          "label": "Length"
+        },
+        {
+          "id": "color",
+          "label": "Shadow Color"
+        },
+        {
+          "id": "opacity",
+          "label": "Opacity"
+        },
+        {
+          "id": "fade",
+          "label": "Fade"
+        },
+        {
+          "id": "only",
+          "label": "Shadow Only"
+        }
+      ]
+    },
+    {
+      "id": "brush_strokes",
+      "name": "Brush Strokes",
+      "params": [
+        {
+          "id": "angle",
+          "label": "Stroke Angle"
+        },
+        {
+          "id": "size",
+          "label": "Brush Size"
+        },
+        {
+          "id": "length",
+          "label": "Stroke Length"
+        },
+        {
+          "id": "density",
+          "label": "Stroke Density"
+        },
+        {
+          "id": "randomness",
+          "label": "Stroke Randomness"
+        },
+        {
+          "id": "surface",
+          "label": "Paint Surface",
+          "options": [
+            "Paint On Original Image",
+            "Paint On Transparent",
+            "Paint On White",
+            "Paint On Black"
+          ]
+        },
+        {
+          "id": "blend",
+          "label": "Blend With Original"
+        }
+      ]
+    },
+    {
+      "id": "color_emboss",
+      "name": "Color Emboss",
+      "params": [
+        {
+          "id": "direction",
+          "label": "Direction"
+        },
+        {
+          "id": "relief",
+          "label": "Relief"
+        },
+        {
+          "id": "contrast",
+          "label": "Contrast"
+        },
+        {
+          "id": "blend",
+          "label": "Blend With Original"
+        }
+      ]
+    },
+    {
+      "id": "roughen_edges",
+      "name": "Roughen Edges",
+      "params": [
+        {
+          "id": "edge_type",
+          "label": "Edge Type",
+          "options": [
+            "Roughen",
+            "Roughen Color",
+            "Cut",
+            "Spiky",
+            "Rusty",
+            "Rusty Color",
+            "Photocopy",
+            "Photocopy Color"
+          ]
+        },
+        {
+          "id": "edge_color",
+          "label": "Edge Color"
+        },
+        {
+          "id": "border",
+          "label": "Border"
+        },
+        {
+          "id": "sharpness",
+          "label": "Edge Sharpness"
+        },
+        {
+          "id": "influence",
+          "label": "Fractal Influence"
+        },
+        {
+          "id": "scale",
+          "label": "Scale"
+        },
+        {
+          "id": "stretch",
+          "label": "Stretch Width or Height"
+        },
+        {
+          "id": "offset",
+          "label": "Offset (Turbulence)"
+        },
+        {
+          "id": "complexity",
+          "label": "Complexity"
+        },
+        {
+          "id": "evolution",
+          "label": "Evolution"
+        },
+        {
+          "id": "seed",
+          "label": "Random Seed"
+        }
+      ]
+    },
+    {
+      "id": "posterize_time",
+      "name": "Posterize Time",
+      "params": [
+        {
+          "id": "rate",
+          "label": "Frame Rate"
+        }
+      ]
+    },
+    {
+      "id": "rotate_3d",
+      "name": "3D Rotate",
+      "params": [
+        {
+          "id": "rot_x",
+          "label": "X Rotation"
+        },
+        {
+          "id": "rot_y",
+          "label": "Y Rotation"
+        },
+        {
+          "id": "rot_z",
+          "label": "Z Rotation"
+        },
+        {
+          "id": "perspective",
+          "label": "Perspective"
+        },
+        {
+          "id": "z",
+          "label": "Z Position"
+        },
+        {
+          "id": "hide_back",
+          "label": "Hide Back Face"
+        }
+      ]
+    },
+    {
+      "id": "auto_reframe",
+      "name": "Auto Reframe",
+      "params": [
+        {
+          "id": "preset",
+          "label": "Motion Preset",
+          "options": [
+            "Slower Motion",
+            "Default",
+            "Faster Motion"
+          ]
+        },
+        {
+          "id": "offset",
+          "label": "Reframe Offset"
+        },
+        {
+          "id": "zoom",
+          "label": "Reframe Zoom"
+        },
+        {
+          "id": "aspect",
+          "label": "Target Aspect",
+          "options": [
+            "Sequence",
+            "Vertical 9:16",
+            "Square 1:1",
+            "Vertical 4:5",
+            "Horizontal 16:9"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "camera_shake",
+      "name": "Camera Shake",
+      "params": [
+        {
+          "id": "amount",
+          "label": "Position Amount"
+        },
+        {
+          "id": "rotation",
+          "label": "Rotation Amount"
+        },
+        {
+          "id": "zoom",
+          "label": "Zoom Amount"
+        },
+        {
+          "id": "frequency",
+          "label": "Frequency"
+        },
+        {
+          "id": "complexity",
+          "label": "Complexity"
+        },
+        {
+          "id": "motion_blur",
+          "label": "Motion Blur"
+        },
+        {
+          "id": "seed",
+          "label": "Random Seed"
+        }
+      ]
+    },
+    {
+      "id": "grow",
+      "name": "Grow",
+      "params": [
+        {
+          "id": "from",
+          "label": "Scale From"
+        },
+        {
+          "id": "to",
+          "label": "Scale To"
+        },
+        {
+          "id": "center",
+          "label": "Center"
+        },
+        {
+          "id": "easing",
+          "label": "Easing",
+          "options": [
+            "Linear",
+            "Ease In",
+            "Ease Out",
+            "Ease In and Out"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "shrink",
+      "name": "Shrink",
+      "params": [
+        {
+          "id": "from",
+          "label": "Scale From"
+        },
+        {
+          "id": "to",
+          "label": "Scale To"
+        },
+        {
+          "id": "center",
+          "label": "Center"
+        },
+        {
+          "id": "easing",
+          "label": "Easing",
+          "options": [
+            "Linear",
+            "Ease In",
+            "Ease Out",
+            "Ease In and Out"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "move",
+      "name": "Move",
+      "params": [
+        {
+          "id": "from",
+          "label": "Offset From"
+        },
+        {
+          "id": "to",
+          "label": "Offset To"
+        },
+        {
+          "id": "easing",
+          "label": "Easing",
+          "options": [
+            "Linear",
+            "Ease In",
+            "Ease Out",
+            "Ease In and Out"
+          ]
+        },
+        {
+          "id": "motion_blur",
+          "label": "Motion Blur"
+        }
+      ]
+    },
+    {
+      "id": "spin",
+      "name": "Spin",
+      "params": [
+        {
+          "id": "amount",
+          "label": "Rotation Amount"
+        },
+        {
+          "id": "center",
+          "label": "Center"
+        },
+        {
+          "id": "easing",
+          "label": "Easing",
+          "options": [
+            "Linear",
+            "Ease In",
+            "Ease Out",
+            "Ease In and Out"
+          ]
+        },
+        {
+          "id": "scale",
+          "label": "Scale"
+        }
+      ]
+    },
+    {
+      "id": "spacer",
+      "name": "Spacer",
+      "params": [
+        {
+          "id": "left",
+          "label": "Left"
+        },
+        {
+          "id": "top",
+          "label": "Top"
+        },
+        {
+          "id": "right",
+          "label": "Right"
+        },
+        {
+          "id": "bottom",
+          "label": "Bottom"
+        },
+        {
+          "id": "uniform",
+          "label": "Uniform Spacing"
+        },
+        {
+          "id": "radius",
+          "label": "Corner Radius"
+        },
+        {
+          "id": "fill",
+          "label": "Fill Background"
+        },
+        {
+          "id": "color",
+          "label": "Background Color"
+        }
+      ]
+    },
+    {
+      "id": "wiggle",
+      "name": "Wiggle",
+      "params": [
+        {
+          "id": "frequency",
+          "label": "Frequency"
+        },
+        {
+          "id": "amount",
+          "label": "Position Amount"
+        },
+        {
+          "id": "rotation",
+          "label": "Rotation Amount"
+        },
+        {
+          "id": "scale",
+          "label": "Scale Amount"
+        },
+        {
+          "id": "dimensions",
+          "label": "Dimensions",
+          "options": [
+            "Horizontal and Vertical",
+            "Horizontal",
+            "Vertical"
+          ]
+        },
+        {
+          "id": "seed",
+          "label": "Random Seed"
+        }
+      ]
+    },
+    {
+      "id": "auto_align",
+      "name": "Auto Align",
+      "params": [
+        {
+          "id": "horizontal",
+          "label": "Horizontal Alignment",
+          "options": [
+            "None",
+            "Left",
+            "Center",
+            "Right"
+          ]
+        },
+        {
+          "id": "vertical",
+          "label": "Vertical Alignment",
+          "options": [
+            "None",
+            "Top",
+            "Center",
+            "Bottom"
+          ]
+        },
+        {
+          "id": "margin_x",
+          "label": "Horizontal Margin"
+        },
+        {
+          "id": "margin_y",
+          "label": "Vertical Margin"
+        }
+      ]
+    },
+    {
+      "id": "cineon_converter",
+      "name": "Cineon Converter",
+      "params": [
+        {
+          "id": "conversion",
+          "label": "Conversion Type",
+          "options": [
+            "Log to Linear",
+            "Linear to Log",
+            "Log to Log"
+          ]
+        },
+        {
+          "id": "black10",
+          "label": "10 Bit Black Point"
+        },
+        {
+          "id": "black_internal",
+          "label": "Internal Black Point"
+        },
+        {
+          "id": "white10",
+          "label": "10 Bit White Point"
+        },
+        {
+          "id": "white_internal",
+          "label": "Internal White Point"
+        },
+        {
+          "id": "gamma",
+          "label": "Gamma"
+        },
+        {
+          "id": "rolloff",
+          "label": "Highlight Rolloff"
+        }
+      ]
+    },
+    {
+      "id": "clone",
+      "name": "Clone",
+      "params": [
+        {
+          "id": "columns",
+          "label": "Columns"
+        },
+        {
+          "id": "rows",
+          "label": "Rows"
+        },
+        {
+          "id": "gap",
+          "label": "Gap"
+        },
+        {
+          "id": "mirror",
+          "label": "Mirror Alternate"
+        }
+      ]
+    },
+    {
+      "id": "stroke",
+      "name": "Stroke",
+      "params": [
+        {
+          "id": "color",
+          "label": "Color"
+        },
+        {
+          "id": "width",
+          "label": "Width"
+        },
+        {
+          "id": "position",
+          "label": "Position",
+          "options": [
+            "Outside",
+            "Center",
+            "Inside"
+          ]
+        },
+        {
+          "id": "opacity",
+          "label": "Opacity"
+        },
+        {
+          "id": "only",
+          "label": "Stroke Only"
+        }
+      ]
+    },
+    {
+      "id": "metadata_burnin",
+      "name": "Metadata & Timecode Burn-in",
+      "params": [
+        {
+          "id": "source",
+          "label": "Source",
+          "options": [
+            "Sequence Timecode",
+            "Media Timecode",
+            "Clip Name",
+            "File Name",
+            "Frame Count",
+            "Sequence Name"
+          ]
+        },
+        {
+          "id": "position",
+          "label": "Position"
+        },
+        {
+          "id": "alignment",
+          "label": "Alignment",
+          "options": [
+            "Bottom Center",
+            "Bottom Left",
+            "Bottom Right",
+            "Top Center",
+            "Top Left",
+            "Top Right",
+            "Custom"
+          ]
+        },
+        {
+          "id": "size",
+          "label": "Size"
+        },
+        {
+          "id": "color",
+          "label": "Text Color"
+        },
+        {
+          "id": "opacity",
+          "label": "Background Opacity"
+        },
+        {
+          "id": "prefix",
+          "label": "Prefix"
+        }
+      ]
+    },
+    {
+      "id": "echo",
+      "name": "Echo",
+      "params": [
+        {
+          "id": "time",
+          "label": "Echo Time (seconds)"
+        },
+        {
+          "id": "count",
+          "label": "Number Of Echoes"
+        },
+        {
+          "id": "start",
+          "label": "Starting Intensity"
+        },
+        {
+          "id": "decay",
+          "label": "Decay"
+        },
+        {
+          "id": "operator",
+          "label": "Echo Operator",
+          "options": [
+            "Add",
+            "Maximum",
+            "Minimum",
+            "Screen",
+            "Composite In Back",
+            "Composite In Front",
+            "Blend"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "lightning",
+      "name": "Lightning",
+      "params": [
+        {
+          "id": "start",
+          "label": "Start Point"
+        },
+        {
+          "id": "end",
+          "label": "End Point"
+        },
+        {
+          "id": "segments",
+          "label": "Segments"
+        },
+        {
+          "id": "amplitude",
+          "label": "Amplitude"
+        },
+        {
+          "id": "detail",
+          "label": "Detail Level"
+        },
+        {
+          "id": "detail_amplitude",
+          "label": "Detail Amplitude"
+        },
+        {
+          "id": "branching",
+          "label": "Branching"
+        },
+        {
+          "id": "speed",
+          "label": "Speed"
+        },
+        {
+          "id": "width",
+          "label": "Width"
+        },
+        {
+          "id": "core",
+          "label": "Core Width"
+        },
+        {
+          "id": "outside",
+          "label": "Outside Color"
+        },
+        {
+          "id": "inside",
+          "label": "Inside Color"
+        },
+        {
+          "id": "seed",
+          "label": "Random Seed"
+        },
+        {
+          "id": "mode",
+          "label": "Blending Mode",
+          "options": [
+            "Normal",
+            "Add",
+            "Screen",
+            "Multiply",
+            "Overlay"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cell_pattern",
+      "name": "Cell Pattern",
+      "params": [
+        {
+          "id": "pattern",
+          "label": "Cell Pattern",
+          "options": [
+            "Bubbles",
+            "Crystals",
+            "Plates",
+            "Static Plates",
+            "Crystallize",
+            "Pillow",
+            "Mixed Crystals",
+            "Tubular"
+          ]
+        },
+        {
+          "id": "invert",
+          "label": "Invert"
+        },
+        {
+          "id": "contrast",
+          "label": "Contrast"
+        },
+        {
+          "id": "overflow",
+          "label": "Overflow",
+          "options": [
+            "Clip",
+            "Soft Clamp",
+            "Wrap Back"
+          ]
+        },
+        {
+          "id": "disperse",
+          "label": "Disperse"
+        },
+        {
+          "id": "size",
+          "label": "Size"
+        },
+        {
+          "id": "offset",
+          "label": "Offset"
+        },
+        {
+          "id": "evolution",
+          "label": "Evolution"
+        },
+        {
+          "id": "seed",
+          "label": "Random Seed"
+        }
+      ]
+    },
+    {
+      "id": "checkerboard",
+      "name": "Checkerboard",
+      "params": [
+        {
+          "id": "anchor",
+          "label": "Anchor"
+        },
+        {
+          "id": "width",
+          "label": "Width"
+        },
+        {
+          "id": "height",
+          "label": "Height"
+        },
+        {
+          "id": "square",
+          "label": "Square (Width Only)"
+        },
+        {
+          "id": "feather",
+          "label": "Feather"
+        },
+        {
+          "id": "color",
+          "label": "Color"
+        },
+        {
+          "id": "opacity",
+          "label": "Opacity"
+        },
+        {
+          "id": "mode",
+          "label": "Blending Mode",
+          "options": [
+            "None",
+            "Normal",
+            "Add",
+            "Multiply",
+            "Screen",
+            "Overlay"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ellipse",
+      "name": "Ellipse",
+      "params": [
+        {
+          "id": "center",
+          "label": "Center"
+        },
+        {
+          "id": "width",
+          "label": "Width"
+        },
+        {
+          "id": "height",
+          "label": "Height"
+        },
+        {
+          "id": "thickness",
+          "label": "Thickness"
+        },
+        {
+          "id": "softness",
+          "label": "Softness"
+        },
+        {
+          "id": "inside",
+          "label": "Inside Color"
+        },
+        {
+          "id": "outside",
+          "label": "Outside Color"
+        },
+        {
+          "id": "composite",
+          "label": "Composite on Original"
+        }
+      ]
+    },
+    {
+      "id": "paint_bucket",
+      "name": "Paint Bucket",
+      "params": [
+        {
+          "id": "point",
+          "label": "Fill Point"
+        },
+        {
+          "id": "selector",
+          "label": "Fill Selector",
+          "options": [
+            "Color & Alpha",
+            "Straight Color",
+            "Transparency",
+            "Opacity"
+          ]
+        },
+        {
+          "id": "tolerance",
+          "label": "Tolerance"
+        },
+        {
+          "id": "invert",
+          "label": "Invert Fill"
+        },
+        {
+          "id": "color",
+          "label": "Color"
+        },
+        {
+          "id": "opacity",
+          "label": "Opacity"
+        },
+        {
+          "id": "mode",
+          "label": "Blending Mode",
+          "options": [
+            "Normal",
+            "Behind",
+            "Add",
+            "Multiply",
+            "Screen"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "write_on",
+      "name": "Write-on",
+      "params": [
+        {
+          "id": "brush",
+          "label": "Brush Position"
+        },
+        {
+          "id": "color",
+          "label": "Color"
+        },
+        {
+          "id": "size",
+          "label": "Brush Size"
+        },
+        {
+          "id": "hardness",
+          "label": "Brush Hardness"
+        },
+        {
+          "id": "opacity",
+          "label": "Brush Opacity"
+        },
+        {
+          "id": "stroke_length",
+          "label": "Stroke Length (secs)"
+        },
+        {
+          "id": "spacing",
+          "label": "Brush Spacing (secs)"
+        },
+        {
+          "id": "style",
+          "label": "Paint Style",
+          "options": [
+            "On Original Image",
+            "On Transparent",
+            "Reveal Original Image"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "alpha_glow",
+      "name": "Alpha Glow",
+      "params": [
+        {
+          "id": "glow",
+          "label": "Glow"
+        },
+        {
+          "id": "brightness",
+          "label": "Brightness"
+        },
+        {
+          "id": "start_color",
+          "label": "Start Color"
+        },
+        {
+          "id": "end_color",
+          "label": "End Color"
+        },
+        {
+          "id": "use_end",
+          "label": "Use End Color"
+        },
+        {
+          "id": "fade_out",
+          "label": "Fade Out"
+        }
+      ]
+    },
+    {
+      "id": "block_dissolve",
+      "name": "Block Dissolve",
+      "params": [
+        {
+          "id": "completion",
+          "label": "Transition Completion"
+        },
+        {
+          "id": "block_w",
+          "label": "Block Width"
+        },
+        {
+          "id": "block_h",
+          "label": "Block Height"
+        },
+        {
+          "id": "feather",
+          "label": "Feather"
+        },
+        {
+          "id": "soft",
+          "label": "Soft Edges (Best Quality)"
+        }
+      ]
+    },
+    {
+      "id": "directional_blur_legacy",
+      "name": "Directional Blur (Legacy)",
+      "params": [
+        {
+          "id": "direction",
+          "label": "Direction"
+        },
+        {
+          "id": "length",
+          "label": "Blur Length"
+        }
+      ]
+    },
+    {
+      "id": "gaussian_blur_legacy",
+      "name": "Gaussian Blur (Legacy)",
+      "params": [
+        {
+          "id": "blurriness",
+          "label": "Blurriness"
+        },
+        {
+          "id": "dimensions",
+          "label": "Blur Dimensions",
+          "options": [
+            "Horizontal and Vertical",
+            "Horizontal",
+            "Vertical"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "gradient_wipe_legacy",
+      "name": "Gradient Wipe (Legacy)",
+      "params": [
+        {
+          "id": "completion",
+          "label": "Transition Completion"
+        },
+        {
+          "id": "softness",
+          "label": "Transition Softness"
+        },
+        {
+          "id": "layer",
+          "label": "Gradient Layer",
+          "options": [
+            "None",
+            "Video 1",
+            "Video 2",
+            "Video 3",
+            "Video 4",
+            "Video 5",
+            "Video 6",
+            "Video 7",
+            "Video 8"
+          ]
+        },
+        {
+          "id": "placement",
+          "label": "Gradient Placement",
+          "options": [
+            "Tile Gradient",
+            "Center Gradient",
+            "Stretch Gradient to Fit"
+          ]
+        },
+        {
+          "id": "invert",
+          "label": "Invert Gradient"
+        }
+      ]
+    },
+    {
+      "id": "linear_wipe_legacy",
+      "name": "Linear Wipe (Legacy)",
+      "params": [
+        {
+          "id": "completion",
+          "label": "Transition Completion"
+        },
+        {
+          "id": "angle",
+          "label": "Wipe Angle"
+        },
+        {
+          "id": "feather",
+          "label": "Feather"
+        }
+      ]
+    },
+    {
+      "id": "magnify_legacy",
+      "name": "Magnify (Legacy)",
+      "params": [
+        {
+          "id": "shape",
+          "label": "Shape",
+          "options": [
+            "Circle",
+            "Square"
+          ]
+        },
+        {
+          "id": "center",
+          "label": "Center"
+        },
+        {
+          "id": "magnification",
+          "label": "Magnification"
+        },
+        {
+          "id": "size",
+          "label": "Size"
+        },
+        {
+          "id": "feather",
+          "label": "Feather"
+        },
+        {
+          "id": "opacity",
+          "label": "Opacity"
+        },
+        {
+          "id": "mode",
+          "label": "Blending Mode",
+          "options": [
+            "Normal",
+            "Add",
+            "Screen",
+            "Multiply",
+            "Overlay"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mosaic_legacy",
+      "name": "Mosaic (Legacy)",
+      "params": [
+        {
+          "id": "horizontal",
+          "label": "Horizontal Blocks"
+        },
+        {
+          "id": "vertical",
+          "label": "Vertical Blocks"
+        },
+        {
+          "id": "sharp",
+          "label": "Sharp Colors"
+        }
+      ]
+    },
+    {
+      "id": "noise_legacy",
+      "name": "Noise (Legacy)",
+      "params": [
+        {
+          "id": "amount",
+          "label": "Amount of Noise"
+        },
+        {
+          "id": "color",
+          "label": "Use Color Noise"
+        },
+        {
+          "id": "clip",
+          "label": "Clipping"
+        }
+      ]
+    },
+    {
+      "id": "twirl_legacy",
+      "name": "Twirl (Legacy)",
+      "params": [
+        {
+          "id": "angle",
+          "label": "Angle"
+        },
+        {
+          "id": "radius",
+          "label": "Twirl Radius"
+        },
+        {
+          "id": "center",
+          "label": "Twirl Center"
+        }
+      ]
+    },
+    {
+      "id": "vr_blur",
+      "name": "VR Blur",
+      "params": [
+        {
+          "id": "frame_layout",
+          "label": "Frame Layout",
+          "options": [
+            "Monoscopic",
+            "Stereoscopic - Over/Under",
+            "Stereoscopic - Side by Side"
+          ]
+        },
+        {
+          "id": "blurriness",
+          "label": "Blurriness"
+        }
+      ]
+    },
+    {
+      "id": "vr_chromatic_aberrations",
+      "name": "VR Chromatic Aberrations",
+      "params": [
+        {
+          "id": "frame_layout",
+          "label": "Frame Layout",
+          "options": [
+            "Monoscopic",
+            "Stereoscopic - Over/Under",
+            "Stereoscopic - Side by Side"
+          ]
+        },
+        {
+          "id": "red",
+          "label": "Chromatic Aberration (Red)"
+        },
+        {
+          "id": "green",
+          "label": "Chromatic Aberration (Green)"
+        },
+        {
+          "id": "blue",
+          "label": "Chromatic Aberration (Blue)"
+        },
+        {
+          "id": "center_x",
+          "label": "Center Point (Longitude)"
+        },
+        {
+          "id": "center_y",
+          "label": "Center Point (Latitude)"
+        },
+        {
+          "id": "falloff",
+          "label": "Falloff"
+        },
+        {
+          "id": "inverse",
+          "label": "Inverse Falloff"
+        }
+      ]
+    },
+    {
+      "id": "vr_color_gradients",
+      "name": "VR Color Gradients",
+      "params": [
+        {
+          "id": "frame_layout",
+          "label": "Frame Layout",
+          "options": [
+            "Monoscopic",
+            "Stereoscopic - Over/Under",
+            "Stereoscopic - Side by Side"
+          ]
+        },
+        {
+          "id": "c1",
+          "label": "Point 1 Color"
+        },
+        {
+          "id": "p1_lon",
+          "label": "Point 1 Longitude"
+        },
+        {
+          "id": "p1_lat",
+          "label": "Point 1 Latitude"
+        },
+        {
+          "id": "c2",
+          "label": "Point 2 Color"
+        },
+        {
+          "id": "p2_lon",
+          "label": "Point 2 Longitude"
+        },
+        {
+          "id": "p2_lat",
+          "label": "Point 2 Latitude"
+        },
+        {
+          "id": "c3",
+          "label": "Point 3 Color"
+        },
+        {
+          "id": "p3_lon",
+          "label": "Point 3 Longitude"
+        },
+        {
+          "id": "p3_lat",
+          "label": "Point 3 Latitude"
+        },
+        {
+          "id": "blend",
+          "label": "Blend"
+        },
+        {
+          "id": "opacity",
+          "label": "Opacity"
+        },
+        {
+          "id": "mode",
+          "label": "Blending Mode",
+          "options": [
+            "Normal",
+            "Add",
+            "Screen",
+            "Multiply",
+            "Overlay"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vr_denoise",
+      "name": "VR De-Noise",
+      "params": [
+        {
+          "id": "frame_layout",
+          "label": "Frame Layout",
+          "options": [
+            "Monoscopic",
+            "Stereoscopic - Over/Under",
+            "Stereoscopic - Side by Side"
+          ]
+        },
+        {
+          "id": "amount",
+          "label": "Noise Level"
+        },
+        {
+          "id": "noise_type",
+          "label": "Noise Type",
+          "options": [
+            "Fast",
+            "Slow"
+          ]
+        },
+        {
+          "id": "show_noise",
+          "label": "Show Only Noise"
+        }
+      ]
+    },
+    {
+      "id": "vr_digital_glitch",
+      "name": "VR Digital Glitch",
+      "params": [
+        {
+          "id": "frame_layout",
+          "label": "Frame Layout",
+          "options": [
+            "Monoscopic",
+            "Stereoscopic - Over/Under",
+            "Stereoscopic - Side by Side"
+          ]
+        },
+        {
+          "id": "amplitude",
+          "label": "Master Amplitude"
+        },
+        {
+          "id": "distortion",
+          "label": "Distortion Complexity"
+        },
+        {
+          "id": "rate",
+          "label": "Distortion Rate"
+        },
+        {
+          "id": "color",
+          "label": "Color Distortion"
+        },
+        {
+          "id": "scanlines",
+          "label": "Scan Lines"
+        },
+        {
+          "id": "seed",
+          "label": "Random Seed"
+        }
+      ]
+    },
+    {
+      "id": "vr_fractal_noise",
+      "name": "VR Fractal Noise",
+      "params": [
+        {
+          "id": "frame_layout",
+          "label": "Frame Layout",
+          "options": [
+            "Monoscopic",
+            "Stereoscopic - Over/Under",
+            "Stereoscopic - Side by Side"
+          ]
+        },
+        {
+          "id": "fractal_type",
+          "label": "Fractal Type",
+          "options": [
+            "Basic",
+            "Turbulent Smooth",
+            "Turbulent Sharp"
+          ]
+        },
+        {
+          "id": "invert",
+          "label": "Invert"
+        },
+        {
+          "id": "contrast",
+          "label": "Contrast"
+        },
+        {
+          "id": "brightness",
+          "label": "Brightness"
+        },
+        {
+          "id": "scale",
+          "label": "Scale"
+        },
+        {
+          "id": "complexity",
+          "label": "Complexity"
+        },
+        {
+          "id": "evolution",
+          "label": "Evolution"
+        },
+        {
+          "id": "opacity",
+          "label": "Opacity"
+        },
+        {
+          "id": "mode",
+          "label": "Blending Mode",
+          "options": [
+            "Normal",
+            "Add",
+            "Screen",
+            "Multiply",
+            "Overlay"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vr_glow",
+      "name": "VR Glow",
+      "params": [
+        {
+          "id": "frame_layout",
+          "label": "Frame Layout",
+          "options": [
+            "Monoscopic",
+            "Stereoscopic - Over/Under",
+            "Stereoscopic - Side by Side"
+          ]
+        },
+        {
+          "id": "threshold",
+          "label": "Luminance Threshold"
+        },
+        {
+          "id": "radius",
+          "label": "Glow Radius"
+        },
+        {
+          "id": "brightness",
+          "label": "Glow Brightness"
+        },
+        {
+          "id": "saturation",
+          "label": "Glow Saturation"
+        },
+        {
+          "id": "use_tint",
+          "label": "Use Tint Color"
+        },
+        {
+          "id": "tint",
+          "label": "Tint Color"
+        }
+      ]
+    },
+    {
+      "id": "vr_plane_to_sphere",
+      "name": "VR Plane to Sphere",
+      "params": [
+        {
+          "id": "frame_layout",
+          "label": "Frame Layout",
+          "options": [
+            "Monoscopic",
+            "Stereoscopic - Over/Under",
+            "Stereoscopic - Side by Side"
+          ]
+        },
+        {
+          "id": "scale",
+          "label": "Scale (Degrees)"
+        },
+        {
+          "id": "pan",
+          "label": "Pan"
+        },
+        {
+          "id": "tilt",
+          "label": "Tilt"
+        },
+        {
+          "id": "roll",
+          "label": "Roll"
+        },
+        {
+          "id": "feather",
+          "label": "Edge Feather"
+        }
+      ]
+    },
+    {
+      "id": "vr_projection",
+      "name": "VR Projection",
+      "params": [
+        {
+          "id": "frame_layout",
+          "label": "Frame Layout",
+          "options": [
+            "Monoscopic",
+            "Stereoscopic - Over/Under",
+            "Stereoscopic - Side by Side"
+          ]
+        },
+        {
+          "id": "fov",
+          "label": "Target Field of View"
+        },
+        {
+          "id": "tilt",
+          "label": "Tilt (X Axis)"
+        },
+        {
+          "id": "pan",
+          "label": "Pan (Y Axis)"
+        },
+        {
+          "id": "roll",
+          "label": "Roll (Z Axis)"
+        },
+        {
+          "id": "stretch",
+          "label": "Stretch to Fit Frame"
+        }
+      ]
+    },
+    {
+      "id": "vr_rotate_sphere",
+      "name": "VR Rotate Sphere",
+      "params": [
+        {
+          "id": "frame_layout",
+          "label": "Frame Layout",
+          "options": [
+            "Monoscopic",
+            "Stereoscopic - Over/Under",
+            "Stereoscopic - Side by Side"
+          ]
+        },
+        {
+          "id": "tilt",
+          "label": "Tilt (X Axis)"
+        },
+        {
+          "id": "pan",
+          "label": "Pan (Y Axis)"
+        },
+        {
+          "id": "roll",
+          "label": "Roll (Z Axis)"
+        }
+      ]
+    },
+    {
+      "id": "vr_sharpen",
+      "name": "VR Sharpen",
+      "params": [
+        {
+          "id": "frame_layout",
+          "label": "Frame Layout",
+          "options": [
+            "Monoscopic",
+            "Stereoscopic - Over/Under",
+            "Stereoscopic - Side by Side"
+          ]
+        },
+        {
+          "id": "amount",
+          "label": "Sharpen Amount"
+        }
+      ]
+    },
+    {
+      "id": "block_motion",
+      "name": "Block Motion",
+      "params": [
+        {
+          "id": "direction",
+          "label": "Direction",
+          "options": [
+            "From North",
+            "From East",
+            "From South",
+            "From West"
+          ]
+        },
+        {
+          "id": "blocks",
+          "label": "Blocks"
+        },
+        {
+          "id": "motion_blur",
+          "label": "Motion Blur"
+        }
+      ]
+    },
+    {
+      "id": "flip_motion",
+      "name": "Flip Motion",
+      "params": [
+        {
+          "id": "direction",
+          "label": "Direction",
+          "options": [
+            "From North",
+            "From East",
+            "From South",
+            "From West"
+          ]
+        },
+        {
+          "id": "perspective",
+          "label": "Perspective"
+        },
+        {
+          "id": "motion_blur",
+          "label": "Motion Blur"
+        }
+      ]
+    },
+    {
+      "id": "fold_motion",
+      "name": "Fold Motion",
+      "params": [
+        {
+          "id": "direction",
+          "label": "Direction",
+          "options": [
+            "From North",
+            "From East",
+            "From South",
+            "From West"
+          ]
+        },
+        {
+          "id": "perspective",
+          "label": "Perspective"
+        }
+      ]
+    },
+    {
+      "id": "pop_motion",
+      "name": "Pop Motion",
+      "params": [
+        {
+          "id": "overshoot",
+          "label": "Overshoot"
+        },
+        {
+          "id": "motion_blur",
+          "label": "Motion Blur"
+        }
+      ]
+    },
+    {
+      "id": "pull_motion",
+      "name": "Pull Motion",
+      "params": [
+        {
+          "id": "direction",
+          "label": "Direction",
+          "options": [
+            "From North",
+            "From East",
+            "From South",
+            "From West"
+          ]
+        },
+        {
+          "id": "motion_blur",
+          "label": "Motion Blur"
+        }
+      ]
+    },
+    {
+      "id": "spin_motion",
+      "name": "Spin Motion",
+      "params": [
+        {
+          "id": "rotation",
+          "label": "Rotation"
+        },
+        {
+          "id": "spin",
+          "label": "Spin Direction",
+          "options": [
+            "Clockwise",
+            "Counter-clockwise"
+          ]
+        },
+        {
+          "id": "motion_blur",
+          "label": "Motion Blur"
+        }
+      ]
+    },
+    {
+      "id": "spring_motion",
+      "name": "Spring Motion",
+      "params": [
+        {
+          "id": "direction",
+          "label": "Direction",
+          "options": [
+            "From North",
+            "From East",
+            "From South",
+            "From West"
+          ]
+        },
+        {
+          "id": "bounce",
+          "label": "Bounce"
+        },
+        {
+          "id": "motion_blur",
+          "label": "Motion Blur"
+        }
+      ]
+    },
+    {
+      "id": "travel_motion",
+      "name": "Travel Motion",
+      "params": [
+        {
+          "id": "direction",
+          "label": "Direction",
+          "options": [
+            "From North",
+            "From East",
+            "From South",
+            "From West"
+          ]
+        },
+        {
+          "id": "zoom",
+          "label": "Zoom Out"
+        },
+        {
+          "id": "motion_blur",
+          "label": "Motion Blur"
+        }
+      ]
+    },
+    {
+      "id": "additive_dissolve",
+      "name": "Additive Dissolve",
+      "params": []
+    },
+    {
+      "id": "blur_dissolve",
+      "name": "Blur Dissolve",
+      "params": [
+        {
+          "id": "blur",
+          "label": "Blur"
+        }
+      ]
+    },
+    {
+      "id": "burn_alpha",
+      "name": "Burn Alpha",
+      "params": [
+        {
+          "id": "burn_color",
+          "label": "Burn Color"
+        },
+        {
+          "id": "softness",
+          "label": "Softness"
+        },
+        {
+          "id": "seed",
+          "label": "Random Seed"
+        }
+      ]
+    },
+    {
+      "id": "cross_dissolve",
+      "name": "Cross Dissolve",
+      "params": []
+    },
+    {
+      "id": "dip_to_black",
+      "name": "Dip to Black",
+      "params": []
+    },
+    {
+      "id": "dip_to_color",
+      "name": "Dip to Color",
+      "params": [
+        {
+          "id": "color",
+          "label": "Color"
+        },
+        {
+          "id": "hold",
+          "label": "Hold"
+        }
+      ]
+    },
+    {
+      "id": "dip_to_white",
+      "name": "Dip to White",
+      "params": []
+    },
+    {
+      "id": "film_dissolve",
+      "name": "Film Dissolve",
+      "params": []
+    },
+    {
+      "id": "luma_fade",
+      "name": "Luma Fade",
+      "params": [
+        {
+          "id": "source",
+          "label": "Luma Source",
+          "options": [
+            "Outgoing",
+            "Incoming"
+          ]
+        },
+        {
+          "id": "softness",
+          "label": "Softness"
+        },
+        {
+          "id": "invert",
+          "label": "Invert"
+        }
+      ]
+    },
+    {
+      "id": "morph_cut",
+      "name": "Morph Cut",
+      "params": []
+    },
+    {
+      "id": "mosaic_transition",
+      "name": "Mosaic",
+      "params": [
+        {
+          "id": "block_size",
+          "label": "Maximum Block Size"
+        },
+        {
+          "id": "dissolve",
+          "label": "Dissolve Blocks"
+        }
+      ]
+    },
+    {
+      "id": "chaos",
+      "name": "Chaos",
+      "params": [
+        {
+          "id": "amount",
+          "label": "Amount"
+        },
+        {
+          "id": "seed",
+          "label": "Random Seed"
+        }
+      ]
+    },
+    {
+      "id": "earthquake",
+      "name": "Earthquake",
+      "params": [
+        {
+          "id": "shake",
+          "label": "Shake"
+        },
+        {
+          "id": "seed",
+          "label": "Random Seed"
+        },
+        {
+          "id": "motion_blur",
+          "label": "Motion Blur"
+        }
+      ]
+    },
+    {
+      "id": "flicker",
+      "name": "Flicker",
+      "params": [
+        {
+          "id": "flickers",
+          "label": "Flickers"
+        },
+        {
+          "id": "seed",
+          "label": "Random Seed"
+        }
+      ]
+    },
+    {
+      "id": "glass",
+      "name": "Glass",
+      "params": [
+        {
+          "id": "cell_size",
+          "label": "Shard Size"
+        },
+        {
+          "id": "refraction",
+          "label": "Refraction"
+        },
+        {
+          "id": "seed",
+          "label": "Random Seed"
+        }
+      ]
+    },
+    {
+      "id": "glitch",
+      "name": "Glitch",
+      "params": [
+        {
+          "id": "amount",
+          "label": "Amount"
+        },
+        {
+          "id": "seed",
+          "label": "Random Seed"
+        }
+      ]
+    },
+    {
+      "id": "grunge",
+      "name": "Grunge",
+      "params": [
+        {
+          "id": "scale",
+          "label": "Scale"
+        },
+        {
+          "id": "edge_color",
+          "label": "Edge Color"
+        },
+        {
+          "id": "edge_width",
+          "label": "Edge Width"
+        },
+        {
+          "id": "seed",
+          "label": "Random Seed"
+        }
+      ]
+    },
+    {
+      "id": "kaleidoscope",
+      "name": "Kaleidoscope",
+      "params": [
+        {
+          "id": "segments",
+          "label": "Segments"
+        },
+        {
+          "id": "zoom",
+          "label": "Zoom"
+        }
+      ]
+    },
+    {
+      "id": "liquid_distortion",
+      "name": "Liquid Distortion",
+      "params": [
+        {
+          "id": "amount",
+          "label": "Amount"
+        },
+        {
+          "id": "scale",
+          "label": "Scale"
+        },
+        {
+          "id": "seed",
+          "label": "Random Seed"
+        }
+      ]
+    },
+    {
+      "id": "tv_power",
+      "name": "TV Power",
+      "params": [
+        {
+          "id": "glow_color",
+          "label": "Glow Color"
+        },
+        {
+          "id": "line",
+          "label": "Line Thickness"
+        }
+      ]
+    },
+    {
+      "id": "vhs_damage",
+      "name": "VHS Damage",
+      "params": [
+        {
+          "id": "amount",
+          "label": "Amount"
+        },
+        {
+          "id": "seed",
+          "label": "Random Seed"
+        }
+      ]
+    },
+    {
+      "id": "vr_chroma_leaks",
+      "name": "VR Chroma Leaks",
+      "params": [
+        {
+          "id": "amount",
+          "label": "Amount"
+        },
+        {
+          "id": "seed",
+          "label": "Random Seed"
+        }
+      ]
+    },
+    {
+      "id": "vr_gradient_wipe",
+      "name": "VR Gradient Wipe",
+      "params": [
+        {
+          "id": "softness",
+          "label": "Softness"
+        },
+        {
+          "id": "invert",
+          "label": "Invert Gradient"
+        }
+      ]
+    },
+    {
+      "id": "vr_iris_wipe",
+      "name": "VR Iris Wipe",
+      "params": [
+        {
+          "id": "center",
+          "label": "Center"
+        },
+        {
+          "id": "feather",
+          "label": "Feather"
+        },
+        {
+          "id": "border_width",
+          "label": "Border Width"
+        },
+        {
+          "id": "border_color",
+          "label": "Border Color"
+        },
+        {
+          "id": "antialias",
+          "label": "Anti-aliasing Quality",
+          "options": [
+            "Off",
+            "Low",
+            "Medium",
+            "High"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "vr_light_leaks",
+      "name": "VR Light Leaks",
+      "params": [
+        {
+          "id": "amount",
+          "label": "Amount"
+        },
+        {
+          "id": "seed",
+          "label": "Random Seed"
+        }
+      ]
+    },
+    {
+      "id": "vr_light_rays",
+      "name": "VR Light Rays",
+      "params": [
+        {
+          "id": "center",
+          "label": "Center"
+        },
+        {
+          "id": "amount",
+          "label": "Amount"
+        }
+      ]
+    },
+    {
+      "id": "vr_mobius_zoom",
+      "name": "VR Mobius Zoom",
+      "params": [
+        {
+          "id": "zoom",
+          "label": "Zoom"
+        },
+        {
+          "id": "twist",
+          "label": "Twist"
+        }
+      ]
+    },
+    {
+      "id": "vr_random_blocks",
+      "name": "VR Random Blocks",
+      "params": [
+        {
+          "id": "block_size",
+          "label": "Block Size"
+        },
+        {
+          "id": "softness",
+          "label": "Softness"
+        },
+        {
+          "id": "seed",
+          "label": "Random Seed"
+        }
+      ]
+    },
+    {
+      "id": "vr_spherical_blur",
+      "name": "VR Spherical Blur",
+      "params": [
+        {
+          "id": "blur",
+          "label": "Blur"
+        }
+      ]
+    },
+    {
+      "id": "burn_chroma",
+      "name": "Burn Chroma",
+      "params": [
+        {
+          "id": "amount",
+          "label": "Amount"
+        }
+      ]
+    },
+    {
+      "id": "chroma_leak",
+      "name": "Chroma Leak",
+      "params": [
+        {
+          "id": "amount",
+          "label": "Amount"
+        },
+        {
+          "id": "seed",
+          "label": "Random Seed"
+        }
+      ]
+    },
+    {
+      "id": "cross_zoom",
+      "name": "Cross Zoom",
+      "params": [
+        {
+          "id": "center",
+          "label": "Center"
+        },
+        {
+          "id": "strength",
+          "label": "Zoom Strength"
+        }
+      ]
+    },
+    {
+      "id": "directional_blur_transition",
+      "name": "Directional Blur",
+      "params": [
+        {
+          "id": "angle",
+          "label": "Angle"
+        },
+        {
+          "id": "blur",
+          "label": "Blur Length"
+        }
+      ]
+    },
+    {
+      "id": "flare",
+      "name": "Flare",
+      "params": [
+        {
+          "id": "color",
+          "label": "Color"
+        },
+        {
+          "id": "amount",
+          "label": "Amount"
+        },
+        {
+          "id": "angle",
+          "label": "Angle"
+        }
+      ]
+    },
+    {
+      "id": "flash",
+      "name": "Flash",
+      "params": [
+        {
+          "id": "color",
+          "label": "Color"
+        },
+        {
+          "id": "intensity",
+          "label": "Intensity"
+        }
+      ]
+    },
+    {
+      "id": "glow",
+      "name": "Glow",
+      "params": [
+        {
+          "id": "radius",
+          "label": "Radius"
+        },
+        {
+          "id": "intensity",
+          "label": "Intensity"
+        }
+      ]
+    },
+    {
+      "id": "lens_blur",
+      "name": "Lens Blur",
+      "params": [
+        {
+          "id": "radius",
+          "label": "Iris Radius"
+        }
+      ]
+    },
+    {
+      "id": "light_leak",
+      "name": "Light Leak",
+      "params": [
+        {
+          "id": "color",
+          "label": "Color"
+        },
+        {
+          "id": "amount",
+          "label": "Amount"
+        },
+        {
+          "id": "seed",
+          "label": "Random Seed"
+        }
+      ]
+    },
+    {
+      "id": "light_sweep",
+      "name": "Light Sweep",
+      "params": [
+        {
+          "id": "angle",
+          "label": "Angle"
+        },
+        {
+          "id": "width",
+          "label": "Width"
+        },
+        {
+          "id": "color",
+          "label": "Color"
+        },
+        {
+          "id": "amount",
+          "label": "Amount"
+        }
+      ]
+    },
+    {
+      "id": "phosphor",
+      "name": "Phosphor",
+      "params": [
+        {
+          "id": "color",
+          "label": "Phosphor Color"
+        },
+        {
+          "id": "decay",
+          "label": "Decay"
+        }
+      ]
+    },
+    {
+      "id": "radial_blur",
+      "name": "Radial Blur",
+      "params": [
+        {
+          "id": "center",
+          "label": "Center"
+        },
+        {
+          "id": "angle",
+          "label": "Blur Angle"
+        }
+      ]
+    },
+    {
+      "id": "ray",
+      "name": "Ray",
+      "params": [
+        {
+          "id": "center",
+          "label": "Center"
+        },
+        {
+          "id": "amount",
+          "label": "Amount"
+        },
+        {
+          "id": "length",
+          "label": "Ray Length"
+        }
+      ]
+    },
+    {
+      "id": "solarize",
+      "name": "Solarize",
+      "params": [
+        {
+          "id": "amount",
+          "label": "Amount"
+        }
+      ]
+    },
+    {
+      "id": "stripe",
+      "name": "Stripe",
+      "params": [
+        {
+          "id": "stripes",
+          "label": "Stripes"
+        },
+        {
+          "id": "angle",
+          "label": "Angle"
+        },
+        {
+          "id": "color",
+          "label": "Color"
+        }
+      ]
+    },
+    {
+      "id": "zoom_blur",
+      "name": "Zoom Blur",
+      "params": [
+        {
+          "id": "center",
+          "label": "Center"
+        },
+        {
+          "id": "strength",
+          "label": "Strength"
+        }
+      ]
+    },
+    {
+      "id": "roll_3d",
+      "name": "3D Roll",
+      "params": [
+        {
+          "id": "direction",
+          "label": "Direction",
+          "options": [
+            "From North",
+            "From East",
+            "From South",
+            "From West"
+          ]
+        },
+        {
+          "id": "perspective",
+          "label": "Perspective"
+        }
+      ]
+    },
+    {
+      "id": "film_roll",
+      "name": "Film Roll",
+      "params": [
+        {
+          "id": "direction",
+          "label": "Direction",
+          "options": [
+            "From North",
+            "From East",
+            "From South",
+            "From West"
+          ]
+        },
+        {
+          "id": "gap",
+          "label": "Gap"
+        },
+        {
+          "id": "gap_color",
+          "label": "Gap Color"
+        },
+        {
+          "id": "motion_blur",
+          "label": "Motion Blur"
+        }
+      ]
+    },
+    {
+      "id": "push",
+      "name": "Push",
+      "params": [
+        {
+          "id": "direction",
+          "label": "Direction",
+          "options": [
+            "From North",
+            "From East",
+            "From South",
+            "From West"
+          ]
+        },
+        {
+          "id": "motion_blur",
+          "label": "Motion Blur"
+        }
+      ]
+    },
+    {
+      "id": "roll",
+      "name": "Roll",
+      "params": [
+        {
+          "id": "direction",
+          "label": "Direction",
+          "options": [
+            "From North",
+            "From East",
+            "From South",
+            "From West"
+          ]
+        },
+        {
+          "id": "motion_blur",
+          "label": "Motion Blur"
+        }
+      ]
+    },
+    {
+      "id": "slide",
+      "name": "Slide",
+      "params": [
+        {
+          "id": "direction",
+          "label": "Direction",
+          "options": [
+            "From North",
+            "From East",
+            "From South",
+            "From West"
+          ]
+        },
+        {
+          "id": "motion_blur",
+          "label": "Motion Blur"
+        }
+      ]
+    },
+    {
+      "id": "split",
+      "name": "Split",
+      "params": [
+        {
+          "id": "orientation",
+          "label": "Orientation",
+          "options": [
+            "Horizontal",
+            "Vertical"
+          ]
+        },
+        {
+          "id": "motion_blur",
+          "label": "Motion Blur"
+        }
+      ]
+    },
+    {
+      "id": "stretch",
+      "name": "Stretch",
+      "params": [
+        {
+          "id": "direction",
+          "label": "Direction",
+          "options": [
+            "From North",
+            "From East",
+            "From South",
+            "From West"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "whip",
+      "name": "Whip",
+      "params": [
+        {
+          "id": "direction",
+          "label": "Direction",
+          "options": [
+            "From North",
+            "From East",
+            "From South",
+            "From West"
+          ]
+        },
+        {
+          "id": "blur",
+          "label": "Blur"
+        }
+      ]
+    },
+    {
+      "id": "motion_camera",
+      "name": "Motion Camera",
+      "params": [
+        {
+          "id": "zoom",
+          "label": "Zoom"
+        },
+        {
+          "id": "rotation",
+          "label": "Rotation"
+        },
+        {
+          "id": "motion_blur",
+          "label": "Motion Blur"
+        }
+      ]
+    },
+    {
+      "id": "motion_tween",
+      "name": "Motion Tween",
+      "params": [
+        {
+          "id": "scale",
+          "label": "Scale Match"
+        }
+      ]
+    },
+    {
+      "id": "shape_dissolve",
+      "name": "Shape Dissolve",
+      "params": [
+        {
+          "id": "shape",
+          "label": "Shape",
+          "options": [
+            "Circle",
+            "Square",
+            "Diamond",
+            "Star",
+            "Heart",
+            "Triangle",
+            "Hexagon"
+          ]
+        },
+        {
+          "id": "size",
+          "label": "Shape Size"
+        },
+        {
+          "id": "softness",
+          "label": "Softness"
+        },
+        {
+          "id": "rotation",
+          "label": "Rotation"
+        },
+        {
+          "id": "order",
+          "label": "Order",
+          "options": [
+            "Random",
+            "Left to Right",
+            "Center Out"
+          ]
+        },
+        {
+          "id": "seed",
+          "label": "Random Seed"
+        }
+      ]
+    },
+    {
+      "id": "shape_flow",
+      "name": "Shape Flow",
+      "params": [
+        {
+          "id": "shape",
+          "label": "Shape",
+          "options": [
+            "Circle",
+            "Square",
+            "Diamond",
+            "Star",
+            "Heart",
+            "Triangle",
+            "Hexagon"
+          ]
+        },
+        {
+          "id": "direction",
+          "label": "Direction",
+          "options": [
+            "From North",
+            "From East",
+            "From South",
+            "From West"
+          ]
+        },
+        {
+          "id": "softness",
+          "label": "Softness"
+        }
+      ]
+    },
+    {
+      "id": "text_animator",
+      "name": "Text Animator",
+      "params": [
+        {
+          "id": "columns",
+          "label": "Columns"
+        },
+        {
+          "id": "rows",
+          "label": "Rows"
+        }
+      ]
+    },
+    {
+      "id": "typewriter",
+      "name": "Typewriter",
+      "params": [
+        {
+          "id": "columns",
+          "label": "Columns"
+        },
+        {
+          "id": "rows",
+          "label": "Rows"
+        },
+        {
+          "id": "cursor",
+          "label": "Cursor"
+        }
+      ]
+    },
+    {
+      "id": "spin_3d",
+      "name": "3D Spin",
+      "params": [
+        {
+          "id": "direction",
+          "label": "Direction",
+          "options": [
+            "From North",
+            "From East",
+            "From South",
+            "From West"
+          ]
+        },
+        {
+          "id": "perspective",
+          "label": "Perspective"
+        }
+      ]
+    },
+    {
+      "id": "spinback_3d",
+      "name": "3D Spinback",
+      "params": [
+        {
+          "id": "direction",
+          "label": "Direction",
+          "options": [
+            "From North",
+            "From East",
+            "From South",
+            "From West"
+          ]
+        },
+        {
+          "id": "depth",
+          "label": "Depth"
+        }
+      ]
+    },
+    {
+      "id": "frame",
+      "name": "Frame",
+      "params": [
+        {
+          "id": "frame_width",
+          "label": "Frame Width"
+        },
+        {
+          "id": "frame_color",
+          "label": "Frame Color"
+        },
+        {
+          "id": "scale",
+          "label": "Scale"
+        }
+      ]
+    },
+    {
+      "id": "louver",
+      "name": "Louver",
+      "params": [
+        {
+          "id": "slats",
+          "label": "Slats"
+        },
+        {
+          "id": "orientation",
+          "label": "Orientation",
+          "options": [
+            "Horizontal",
+            "Vertical"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mirror_transition",
+      "name": "Mirror",
+      "params": [
+        {
+          "id": "direction",
+          "label": "Direction",
+          "options": [
+            "From North",
+            "From East",
+            "From South",
+            "From West"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "page_peel",
+      "name": "Page Peel",
+      "params": [
+        {
+          "id": "corner",
+          "label": "Corner",
+          "options": [
+            "Top Left",
+            "Top Right",
+            "Bottom Right",
+            "Bottom Left"
+          ]
+        },
+        {
+          "id": "radius",
+          "label": "Curl Radius"
+        },
+        {
+          "id": "shadow",
+          "label": "Shadow"
+        }
+      ]
+    },
+    {
+      "id": "slice",
+      "name": "Slice",
+      "params": [
+        {
+          "id": "slices",
+          "label": "Slices"
+        },
+        {
+          "id": "angle",
+          "label": "Angle"
+        },
+        {
+          "id": "motion_blur",
+          "label": "Motion Blur"
+        }
+      ]
+    },
+    {
+      "id": "wave",
+      "name": "Wave",
+      "params": [
+        {
+          "id": "direction",
+          "label": "Direction",
+          "options": [
+            "From North",
+            "From East",
+            "From South",
+            "From West"
+          ]
+        },
+        {
+          "id": "amplitude",
+          "label": "Amplitude"
+        },
+        {
+          "id": "wavelength",
+          "label": "Wavelength"
+        }
+      ]
+    },
+    {
+      "id": "clock_wipe",
+      "name": "Clock Wipe",
+      "params": [
+        {
+          "id": "center",
+          "label": "Center"
+        },
+        {
+          "id": "start",
+          "label": "Start Angle"
+        },
+        {
+          "id": "feather",
+          "label": "Feather"
+        },
+        {
+          "id": "border_width",
+          "label": "Border Width"
+        },
+        {
+          "id": "border_color",
+          "label": "Border Color"
+        },
+        {
+          "id": "antialias",
+          "label": "Anti-aliasing Quality",
+          "options": [
+            "Off",
+            "Low",
+            "Medium",
+            "High"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "linear_wipe",
+      "name": "Linear Wipe",
+      "params": [
+        {
+          "id": "angle",
+          "label": "Wipe Angle"
+        },
+        {
+          "id": "feather",
+          "label": "Feather"
+        },
+        {
+          "id": "border_width",
+          "label": "Border Width"
+        },
+        {
+          "id": "border_color",
+          "label": "Border Color"
+        },
+        {
+          "id": "antialias",
+          "label": "Anti-aliasing Quality",
+          "options": [
+            "Off",
+            "Low",
+            "Medium",
+            "High"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "neon_wipe",
+      "name": "Neon Wipe",
+      "params": [
+        {
+          "id": "angle",
+          "label": "Wipe Angle"
+        },
+        {
+          "id": "color",
+          "label": "Neon Color"
+        },
+        {
+          "id": "glow",
+          "label": "Glow Width"
+        },
+        {
+          "id": "amount",
+          "label": "Amount"
+        }
+      ]
+    },
+    {
+      "id": "panel_wipe",
+      "name": "Panel Wipe",
+      "params": [
+        {
+          "id": "direction",
+          "label": "Direction",
+          "options": [
+            "From North",
+            "From East",
+            "From South",
+            "From West"
+          ]
+        },
+        {
+          "id": "panels",
+          "label": "Panels"
+        },
+        {
+          "id": "feather",
+          "label": "Feather"
+        },
+        {
+          "id": "border_width",
+          "label": "Border Width"
+        },
+        {
+          "id": "border_color",
+          "label": "Border Color"
+        },
+        {
+          "id": "antialias",
+          "label": "Anti-aliasing Quality",
+          "options": [
+            "Off",
+            "Low",
+            "Medium",
+            "High"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "plateau_wipe",
+      "name": "Plateau Wipe",
+      "params": [
+        {
+          "id": "angle",
+          "label": "Wipe Angle"
+        },
+        {
+          "id": "plateaus",
+          "label": "Plateaus"
+        },
+        {
+          "id": "feather",
+          "label": "Feather"
+        },
+        {
+          "id": "border_width",
+          "label": "Border Width"
+        },
+        {
+          "id": "border_color",
+          "label": "Border Color"
+        },
+        {
+          "id": "antialias",
+          "label": "Anti-aliasing Quality",
+          "options": [
+            "Off",
+            "Low",
+            "Medium",
+            "High"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "radial_wipe",
+      "name": "Radial Wipe",
+      "params": [
+        {
+          "id": "corner",
+          "label": "Corner",
+          "options": [
+            "Top Left",
+            "Top Right",
+            "Bottom Right",
+            "Bottom Left"
+          ]
+        },
+        {
+          "id": "feather",
+          "label": "Feather"
+        },
+        {
+          "id": "border_width",
+          "label": "Border Width"
+        },
+        {
+          "id": "border_color",
+          "label": "Border Color"
+        },
+        {
+          "id": "antialias",
+          "label": "Anti-aliasing Quality",
+          "options": [
+            "Off",
+            "Low",
+            "Medium",
+            "High"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "soft_wipe",
+      "name": "Soft Wipe",
+      "params": [
+        {
+          "id": "angle",
+          "label": "Wipe Angle"
+        },
+        {
+          "id": "feather",
+          "label": "Feather"
+        }
+      ]
+    },
+    {
+      "id": "star_wipe",
+      "name": "Star Wipe",
+      "params": [
+        {
+          "id": "center",
+          "label": "Center"
+        },
+        {
+          "id": "points",
+          "label": "Points"
+        },
+        {
+          "id": "inner",
+          "label": "Inner Radius"
+        },
+        {
+          "id": "rotation",
+          "label": "Rotation"
+        },
+        {
+          "id": "feather",
+          "label": "Feather"
+        },
+        {
+          "id": "border_width",
+          "label": "Border Width"
+        },
+        {
+          "id": "border_color",
+          "label": "Border Color"
+        },
+        {
+          "id": "antialias",
+          "label": "Anti-aliasing Quality",
+          "options": [
+            "Off",
+            "Low",
+            "Medium",
+            "High"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "stretch_wipe",
+      "name": "Stretch Wipe",
+      "params": [
+        {
+          "id": "direction",
+          "label": "Direction",
+          "options": [
+            "From North",
+            "From East",
+            "From South",
+            "From West"
+          ]
+        },
+        {
+          "id": "stretch",
+          "label": "Stretch"
+        }
+      ]
+    },
+    {
+      "id": "additive_dissolve_legacy",
+      "name": "Additive Dissolve (Legacy)",
+      "params": []
+    },
+    {
+      "id": "barn_doors",
+      "name": "Barn Doors",
+      "params": [
+        {
+          "id": "orientation",
+          "label": "Orientation",
+          "options": [
+            "Horizontal",
+            "Vertical"
+          ]
+        },
+        {
+          "id": "border_width",
+          "label": "Border Width"
+        },
+        {
+          "id": "border_color",
+          "label": "Border Color"
+        },
+        {
+          "id": "antialias",
+          "label": "Anti-aliasing Quality",
+          "options": [
+            "Off",
+            "Low",
+            "Medium",
+            "High"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "center_split",
+      "name": "Center Split",
+      "params": []
+    },
+    {
+      "id": "clock_wipe_legacy",
+      "name": "Clock Wipe (Legacy)",
+      "params": []
+    },
+    {
+      "id": "cross_dissolve_legacy",
+      "name": "Cross Dissolve (Legacy)",
+      "params": []
+    },
+    {
+      "id": "cross_zoom_legacy",
+      "name": "Cross Zoom (Legacy)",
+      "params": []
+    },
+    {
+      "id": "dip_to_black_legacy",
+      "name": "Dip to Black (Legacy)",
+      "params": []
+    },
+    {
+      "id": "dip_to_white_legacy",
+      "name": "Dip to White (Legacy)",
+      "params": []
+    },
+    {
+      "id": "film_dissolve_legacy",
+      "name": "Film Dissolve (Legacy)",
+      "params": []
+    },
+    {
+      "id": "inset",
+      "name": "Inset",
+      "params": [
+        {
+          "id": "corner",
+          "label": "Corner",
+          "options": [
+            "Top Left",
+            "Top Right",
+            "Bottom Right",
+            "Bottom Left"
+          ]
+        },
+        {
+          "id": "border_width",
+          "label": "Border Width"
+        },
+        {
+          "id": "border_color",
+          "label": "Border Color"
+        },
+        {
+          "id": "antialias",
+          "label": "Anti-aliasing Quality",
+          "options": [
+            "Off",
+            "Low",
+            "Medium",
+            "High"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "iris_box",
+      "name": "Iris Box",
+      "params": [
+        {
+          "id": "center",
+          "label": "Center"
+        },
+        {
+          "id": "border_width",
+          "label": "Border Width"
+        },
+        {
+          "id": "border_color",
+          "label": "Border Color"
+        },
+        {
+          "id": "antialias",
+          "label": "Anti-aliasing Quality",
+          "options": [
+            "Off",
+            "Low",
+            "Medium",
+            "High"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "iris_cross",
+      "name": "Iris Cross",
+      "params": [
+        {
+          "id": "center",
+          "label": "Center"
+        },
+        {
+          "id": "border_width",
+          "label": "Border Width"
+        },
+        {
+          "id": "border_color",
+          "label": "Border Color"
+        },
+        {
+          "id": "antialias",
+          "label": "Anti-aliasing Quality",
+          "options": [
+            "Off",
+            "Low",
+            "Medium",
+            "High"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "iris_diamond",
+      "name": "Iris Diamond",
+      "params": [
+        {
+          "id": "center",
+          "label": "Center"
+        },
+        {
+          "id": "border_width",
+          "label": "Border Width"
+        },
+        {
+          "id": "border_color",
+          "label": "Border Color"
+        },
+        {
+          "id": "antialias",
+          "label": "Anti-aliasing Quality",
+          "options": [
+            "Off",
+            "Low",
+            "Medium",
+            "High"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "iris_round",
+      "name": "Iris Round",
+      "params": [
+        {
+          "id": "center",
+          "label": "Center"
+        },
+        {
+          "id": "border_width",
+          "label": "Border Width"
+        },
+        {
+          "id": "border_color",
+          "label": "Border Color"
+        },
+        {
+          "id": "antialias",
+          "label": "Anti-aliasing Quality",
+          "options": [
+            "Off",
+            "Low",
+            "Medium",
+            "High"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "non_additive_dissolve",
+      "name": "Non-Additive Dissolve",
+      "params": []
+    },
+    {
+      "id": "push_legacy",
+      "name": "Push (Legacy)",
+      "params": [
+        {
+          "id": "direction",
+          "label": "Direction",
+          "options": [
+            "From North",
+            "From East",
+            "From South",
+            "From West"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "radial_wipe_legacy",
+      "name": "Radial Wipe (Legacy)",
+      "params": []
+    },
+    {
+      "id": "slide_legacy",
+      "name": "Slide (Legacy)",
+      "params": [
+        {
+          "id": "direction",
+          "label": "Direction",
+          "options": [
+            "From North",
+            "From East",
+            "From South",
+            "From West"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "split_legacy",
+      "name": "Split (Legacy)",
+      "params": []
+    },
+    {
+      "id": "whip_legacy",
+      "name": "Whip (Legacy)",
+      "params": [
+        {
+          "id": "direction",
+          "label": "Direction",
+          "options": [
+            "From North",
+            "From East",
+            "From South",
+            "From West"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "wipe",
+      "name": "Wipe",
+      "params": [
+        {
+          "id": "direction",
+          "label": "Direction",
+          "options": [
+            "From North",
+            "From East",
+            "From South",
+            "From West"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "band_slide",
+      "name": "Band Slide",
+      "params": []
+    },
+    {
+      "id": "checker_wipe",
+      "name": "Checker Wipe",
+      "params": []
+    },
+    {
+      "id": "cube_spin",
+      "name": "Cube Spin",
+      "params": []
+    },
+    {
+      "id": "flip_over",
+      "name": "Flip Over",
+      "params": []
+    },
+    {
+      "id": "gradient_wipe",
+      "name": "Gradient Wipe",
+      "params": [
+        {
+          "id": "softness",
+          "label": "Softness"
+        }
+      ]
+    },
+    {
+      "id": "page_turn",
+      "name": "Page Turn",
+      "params": []
+    },
+    {
+      "id": "venetian_blinds",
+      "name": "Venetian Blinds",
+      "params": []
+    },
+    {
+      "id": "graphic_text",
+      "name": "Text",
+      "params": [
+        {
+          "id": "name",
+          "label": "Layer Name"
+        },
+        {
+          "id": "text",
+          "label": "Source Text"
+        },
+        {
+          "id": "font",
+          "label": "Font"
+        },
+        {
+          "id": "font_style",
+          "label": "Font Style"
+        },
+        {
+          "id": "size",
+          "label": "Font Size"
+        },
+        {
+          "id": "align",
+          "label": "Alignment",
+          "options": [
+            "Left",
+            "Center",
+            "Right",
+            "Justify"
+          ]
+        },
+        {
+          "id": "tracking",
+          "label": "Tracking"
+        },
+        {
+          "id": "kerning",
+          "label": "Metrics Kerning"
+        },
+        {
+          "id": "ligatures",
+          "label": "Ligatures"
+        },
+        {
+          "id": "leading",
+          "label": "Leading"
+        },
+        {
+          "id": "baseline_shift",
+          "label": "Baseline Shift"
+        },
+        {
+          "id": "faux_bold",
+          "label": "Faux Bold"
+        },
+        {
+          "id": "faux_italic",
+          "label": "Faux Italic"
+        },
+        {
+          "id": "caps",
+          "label": "Capitalisation",
+          "options": [
+            "Normal",
+            "All Caps",
+            "Small Caps"
+          ]
+        },
+        {
+          "id": "underline",
+          "label": "Underline"
+        },
+        {
+          "id": "box_width",
+          "label": "Text Box Width"
+        },
+        {
+          "id": "box_height",
+          "label": "Text Box Height"
+        },
+        {
+          "id": "vertical",
+          "label": "Vertical Text"
+        },
+        {
+          "id": "fill",
+          "label": "Fill"
+        },
+        {
+          "id": "fill_color",
+          "label": "Fill Color"
+        },
+        {
+          "id": "fill_kind",
+          "label": "Fill Type",
+          "options": [
+            "Solid",
+            "Linear Gradient"
+          ]
+        },
+        {
+          "id": "gradient_start",
+          "label": "Gradient Start"
+        },
+        {
+          "id": "gradient_end",
+          "label": "Gradient End"
+        },
+        {
+          "id": "gradient_angle",
+          "label": "Gradient Angle"
+        },
+        {
+          "id": "stroke",
+          "label": "Stroke"
+        },
+        {
+          "id": "stroke_color",
+          "label": "Stroke Color"
+        },
+        {
+          "id": "stroke_width",
+          "label": "Stroke Width"
+        },
+        {
+          "id": "stroke_type",
+          "label": "Stroke Type",
+          "options": [
+            "Outer",
+            "Center",
+            "Inner"
+          ]
+        },
+        {
+          "id": "stroke2",
+          "label": "Stroke 2"
+        },
+        {
+          "id": "stroke2_color",
+          "label": "Stroke 2 Color"
+        },
+        {
+          "id": "stroke2_width",
+          "label": "Stroke 2 Width"
+        },
+        {
+          "id": "stroke2_type",
+          "label": "Stroke 2 Type",
+          "options": [
+            "Outer",
+            "Center",
+            "Inner"
+          ]
+        },
+        {
+          "id": "background",
+          "label": "Background"
+        },
+        {
+          "id": "background_color",
+          "label": "Background Color"
+        },
+        {
+          "id": "background_opacity",
+          "label": "Background Opacity"
+        },
+        {
+          "id": "background_size",
+          "label": "Background Size"
+        },
+        {
+          "id": "background_radius",
+          "label": "Background Corner Radius"
+        },
+        {
+          "id": "shadow",
+          "label": "Shadow"
+        },
+        {
+          "id": "shadow_color",
+          "label": "Shadow Color"
+        },
+        {
+          "id": "shadow_opacity",
+          "label": "Shadow Opacity"
+        },
+        {
+          "id": "shadow_angle",
+          "label": "Shadow Angle"
+        },
+        {
+          "id": "shadow_distance",
+          "label": "Shadow Distance"
+        },
+        {
+          "id": "shadow_size",
+          "label": "Shadow Size"
+        },
+        {
+          "id": "shadow_blur",
+          "label": "Shadow Blur"
+        },
+        {
+          "id": "position",
+          "label": "Position"
+        },
+        {
+          "id": "anchor",
+          "label": "Anchor Point"
+        },
+        {
+          "id": "scale",
+          "label": "Scale"
+        },
+        {
+          "id": "scale_width",
+          "label": "Scale Width"
+        },
+        {
+          "id": "uniform_scale",
+          "label": "Uniform Scale"
+        },
+        {
+          "id": "rotation",
+          "label": "Rotation"
+        },
+        {
+          "id": "opacity",
+          "label": "Opacity"
+        }
+      ]
+    },
+    {
+      "id": "graphic_shape",
+      "name": "Shape",
+      "params": [
+        {
+          "id": "name",
+          "label": "Layer Name"
+        },
+        {
+          "id": "shape",
+          "label": "Shape",
+          "options": [
+            "Rectangle",
+            "Ellipse",
+            "Polygon",
+            "Path"
+          ]
+        },
+        {
+          "id": "size",
+          "label": "Size"
+        },
+        {
+          "id": "sides",
+          "label": "Polygon Sides"
+        },
+        {
+          "id": "corner_radius",
+          "label": "Corner Radius"
+        },
+        {
+          "id": "points",
+          "label": "Path Points"
+        },
+        {
+          "id": "fill",
+          "label": "Fill"
+        },
+        {
+          "id": "fill_color",
+          "label": "Fill Color"
+        },
+        {
+          "id": "fill_kind",
+          "label": "Fill Type",
+          "options": [
+            "Solid",
+            "Linear Gradient"
+          ]
+        },
+        {
+          "id": "gradient_start",
+          "label": "Gradient Start"
+        },
+        {
+          "id": "gradient_end",
+          "label": "Gradient End"
+        },
+        {
+          "id": "gradient_angle",
+          "label": "Gradient Angle"
+        },
+        {
+          "id": "stroke",
+          "label": "Stroke"
+        },
+        {
+          "id": "stroke_color",
+          "label": "Stroke Color"
+        },
+        {
+          "id": "stroke_width",
+          "label": "Stroke Width"
+        },
+        {
+          "id": "stroke_type",
+          "label": "Stroke Type",
+          "options": [
+            "Outer",
+            "Center",
+            "Inner"
+          ]
+        },
+        {
+          "id": "stroke2",
+          "label": "Stroke 2"
+        },
+        {
+          "id": "stroke2_color",
+          "label": "Stroke 2 Color"
+        },
+        {
+          "id": "stroke2_width",
+          "label": "Stroke 2 Width"
+        },
+        {
+          "id": "stroke2_type",
+          "label": "Stroke 2 Type",
+          "options": [
+            "Outer",
+            "Center",
+            "Inner"
+          ]
+        },
+        {
+          "id": "background",
+          "label": "Background"
+        },
+        {
+          "id": "background_color",
+          "label": "Background Color"
+        },
+        {
+          "id": "background_opacity",
+          "label": "Background Opacity"
+        },
+        {
+          "id": "background_size",
+          "label": "Background Size"
+        },
+        {
+          "id": "background_radius",
+          "label": "Background Corner Radius"
+        },
+        {
+          "id": "shadow",
+          "label": "Shadow"
+        },
+        {
+          "id": "shadow_color",
+          "label": "Shadow Color"
+        },
+        {
+          "id": "shadow_opacity",
+          "label": "Shadow Opacity"
+        },
+        {
+          "id": "shadow_angle",
+          "label": "Shadow Angle"
+        },
+        {
+          "id": "shadow_distance",
+          "label": "Shadow Distance"
+        },
+        {
+          "id": "shadow_size",
+          "label": "Shadow Size"
+        },
+        {
+          "id": "shadow_blur",
+          "label": "Shadow Blur"
+        },
+        {
+          "id": "position",
+          "label": "Position"
+        },
+        {
+          "id": "anchor",
+          "label": "Anchor Point"
+        },
+        {
+          "id": "scale",
+          "label": "Scale"
+        },
+        {
+          "id": "scale_width",
+          "label": "Scale Width"
+        },
+        {
+          "id": "uniform_scale",
+          "label": "Uniform Scale"
+        },
+        {
+          "id": "rotation",
+          "label": "Rotation"
+        },
+        {
+          "id": "opacity",
+          "label": "Opacity"
+        }
+      ]
+    }
+  ],
+  "notes": "Generated by the senko-videos test effect_catalog_matches_shared_json (SENKO_UPDATE_EFFECTS=1 rewrites it). Effect names, parameter labels and menu options are string keys in sentence case (videoTitle) on iOS and Android."
+}

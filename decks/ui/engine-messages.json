@@ -1,0 +1,29 @@
+{
+ "_comment": "Failure messages thrown at the Slides engine boundary (iOS DeckWorker/DeckSession, Android DeckModel/DeckSession), as English. `shown` are the ones a person can see: each is an iOS key and a deck_* string, and SlidesMessages (Swift and Kotlin) shows it in the app language at display time. `modelOnly` go to Ask Senko's model and stay English. A `stale_revision: ` code prefix is dropped before the lookup. scripts/office/slides_strings.py (section 8) requires every boundary message to be listed here and both lookups to hold exactly `shown`.",
+ "shown": [
+  "Another presentation is open.",
+  "Choose a shorter file name.",
+  "Could not complete this presentation edit.",
+  "Could not create presentation storage.",
+  "Could not read the chosen file.",
+  "Could not read the copied Slides objects.",
+  "Could not remove presentation file.",
+  "Could not save this presentation.",
+  "Enter a presentation name.",
+  "Invalid presentation storage.",
+  "Open a presentation first.",
+  "Presentation changed during this gesture.",
+  "Presentation changed. Choose the media file again.",
+  "Presentation changed. Refresh these slides before editing.",
+  "Presentation changed. Reopen this tool.",
+  "Presentation closed.",
+  "Presentation no longer exists.",
+  "Presentation storage cannot contain symbolic links.",
+  "Presentations must be 128 MiB or smaller.",
+  "These slides changed. Reopen the text editor."
+ ],
+ "modelOnly": [
+  "Ask Senko isn't holding this presentation.",
+  "Presentation changed. Inspect again before editing."
+ ]
+}

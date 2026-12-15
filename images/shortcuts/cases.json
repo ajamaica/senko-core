@@ -1,0 +1,50 @@
+{
+  "about": "The Photos (Images) editor's hardware-keyboard shortcuts, read by iOS (ImagesKeyCommands.swift) and Android. key: the key's character, lowercase, or a name (backspace = the key left of = on Mac keyboards; delete = forward delete). modifiers: primary is Cmd on iOS and Ctrl on Android. hidden: a working alternate that is not listed. Unmodified keys never fire while a text field has the keys; editing actions do nothing while the editor is busy. passThrough: keys the shortcut host deliberately leaves to the open bar (Move, Crop, eyedropper).",
+  "shortcuts": [
+    {"id": "tool.move", "key": "v", "modifiers": [], "action": "tool.move", "scope": "canvas", "title": "Move"},
+    {"id": "tool.selection", "key": "m", "modifiers": [], "action": "tool.selection", "scope": "canvas", "title": "Select"},
+    {"id": "tool.crop", "key": "c", "modifiers": [], "action": "tool.crop", "scope": "canvas", "title": "Crop"},
+    {"id": "tool.paint", "key": "b", "modifiers": [], "action": "tool.paint", "scope": "canvas", "title": "Brush"},
+    {"id": "tool.erase", "key": "e", "modifiers": [], "action": "tool.erase", "scope": "canvas", "title": "Erase"},
+    {"id": "tool.text", "key": "t", "modifiers": [], "action": "tool.text", "scope": "canvas", "title": "Text"},
+    {"id": "tool.paths", "key": "p", "modifiers": [], "action": "tool.paths", "scope": "canvas", "title": "Paths"},
+    {"id": "colors.swap", "key": "x", "modifiers": [], "action": "colors.swap", "scope": "canvas", "title": "Swap colors"},
+    {"id": "edit.undo", "key": "z", "modifiers": ["primary"], "action": "edit.undo", "scope": "canvas", "title": "Undo"},
+    {"id": "edit.redo", "key": "z", "modifiers": ["primary", "shift"], "action": "edit.redo", "scope": "canvas", "title": "Redo"},
+    {"id": "zoom.fit", "key": "0", "modifiers": ["primary"], "action": "zoom.fit", "scope": "canvas", "title": "Fit to screen"},
+    {"id": "zoom.actual", "key": "1", "modifiers": ["primary"], "action": "zoom.actual", "scope": "canvas", "title": "Actual size"},
+    {"id": "zoom.in", "key": "=", "modifiers": ["primary"], "action": "zoom.in", "scope": "canvas", "title": "Zoom in"},
+    {"id": "zoom.in.plus", "key": "=", "modifiers": ["primary", "shift"], "action": "zoom.in", "scope": "canvas", "title": "Zoom in", "hidden": true},
+    {"id": "zoom.out", "key": "-", "modifiers": ["primary"], "action": "zoom.out", "scope": "canvas", "title": "Zoom out"},
+    {"id": "layer.delete", "key": "backspace", "modifiers": [], "action": "layer.delete", "scope": "canvas", "title": "Delete layer"},
+    {"id": "layer.delete.forward", "key": "delete", "modifiers": [], "action": "layer.delete", "scope": "canvas", "title": "Delete layer", "hidden": true},
+    {"id": "layer.duplicate", "key": "j", "modifiers": ["primary"], "action": "layer.duplicate", "scope": "canvas", "title": "Duplicate layer"},
+    {"id": "select.deselect", "key": "d", "modifiers": ["primary"], "action": "select.deselect", "scope": "canvas", "title": "Deselect"},
+    {"id": "select.all", "key": "a", "modifiers": ["primary"], "action": "select.all", "scope": "canvas", "title": "Select all"}
+  ],
+  "actions": {
+    "tool.move": "Opens Move.",
+    "tool.selection": "Opens Select.",
+    "tool.crop": "Opens Crop.",
+    "tool.paint": "Opens Brush, painting (not erasing).",
+    "tool.erase": "Wide layout: opens the Erase tool. Compact and tabletop (no Erase tool): opens Brush erasing, or toggles Brush's Paint/Erase when Brush is open.",
+    "tool.text": "Opens Text.",
+    "tool.paths": "Opens Paths.",
+    "colors.swap": "Swaps the foreground and background colours.",
+    "edit.undo": "Undo, as the header's Undo (enabled when it is).",
+    "edit.redo": "Redo, as the header's Redo (enabled when it is).",
+    "zoom.fit": "Zoom to fit (zoom 1, pan reset), as the canvas toolbar's Fit.",
+    "zoom.actual": "100%: one image pixel per point (zoom = 1 / fitScale), as the canvas toolbar's 100%.",
+    "zoom.in": "Zoom in one step (x1.5), within 25%-1600% of fit (0.25-16).",
+    "zoom.out": "Zoom out one step (/1.5), within 25%-1600% of fit (0.25-16).",
+    "layer.delete": "With a selection: clears the selected pixels (edit.clear) when the engine registry offers it, else nothing. Without one, in Move or the Layers panel: deletes the active layer (as the canvas menu's Delete; never the last layer).",
+    "layer.duplicate": "Duplicates the active layer (layer.duplicate), as the canvas menu's Duplicate.",
+    "select.deselect": "select.deselect, when the engine registry enables it; with nothing to deselect the key is still taken and does nothing (iOS: the system menu's Duplicate is also Cmd-D).",
+    "select.all": "select.all, when the engine registry enables it."
+  },
+  "editing": ["edit.undo", "edit.redo", "layer.delete", "layer.duplicate", "select.deselect", "select.all"],
+  "passThrough": [
+    {"key": "enter", "modifiers": [], "behavior": "P2: applies Move's transform or Crop's frame (the bar's default action)."},
+    {"key": "escape", "modifiers": [], "behavior": "P2: cancels Move's transform, Crop's frame or the armed eyedropper (the bar's cancel action)."}
+  ]
+}

@@ -1,0 +1,43 @@
+{
+  "about": "The Videos editor's hardware-keyboard shortcuts, read by iOS (VideoKeyCommands.swift) and Android (VideoKeys.kt); docs/design/videos-ios/shortcuts.md describes them. keys: one spelling per key, modifiers then the key joined by '+'; the key is its character, lowercase, or a name (space; left and right arrows; backspace = the key left of = on Mac keyboards; delete = forward delete); modifiers: primary is Cmd on iOS and Ctrl on Android, shift, alt (Option). editing: an edit of the project, swallowed while editing is blocked (work running, a voice-over recording, a clip action pending, or a form or Editing tools open). repeats: a held key repeats. title: the English discoverability title (the iPad's Cmd-hold overlay, Android's Meta+/ helper). Every key passes to a focused text field. Undo and Redo run only when the header's buttons are enabled (else swallowed); Delete with no clip selected passes. Split with no clip selected and clearInOut with nothing marked still report run (the key is taken, never passed on) and send nothing.",
+  "shortcuts": [
+    {"id": "playPause", "keys": ["space"], "editing": false, "repeats": false, "title": "Play or pause"},
+    {"id": "pause", "keys": ["k"], "editing": false, "repeats": false, "title": "Pause"},
+    {"id": "play", "keys": ["l"], "editing": false, "repeats": false, "title": "Play"},
+    {"id": "stepBackJ", "keys": ["j"], "editing": false, "repeats": true, "title": "Step back"},
+    {"id": "frameBack", "keys": ["left"], "editing": false, "repeats": true, "title": "Previous frame"},
+    {"id": "frameForward", "keys": ["right"], "editing": false, "repeats": true, "title": "Next frame"},
+    {"id": "secondBack", "keys": ["shift+left"], "editing": false, "repeats": true, "title": "Back one second"},
+    {"id": "secondForward", "keys": ["shift+right"], "editing": false, "repeats": true, "title": "Forward one second"},
+    {"id": "split", "keys": ["s", "primary+b"], "editing": true, "repeats": false, "title": "Split at playhead"},
+    {"id": "markIn", "keys": ["i"], "editing": true, "repeats": false, "title": "Mark in"},
+    {"id": "markOut", "keys": ["o"], "editing": true, "repeats": false, "title": "Mark out"},
+    {"id": "clearInOut", "keys": ["alt+x"], "editing": true, "repeats": false, "title": "Clear in and out"},
+    {"id": "undo", "keys": ["primary+z"], "editing": false, "repeats": true, "title": "Undo"},
+    {"id": "redo", "keys": ["primary+shift+z"], "editing": false, "repeats": true, "title": "Redo"},
+    {"id": "delete", "keys": ["backspace", "delete"], "editing": true, "repeats": false, "title": "Delete clip"},
+    {"id": "zoomIn", "keys": ["primary+="], "editing": false, "repeats": true, "title": "Zoom in"},
+    {"id": "zoomOut", "keys": ["primary+-"], "editing": false, "repeats": true, "title": "Zoom out"},
+    {"id": "zoomFit", "keys": ["primary+0"], "editing": false, "repeats": false, "title": "Fit timeline"}
+  ],
+  "actions": {
+    "playPause": "Plays from the playhead, or pauses (the transport's Play / Pause).",
+    "pause": "Pauses (nothing when paused).",
+    "play": "Plays when paused, forward at 1x only (the player has no other speed); nothing while playing.",
+    "stepBackJ": "Pauses, then steps one frame back (no reverse playback).",
+    "frameBack": "One frame back (the transport's Previous frame).",
+    "frameForward": "One frame forward (the transport's Next frame).",
+    "secondBack": "One second back: the sequence's frame rate, rounded, in frames.",
+    "secondForward": "One second forward: the sequence's frame rate, rounded, in frames.",
+    "split": "The tool strip's Split: sequence.addEdit at the playhead on the selected clip; nothing with no clip selected.",
+    "markIn": "markers.markIn {time: the playhead in ticks, target: program}.",
+    "markOut": "markers.markOut {time: the playhead in ticks, target: program}.",
+    "clearInOut": "markers.clearInOut {target: program}; nothing when neither point is set.",
+    "undo": "The header's Undo.",
+    "redo": "The header's Redo.",
+    "delete": "edit.clear {clips: [the selected clip]}.",
+    "zoomIn": "Timeline zoom x2 (up to 16), keeping the playhead's distance from the leading edge.",
+    "zoomOut": "Timeline zoom x0.5 (down to 0.25), keeping the playhead's distance from the leading edge.",
+    "zoomFit": "Timeline zoom 1: the whole sequence fits the width."
+  }
+}

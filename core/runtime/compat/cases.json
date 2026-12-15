@@ -1,0 +1,22 @@
+{
+  "schema_version": 1,
+  "cases": [
+    {"id":"linux-arm64","group":"alpine","command":"test \"$(uname -s)\" = Linux && test \"$(uname -m)\" = aarch64 && printf 'ok\\n'","stdout":"ok\n","exit":0},
+    {"id":"alpine-apk","group":"alpine","command":"test -s /etc/alpine-release && apk --version >/dev/null && printf 'ok\\n'","stdout":"ok\n","exit":0},
+    {"id":"pipeline","group":"shell","command":"printf '3\\n1\\n2\\n' | sort -n | sed -n '2p'","stdout":"2\n","exit":0},
+    {"id":"child-exit","group":"shell","command":"/bin/sh -c 'exit 7'; result=$?; printf '%s\\n' \"$result\"; test \"$result\" = 7","stdout":"7\n","exit":0},
+    {"id":"background-wait","group":"shell","command":"/bin/sh -c 'exit 9' & pid=$!; wait \"$pid\"; result=$?; test \"$result\" = 9 && printf 'ok\\n'","stdout":"ok\n","exit":0},
+    {"id":"files-links-redirection","group":"shell","command":"set -e; dir=$(mktemp -d); trap 'rm -rf \"$dir\"' EXIT; cd \"$dir\"; printf 'one\\n' > original; printf 'two\\n' >> original; ln original hard; ln -s original soft; test \"$(cat soft)\" = \"$(cat hard)\"; mv original moved; test ! -e soft; cat hard","stdout":"one\ntwo\n","exit":0},
+    {"id":"python-json-hash","group":"python","command":"python3 -c 'import hashlib,json; assert hashlib.sha256(b\"abc\").hexdigest() == \"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\"; print(json.dumps({\"ok\":True},sort_keys=True))'","stdout":"{\"ok\": true}\n","exit":0},
+    {"id":"python-native-modules","group":"python","command":"python3 -c 'import sqlite3,zlib,ctypes,os; db=sqlite3.connect(\":memory:\"); assert db.execute(\"select 6*7\").fetchone()[0]==42; assert zlib.decompress(zlib.compress(b\"hello\"))==b\"hello\"; assert ctypes.CDLL(None).getpid()==os.getpid(); print(\"ok\")'","stdout":"ok\n","exit":0},
+    {"id":"python-process-thread","group":"python","command":"python3 -c 'import subprocess,concurrent.futures; assert subprocess.check_output([\"/bin/sh\",\"-c\",\"printf child\"])==b\"child\"; pool=concurrent.futures.ThreadPoolExecutor(2); assert list(pool.map(lambda x:x*x,range(4)))==[0,1,4,9]; pool.shutdown(); print(\"ok\")'","stdout":"ok\n","exit":0},
+    {"id":"python-mmap","group":"python","command":"python3 -c 'import mmap; m=mmap.mmap(-1,4096); m[0:4]=b\"test\"; assert m[0:4]==b\"test\"; m.close(); print(\"ok\")'","stdout":"ok\n","exit":0},
+    {"id":"python-loopback","group":"python","command":"python3 -c 'import socket; s=socket.socket(); s.settimeout(3); s.bind((\"127.0.0.1\",0)); s.listen(1); c=socket.create_connection(s.getsockname(),3); a,_=s.accept(); a.settimeout(3); c.sendall(b\"ping\"); assert a.recv(4)==b\"ping\"; a.close(); c.close(); s.close(); print(\"ok\")'","stdout":"ok\n","exit":0},
+    {"id":"python-pip","group":"packages","command":"python3 -m pip --version >/dev/null && printf 'ok\\n'","stdout":"ok\n","exit":0},
+    {"id":"node-builtins","group":"node","command":"node -e 'const assert=require(\"assert\"); assert.equal(require(\"crypto\").createHash(\"sha256\").update(\"abc\").digest(\"hex\"),\"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad\"); assert.equal(require(\"child_process\").execFileSync(\"/bin/sh\",[\"-c\",\"printf child\"],{encoding:\"utf8\"}),\"child\"); console.log(\"ok\")'","stdout":"ok\n","exit":0},
+    {"id":"node-event-loop","group":"node","command":"node -e 'Promise.resolve(42).then(x=>setTimeout(()=>{if(x!==42)process.exit(1); console.log(\"ok\")},5))'","stdout":"ok\n","exit":0},
+    {"id":"node-worker","group":"node","command":"node -e 'const {Worker}=require(\"worker_threads\"); const w=new Worker(\"require(\\\"worker_threads\\\").parentPort.postMessage(42)\",{eval:true}); w.once(\"message\",v=>{if(v!==42)process.exit(1); console.log(\"ok\")}); w.on(\"error\",()=>process.exit(1))'","stdout":"ok\n","exit":0},
+    {"id":"node-jit-wasm","group":"node","command":"node --allow-natives-syntax -e 'function f(n){let s=0;for(let i=0;i<n;i++)s+=i*i%7;return s}%PrepareFunctionForOptimization(f);f(100);f(100);%OptimizeFunctionOnNextCall(f);const a=f(100000);const m=new WebAssembly.Instance(new WebAssembly.Module(new Uint8Array([0,97,115,109,1,0,0,0,1,7,1,96,2,127,127,1,127,3,2,1,0,7,7,1,3,97,100,100,0,0,10,9,1,7,0,32,0,32,1,106,11])));console.log(a, m.exports.add(2,3))'","stdout":"199999 5\n","exit":0},
+    {"id":"npm","group":"packages","command":"npm --version >/dev/null && printf 'ok\\n'","stdout":"ok\n","exit":0}
+  ]
+}

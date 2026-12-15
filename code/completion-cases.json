@@ -1,0 +1,166 @@
+{
+ "about": "Senko Code's completion model (Phase 5 Task 5), read by both apps' tests (iOS CodeCompletionTests.testModelMatchesSharedCases over CodeCompletionModel.swift; Android CodeCompletionModelTest over CodeCompletionModel.kt). Items are the engine's completion Item shape (senko_code.h, SE_LSP_REQUEST completion). filter: the items a prefix keeps, in order. An item's filter key is filterText, else label. Tiers: 0 the key starts with the prefix as typed; 1 it starts with it ignoring the case of ASCII letters only (A-Z, a-z; every other character compares exactly, so both apps agree); 2 the prefix's characters appear in the key in order (ASCII case ignored the same way); anything else is left out. An empty prefix keeps every item in tier 0. Within a tier: sortText, else label, compared by UTF-16 code units; then the server's order. edits: what accepting item does, as SE_EDIT edits in the current text's coordinates (sorted by position), or null when nothing may be applied: the list was made for another revision (the buffer moved: the accept is dropped and the list asked again), or the item's range is not on the caret's line, does not hold the caret, or ends past the line. With no range, the item replaces the identifier before the caret (letters, digits and _). additional edits go in the same SE_EDIT (one undo step). selection: where the caret goes after the edit: the item's select range counted from where insert lands after the additional edits applied, else a caret at the end of insert. typing: whether a list still shows (filtered by the longer prefix, never accepted until it is asked again for the new revision) after the person typed this text at the caret: only identifier characters keep it. prefix: the identifier before the caret on its line (start column and text, UTF-16).",
+ "filter": [
+  {
+   "name": "exact-case prefix first, then any ASCII case, then in order",
+   "prefix": "pr",
+   "items": [{"label": "Print", "insert": "Print", "snippet": false}, {"label": "print", "insert": "print", "snippet": false}, {"label": "sprint", "insert": "sprint", "snippet": false}, {"label": "other", "insert": "other", "snippet": false}],
+   "expect": ["print", "Print", "sprint"]
+  },
+  {
+   "name": "filterText is matched, not the label",
+   "prefix": "val",
+   "items": [{"label": "x_other", "filterText": "zzz", "insert": "x_other", "snippet": false}, {"label": "self.value_of", "filterText": "value_of", "insert": "self.value_of", "snippet": false}],
+   "expect": ["self.value_of"]
+  },
+  {
+   "name": "sortText orders a tier",
+   "prefix": "",
+   "items": [{"label": "beta", "sortText": "0002", "insert": "beta", "snippet": false}, {"label": "alpha", "sortText": "0003", "insert": "alpha", "snippet": false}, {"label": "bet", "sortText": "0001", "insert": "bet", "snippet": false}],
+   "expect": ["bet", "beta", "alpha"]
+  },
+  {
+   "name": "equal keys keep the server's order",
+   "prefix": "",
+   "items": [{"label": "b", "insert": "b", "snippet": false}, {"label": "a", "sortText": "b", "insert": "a", "snippet": false}],
+   "expect": ["b", "a"]
+  },
+  {
+   "name": "only ASCII letters fold",
+   "prefix": "éc",
+   "items": [{"label": "ÉCOLE", "insert": "ÉCOLE", "snippet": false}, {"label": "école", "insert": "école", "snippet": false}],
+   "expect": ["école"]
+  },
+  {
+   "name": "a prefix match beats a subsequence",
+   "prefix": "gv",
+   "items": [{"label": "getValue", "insert": "getValue", "snippet": false}, {"label": "gv_thing", "insert": "gv_thing", "snippet": false}],
+   "expect": ["gv_thing", "getValue"]
+  },
+  {
+   "name": "upper-case sort keys come before lower-case ones (UTF-16 order)",
+   "prefix": "",
+   "items": [{"label": "apple", "insert": "apple", "snippet": false}, {"label": "Zebra", "insert": "Zebra", "snippet": false}],
+   "expect": ["Zebra", "apple"]
+  }
+ ],
+ "edits": [
+  {
+   "name": "a range on the caret's line is replaced",
+   "line": "    pri",
+   "caret": {"line": 4, "col": 7},
+   "listRevision": 3,
+   "revision": 3,
+   "item": {"label": "print", "insert": "print", "snippet": false, "range": {"start": {"line": 4, "character": 4}, "end": {"line": 4, "character": 7}}},
+   "expect": [{"start": {"line": 4, "col": 4}, "end": {"line": 4, "col": 7}, "text": "print"}],
+   "selection": {"anchor": {"line": 4, "col": 9}, "head": {"line": 4, "col": 9}}
+  },
+  {
+   "name": "no range: the identifier before the caret",
+   "line": "x = pri",
+   "caret": {"line": 0, "col": 7},
+   "listRevision": 1,
+   "revision": 1,
+   "item": {"label": "print", "insert": "print", "snippet": false},
+   "expect": [{"start": {"line": 0, "col": 4}, "end": {"line": 0, "col": 7}, "text": "print"}],
+   "selection": {"anchor": {"line": 0, "col": 9}, "head": {"line": 0, "col": 9}}
+  },
+  {
+   "name": "a moved buffer applies nothing",
+   "line": "x = pri",
+   "caret": {"line": 0, "col": 7},
+   "listRevision": 3,
+   "revision": 4,
+   "item": {"label": "print", "insert": "print", "snippet": false},
+   "expect": null,
+   "selection": null
+  },
+  {
+   "name": "a range on another line applies nothing (the caret moved on after Return)",
+   "line": "",
+   "caret": {"line": 5, "col": 0},
+   "listRevision": 3,
+   "revision": 3,
+   "item": {"label": "print", "insert": "print", "snippet": false, "range": {"start": {"line": 4, "character": 4}, "end": {"line": 4, "character": 7}}},
+   "expect": null,
+   "selection": null
+  },
+  {
+   "name": "a range that does not hold the caret applies nothing",
+   "line": "    pri",
+   "caret": {"line": 4, "col": 7},
+   "listRevision": 3,
+   "revision": 3,
+   "item": {"label": "print", "insert": "print", "snippet": false, "range": {"start": {"line": 4, "character": 0}, "end": {"line": 4, "character": 3}}},
+   "expect": null,
+   "selection": null
+  },
+  {
+   "name": "a range past the line's end applies nothing",
+   "line": "ab",
+   "caret": {"line": 0, "col": 2},
+   "listRevision": 1,
+   "revision": 1,
+   "item": {"label": "abc", "insert": "abc", "snippet": false, "range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 9}}},
+   "expect": null,
+   "selection": null
+  },
+  {
+   "name": "an auto-import goes in the same edit, and the caret follows the insert",
+   "line": "    imp",
+   "caret": {"line": 3, "col": 7},
+   "listRevision": 2,
+   "revision": 2,
+   "item": {"label": "import_me", "insert": "import_me", "snippet": false, "additional": [{"range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 0}}, "newText": "import x\n"}]},
+   "expect": [{"start": {"line": 0, "col": 0}, "end": {"line": 0, "col": 0}, "text": "import x\n"}, {"start": {"line": 3, "col": 4}, "end": {"line": 3, "col": 7}, "text": "import_me"}],
+   "selection": {"anchor": {"line": 4, "col": 13}, "head": {"line": 4, "col": 13}}
+  },
+  {
+   "name": "a snippet selects its first placeholder",
+   "line": "fo",
+   "caret": {"line": 0, "col": 2},
+   "listRevision": 1,
+   "revision": 1,
+   "item": {"label": "for", "insert": "for item in items {\n    item\n}", "snippet": true, "select": [4, 8], "range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 2}}},
+   "expect": [{"start": {"line": 0, "col": 0}, "end": {"line": 0, "col": 2}, "text": "for item in items {\n    item\n}"}],
+   "selection": {"anchor": {"line": 0, "col": 4}, "head": {"line": 0, "col": 8}}
+  },
+  {
+   "name": "select counts from where the insert lands after an edit before it on its line",
+   "line": "ab",
+   "caret": {"line": 0, "col": 2},
+   "listRevision": 1,
+   "revision": 1,
+   "item": {"label": "bb", "insert": "bb", "snippet": true, "select": [1, 2], "range": {"start": {"line": 0, "character": 1}, "end": {"line": 0, "character": 2}}, "additional": [{"range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 0}}, "newText": "X"}]},
+   "expect": [{"start": {"line": 0, "col": 0}, "end": {"line": 0, "col": 0}, "text": "X"}, {"start": {"line": 0, "col": 1}, "end": {"line": 0, "col": 2}, "text": "bb"}],
+   "selection": {"anchor": {"line": 0, "col": 3}, "head": {"line": 0, "col": 4}}
+  },
+  {
+   "name": "a selection past a line break inside the insert",
+   "line": "fo",
+   "caret": {"line": 2, "col": 2},
+   "listRevision": 1,
+   "revision": 1,
+   "item": {"label": "for", "insert": "for x {\n  body\n}", "snippet": true, "select": [10, 14], "range": {"start": {"line": 2, "character": 0}, "end": {"line": 2, "character": 2}}},
+   "expect": [{"start": {"line": 2, "col": 0}, "end": {"line": 2, "col": 2}, "text": "for x {\n  body\n}"}],
+   "selection": {"anchor": {"line": 3, "col": 2}, "head": {"line": 3, "col": 6}}
+  }
+ ],
+ "typing": [
+  {"typed": "n", "keeps": true},
+  {"typed": "_x9", "keeps": true},
+  {"typed": "é", "keeps": true},
+  {"typed": ".", "keeps": false},
+  {"typed": " ", "keeps": false},
+  {"typed": "\n", "keeps": false},
+  {"typed": "(", "keeps": false},
+  {"typed": "", "keeps": false}
+ ],
+ "prefix": [
+  {"line": "  foo.bar_1", "col": 11, "start": 6, "prefix": "bar_1"},
+  {"line": "x", "col": 0, "start": 0, "prefix": ""},
+  {"line": "a b", "col": 2, "start": 2, "prefix": ""},
+  {"line": "héllo world", "col": 5, "start": 0, "prefix": "héllo"},
+  {"line": "x = pri", "col": 7, "start": 4, "prefix": "pri"}
+ ]
+}

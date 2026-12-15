@@ -1,0 +1,30 @@
+[package]
+name = "senko-sheets-engine"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+gridcraft-core = { workspace = true }
+gridcraft-numfmt = { workspace = true }
+gridcraft-formula = { workspace = true }
+gridcraft-functions = { workspace = true }
+gridcraft-model = { workspace = true }
+gridcraft-calc = { workspace = true }
+gridcraft-xlsx = { workspace = true }
+gridcraft-chart = { workspace = true }
+gridcraft-engine = { workspace = true }
+quick-xml = { workspace = true }
+senko-zip-envelope = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+zip = { workspace = true }
+
+[dev-dependencies]
+# Counts part reads, for the tests that check a part is read once (patches/gridcraft 0001).
+gridcraft-xlsx = { workspace = true, features = ["read-stats"] }

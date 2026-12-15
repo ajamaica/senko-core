@@ -1,0 +1,524 @@
+{
+ "cases": [
+  {
+   "name": "dinner",
+   "body": "{\"title\": \"Dinner at Pujol\", \"currency\": \"MXN\", \"items\": [{\"name\": \"Tasting menu\", \"qty\": 2, \"price\": 2850}, {\"name\": \"Wine pairing\", \"price\": 1900}, {\"name\": \"Birthday discount\", \"price\": -500}], \"tax_percent\": 16, \"tax_included\": true, \"tip_percent\": 15, \"split\": 3}",
+   "expect": {
+    "title": "Dinner at Pujol",
+    "currency": "MXN",
+    "decimals": 2,
+    "items": [
+     [
+      "Tasting menu",
+      2000,
+      285000,
+      570000
+     ],
+     [
+      "Wine pairing",
+      1000,
+      190000,
+      190000
+     ],
+     [
+      "Birthday discount",
+      1000,
+      -50000,
+      -50000
+     ]
+    ],
+    "tax_h": 1600,
+    "tax_included": true,
+    "tip_h": 1500,
+    "split": 3,
+    "subtotal": 710000,
+    "tax": 97931,
+    "tip": 106500,
+    "total": 816500,
+    "each": 272167,
+    "adjust": [
+     [
+      0,
+      1,
+      0,
+      710000,
+      710000
+     ],
+     [
+      2000,
+      4,
+      142000,
+      852000,
+      213000
+     ],
+     [
+      1000,
+      3,
+      71000,
+      781000,
+      260333
+     ]
+    ]
+   }
+  },
+  {
+   "name": "cents and tax added",
+   "body": "{\"currency\": \"USD\", \"items\": [{\"name\": \"Coffee\", \"qty\": 3, \"price\": 4.35}, {\"name\": \"Bagel\", \"price\": 2.675}], \"tax_percent\": 8.25, \"tip_percent\": 18}",
+   "expect": {
+    "title": null,
+    "currency": "USD",
+    "decimals": 2,
+    "items": [
+     [
+      "Coffee",
+      3000,
+      435,
+      1305
+     ],
+     [
+      "Bagel",
+      1000,
+      268,
+      268
+     ]
+    ],
+    "tax_h": 825,
+    "tax_included": false,
+    "tip_h": 1800,
+    "split": 1,
+    "subtotal": 1573,
+    "tax": 130,
+    "tip": 283,
+    "total": 1986,
+    "each": 1986,
+    "adjust": [
+     [
+      1500,
+      2,
+      236,
+      1939,
+      970
+     ],
+     [
+      0,
+      1,
+      0,
+      1703,
+      1703
+     ]
+    ]
+   }
+  },
+  {
+   "name": "yen has no decimals",
+   "body": "{\"currency\": \"JPY\", \"items\": [{\"name\": \"Ramen\", \"price\": 980.5}, {\"name\": \"Gyoza\", \"qty\": 2, \"price\": 450}], \"tax_percent\": 10, \"split\": 2}",
+   "expect": {
+    "title": null,
+    "currency": "JPY",
+    "decimals": 0,
+    "items": [
+     [
+      "Ramen",
+      1000,
+      980,
+      980
+     ],
+     [
+      "Gyoza",
+      2000,
+      450,
+      900
+     ]
+    ],
+    "tax_h": 1000,
+    "tax_included": false,
+    "tip_h": 0,
+    "split": 2,
+    "subtotal": 1880,
+    "tax": 188,
+    "tip": 0,
+    "total": 2068,
+    "each": 1034,
+    "adjust": [
+     [
+      1000,
+      3,
+      188,
+      2256,
+      752
+     ]
+    ]
+   }
+  },
+  {
+   "name": "fractional qty and odd split",
+   "body": "{\"items\": [{\"name\": \"Apples (kg)\", \"qty\": 1.25, \"price\": 3.99}], \"split\": 3}",
+   "expect": {
+    "title": null,
+    "currency": null,
+    "decimals": 2,
+    "items": [
+     [
+      "Apples (kg)",
+      1250,
+      399,
+      499
+     ]
+    ],
+    "tax_h": null,
+    "tax_included": false,
+    "tip_h": 0,
+    "split": 3,
+    "subtotal": 499,
+    "tax": 0,
+    "tip": 0,
+    "total": 499,
+    "each": 166,
+    "adjust": [
+     [
+      1500,
+      7,
+      75,
+      574,
+      82
+     ]
+    ]
+   }
+  },
+  {
+   "name": "negative subtotal clamps tax and tip base",
+   "body": "{\"items\": [{\"name\": \"Refund\", \"price\": -20}, {\"name\": \"Fee\", \"price\": 5}], \"tax_percent\": 10, \"tip_percent\": 10}",
+   "expect": {
+    "title": null,
+    "currency": null,
+    "decimals": 2,
+    "items": [
+     [
+      "Refund",
+      1000,
+      -2000,
+      -2000
+     ],
+     [
+      "Fee",
+      1000,
+      500,
+      500
+     ]
+    ],
+    "tax_h": 1000,
+    "tax_included": false,
+    "tip_h": 1000,
+    "split": 1,
+    "subtotal": -1500,
+    "tax": 0,
+    "tip": 0,
+    "total": -1500,
+    "each": -1500,
+    "adjust": []
+   }
+  },
+  {
+   "name": "lenient fields",
+   "body": "{\"title\": \"  \", \"currency\": \"usd\", \"items\": [{\"name\": \"A\", \"price\": 1, \"qty\": 0}, {\"name\": \"B\", \"price\": true}, {\"name\": \"\", \"price\": 1}, {\"name\": \"C\", \"price\": 10000000.0}, {\"name\": \"D\", \"qty\": 1001, \"price\": 1}, {\"name\": \" Kept \", \"price\": \"2\"}, {\"name\": \"Kept 2\", \"price\": 2, \"qty\": \"3\"}, {\"name\": \"Kept 3\", \"price\": -9999999.99, \"qty\": 1000}, \"x\", 5], \"tax_percent\": 101, \"tax_included\": \"yes\", \"tip_percent\": -5, \"split\": 2.5}",
+   "expect": {
+    "title": null,
+    "currency": null,
+    "decimals": 2,
+    "items": [
+     [
+      "Kept 3",
+      1000000,
+      -999999999,
+      -999999999000
+     ]
+    ],
+    "tax_h": null,
+    "tax_included": false,
+    "tip_h": 0,
+    "split": 1,
+    "subtotal": -999999999000,
+    "tax": 0,
+    "tip": 0,
+    "total": -999999999000,
+    "each": -999999999000,
+    "adjust": []
+   }
+  },
+  {
+   "name": "lenient survivors",
+   "body": "{\"items\": [{\"name\": \"A\", \"price\": 1, \"qty\": 0}, {\"name\": \"Kept\", \"price\": 9999999.99, \"qty\": 1000}], \"tax_percent\": 100, \"tip_percent\": 100, \"split\": 20}",
+   "expect": {
+    "title": null,
+    "currency": null,
+    "decimals": 2,
+    "items": [
+     [
+      "Kept",
+      1000000,
+      999999999,
+      999999999000
+     ]
+    ],
+    "tax_h": 10000,
+    "tax_included": false,
+    "tip_h": 10000,
+    "split": 20,
+    "subtotal": 999999999000,
+    "tax": 999999999000,
+    "tip": 999999999000,
+    "total": 2999999997000,
+    "each": 149999999850,
+    "adjust": []
+   }
+  },
+  {
+   "name": "caps at 30 after dropping",
+   "body": "{\"items\": [{\"name\": \"bad\"}, {\"name\": \"i0\", \"price\": 0}, {\"name\": \"i1\", \"price\": 1}, {\"name\": \"i2\", \"price\": 2}, {\"name\": \"i3\", \"price\": 3}, {\"name\": \"i4\", \"price\": 4}, {\"name\": \"i5\", \"price\": 5}, {\"name\": \"i6\", \"price\": 6}, {\"name\": \"i7\", \"price\": 7}, {\"name\": \"i8\", \"price\": 8}, {\"name\": \"i9\", \"price\": 9}, {\"name\": \"i10\", \"price\": 10}, {\"name\": \"i11\", \"price\": 11}, {\"name\": \"i12\", \"price\": 12}, {\"name\": \"i13\", \"price\": 13}, {\"name\": \"i14\", \"price\": 14}, {\"name\": \"i15\", \"price\": 15}, {\"name\": \"i16\", \"price\": 16}, {\"name\": \"i17\", \"price\": 17}, {\"name\": \"i18\", \"price\": 18}, {\"name\": \"i19\", \"price\": 19}, {\"name\": \"i20\", \"price\": 20}, {\"name\": \"i21\", \"price\": 21}, {\"name\": \"i22\", \"price\": 22}, {\"name\": \"i23\", \"price\": 23}, {\"name\": \"i24\", \"price\": 24}, {\"name\": \"i25\", \"price\": 25}, {\"name\": \"i26\", \"price\": 26}, {\"name\": \"i27\", \"price\": 27}, {\"name\": \"i28\", \"price\": 28}, {\"name\": \"i29\", \"price\": 29}, {\"name\": \"i30\", \"price\": 30}, {\"name\": \"i31\", \"price\": 31}, {\"name\": \"i32\", \"price\": 32}, {\"name\": \"i33\", \"price\": 33}, {\"name\": \"i34\", \"price\": 34}]}",
+   "expect": {
+    "title": null,
+    "currency": null,
+    "decimals": 2,
+    "items": [
+     [
+      "i0",
+      1000,
+      0,
+      0
+     ],
+     [
+      "i1",
+      1000,
+      100,
+      100
+     ],
+     [
+      "i2",
+      1000,
+      200,
+      200
+     ],
+     [
+      "i3",
+      1000,
+      300,
+      300
+     ],
+     [
+      "i4",
+      1000,
+      400,
+      400
+     ],
+     [
+      "i5",
+      1000,
+      500,
+      500
+     ],
+     [
+      "i6",
+      1000,
+      600,
+      600
+     ],
+     [
+      "i7",
+      1000,
+      700,
+      700
+     ],
+     [
+      "i8",
+      1000,
+      800,
+      800
+     ],
+     [
+      "i9",
+      1000,
+      900,
+      900
+     ],
+     [
+      "i10",
+      1000,
+      1000,
+      1000
+     ],
+     [
+      "i11",
+      1000,
+      1100,
+      1100
+     ],
+     [
+      "i12",
+      1000,
+      1200,
+      1200
+     ],
+     [
+      "i13",
+      1000,
+      1300,
+      1300
+     ],
+     [
+      "i14",
+      1000,
+      1400,
+      1400
+     ],
+     [
+      "i15",
+      1000,
+      1500,
+      1500
+     ],
+     [
+      "i16",
+      1000,
+      1600,
+      1600
+     ],
+     [
+      "i17",
+      1000,
+      1700,
+      1700
+     ],
+     [
+      "i18",
+      1000,
+      1800,
+      1800
+     ],
+     [
+      "i19",
+      1000,
+      1900,
+      1900
+     ],
+     [
+      "i20",
+      1000,
+      2000,
+      2000
+     ],
+     [
+      "i21",
+      1000,
+      2100,
+      2100
+     ],
+     [
+      "i22",
+      1000,
+      2200,
+      2200
+     ],
+     [
+      "i23",
+      1000,
+      2300,
+      2300
+     ],
+     [
+      "i24",
+      1000,
+      2400,
+      2400
+     ],
+     [
+      "i25",
+      1000,
+      2500,
+      2500
+     ],
+     [
+      "i26",
+      1000,
+      2600,
+      2600
+     ],
+     [
+      "i27",
+      1000,
+      2700,
+      2700
+     ],
+     [
+      "i28",
+      1000,
+      2800,
+      2800
+     ],
+     [
+      "i29",
+      1000,
+      2900,
+      2900
+     ]
+    ],
+    "tax_h": null,
+    "tax_included": false,
+    "tip_h": 0,
+    "split": 1,
+    "subtotal": 43500,
+    "tax": 0,
+    "tip": 0,
+    "total": 43500,
+    "each": 43500,
+    "adjust": []
+   }
+  },
+  {
+   "name": "name cut and half-even line",
+   "body": "{\"title\": \"ttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\", \"items\": [{\"name\": \"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\", \"qty\": 0.5, \"price\": 0.05}]}",
+   "expect": {
+    "title": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+    "currency": null,
+    "decimals": 2,
+    "items": [
+     [
+      "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",
+      500,
+      5,
+      2
+     ]
+    ],
+    "tax_h": null,
+    "tax_included": false,
+    "tip_h": 0,
+    "split": 1,
+    "subtotal": 2,
+    "tax": 0,
+    "tip": 0,
+    "total": 2,
+    "each": 2,
+    "adjust": []
+   }
+  },
+  {
+   "name": "no valid items",
+   "body": "{\"items\": [{\"name\": \"A\"}]}",
+   "expect": null
+  },
+  {
+   "name": "items missing",
+   "body": "{\"title\": \"T\"}",
+   "expect": null
+  },
+  {
+   "name": "v 2",
+   "body": "{\"v\": 2, \"items\": [{\"name\": \"A\", \"price\": 1}]}",
+   "expect": null
+  },
+  {
+   "name": "partial",
+   "body": "{\"items\":[{\"name\":\"A\",\"price\":1}",
+   "expect": null
+  }
+ ]
+}

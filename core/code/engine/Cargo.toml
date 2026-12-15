@@ -1,0 +1,159 @@
+[package]
+name = "senko-code-engine"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+publish = false
+license = "LicenseRef-Proprietary"
+
+[dependencies]
+lapce-xi-rope = "0.3.2"
+floem-editor-core = { git = "https://github.com/lapce/floem", rev = "31fa8f444c37f4c314f47d88c23ffdbc25f2ab53", default-features = false, features = ["serde"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+encoding_rs = "0.8"
+tree-sitter = "0.27"
+streaming-iterator = "0.1"
+# Static grammars, one shared tree-sitter. All MIT; see queries/LICENSES.md.
+tree-sitter-swift = "0.7.4"
+tree-sitter-kotlin-sg = "0.4.1"
+tree-sitter-rust = "0.24.2"
+tree-sitter-typescript = "0.23.2"
+tree-sitter-javascript = "0.25.0"
+tree-sitter-python = "0.25.0"
+tree-sitter-json = "0.24.8"
+tree-sitter-yaml = "0.7.2"
+tree-sitter-toml-ng = "0.7.0"
+tree-sitter-md = "0.5.4"
+tree-sitter-html = "0.23.2"
+tree-sitter-css = "0.25.0"
+tree-sitter-bash = "0.25.1"
+tree-sitter-c = "0.24.2"
+tree-sitter-objc = "3.0.2"
+tree-sitter-java = "0.23.5"
+tree-sitter-go = "0.25.0"
+tree-sitter-sequel = "0.3.13"
+# Project walk and search (MIT OR Unlicense).
+ignore = "0.4"
+grep-searcher = "0.1"
+grep-matcher = "0.1"
+grep-regex = "0.1"
+# Anonymous shallow clone (clone.rs): vendored libgit2 (GPL-2.0 with its linking exception,
+# approved 2026-11-06) and vendored OpenSSL, as neither iOS nor Android has a system copy to link.
+# On Android the OpenSSL build needs the CPPFLAGS that deps/build_senko_core_android.sh sets
+# (getentropy is API 28, the app's minimum is 26). No ssh, no credentials in this phase.
+git2 = { version = "0.21", default-features = false, features = ["https", "vendored-libgit2", "vendored-openssl"] }
+# Wipes credentials (the GitHub token, the SSH seed) the host lends for one use.
+zeroize = { workspace = true }
+# The working folder read and written without following links (`git/worktree.rs`): `openat` and
+# friends. The same version the runtime links (Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT).
+rustix = { version = "=1.1.5", features = ["fs"] }
+# Line diffs for Senko's edit cards (diff.rs), Myers only (Apache-2.0).
+similar = { version = "2", default-features = false, features = ["text"] }
+# SSH to the person's build machines (`remote/`): client only, the device's Ed25519 key, host keys
+# pinned in the host's state folder. ring rather than the default aws-lc-rs (no CMake for the device
+# slices), no RSA (the device key is Ed25519; RSA private-key code has a timing advisory), no
+# compression. Apache-2.0; its crypto crates are MIT OR Apache-2.0, ring Apache-2.0 AND ISC.
+russh = { version = "0.65", default-features = false, features = ["ring"] }
+# russh's runtime: one current-thread runtime per job, made inside the engine (MIT); io-util for
+# the git-over-SSH stream (`remote/git_transport.rs`); sync for a run's typed input queue
+# (`remote/run.rs`), already in the graph through russh.
+tokio = { version = "1", default-features = false, features = ["rt", "net", "time", "macros", "io-util", "sync"] }
+# Mirror sync to a build machine (`remote/sync.rs`): the SFTP client over an SSH channel
+# (Apache-2.0; its own crates bytes, dashmap, jiff, serde_bytes, tokio-util, bitflags are MIT or
+# MIT/Apache/Unlicense). `raw-string`: paths as bytes, so a name the machine sends that is not
+# UTF-8 is an ordinary refusal, never a broken session.
+russh-sftp = { version = "4", default-features = false, features = ["raw-string"] }
+# File hashes for the sync manifest (CC0-1.0 OR Apache-2.0 OR Apache-2.0 WITH LLVM-exception),
+# already in the tree for Images.
+blake3 = "1.8"
+# The language-server client (`lsp/`): the protocol's types only (MIT); the JSON-RPC framing is
+# Senko's own (`lsp/rpc.rs`). Its `url` (MIT OR Apache-2.0) is already in the graph.
+lsp-types = "0.95"
+
+[features]
+# Tests only: `CloneJob::start_for_test` (file:// sources, a lower byte limit, a progress hook).
+# The app and the bridge never enable it.
+test-clone = []
+# Tests only: plain `http://` to a loopback test server for clones, fetches and pushes, with
+# `127.0.0.1` standing for GitHub (the one host a token is offered to) and `localhost` for any
+# other host. The app and the bridge never enable it (the bridge's own tests do, as a
+# dev-dependency).
+test-remote = []
+# Tests only: the SSH tests (`tests/ssh.rs`) and their loopback server
+# (`tests/support/ssh_server.rs`, a russh server on 127.0.0.1). The engine itself accepts any
+# build-machine host, so the feature changes nothing in it; the app never enables it.
+test-ssh = []
+# Tests only: the language-server test hooks (`lsp::ManualClock`, `LspHub::set_clock`,
+# `LspHub::__panic_next_feed`). The app never enables it.
+test-lsp = []
+
+[[test]]
+name = "clone"
+required-features = ["test-clone"]
+
+[[test]]
+name = "git_remote"
+required-features = ["test-remote"]
+
+[[test]]
+name = "ssh"
+required-features = ["test-ssh"]
+
+[[test]]
+name = "git_ssh"
+required-features = ["test-ssh"]
+
+[[test]]
+name = "sync"
+required-features = ["test-ssh"]
+
+[[test]]
+name = "run"
+required-features = ["test-ssh"]
+
+# The language-server tests: their own runner (`harness = false`), so the pump can start the test
+# binary itself as the scripted server (`senko-fake-lsp`'s library) and never a stale build.
+[[test]]
+name = "lsp"
+harness = false
+required-features = ["test-lsp"]
+
+# Workspace edits, code actions and formatting applied through the engine (Tasks 8a, 9a). Its
+# own runner, like `lsp`: the pump plays the scripts with this binary.
+[[test]]
+name = "lsp_apply"
+harness = false
+required-features = ["test-lsp"]
+
+# A language server on a build machine (`lsp::remote`) against the loopback SSH server. Its own
+# runner, like `lsp`: the machine runs this test binary as the scripted server.
+[[test]]
+name = "lsp_remote"
+harness = false
+required-features = ["test-ssh"]
+
+# The loopback build machine the native UI tests use (`scripts/tests/code_ssh_test_server.sh`).
+[[example]]
+name = "code_ssh_test_server"
+required-features = ["test-ssh"]
+
+[dev-dependencies]
+tempfile = "3"
+# The scripted language server the LSP tests run (`code/fake-lsp`, Senko's own). Tests only.
+senko-fake-lsp = { path = "../fake-lsp" }
+# The git test server (`tests/support/git_server.rs`): `git http-backend` behind Basic auth on
+# 127.0.0.1 (MIT OR Apache-2.0). Tests only.
+tiny_http = "0.12"
+base64 = "0.22"
+# The SSH test server (`tests/support/ssh_server.rs`): russh's server half and a runtime that
+# runs commands; and a logger that captures russh's log records. Tests only.
+tokio = { version = "1", default-features = false, features = ["rt", "rt-multi-thread", "net", "time", "macros", "process", "io-util", "sync"] }
+log = "0.4"
+# The SSH test server's terminals for runs (`pty-req`): a pseudo-terminal, the command's own
+# session and process group, its window size and signals. The engine's own rustix, more features.
+rustix = { version = "=1.1.5", features = ["fs", "pty", "process", "termios"] }
+
+[lints]
+workspace = true

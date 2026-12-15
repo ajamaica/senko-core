@@ -1,0 +1,5 @@
+{"v":1,"accessories":[
+ {"name":"Lamp","power":true,"brightness":50,"writable":["brightness","power","power","hue",3,null,"lock_target"]},
+ {"name":"Thermo","target_temp_c":22,"writable":"target_temperature"},
+ {"name":"Lock","lock":"jammed","writable":["lock_target"]},
+ {"name":"Case","power":true,"writable":["Power"]}]}

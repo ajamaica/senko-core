@@ -1,0 +1,11 @@
+{"cases":[
+ ["clear","clear"],["hot","clear"],["mostlyClear","mostly_clear"],["partlyCloudy","partly_cloudy"],
+ ["mostlyCloudy","cloudy"],["cloudy","cloudy"],["foggy","fog"],["haze","fog"],["smoky","fog"],
+ ["drizzle","drizzle"],["rain","rain"],["sunShowers","rain"],["heavyRain","heavy_rain"],
+ ["sleet","sleet"],["freezingRain","sleet"],["freezingDrizzle","sleet"],["wintryMix","sleet"],
+ ["snow","snow"],["flurries","snow"],["heavySnow","snow"],["blizzard","snow"],["blowingSnow","snow"],["sunFlurries","snow"],
+ ["hail","hail"],
+ ["thunderstorms","thunderstorm"],["isolatedThunderstorms","thunderstorm"],["scatteredThunderstorms","thunderstorm"],
+ ["strongStorms","thunderstorm"],["tropicalStorm","thunderstorm"],["hurricane","thunderstorm"],
+ ["windy","windy"],["breezy","windy"],["blowingDust","windy"],
+ ["frigid","unknown"],["notACondition","unknown"],["","unknown"]]}

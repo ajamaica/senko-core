@@ -1,0 +1,15 @@
+{
+  "comment": "prepareRename answers the word at the position; rename edits the requested file at the position and a second file (other.py).",
+  "capabilities": {
+    "positionEncoding": "utf-16",
+    "textDocumentSync": {"openClose": true, "change": 2, "save": {"includeText": false}},
+    "renameProvider": {"prepareProvider": true}
+  },
+  "on": {
+    "textDocument/prepareRename": {"result": {"range": {"start": {"line": "{{line}}", "character": "{{col}}"}, "end": {"line": "{{line}}", "character": 3}}, "placeholder": "old"}},
+    "textDocument/rename": {"result": {"changes": {
+      "{{uri}}": [{"range": {"start": {"line": "{{line}}", "character": "{{col}}"}, "end": {"line": "{{line}}", "character": 3}}, "newText": "renamed"}],
+      "{{root}}/other.py": [{"range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 3}}, "newText": "renamed"}]
+    }}}
+  }
+}

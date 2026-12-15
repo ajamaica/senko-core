@@ -1,0 +1,10 @@
+{"v":1,
+ "location":{"lat":-90,"lon":180},
+ "current":{"time":"2026-10-01T09:00:00+18:00","condition":"Rain","temp_c":-100,"feels_c":100,
+            "humidity":1,"wind_kmh":500,"wind_deg":359.5,"uv":19.5,"is_day":false},
+ "hourly":[{"time":"2026-10-01T10:00:00-18:00","temp_c":100,"precip_chance":0,"condition":"RAIN"},
+           {"time":"2026-10-01T11:00","temp_c":-100,"precip_chance":1}],
+ "daily":[{"date":"1000-01-01","high_c":0,"low_c":0,"precip_chance":1,"condition":"rain ",
+           "sunrise":"2026-10-01T06:58:00.5-18:00","sunset":"2026-10-01T18:55"},
+          {"date":"9999-12-31","high_c":100,"low_c":-100}],
+ "alerts":[{"summary":"A","severity":"extreme"},{"summary":"B","severity":"Severe"},{"summary":"C","severity":5}]}

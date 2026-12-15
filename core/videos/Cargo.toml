@@ -1,0 +1,61 @@
+[package]
+name = "senko-videos"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.95"
+publish = false
+license = "LicenseRef-Proprietary"
+
+# A member of the senko-core workspace (src/shared/core): it builds with the workspace's
+# Cargo.lock, toolchain and release profile, and links into libsenko_core through senko-core,
+# which re-exports sv_call. The header is src/shared/core/include/senko_videos.h.
+[lib]
+crate-type = ["rlib"]
+
+[dependencies]
+filmcraft-engine = { git = "https://github.com/storytold/filmcraft.git", rev = "0800a8b0aa4a703ba42172f415b45a61f8d8a5e1", default-features = false }
+filmcraft-format = { git = "https://github.com/storytold/filmcraft.git", rev = "0800a8b0aa4a703ba42172f415b45a61f8d8a5e1" }
+filmcraft-media = { git = "https://github.com/storytold/filmcraft.git", rev = "0800a8b0aa4a703ba42172f415b45a61f8d8a5e1" }
+filmcraft-interchange = { git = "https://github.com/storytold/filmcraft.git", rev = "0800a8b0aa4a703ba42172f415b45a61f8d8a5e1" }
+filmcraft-gpu = { git = "https://github.com/storytold/filmcraft.git", rev = "0800a8b0aa4a703ba42172f415b45a61f8d8a5e1" }
+filmcraft-color = { git = "https://github.com/storytold/filmcraft.git", rev = "0800a8b0aa4a703ba42172f415b45a61f8d8a5e1" }
+# Hardware decoding (src/hwdec): the decoder-factory registry and sample entries.
+filmcraft-codecs = { git = "https://github.com/storytold/filmcraft.git", rev = "0800a8b0aa4a703ba42172f415b45a61f8d8a5e1" }
+filmcraft-isobmff = { git = "https://github.com/storytold/filmcraft.git", rev = "0800a8b0aa4a703ba42172f415b45a61f8d8a5e1" }
+# Affine / Vec2 for the overlays op (the engine returns them but does not re-export the crate).
+filmcraft-geom = { git = "https://github.com/storytold/filmcraft.git", rev = "0800a8b0aa4a703ba42172f415b45a61f8d8a5e1" }
+filmcraft-frame = { git = "https://github.com/storytold/filmcraft.git", rev = "0800a8b0aa4a703ba42172f415b45a61f8d8a5e1" }
+serde_json = "1"
+png = "0.18"
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
+# Filmstrip tiles (host op `clipFrames`) travel as base64 JPEG in JSON.
+base64 = "0.22"
+zip = { version = "6.0", default-features = false }
+sha2 = { version = "0.11", default-features = false }
+
+[features]
+# Probes and fault injection for this crate's own tests (enabled through the dev-dependency below).
+test-hooks = []
+
+[dev-dependencies]
+senko-videos = { path = ".", features = ["test-hooks"] }
+
+[target.'cfg(target_vendor = "apple")'.dependencies]
+wgpu = { version = "30", default-features = false, features = ["metal", "wgsl"] }
+
+# VideoToolbox hardware decoding (src/hwdec/videotoolbox.rs), at the versions FilmCraft's own
+# platform crate uses.
+[target.'cfg(any(target_os = "ios", target_os = "macos"))'.dependencies]
+objc2 = { version = "0.6.5", default-features = false, features = ["std"] }
+objc2-core-foundation = { version = "0.3.2", default-features = false, features = ["std", "CFBase", "CFDictionary", "CFNumber", "CFString"] }
+objc2-core-media = { version = "0.3.2", default-features = false, features = ["std", "objc2-core-video", "CMBase", "CMBlockBuffer", "CMFormatDescription", "CMSampleBuffer", "CMTime"] }
+objc2-core-video = { version = "0.3.2", default-features = false, features = ["std", "CVBase", "CVBuffer", "CVImageBuffer", "CVPixelBuffer", "CVReturn"] }
+objc2-video-toolbox = { version = "0.3.2", default-features = false, features = ["std", "objc2-core-media", "objc2-core-video", "VTBase", "VTDecompressionProperties", "VTDecompressionSession", "VTErrors", "VTSession", "VTUtilities"] }
+
+[target.'cfg(target_os = "android")'.dependencies]
+wgpu = { version = "30", default-features = false, features = ["vulkan", "gles", "wgsl"] }
+# MediaCodec hardware decoding (src/hwdec/mediacodec.rs): the NDK media API (libmediandk, linked
+# by deps/build_senko_core_android.sh) and dlsym for the API 28 functions above minSdk 26.
+ndk-sys = { version = "0.6.0", features = ["media"] }
+libc = "0.2"
+

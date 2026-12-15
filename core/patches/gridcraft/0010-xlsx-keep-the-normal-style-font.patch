@@ -1,0 +1,371 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Mon, 12 Oct 2026 12:00:00 -0600
+Subject: [PATCH 10/10] xlsx: keep the Normal style, and measure column widths
+ in its digits
+
+What: the reader makes the first cell format (`cellXfs[0]`, the Normal style) the workbook's
+default style, `StyleId::DEFAULT`, through the new `StyleTable::set_default`, instead of mapping
+it to GridCraft's own default (Calibri 11). Column widths (`width`, `defaultColWidth`,
+`baseColWidth`, and the default when a sheet gives none) are converted with the Normal font's
+maximum digit width (`tables::max_digit_px`), and the writer converts back with the same digit,
+so widths round-trip.
+
+Why: the reader dropped the Normal font. In a workbook whose Normal font is Arial 10 (older
+Excel files, Google Sheets exports) or Aptos Narrow 11 (Excel 365), unformatted cells came out
+in Calibri 11, while a formatted cell (a bold header, `fontId` 1) kept the file's face, so one
+sheet mixed two typefaces and sizes. Saving wrote Calibri 11 as the file's Normal font. Column
+widths are stored in characters of the Normal font, so their pixel size depends on its digits.
+
+The digit width is the face's digit advance at the font's pixel size, rounded: 7 px for
+Calibri 11, Aptos Narrow 11 (not in the table, so Calibri's advance) and Arial 10, Excel's
+value, so widths in those workbooks are as before. Other faces and sizes are an estimate of
+what Excel measures with the installed font. A workbook whose Normal style is GridCraft's
+default reads and saves as before. Tests: the Normal font becomes the default style and survives
+a save; Arial 12 widths (9 px digits) read and save back; widths round-trip at several digit
+widths; `set_default` keeps the other styles' ids.
+
+Senko patch set over GridCraft fb3737aa. License: MIT OR Apache-2.0, as GridCraft.
+---
+ crates/model/src/style.rs         | 25 +++++++++++
+ crates/xlsx/src/read.rs           |  9 ++++
+ crates/xlsx/src/sheet_read.rs     | 10 ++---
+ crates/xlsx/src/sheet_write.rs    | 10 +++--
+ crates/xlsx/src/tables.rs         | 87 ++++++++++++++++++++++++++++++++++-----
+ crates/xlsx/src/tests/fixtures.rs | 42 +++++++++++++++++++
+ 6 files changed, 164 insertions(+), 19 deletions(-)
+
+diff --git a/crates/model/src/style.rs b/crates/model/src/style.rs
+index 126727e..802caa0 100644
+--- a/crates/model/src/style.rs
++++ b/crates/model/src/style.rs
+@@ -407,6 +407,16 @@ impl StyleTable {
+     pub fn iter(&self) -> impl Iterator<Item = (StyleId, &Style)> {
+         self.styles.iter().enumerate().map(|(i, s)| (StyleId(i as u32), s))
+     }
++    /// Makes `s` the default style (id 0, the workbook's Normal style): what unformatted cells
++    /// use and what new styles derive from. The other styles keep their ids.
++    pub fn set_default(&mut self, s: Style) {
++        match self.styles.first_mut() {
++            Some(first) => *first = s.clone(),
++            None => self.styles.push(s.clone()),
++        }
++        self.rebuild_index();
++        self.index.insert(s, StyleId::DEFAULT);
++    }
+     pub fn rebuild_index(&mut self) {
+         self.index = self.styles.iter().enumerate().map(|(i, s)| (s.clone(), StyleId(i as u32))).collect();
+     }
+@@ -429,6 +439,21 @@ mod tests {
+         assert!(!t.get(StyleId(999)).font.bold);
+     }
+ 
++    #[test]
++    fn a_default_from_a_file_takes_id_zero() {
++        let mut t = StyleTable::default();
++        let bold = t.derive(StyleId::DEFAULT, |s| s.font.bold = true);
++        let mut normal = Style::default();
++        normal.font.name = "Arial".into();
++        normal.font.size = 10.0;
++        t.set_default(normal.clone());
++        assert_eq!(t.get(StyleId::DEFAULT), &normal);
++        assert_eq!(t.intern(normal.clone()), StyleId::DEFAULT);
++        assert_eq!(t.get(bold).font.name, "Calibri", "other styles keep their ids");
++        let arial_bold = t.derive(StyleId::DEFAULT, |s| s.font.bold = true);
++        assert_eq!((t.get(arial_bold).font.name.as_str(), t.get(arial_bold).font.bold), ("Arial", true));
++    }
++
+     #[test]
+     fn colors() {
+         let th = Theme::default();
+diff --git a/crates/xlsx/src/read.rs b/crates/xlsx/src/read.rs
+index b94a5b4..3a67d8a 100644
+--- a/crates/xlsx/src/read.rs
++++ b/crates/xlsx/src/read.rs
+@@ -28,6 +28,8 @@ pub struct Ctx<'a> {
+     pub next_id: u32,
+     /// Custom number formats from the styles part, by id.
+     pub num_fmts: std::collections::HashMap<u32, String>,
++    /// The maximum digit width (px) of the Normal font, the unit of column widths.
++    pub digit_px: f64,
+     /// Value metadata blocks, indexed by the worksheet's one-based `vm` attribute.
+     pub cell_pictures: Vec<Option<Arc<CellPicture>>>,
+     /// Drawing, table and comments parts that several references reach: read and parsed once,
+@@ -83,6 +85,7 @@ pub fn read_xlsx(bytes: &[u8]) -> Result<(Workbook, ReadReport), IoError> {
+         persons: Default::default(),
+         next_id: 1,
+         num_fmts: Default::default(),
++        digit_px: crate::tables::DIGIT_PX,
+         cell_pictures: vec![],
+         parts: Default::default(),
+     };
+@@ -126,6 +129,12 @@ pub fn read_xlsx(bytes: &[u8]) -> Result<(Workbook, ReadReport), IoError> {
+         if let Some(x) = cx.optional_xml(&r.target)? {
+             let StylesIn { xfs, dxfs, palette, named, num_fmts } = read_styles(&x, &checkboxes);
+             cx.num_fmts = num_fmts;
++            // The first cell format is the Normal style: it becomes the default style, so its
++            // font (and the column widths measured in its digits) is the workbook's.
++            if let Some(normal) = xfs.first() {
++                cx.digit_px = crate::tables::max_digit_px(&normal.font);
++                cx.styles.set_default(normal.clone());
++            }
+             cx.xf_map = xfs.into_iter().enumerate().map(|(i, s)| if i == 0 { StyleId::DEFAULT } else { cx.styles.intern(s) }).collect();
+             cx.dxfs = dxfs.into_iter().map(Arc::new).collect();
+             cx.palette = palette;
+diff --git a/crates/xlsx/src/sheet_read.rs b/crates/xlsx/src/sheet_read.rs
+index 25150d6..dbb6f81 100644
+--- a/crates/xlsx/src/sheet_read.rs
++++ b/crates/xlsx/src/sheet_read.rs
+@@ -17,7 +17,7 @@ use crate::package::Rel;
+ use crate::parts::Use;
+ use crate::read::Ctx;
+ use crate::styles::read_color;
+-use crate::tables::{col_width_to_px, paper_name, pt_to_px};
++use crate::tables::{base_col_width_px, col_width_to_px_at, paper_name, pt_to_px};
+ use crate::xml::{self, El};
+ 
+ struct Shared {
+@@ -135,6 +135,7 @@ pub fn read_sheet(cx: &mut Ctx<'_>, part: &str, name: &str) -> Result<Sheet, IoE
+         }
+     };
+     let mut sheet = Sheet::new(name);
++    sheet.default_col_width = base_col_width_px(8.0, cx.digit_px);
+     let mut st = RowState::default();
+     let res = xml::parse_streaming(&bytes, &["row"], &mut |row| {
+         read_row(cx, &mut sheet, &mut st, &row);
+@@ -171,13 +172,12 @@ pub fn read_sheet(cx: &mut Ctx<'_>, part: &str, name: &str) -> Result<Sheet, IoE
+                     }
+                 }
+                 if let Some(w) = e.attr_f64("defaultColWidth") {
+-                    let px = col_width_to_px(w);
++                    let px = col_width_to_px_at(w, cx.digit_px);
+                     if px > 0.0 {
+                         sheet.default_col_width = px;
+                     }
+                 } else if let Some(b) = e.attr_f64("baseColWidth") {
+-                    let px = ((b.clamp(0.0, 255.0) * 7.0 + 5.0) / 8.0).ceil() * 8.0;
+-                    sheet.default_col_width = px as f32;
++                    sheet.default_col_width = base_col_width_px(b, cx.digit_px);
+                 }
+             }
+             "cols" => read_cols(cx, e, &mut sheet),
+@@ -415,7 +415,7 @@ fn read_cols(cx: &Ctx<'_>, e: &El, sheet: &mut Sheet) {
+         let mut info = LineInfo::default();
+         // A width without `customWidth` that equals the default is just the default.
+         if let Some(w) = c.attr_f64("width") {
+-            let px = col_width_to_px(w);
++            let px = col_width_to_px_at(w, cx.digit_px);
+             if c.flag("customWidth", false) || px != sheet.default_col_width {
+                 info.size = Some(px);
+             }
+diff --git a/crates/xlsx/src/sheet_write.rs b/crates/xlsx/src/sheet_write.rs
+index 473ddba..722f452 100644
+--- a/crates/xlsx/src/sheet_write.rs
++++ b/crates/xlsx/src/sheet_write.rs
+@@ -12,7 +12,7 @@ use gridcraft_model::{
+ use crate::drawing::{Obj, image_content_type, image_ext};
+ use crate::fmla::text_to_file;
+ use crate::styles::{color_attrs, dxf_id};
+-use crate::tables::{paper_id, px_to_col_width, px_to_pt};
++use crate::tables::{base_col_width_px, max_digit_px, paper_id, px_to_col_width_at, px_to_pt};
+ use crate::write::{
+     CT_CHART, CT_COMMENTS, CT_DRAWING, CT_TABLE, CT_THREADED_COMMENTS, NS_MAIN, NS_REL, NS_THREADED, Out, REL_THREADED_COMMENT, Rels, XML_DECL,
+ };
+@@ -196,8 +196,10 @@ pub fn write_sheet(wb: &Workbook, si: usize, selected: bool, out: &mut Out) -> (
+     let max_row_outline = sheet.rows.values().map(|r| r.outline).max().unwrap_or(0);
+     let max_col_outline = sheet.cols.values().map(|r| r.outline).max().unwrap_or(0);
+     s.push_str("<sheetFormatPr");
+-    if (sheet.default_col_width - gridcraft_model::DEFAULT_COL_WIDTH).abs() > 0.01 {
+-        let _ = write!(s, " defaultColWidth=\"{}\"", num(px_to_col_width(sheet.default_col_width)));
++    // Widths are measured in the Normal font's digits, as the reader measures them.
++    let digit = max_digit_px(&wb.styles.get(gridcraft_model::StyleId::DEFAULT).font);
++    if (sheet.default_col_width - base_col_width_px(8.0, digit)).abs() > 0.01 {
++        let _ = write!(s, " defaultColWidth=\"{}\"", num(px_to_col_width_at(sheet.default_col_width, digit)));
+     }
+     let _ = write!(s, " defaultRowHeight=\"{}\"", num(px_to_pt(sheet.default_row_height)));
+     if (sheet.default_row_height - gridcraft_model::DEFAULT_ROW_HEIGHT).abs() > 0.01 {
+@@ -218,7 +220,7 @@ pub fn write_sheet(wb: &Workbook, si: usize, selected: bool, out: &mut Out) -> (
+         let flush = |s: &mut String, r: (u32, u32, LineInfo)| {
+             let (a, b, i) = r;
+             let w = i.size.unwrap_or(sheet.default_col_width);
+-            let _ = write!(s, "<col min=\"{}\" max=\"{}\" width=\"{}\"", a + 1, b + 1, num(px_to_col_width(w)));
++            let _ = write!(s, "<col min=\"{}\" max=\"{}\" width=\"{}\"", a + 1, b + 1, num(px_to_col_width_at(w, digit)));
+             if let Some(st) = i.style {
+                 let _ = write!(s, " style=\"{}\"", sid(st));
+             }
+diff --git a/crates/xlsx/src/tables.rs b/crates/xlsx/src/tables.rs
+index 2d63dec..717b2b4 100644
+--- a/crates/xlsx/src/tables.rs
++++ b/crates/xlsx/src/tables.rs
+@@ -270,26 +270,74 @@ pub fn file_function_name(name: &str) -> Option<String> {
+ 
+ // ---------------------------------------------------------------- units
+ 
++/// The maximum digit width of Calibri 11 at 96 dpi, the unit of column widths in a workbook
++/// whose Normal font is Calibri 11 (also Aptos Narrow 11 and Arial 10).
++pub const DIGIT_PX: f64 = 7.0;
++
++/// Digit advance widths in em of common faces (from their `hmtx` tables); others use Calibri's.
++const DIGIT_EM: [(&str, f64); 10] = [
++    ("calibri", 1038.0 / 2048.0),
++    ("arial", 1139.0 / 2048.0),
++    ("helvetica", 1139.0 / 2048.0),
++    ("liberation sans", 1139.0 / 2048.0),
++    ("arimo", 1139.0 / 2048.0),
++    ("times new roman", 1024.0 / 2048.0),
++    ("courier new", 1229.0 / 2048.0),
++    ("verdana", 1302.0 / 2048.0),
++    ("tahoma", 1118.0 / 2048.0),
++    ("georgia", 1257.0 / 2048.0),
++];
++
++/// The maximum digit width in pixels (96 dpi) of a workbook's Normal font, which Excel measures
++/// column widths in: the face's digit advance at the font's pixel size, rounded. Calibri 11,
++/// Aptos Narrow 11 (not in the table; Calibri's advance) and Arial 10 give 7, Excel's value.
++/// Other faces and sizes are an estimate of what Excel measures with the installed font.
++pub fn max_digit_px(font: &gridcraft_model::Font) -> f64 {
++    let name = font.name.to_ascii_lowercase();
++    let em = DIGIT_EM.iter().find(|(face, _)| name == *face).map_or(DIGIT_EM[0].1, |(_, em)| *em);
++    let size = if font.size.is_finite() && font.size > 0.0 { font.size as f64 } else { 11.0 };
++    (em * size * 96.0 / 72.0).round().clamp(1.0, 64.0)
++}
++
++/// The padding Excel adds to a column, in pixels: two margins of a quarter digit and a gridline.
++fn padding_px(digit: f64) -> f64 {
++    2.0 * (digit / 4.0).ceil() + 1.0
++}
++
++/// A sheet's default column width (px) from `baseColWidth` characters: the characters, the
++/// padding, rounded up to a multiple of 8 pixels (8 characters of a 7 px digit: 64 px).
++pub fn base_col_width_px(base: f64, digit: f64) -> f32 {
++    ((base.clamp(0.0, 255.0) * digit + padding_px(digit)) / 8.0).ceil() as f32 * 8.0
++}
++
+ /// Column width as stored in a file (characters including padding) → model width (px).
+ pub fn col_width_to_px(w: f64) -> f32 {
++    col_width_to_px_at(w, DIGIT_PX)
++}
++
++/// [`col_width_to_px`] for a workbook whose Normal font has a `digit` px maximum digit width.
++pub fn col_width_to_px_at(w: f64, digit: f64) -> f32 {
+     if !w.is_finite() || w <= 0.0 {
+         return 0.0;
+     }
+     let w = w.min(255.0);
+-    (((256.0 * w + (128.0f64 / 7.0).trunc()) / 256.0) * 7.0).trunc() as f32
++    (((256.0 * w + (128.0f64 / digit).trunc()) / 256.0) * digit).trunc() as f32
+ }
+ 
+-/// Model width (px) → stored column width.
+-pub fn px_to_col_width(px: f32) -> f64 {
+-    let px = (px.max(0.0) as f64).round().min(1790.0);
+-    let back = |w: f64| col_width_to_px(w) as f64;
+-    let chars = if px > 12.0 { ((px - 5.0) / 7.0 * 100.0 + 0.5).trunc() / 100.0 } else { px / 12.0 };
+-    let w = ((chars * 7.0 + 5.0) / 7.0 * 256.0).trunc() / 256.0;
++/// Model width (px) → stored column width, for a workbook whose Normal font has a `digit` px
++/// maximum digit width.
++pub fn px_to_col_width_at(px: f32, digit: f64) -> f64 {
++    let px = (px.max(0.0) as f64).round().min((255.0 * digit + padding_px(digit)).ceil());
++    let back = |w: f64| col_width_to_px_at(w, digit) as f64;
++    let pad = padding_px(digit);
++    let narrow = digit + pad;
++    let chars = if px > narrow { ((px - pad) / digit * 100.0 + 0.5).trunc() / 100.0 } else { px / narrow };
++    let w = ((chars * digit + pad) / digit * 256.0).trunc() / 256.0;
+     if back(w) == px {
+         return w;
+     }
+     // Smallest stored width that reads back as `px`.
+-    let s = (px * 256.0 / 7.0 - 18.0).ceil().max(0.0);
++    let s = (px * 256.0 / digit - (128.0 / digit).trunc()).ceil().max(0.0);
+     s / 256.0
+ }
+ 
+@@ -312,14 +360,33 @@ mod tests {
+     #[test]
+     fn widths() {
+         assert_eq!(col_width_to_px(9.140625), 64.0);
+-        assert_eq!(px_to_col_width(64.0), 9.140625);
++        assert_eq!(px_to_col_width_at(64.0, DIGIT_PX), 9.140625);
+         for px in 0..400 {
+-            assert_eq!(col_width_to_px(px_to_col_width(px as f32)), px as f32, "px {px}");
++            assert_eq!(col_width_to_px(px_to_col_width_at(px as f32, DIGIT_PX)), px as f32, "px {px}");
+         }
+         assert_eq!(pt_to_px(15.0), 20.0);
+         assert_eq!(px_to_pt(20.0), 15.0);
+     }
+ 
++    #[test]
++    fn widths_follow_the_normal_fonts_digit() {
++        let font = |name: &str, size: f32| gridcraft_model::Font { name: name.into(), size, ..Default::default() };
++        // Excel's 7 px for the usual Normal fonts; other faces and sizes from the digit advance.
++        for (name, size) in [("Calibri", 11.0), ("Aptos Narrow", 11.0), ("Arial", 10.0)] {
++            assert_eq!(max_digit_px(&font(name, size)), 7.0, "{name} {size}");
++        }
++        assert_eq!((max_digit_px(&font("Arial", 12.0)), max_digit_px(&font("Calibri", 14.0))), (9.0, 9.0));
++        // With a 7 px digit nothing changes: 8 base characters are 64 px.
++        assert_eq!(base_col_width_px(8.0, 7.0), 64.0);
++        assert_eq!(base_col_width_px(8.0, 9.0), 80.0);
++        for digit in [6.0, 7.0, 8.0, 9.0, 12.0] {
++            for px in 0..600 {
++                assert_eq!(col_width_to_px_at(px_to_col_width_at(px as f32, digit), digit), px as f32, "px {px} at {digit}");
++            }
++        }
++        assert_eq!(col_width_to_px_at(20.7109375, 9.0), 186.0);
++    }
++
+     #[test]
+     fn functions() {
+         assert_eq!(file_function_name("xlookup").as_deref(), Some("_xlfn.XLOOKUP"));
+diff --git a/crates/xlsx/src/tests/fixtures.rs b/crates/xlsx/src/tests/fixtures.rs
+index e897317..a9855e6 100644
+--- a/crates/xlsx/src/tests/fixtures.rs
++++ b/crates/xlsx/src/tests/fixtures.rs
+@@ -202,6 +202,48 @@ fn styles_theme_and_sizes() {
+     assert_eq!(s.print.fit_to, Some((1, 0)));
+ }
+ 
++/// The Normal style (the first cell format) is the workbook's default style: its font is what
++/// unformatted cells use, and column widths are measured in its digits.
++#[test]
++fn the_normal_style_is_the_default_style() {
++    let styles = |font: &str| {
++        format!(
++            r#"<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">
++      <fonts count="2">{font}<font><b/><sz val="10"/><name val="Arial"/></font></fonts>
++      <fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>
++      <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
++      <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
++      <cellXfs count="2"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/></cellXfs>
++      <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>"#
++        )
++    };
++    let rels = r#"<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>"#;
++    let body = r#"<sheetFormatPr defaultRowHeight="12.75"/><cols><col min="1" max="1" width="20.7109375" customWidth="1"/></cols>
++      <sheetData><row r="1"><c r="A1" s="1"><v>1</v></c><c r="B1"><v>2</v></c></row></sheetData>"#;
++    let arial = styles(r#"<font><sz val="10"/><name val="Arial"/></font>"#);
++    let (wb, _) = read_xlsx(&minimal(body, &[("xl/styles.xml", &arial)], rels, "")).unwrap();
++    let s = wb.sheet(0).unwrap();
++    let normal = &wb.styles.get(StyleId::DEFAULT).font;
++    assert_eq!((normal.name.as_str(), normal.size), ("Arial", 10.0));
++    assert_eq!(s.cell(at("B1")).unwrap().style, StyleId::DEFAULT);
++    let bold = &wb.styles.get(s.cell(at("A1")).unwrap().style).font;
++    assert_eq!((bold.name.as_str(), bold.size, bold.bold), ("Arial", 10.0, true));
++    // Arial 10's digit is 7 px, like Calibri 11's: the widths are as before.
++    assert_eq!((s.default_col_width, s.cols.get(&0).unwrap().size), (64.0, Some(145.0)));
++    // Saved and read again: the same Normal font and widths.
++    let again = read_xlsx(&crate::write_xlsx(&wb).unwrap()).unwrap().0;
++    assert_eq!(again.styles.get(StyleId::DEFAULT), wb.styles.get(StyleId::DEFAULT));
++    assert_eq!((again.sheets[0].default_col_width, again.sheets[0].cols.get(&0).unwrap().size), (64.0, Some(145.0)));
++    // Arial 12 measures in 9 px digits: the default is 80 px and widths scale, and both save and
++    // read back the same.
++    let big = styles(r#"<font><sz val="12"/><name val="Arial"/></font>"#);
++    let (wb, _) = read_xlsx(&minimal(body, &[("xl/styles.xml", &big)], rels, "")).unwrap();
++    let s = wb.sheet(0).unwrap();
++    assert_eq!((s.default_col_width, s.cols.get(&0).unwrap().size), (80.0, Some(186.0)));
++    let again = read_xlsx(&crate::write_xlsx(&wb).unwrap()).unwrap().0;
++    assert_eq!((again.sheets[0].default_col_width, again.sheets[0].cols.get(&0).unwrap().size), (80.0, Some(186.0)));
++}
++
+ #[test]
+ fn strict_namespace_and_shared_strings() {
+     let ct = super::CT;

@@ -1,0 +1,28 @@
+#!/bin/sh
+# senko-mcp-cli — SenkoApp MCP (Model Context Protocol) client for the Linux runtime.
+#
+# Thin sh wrapper: ensures the python3 + httpx runtime is present (from Alpine
+# packages, never pip), then execs the shared Python implementation. The Python under
+# /usr/local/lib/senko-mcp-cli is platform-neutral and is shipped identically
+# on iOS and Android (the shared Linux runtime) — keep it POSIX + dependency-light.
+
+LOG="/var/senko/mcp-servers/mcp-cli.log"
+mkdir -p /var/senko/mcp-servers 2>/dev/null
+_log() {
+  { printf '[%s] %s\n' "$(date '+%Y-%m-%d %H:%M:%S')" "$*" >> "$LOG"; } > /dev/null 2>&1
+}
+
+# Ensure python3 and httpx (used by the HTTP transport) are available. Both come
+# from Alpine packages: py3-httpx pulls in its pure-Python dependencies, so no
+# pip resolve/download/build runs here. A failed install is only logged; the
+# Python side reports "httpx unavailable" for HTTP servers and still serves
+# everything else.
+if ! command -v python3 > /dev/null 2>&1; then
+  _log "Installing python3 and py3-httpx..."
+  apk add --quiet python3 py3-httpx >> "$LOG" 2>&1
+elif ! python3 -c "import httpx" 2>/dev/null; then
+  _log "Installing py3-httpx..."
+  apk add --quiet py3-httpx >> "$LOG" 2>&1
+fi
+
+exec python3 /usr/local/lib/senko-mcp-cli/main.py "$@"

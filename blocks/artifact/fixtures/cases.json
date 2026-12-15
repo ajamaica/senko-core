@@ -1,0 +1,207 @@
+{
+ "cases": [
+  {
+   "name": "web app path",
+   "body": "{\"title\": \"Trip planner\", \"description\": \"Interactive itinerary\", \"path\": \"/var/senko/workspace/trip/index.html\"}",
+   "expect": {
+    "title": "Trip planner",
+    "description": "Interactive itinerary",
+    "kind": "web",
+    "subtitle": "index.html",
+    "open": "senko://workspace/trip/index.html"
+   }
+  },
+  {
+   "name": "spaces and unicode encoded",
+   "body": "{\"title\": \"Report\", \"path\": \"/var/senko/workspace/My Trip/résumé (v2).PDF\"}",
+   "expect": {
+    "title": "Report",
+    "description": null,
+    "kind": "document",
+    "subtitle": "résumé (v2).PDF",
+    "open": "senko://workspace/My%20Trip/r%C3%A9sum%C3%A9%20%28v2%29.PDF"
+   }
+  },
+  {
+   "name": "attachment image",
+   "body": "{\"title\": \"Chart\", \"path\": \"/var/senko/attachments/chart.png\"}",
+   "expect": {
+    "title": "Chart",
+    "description": null,
+    "kind": "image",
+    "subtitle": "chart.png",
+    "open": "senko://attachments/chart.png"
+   }
+  },
+  {
+   "name": "kinds",
+   "body": "{\"title\": \"K\", \"path\": \"/var/senko/shared/a.b/song.m4a\"}",
+   "expect": {
+    "title": "K",
+    "description": null,
+    "kind": "audio",
+    "subtitle": "song.m4a",
+    "open": "senko://shared/a.b/song.m4a"
+   }
+  },
+  {
+   "name": "no extension",
+   "body": "{\"title\": \"K\", \"path\": \"/var/senko/mounts/Docs/Makefile\"}",
+   "expect": {
+    "title": "K",
+    "description": null,
+    "kind": "file",
+    "subtitle": "Makefile",
+    "open": "senko://mounts/Docs/Makefile"
+   }
+  },
+  {
+   "name": "code",
+   "body": "{\"title\": \"K\", \"path\": \"/var/senko/workspace/main.py\"}",
+   "expect": {
+    "title": "K",
+    "description": null,
+    "kind": "code",
+    "subtitle": "main.py",
+    "open": "senko://workspace/main.py"
+   }
+  },
+  {
+   "name": "text",
+   "body": "{\"title\": \"K\", \"path\": \"/var/senko/workspace/notes.md\"}",
+   "expect": {
+    "title": "K",
+    "description": null,
+    "kind": "text",
+    "subtitle": "notes.md",
+    "open": "senko://workspace/notes.md"
+   }
+  },
+  {
+   "name": "video",
+   "body": "{\"title\": \"K\", \"path\": \"/var/senko/workspace/clip.MOV\"}",
+   "expect": {
+    "title": "K",
+    "description": null,
+    "kind": "video",
+    "subtitle": "clip.MOV",
+    "open": "senko://workspace/clip.MOV"
+   }
+  },
+  {
+   "name": "local server url",
+   "body": "{\"title\": \"Dashboard\", \"url\": \"http://localhost:8765/app?x=1\"}",
+   "expect": {
+    "title": "Dashboard",
+    "description": null,
+    "kind": "web",
+    "subtitle": "localhost:8765",
+    "open": "http://localhost:8765/app?x=1"
+   }
+  },
+  {
+   "name": "path wins over url",
+   "body": "{\"title\": \"T\", \"path\": \"/var/senko/workspace/a.html\", \"url\": \"https://example.com\"}",
+   "expect": {
+    "title": "T",
+    "description": null,
+    "kind": "web",
+    "subtitle": "a.html",
+    "open": "senko://workspace/a.html"
+   }
+  },
+  {
+   "name": "bad path falls back to url",
+   "body": "{\"title\": \"T\", \"path\": \"/etc/passwd\", \"url\": \"https://example.com/x\"}",
+   "expect": {
+    "title": "T",
+    "description": null,
+    "kind": "web",
+    "subtitle": "example.com",
+    "open": "https://example.com/x"
+   }
+  },
+  {
+   "name": "invalid path: dotdot",
+   "body": "{\"title\": \"T\", \"path\": \"/var/senko/workspace/../secrets.txt\"}",
+   "expect": null
+  },
+  {
+   "name": "invalid path: dot",
+   "body": "{\"title\": \"T\", \"path\": \"/var/senko/workspace/./a.txt\"}",
+   "expect": null
+  },
+  {
+   "name": "invalid path: empty segment",
+   "body": "{\"title\": \"T\", \"path\": \"/var/senko/workspace//a.txt\"}",
+   "expect": null
+  },
+  {
+   "name": "invalid path: trailing slash",
+   "body": "{\"title\": \"T\", \"path\": \"/var/senko/workspace/a/\"}",
+   "expect": null
+  },
+  {
+   "name": "invalid path: dir only",
+   "body": "{\"title\": \"T\", \"path\": \"/var/senko/workspace\"}",
+   "expect": null
+  },
+  {
+   "name": "invalid path: other root",
+   "body": "{\"title\": \"T\", \"path\": \"/var/senko/skills/x.md\"}",
+   "expect": null
+  },
+  {
+   "name": "invalid path: backslash",
+   "body": "{\"title\": \"T\", \"path\": \"/var/senko/workspace/a\\\\b.txt\"}",
+   "expect": null
+  },
+  {
+   "name": "invalid path: control char",
+   "body": "{\"title\": \"T\", \"path\": \"/var/senko/workspace/a\\nb.txt\"}",
+   "expect": null
+  },
+  {
+   "name": "invalid path: leading space",
+   "body": "{\"title\": \"T\", \"path\": \" /var/senko/workspace/a.txt\"}",
+   "expect": null
+  },
+  {
+   "name": "invalid path: too long",
+   "body": "{\"title\": \"T\", \"path\": \"/var/senko/workspace/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.txt\"}",
+   "expect": null
+  },
+  {
+   "name": "512 chars ok",
+   "body": "{\"title\": \"T\", \"path\": \"/var/senko/workspace/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.txt\"}",
+   "expect": {
+    "title": "T",
+    "description": null,
+    "kind": "text",
+    "subtitle": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.txt",
+    "open": "senko://workspace/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.txt"
+   }
+  },
+  {
+   "name": "javascript url",
+   "body": "{\"title\": \"T\", \"url\": \"javascript:alert(1)\"}",
+   "expect": null
+  },
+  {
+   "name": "missing title",
+   "body": "{\"path\": \"/var/senko/workspace/a.html\"}",
+   "expect": null
+  },
+  {
+   "name": "description cut",
+   "body": "{\"title\": \"T\", \"description\": \"ddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd\", \"path\": \"/var/senko/workspace/a.html\"}",
+   "expect": {
+    "title": "T",
+    "description": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+    "kind": "web",
+    "subtitle": "a.html",
+    "open": "senko://workspace/a.html"
+   }
+  }
+ ]
+}

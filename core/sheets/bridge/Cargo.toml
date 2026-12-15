@@ -1,0 +1,25 @@
+[package]
+name = "senko-sheets-bridge"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+publish.workspace = true
+license.workspace = true
+
+[dependencies]
+senko-sheets-engine = { workspace = true }
+gridcraft-core = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+
+[target.'cfg(target_vendor = "apple")'.dependencies]
+libc = { workspace = true }
+
+[dev-dependencies]
+# Counts part reads on the thread that read them, for the test that the worker reads once.
+gridcraft-xlsx = { workspace = true, features = ["read-stats"] }
+# Rewrites one part of a saved package for the abi_cases test of the `charts` warning.
+zip = { workspace = true }
+
+[lints]
+workspace = true

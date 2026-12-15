@@ -1,0 +1,11 @@
+{"v":1,"title":"Groceries","source":"apple-reminders","list":"Groceries",
+ "items":[
+  {"id":"x-apple-reminder://1","title":"Milk","done":false,"due":"2026-10-02T09:00:00-06:00"},
+  {"id":"x-apple-reminder://2","title":"Eggs","done":true},
+  {"id":7,"title":"Numeric id"},
+  {"title":"Bread","done":"yes"},
+  {"id":"x-apple-reminder://5","done":false},
+  {"title":"Bad due","due":"someday"},
+  {"title":"  "},
+  42
+ ]}

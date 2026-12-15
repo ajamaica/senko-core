@@ -1,0 +1,7 @@
+{"v":1,"home":"Home","room":"Living Room",
+ "accessories":[
+  {"name":"Floor Lamp","room":"Living Room","category":"light","reachable":true,"power":true,"brightness":70,"writable":["power","brightness"]},
+  {"name":"Thermostat","category":"thermostat","reachable":true,"current_temp_c":21.5,"target_temp_c":22,"writable":["target_temperature"]},
+  {"name":"Front Door","category":"lock","reachable":true,"lock":"locked","writable":["lock_target"]},
+  {"name":"Porch Light","room":"Porch","category":"light","reachable":false,"power":false,"writable":["power"]}],
+ "scenes":["Good Night","Movie"]}

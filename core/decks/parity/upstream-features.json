@@ -1,0 +1,4677 @@
+{
+  "repository": "https://github.com/storytold/deckcraft",
+  "revision": "0ec0cc5e815caea982a7deec51bc437f3ba187ad",
+  "version": "0.6.0",
+  "features": [
+    {
+      "id": "animation.set",
+      "label": "Animation Styles",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/animation.rs:13",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Animation pane",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "animation.add",
+      "label": "Add Animation",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/animation.rs:22",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Animation pane",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "animation.remove",
+      "label": "Remove Animation",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/animation.rs:31",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Animation pane",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "animation.move",
+      "label": "Reorder Animation",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/animation.rs:32",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Animation pane",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "animation.timing",
+      "label": "Timing",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/animation.rs:33",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Animation pane",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "animation.options",
+      "label": "Effect Options",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/animation.rs:42",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Animation pane",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "animation.clear",
+      "label": "Remove All Animations",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/animation.rs:51",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Animation pane",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "animation.painter",
+      "label": "Animation Painter",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/animation.rs:52",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Animation pane",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "animation.painterApply",
+      "label": "Apply Animation",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/animation.rs:61",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Animation pane",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "animation.list",
+      "label": "Animation Gallery",
+      "kind": "query",
+      "source": "crates/engine/src/cmd/animation.rs:62",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Animation pane",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "animation.get",
+      "label": "Animations on Slide",
+      "kind": "query",
+      "source": "crates/engine/src/cmd/animation.rs:63",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Animation pane",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "arrange.bringToFront",
+      "label": "Bring to Front",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/arrange.rs:12",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Arrange inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "arrange.bringForward",
+      "label": "Bring Forward",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/arrange.rs:13",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Arrange inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "arrange.sendBackward",
+      "label": "Send Backward",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/arrange.rs:14",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Arrange inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "arrange.sendToBack",
+      "label": "Send to Back",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/arrange.rs:15",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Arrange inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "arrange.reorder",
+      "label": "Reorder Objects",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/arrange.rs:16",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Arrange inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "arrange.group",
+      "label": "Group",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/arrange.rs:17",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Arrange inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "arrange.ungroup",
+      "label": "Ungroup",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/arrange.rs:18",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Arrange inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "arrange.regroup",
+      "label": "Regroup",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/arrange.rs:19",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Arrange inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "arrange.align",
+      "label": "Align",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/arrange.rs:20",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Arrange inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "arrange.distribute",
+      "label": "Distribute",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/arrange.rs:29",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Arrange inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "arrange.rotateLeft",
+      "label": "Rotate Left 90\u00b0",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/arrange.rs:38",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Arrange inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "arrange.rotateRight",
+      "label": "Rotate Right 90\u00b0",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/arrange.rs:40",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Arrange inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "arrange.flipHorizontal",
+      "label": "Flip Horizontal",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/arrange.rs:42",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Arrange inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "arrange.flipVertical",
+      "label": "Flip Vertical",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/arrange.rs:44",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Arrange inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "arrange.nudge",
+      "label": "Nudge",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/arrange.rs:46",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Arrange inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "design.theme",
+      "label": "Themes",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/design.rs:17",
+      "engine": "tested",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [
+        "src/shared/core/decks/engine/tests/workflow.rs",
+        "scripts/probes/deckcraft/abi.c"
+      ],
+      "required": true,
+      "touchSurface": "Design gallery",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "design.themes",
+      "label": "Theme Gallery",
+      "kind": "query",
+      "source": "crates/engine/src/cmd/design.rs:18",
+      "engine": "tested",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [
+        "src/shared/core/decks/engine/tests/workflow.rs",
+        "scripts/probes/deckcraft/abi.c"
+      ],
+      "required": true,
+      "touchSurface": "Design gallery",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "design.colors",
+      "label": "Colors",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/design.rs:19",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Design gallery",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "design.fonts",
+      "label": "Fonts",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/design.rs:20",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Design gallery",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "design.background",
+      "label": "Format Background",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/design.rs:21",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Design gallery",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "design.hideBackgroundGraphics",
+      "label": "Hide Background Graphics",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/design.rs:30",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Design gallery",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "design.slideSize",
+      "label": "Slide Size",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/design.rs:31",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Design gallery",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "design.headerFooter",
+      "label": "Header and Footer\u2026",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/design.rs:40",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Design gallery",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "view.slideMaster",
+      "label": "Slide Master",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/design.rs:49",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "View controls",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "view.closeMaster",
+      "label": "Close Master View",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/design.rs:50",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "View controls",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "master.insertLayout",
+      "label": "Insert Layout",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/design.rs:51",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Masters and layouts",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "master.renameLayout",
+      "label": "Rename Layout",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/design.rs:52",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Masters and layouts",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "master.deleteLayout",
+      "label": "Delete Layout",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/design.rs:53",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Masters and layouts",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "master.insertPlaceholder",
+      "label": "Insert Placeholder",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/design.rs:54",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Masters and layouts",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "edit.undo",
+      "label": "Undo",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/edit.rs:13",
+      "engine": "tested",
+      "ios": "wired",
+      "android": "compiled",
+      "evidence": [
+        "src/shared/core/decks/engine/tests/workflow.rs",
+        "scripts/probes/deckcraft/abi.c"
+      ],
+      "required": true,
+      "touchSurface": "Selection and editing",
+      "iosControl": "src/ios/Decks/UI/DeckScreen.swift",
+      "androidControl": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "edit.redo",
+      "label": "Redo",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/edit.rs:14",
+      "engine": "tested",
+      "ios": "wired",
+      "android": "compiled",
+      "evidence": [
+        "src/shared/core/decks/engine/tests/workflow.rs",
+        "scripts/probes/deckcraft/abi.c"
+      ],
+      "required": true,
+      "touchSurface": "Selection and editing",
+      "iosControl": "src/ios/Decks/UI/DeckScreen.swift",
+      "androidControl": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "edit.cut",
+      "label": "Cut",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/edit.rs:15",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Selection and editing",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "edit.copy",
+      "label": "Copy",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/edit.rs:16",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Selection and editing",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "edit.paste",
+      "label": "Paste",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/edit.rs:17",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Selection and editing",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "edit.pasteText",
+      "label": "Paste and Match Formatting",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/edit.rs:18",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Selection and editing",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "edit.duplicate",
+      "label": "Duplicate",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/edit.rs:19",
+      "engine": "available_unverified",
+      "ios": "wired",
+      "android": "compiled",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Selection and editing",
+      "iosControl": "src/ios/Decks/UI/DeckScreen.swift",
+      "androidControl": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "edit.delete",
+      "label": "Delete",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/edit.rs:20",
+      "engine": "available_unverified",
+      "ios": "wired",
+      "android": "compiled",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Selection and editing",
+      "iosControl": "src/ios/Decks/UI/DeckScreen.swift",
+      "androidControl": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "edit.selectAll",
+      "label": "Select All",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/edit.rs:21",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Selection and editing",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "edit.deselect",
+      "label": "Deselect",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/edit.rs:22",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Selection and editing",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "edit.select",
+      "label": "Select Objects",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/edit.rs:23",
+      "engine": "available_unverified",
+      "ios": "wired",
+      "android": "compiled",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Selection and editing",
+      "iosControl": "src/ios/Decks/UI/DeckScreen.swift",
+      "androidControl": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "file.new",
+      "label": "New Presentation",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/file.rs:11",
+      "engine": "tested",
+      "ios": "wired",
+      "android": "compiled",
+      "evidence": [
+        "src/shared/core/decks/engine/tests/workflow.rs",
+        "scripts/probes/deckcraft/abi.c"
+      ],
+      "required": true,
+      "touchSurface": "Library and export",
+      "iosControl": "src/ios/Decks/UI/DeckScreen.swift",
+      "androidControl": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "file.open",
+      "label": "Open\u2026",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/file.rs:12",
+      "engine": "tested",
+      "ios": "wired",
+      "android": "compiled",
+      "evidence": [
+        "src/shared/core/decks/engine/tests/workflow.rs",
+        "scripts/probes/deckcraft/abi.c"
+      ],
+      "required": true,
+      "touchSurface": "Library and export",
+      "iosControl": "src/ios/Decks/UI/DeckScreen.swift",
+      "androidControl": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "file.openBytes",
+      "label": "Open Data",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/file.rs:13",
+      "engine": "tested",
+      "ios": "wired",
+      "android": "compiled",
+      "evidence": [
+        "src/shared/core/decks/engine/tests/workflow.rs",
+        "scripts/probes/deckcraft/abi.c"
+      ],
+      "required": true,
+      "touchSurface": "Library and export",
+      "iosControl": "src/ios/Decks/UI/DeckScreen.swift",
+      "androidControl": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "file.save",
+      "label": "Save",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/file.rs:14",
+      "engine": "tested",
+      "ios": "wired",
+      "android": "compiled",
+      "evidence": [
+        "src/shared/core/decks/engine/tests/workflow.rs",
+        "scripts/probes/deckcraft/abi.c"
+      ],
+      "required": true,
+      "touchSurface": "Library and export",
+      "iosControl": "src/ios/Decks/UI/DeckScreen.swift",
+      "androidControl": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "file.saveAs",
+      "label": "Save As\u2026",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/file.rs:15",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Library and export",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "file.saveTemplate",
+      "label": "Save as Template\u2026",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/file.rs:16",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Library and export",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "file.saveBytes",
+      "label": "Save to Data",
+      "kind": "query",
+      "source": "crates/engine/src/cmd/file.rs:17",
+      "engine": "tested",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [
+        "src/shared/core/decks/engine/tests/workflow.rs",
+        "scripts/probes/deckcraft/abi.c"
+      ],
+      "required": true,
+      "touchSurface": "Library and export",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "file.export",
+      "label": "Export\u2026",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/file.rs:18",
+      "engine": "tested",
+      "ios": "wired",
+      "android": "compiled",
+      "evidence": [
+        "src/shared/core/decks/engine/tests/workflow.rs",
+        "scripts/probes/deckcraft/abi.c"
+      ],
+      "required": true,
+      "touchSurface": "Library and export",
+      "iosControl": "src/ios/Decks/UI/DeckScreen.swift",
+      "androidControl": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "file.render",
+      "label": "Render Slide",
+      "kind": "query",
+      "source": "crates/engine/src/cmd/file.rs:19",
+      "engine": "tested",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [
+        "src/shared/core/decks/engine/tests/workflow.rs",
+        "scripts/probes/deckcraft/abi.c"
+      ],
+      "required": true,
+      "touchSurface": "Library and export",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "file.close",
+      "label": "Close",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/file.rs:20",
+      "engine": "tested",
+      "ios": "wired",
+      "android": "compiled",
+      "evidence": [
+        "src/shared/core/decks/engine/tests/workflow.rs",
+        "scripts/probes/deckcraft/abi.c"
+      ],
+      "required": true,
+      "touchSurface": "Library and export",
+      "iosControl": "src/ios/Decks/UI/DeckScreen.swift",
+      "androidControl": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "file.properties",
+      "label": "Properties",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/file.rs:21",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Library and export",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "file.recovery.save",
+      "label": "Save AutoRecover Information",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/file.rs:30",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Library and export",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "file.recovery.list",
+      "label": "Recovered Presentations",
+      "kind": "query",
+      "source": "crates/engine/src/cmd/file.rs:31",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Library and export",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "file.recovery.open",
+      "label": "Open Recovered Presentations",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/file.rs:32",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Library and export",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "file.recovery.discard",
+      "label": "Discard Recovered Presentations",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/file.rs:33",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Library and export",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "file.revert",
+      "label": "Revert",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/file.rs:34",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Library and export",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "window.next",
+      "label": "Next Window",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/file.rs:35",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Platform navigation",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "format.bold",
+      "label": "Bold",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:16",
+      "engine": "available_unverified",
+      "ios": "wired",
+      "android": "compiled",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "iosControl": "src/ios/Decks/UI/DeckScreen.swift",
+      "androidControl": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.italic",
+      "label": "Italic",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:17",
+      "engine": "available_unverified",
+      "ios": "wired",
+      "android": "compiled",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "iosControl": "src/ios/Decks/UI/DeckScreen.swift",
+      "androidControl": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.underline",
+      "label": "Underline",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:18",
+      "engine": "available_unverified",
+      "ios": "wired",
+      "android": "compiled",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "iosControl": "src/ios/Decks/UI/DeckScreen.swift",
+      "androidControl": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.strikethrough",
+      "label": "Strikethrough",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:27",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.superscript",
+      "label": "Superscript",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:36",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.subscript",
+      "label": "Subscript",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:37",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.font",
+      "label": "Font",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:38",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.size",
+      "label": "Font Size",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:39",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.grow",
+      "label": "Increase Font Size",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:40",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.shrink",
+      "label": "Decrease Font Size",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:41",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.color",
+      "label": "Font Color",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:42",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.highlight",
+      "label": "Text Highlight Color",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:51",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.case",
+      "label": "Change Case",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:52",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.caps",
+      "label": "Caps",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:53",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.spacing",
+      "label": "Character Spacing",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:54",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.clear",
+      "label": "Clear All Formatting",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:63",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.textShadow",
+      "label": "Text Shadow",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:64",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.textOutline",
+      "label": "Text Outline",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:65",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.align",
+      "label": "Align",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:74",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.rtl",
+      "label": "Right-to-Left Text Direction",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:83",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.alignLeft",
+      "label": "Align Left",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:92",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.alignCenter",
+      "label": "Center",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:93",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.alignRight",
+      "label": "Align Right",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:94",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.justify",
+      "label": "Justify",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:95",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.bullets",
+      "label": "Bullets",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:96",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.numbering",
+      "label": "Numbering",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:105",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.indent",
+      "label": "Increase List Level",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:114",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.outdent",
+      "label": "Decrease List Level",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:115",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.lineSpacing",
+      "label": "Line Spacing",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:116",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.paragraph",
+      "label": "Paragraph\u2026",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:125",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.anchor",
+      "label": "Align Text",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:134",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.direction",
+      "label": "Text Direction",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:135",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.columns",
+      "label": "Columns",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:144",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.autofit",
+      "label": "Autofit",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:145",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.wrap",
+      "label": "Wrap Text in Shape",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:146",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.margins",
+      "label": "Text Box Margins",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:147",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.painter",
+      "label": "Format Painter",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/format.rs:156",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.painterApply",
+      "label": "Paste Formatting",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/format.rs:157",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "format.state",
+      "label": "Formatting State",
+      "kind": "query",
+      "source": "crates/engine/src/cmd/format.rs:158",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text and shape formatting",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "shape.insert",
+      "label": "Shapes",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/insert.rs:16",
+      "engine": "tested",
+      "ios": "wired",
+      "android": "compiled",
+      "evidence": [
+        "src/shared/core/decks/engine/tests/workflow.rs",
+        "scripts/probes/deckcraft/abi.c"
+      ],
+      "required": true,
+      "touchSurface": "Canvas and shape inspector",
+      "iosControl": "src/ios/Decks/UI/DeckScreen.swift",
+      "androidControl": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "shape.presets",
+      "label": "Shape Gallery",
+      "kind": "query",
+      "source": "crates/engine/src/cmd/insert.rs:25",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Canvas and shape inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "insert.textBox",
+      "label": "Text Box",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/insert.rs:26",
+      "engine": "tested",
+      "ios": "wired",
+      "android": "compiled",
+      "evidence": [
+        "src/shared/core/decks/engine/tests/workflow.rs",
+        "scripts/probes/deckcraft/abi.c"
+      ],
+      "required": true,
+      "touchSurface": "Insert gallery and picker",
+      "iosControl": "src/ios/Decks/UI/DeckScreen.swift",
+      "androidControl": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "insert.picture",
+      "label": "Picture from File\u2026",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/insert.rs:27",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Insert gallery and picker",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "insert.table",
+      "label": "Table\u2026",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/insert.rs:36",
+      "engine": "available_unverified",
+      "ios": "wired",
+      "android": "compiled",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Insert gallery and picker",
+      "iosControl": "src/ios/Decks/UI/DeckScreen.swift",
+      "androidControl": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "insert.chart",
+      "label": "Chart\u2026",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/insert.rs:37",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Insert gallery and picker",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "insert.audio",
+      "label": "Audio from File\u2026",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/insert.rs:46",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Insert gallery and picker",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "insert.video",
+      "label": "Video from File\u2026",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/insert.rs:47",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Insert gallery and picker",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "insert.wordArt",
+      "label": "WordArt",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/insert.rs:48",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Insert gallery and picker",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "insert.slideNumber",
+      "label": "Slide Number",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/insert.rs:49",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Insert gallery and picker",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "insert.dateTime",
+      "label": "Date & Time",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/insert.rs:50",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Insert gallery and picker",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "insert.symbol",
+      "label": "Symbol",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/insert.rs:51",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Insert gallery and picker",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "insert.hyperlink",
+      "label": "Link",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/insert.rs:52",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Insert gallery and picker",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "chart.type",
+      "label": "Change Chart Type",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/insert.rs:61",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Chart data editor",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "chart.data",
+      "label": "Edit Data",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/insert.rs:62",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Chart data editor",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "chart.options",
+      "label": "Chart Elements",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/insert.rs:71",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Chart data editor",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "insert.smartArt",
+      "label": "SmartArt",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/insert.rs:80",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Insert gallery and picker",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "insert.actionButton",
+      "label": "Action Buttons",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/insert.rs:89",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Insert gallery and picker",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "document.inspect",
+      "label": "Inspect Presentation",
+      "kind": "query",
+      "source": "crates/engine/src/cmd/inspect.rs:12",
+      "engine": "tested",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [
+        "src/shared/core/decks/engine/tests/workflow.rs",
+        "scripts/probes/deckcraft/abi.c"
+      ],
+      "required": true,
+      "touchSurface": "Platform navigation",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "slide.inspect",
+      "label": "Inspect Slide",
+      "kind": "query",
+      "source": "crates/engine/src/cmd/inspect.rs:13",
+      "engine": "tested",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [
+        "src/shared/core/decks/engine/tests/workflow.rs",
+        "scripts/probes/deckcraft/abi.c"
+      ],
+      "required": true,
+      "touchSurface": "Slides and layouts",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "shape.inspect",
+      "label": "Inspect Shape",
+      "kind": "query",
+      "source": "crates/engine/src/cmd/inspect.rs:14",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Canvas and shape inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "commands.list",
+      "label": "List Commands",
+      "kind": "query",
+      "source": "crates/engine/src/cmd/inspect.rs:15",
+      "engine": "tested",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [
+        "src/shared/core/decks/engine/tests/workflow.rs",
+        "scripts/probes/deckcraft/abi.c"
+      ],
+      "required": true,
+      "touchSurface": "Platform navigation",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "media.play",
+      "label": "Play",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/media.rs:13",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Media controls",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "media.pause",
+      "label": "Pause",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/media.rs:14",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Media controls",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "media.toggle",
+      "label": "Play/Pause",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/media.rs:15",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Media controls",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "media.stop",
+      "label": "Stop",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/media.rs:16",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Media controls",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "media.seek",
+      "label": "Seek",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/media.rs:17",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Media controls",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "media.info",
+      "label": "Media Info",
+      "kind": "query",
+      "source": "crates/engine/src/cmd/media.rs:18",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Media controls",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "media.posterFrame",
+      "label": "Poster Frame",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/media.rs:27",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Media controls",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "media.gifPlay",
+      "label": "Play/Pause GIF",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/media.rs:36",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Media controls",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "shape.merge",
+      "label": "Merge Shapes",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/merge.rs:22",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Canvas and shape inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "comment.add",
+      "label": "New Comment",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/review.rs:13",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Comments pane",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "comment.reply",
+      "label": "Reply",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/review.rs:14",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Comments pane",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "comment.delete",
+      "label": "Delete Comment",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/review.rs:15",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Comments pane",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "comment.resolve",
+      "label": "Resolve Thread",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/review.rs:16",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Comments pane",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "comment.list",
+      "label": "Comments",
+      "kind": "query",
+      "source": "crates/engine/src/cmd/review.rs:17",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Comments pane",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "review.accessibility",
+      "label": "Check Accessibility",
+      "kind": "query",
+      "source": "crates/engine/src/cmd/review.rs:18",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Review results",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "review.spelling",
+      "label": "Spelling",
+      "kind": "query",
+      "source": "crates/engine/src/cmd/review.rs:19",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Review results",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "show.fromStart",
+      "label": "Play from Start",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/review.rs:20",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Presenter and show setup",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckShowView.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckShowView.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "show.fromCurrent",
+      "label": "Play from Current Slide",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/review.rs:21",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Presenter and show setup",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckShowView.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckShowView.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "show.setup",
+      "label": "Set Up Slide Show\u2026",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/review.rs:25",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Presenter and show setup",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "show.customShow",
+      "label": "Custom Slide Show",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/review.rs:34",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Presenter and show setup",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "shape.connect",
+      "label": "Connect Shapes",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/shape.rs:14",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Canvas and shape inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "shape.freeform",
+      "label": "Freeform",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/shape.rs:23",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Canvas and shape inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "shape.sites",
+      "label": "Connection Sites",
+      "kind": "query",
+      "source": "crates/engine/src/cmd/shape.rs:32",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Canvas and shape inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckCanvas.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckCanvas.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "shape.move",
+      "label": "Move",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/shape.rs:33",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Canvas and shape inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "shape.resize",
+      "label": "Size",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/shape.rs:34",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Canvas and shape inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "shape.setBounds",
+      "label": "Position and Size",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/shape.rs:35",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Canvas and shape inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "shape.rotate",
+      "label": "Rotation",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/shape.rs:36",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Canvas and shape inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "shape.flip",
+      "label": "Flip",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/shape.rs:37",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Canvas and shape inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "shape.adjust",
+      "label": "Adjust Shape",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/shape.rs:38",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Canvas and shape inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "shape.change",
+      "label": "Change Shape",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/shape.rs:39",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Canvas and shape inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "shape.fill",
+      "label": "Shape Fill",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/shape.rs:40",
+      "engine": "tested",
+      "ios": "wired",
+      "android": "compiled",
+      "evidence": [
+        "src/shared/core/decks/engine/tests/workflow.rs",
+        "scripts/probes/deckcraft/abi.c"
+      ],
+      "required": true,
+      "touchSurface": "Canvas and shape inspector",
+      "iosControl": "src/ios/Decks/UI/DeckScreen.swift",
+      "androidControl": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "shape.line",
+      "label": "Shape Outline",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/shape.rs:49",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Canvas and shape inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "shape.effects",
+      "label": "Shape Effects",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/shape.rs:58",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Canvas and shape inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "shape.quickStyle",
+      "label": "Quick Styles",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/shape.rs:67",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Canvas and shape inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "shape.rename",
+      "label": "Rename",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/shape.rs:76",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Canvas and shape inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "shape.altText",
+      "label": "Alt Text",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/shape.rs:77",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Canvas and shape inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "shape.visible",
+      "label": "Show/Hide",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/shape.rs:78",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Canvas and shape inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "shape.lock",
+      "label": "Lock",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/shape.rs:79",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Canvas and shape inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "shape.setDefault",
+      "label": "Set as Default Shape",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/shape.rs:80",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Canvas and shape inspector",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "picture.crop",
+      "label": "Crop",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/shape.rs:81",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Platform navigation",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "picture.adjust",
+      "label": "Corrections",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/shape.rs:82",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Platform navigation",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "picture.reset",
+      "label": "Reset Picture",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/shape.rs:91",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Platform navigation",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "picture.change",
+      "label": "Change Picture",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/shape.rs:92",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Platform navigation",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "media.options",
+      "label": "Playback",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/shape.rs:101",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Media controls",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "slide.new",
+      "label": "New Slide",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/slide.rs:14",
+      "engine": "tested",
+      "ios": "wired",
+      "android": "compiled",
+      "evidence": [
+        "src/shared/core/decks/engine/tests/workflow.rs",
+        "scripts/probes/deckcraft/abi.c"
+      ],
+      "required": true,
+      "touchSurface": "Slides and layouts",
+      "iosControl": "src/ios/Decks/UI/DeckScreen.swift",
+      "androidControl": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "slide.duplicate",
+      "label": "Duplicate Slide",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/slide.rs:23",
+      "engine": "available_unverified",
+      "ios": "wired",
+      "android": "compiled",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Slides and layouts",
+      "iosControl": "src/ios/Decks/UI/DeckScreen.swift",
+      "androidControl": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "slide.delete",
+      "label": "Delete Slide",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/slide.rs:24",
+      "engine": "available_unverified",
+      "ios": "wired",
+      "android": "compiled",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Slides and layouts",
+      "iosControl": "src/ios/Decks/UI/DeckScreen.swift",
+      "androidControl": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "slide.move",
+      "label": "Move Slide",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/slide.rs:25",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Slides and layouts",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "slide.go",
+      "label": "Go to Slide",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/slide.rs:26",
+      "engine": "available_unverified",
+      "ios": "wired",
+      "android": "compiled",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Slides and layouts",
+      "iosControl": "src/ios/Decks/UI/DeckScreen.swift",
+      "androidControl": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "slide.next",
+      "label": "Next Slide",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/slide.rs:27",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Slides and layouts",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "slide.previous",
+      "label": "Previous Slide",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/slide.rs:28",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Slides and layouts",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "slide.first",
+      "label": "First Slide",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/slide.rs:29",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Slides and layouts",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "slide.last",
+      "label": "Last Slide",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/slide.rs:30",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Slides and layouts",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "slide.selectSlides",
+      "label": "Select Slides",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/slide.rs:31",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Slides and layouts",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "slide.hide",
+      "label": "Hide Slide",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/slide.rs:32",
+      "engine": "available_unverified",
+      "ios": "wired",
+      "android": "compiled",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Slides and layouts",
+      "iosControl": "src/ios/Decks/UI/DeckScreen.swift",
+      "androidControl": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "slide.layout",
+      "label": "Layout",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/slide.rs:33",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Slides and layouts",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "slide.reset",
+      "label": "Reset",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/slide.rs:34",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Slides and layouts",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "slide.notes",
+      "label": "Notes",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/slide.rs:35",
+      "engine": "tested",
+      "ios": "wired",
+      "android": "compiled",
+      "evidence": [
+        "src/shared/core/decks/engine/tests/workflow.rs",
+        "scripts/probes/deckcraft/abi.c"
+      ],
+      "required": true,
+      "touchSurface": "Slides and layouts",
+      "iosControl": "src/ios/Decks/UI/DeckScreen.swift",
+      "androidControl": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "slide.rename",
+      "label": "Rename Slide",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/slide.rs:36",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Slides and layouts",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "section.add",
+      "label": "Add Section",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/slide.rs:37",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Sections",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "section.rename",
+      "label": "Rename Section",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/slide.rs:38",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Sections",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "section.remove",
+      "label": "Remove Section",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/slide.rs:39",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Sections",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "section.removeAll",
+      "label": "Remove All Sections",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/slide.rs:48",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Sections",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "section.move",
+      "label": "Move Section",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/slide.rs:49",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Sections",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "slide.fromOutline",
+      "label": "Slides from Outline\u2026",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/slide.rs:50",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Slides and layouts",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "table.insertRowAbove",
+      "label": "Insert Above",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/table.rs:11",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Table editor",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "table.insertRowBelow",
+      "label": "Insert Below",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/table.rs:14",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Table editor",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "table.insertColumnLeft",
+      "label": "Insert Left",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/table.rs:17",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Table editor",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "table.insertColumnRight",
+      "label": "Insert Right",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/table.rs:20",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Table editor",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "table.deleteRow",
+      "label": "Delete Rows",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/table.rs:23",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Table editor",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "table.deleteColumn",
+      "label": "Delete Columns",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/table.rs:26",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Table editor",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "table.merge",
+      "label": "Merge Cells",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/table.rs:29",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Table editor",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "table.split",
+      "label": "Split Cells",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/table.rs:30",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Table editor",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "table.style",
+      "label": "Table Styles",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/table.rs:31",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Table editor",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "table.options",
+      "label": "Table Style Options",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/table.rs:40",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Table editor",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "table.cellFill",
+      "label": "Shading",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/table.rs:49",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Table editor",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "table.distributeRows",
+      "label": "Distribute Rows",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/table.rs:58",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Table editor",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "table.distributeColumns",
+      "label": "Distribute Columns",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/table.rs:59",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Table editor",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "table.columnWidth",
+      "label": "Width",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/table.rs:62",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Table editor",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "table.rowHeight",
+      "label": "Height",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/table.rs:63",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Table editor",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "table.selectCells",
+      "label": "Select Cells",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/table.rs:64",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Table editor",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "text.edit",
+      "label": "Edit Text",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/text.rs:16",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text editing",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "text.exit",
+      "label": "Stop Editing Text",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/text.rs:17",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text editing",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "text.insert",
+      "label": "Type Text",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/text.rs:18",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text editing",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "text.delete",
+      "label": "Delete Text",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/text.rs:19",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text editing",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "text.move",
+      "label": "Move Insertion Point",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/text.rs:20",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text editing",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "text.select",
+      "label": "Select Text",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/text.rs:21",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text editing",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "text.selectAll",
+      "label": "Select All Text",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/text.rs:22",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text editing",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "text.selectWord",
+      "label": "Select Word",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/text.rs:23",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text editing",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "text.selectParagraph",
+      "label": "Select Paragraph",
+      "kind": "noundo",
+      "source": "crates/engine/src/cmd/text.rs:24",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text editing",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "text.set",
+      "label": "Set Text",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/text.rs:25",
+      "engine": "available_unverified",
+      "ios": "wired",
+      "android": "compiled",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text editing",
+      "iosControl": "src/ios/Decks/UI/DeckScreen.swift",
+      "androidControl": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "text.get",
+      "label": "Get Text",
+      "kind": "query",
+      "source": "crates/engine/src/cmd/text.rs:34",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Text editing",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "transition.set",
+      "label": "Transition",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/transition.rs:14",
+      "engine": "tested",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [
+        "src/shared/core/decks/engine/tests/workflow.rs",
+        "scripts/probes/deckcraft/abi.c"
+      ],
+      "required": true,
+      "touchSurface": "Transition pane",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "transition.options",
+      "label": "Effect Options",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/transition.rs:23",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Transition pane",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "transition.timing",
+      "label": "Timing",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/transition.rs:24",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Transition pane",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "transition.applyAll",
+      "label": "Apply To All",
+      "kind": "edit",
+      "source": "crates/engine/src/cmd/transition.rs:33",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Transition pane",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckTools.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckTools.kt",
+        "catalog": true
+      }
+    },
+    {
+      "id": "transition.list",
+      "label": "Transition Gallery",
+      "kind": "query",
+      "source": "crates/engine/src/cmd/transition.rs:34",
+      "engine": "available_unverified",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Transition pane",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "view.normal",
+      "label": "Normal",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "View controls",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckViews.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckViews.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "view.outline",
+      "label": "Outline View",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "View controls",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckViews.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckViews.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "view.sorter",
+      "label": "Slide Sorter",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "View controls",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckViews.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckViews.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "view.notesPage",
+      "label": "Notes Page",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "View controls",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckViews.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckViews.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "view.reading",
+      "label": "Reading View",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "View controls",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckViews.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckViews.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "view.notes",
+      "label": "Notes",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "View controls",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckViews.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckViews.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "view.ruler",
+      "label": "Ruler",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "View controls",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckViews.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckViews.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "view.gridlines",
+      "label": "Gridlines",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "View controls",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckViews.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckViews.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "view.guides",
+      "label": "Guides",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "View controls",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckViews.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckViews.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "view.zoomIn",
+      "label": "Zoom In",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "View controls",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckViews.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckViews.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "view.zoomOut",
+      "label": "Zoom Out",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "View controls",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckViews.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckViews.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "view.zoom",
+      "label": "Zoom\u2026",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "View controls",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckViews.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckViews.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "view.fit",
+      "label": "Fit to Window",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "View controls",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckViews.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckViews.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "view.pane",
+      "label": "Task Pane",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "View controls",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckViews.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckViews.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "view.tab",
+      "label": "Ribbon Tab",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "View controls",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckViews.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckViews.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "view.collapseRibbon",
+      "label": "Collapse the Ribbon",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "View controls",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckViews.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckViews.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "view.dark",
+      "label": "Dark Mode",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "View controls",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckViews.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckViews.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "view.grayscale",
+      "label": "Grayscale",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "View controls",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckViews.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckViews.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "show.start",
+      "label": "Slide Show",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Presenter and show setup",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckShowView.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckShowView.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "show.presenter",
+      "label": "Presenter View",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Presenter and show setup",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckShowView.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckShowView.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "show.end",
+      "label": "End Show",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Presenter and show setup",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckShowView.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckShowView.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "app.home",
+      "label": "Home",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Platform navigation",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "app.about",
+      "label": "About DeckCraft",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Platform navigation",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "app.palette",
+      "label": "Command Palette",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Platform navigation",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "app.preferences",
+      "label": "Preferences\u2026",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Platform navigation",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "app.openDialog",
+      "label": "Open\u2026",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Platform navigation",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "app.insertPictureDialog",
+      "label": "Picture from File\u2026",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Platform navigation",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "app.insertAudioDialog",
+      "label": "Audio from File\u2026",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Platform navigation",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "app.insertVideoDialog",
+      "label": "Video from File\u2026",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Platform navigation",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "app.saveAsDialog",
+      "label": "Save As\u2026",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Platform navigation",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "app.exportDialog",
+      "label": "Export\u2026",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Platform navigation",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "app.dialog",
+      "label": "Open Dialog",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Platform navigation",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "app.links",
+      "label": "Community Links",
+      "kind": "host",
+      "source": "crates/ui-egui/src/lib.rs",
+      "engine": "host",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Platform navigation",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckScreen.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckScreen.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "pointer.select",
+      "label": "Select, move, resize, rotate and adjust",
+      "kind": "interaction",
+      "source": "crates/engine/src/tools.rs",
+      "engine": "pending",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Canvas gestures",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckCanvas.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckCanvas.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "pointer.shape",
+      "label": "Preset drawing",
+      "kind": "interaction",
+      "source": "crates/engine/src/tools.rs",
+      "engine": "pending",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Canvas gestures",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckCanvas.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckCanvas.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "pointer.textBox",
+      "label": "Text box drawing",
+      "kind": "interaction",
+      "source": "crates/engine/src/tools.rs",
+      "engine": "pending",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Canvas gestures",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckCanvas.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckCanvas.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "pointer.ink",
+      "label": "Pen, highlighter and eraser",
+      "kind": "interaction",
+      "source": "crates/engine/src/tools.rs",
+      "engine": "pending",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Canvas gestures",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckCanvas.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckCanvas.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "pointer.freeform",
+      "label": "Curve, polygon and scribble",
+      "kind": "interaction",
+      "source": "crates/engine/src/tools.rs",
+      "engine": "pending",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Canvas gestures",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckCanvas.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckCanvas.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "show.timeline",
+      "label": "Builds, triggers, timings and presenter controls",
+      "kind": "interaction",
+      "source": "crates/ui-egui/src/show.rs",
+      "engine": "pending",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Presenter and show setup",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckShowView.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckShowView.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "show.morph",
+      "label": "Morph geometry and text",
+      "kind": "interaction",
+      "source": "crates/ui-egui/src/show.rs",
+      "engine": "pending",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Presenter and show setup",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckShowView.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckShowView.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "host.media",
+      "label": "Embedded audio and video playback",
+      "kind": "interaction",
+      "source": "crates/ui-egui/src/show.rs",
+      "engine": "pending",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Native platform services",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckShowView.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckShowView.kt",
+        "catalog": false
+      }
+    },
+    {
+      "id": "host.fonts",
+      "label": "System and user font discovery",
+      "kind": "interaction",
+      "source": "crates/ui-egui/src/show.rs",
+      "engine": "pending",
+      "ios": "pending",
+      "android": "pending",
+      "evidence": [],
+      "required": true,
+      "touchSurface": "Native platform services",
+      "implementation": {
+        "ios": "src/ios/Decks/UI/DeckViews.swift",
+        "android": "src/android/app/src/main/java/com/usesenko/app/decks/DeckViews.kt",
+        "catalog": false
+      }
+    }
+  ],
+  "inventoryAuditComplete": false
+}

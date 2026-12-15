@@ -1,0 +1,106 @@
+[
+  {
+    "id": "github",
+    "name": "GitHub",
+    "summary": "Work with your repositories, issues, and pull requests.",
+    "symbol": "chevron.left.forwardslash.chevron.right",
+    "credentialKeys": [
+      "GH_TOKEN",
+      "GITHUB_TOKEN"
+    ],
+    "tokenURL": "https://github.com/settings/personal-access-tokens/new",
+    "manageURL": "https://github.com/settings/tokens",
+    "permissionsHelp": "Choose only the repositories you need. Start with read access; add write permissions for tasks that make changes. Organization approval may be required.",
+    "skillID": "senko-github-integration",
+    "skillPath": "github/SKILL.md"
+  },
+  {
+    "id": "notion",
+    "name": "Notion",
+    "summary": "Find notes, create pages, and update your workspace.",
+    "symbol": "doc.text",
+    "credentialKeys": [
+      "NOTION_TOKEN",
+      "NOTION_API_KEY"
+    ],
+    "tokenURL": "https://www.notion.so/profile/integrations",
+    "manageURL": "https://www.notion.so/profile/integrations",
+    "permissionsHelp": "Create an internal connection in Notion and copy its secret. In each page you want Senko to use, open the page menu \u2192 Connections and add your connection. Grant only the read or write capabilities you need.",
+    "skillID": "senko-notion-integration",
+    "skillPath": "notion/SKILL.md"
+  },
+  {
+    "id": "home_assistant",
+    "name": "Home Assistant",
+    "summary": "Control your devices, run scenes, and check your home.",
+    "symbol": "house",
+    "credentialKeys": [
+      "HOME_ASSISTANT_TOKEN"
+    ],
+    "serverURLKey": "HOME_ASSISTANT_URL",
+    "tokenURL": "https://www.home-assistant.io/docs/authentication/#your-account-profile",
+    "manageURL": "https://www.home-assistant.io/docs/authentication/#your-account-profile",
+    "permissionsHelp": "Enter the address you use to open Home Assistant. In your Home Assistant profile \u2192 Security, create a Long-Lived Access Token. Use a non-administrator account where possible. Local addresses require the same network or a VPN; HTTPS is recommended.",
+    "skillID": "senko-home-assistant-integration",
+    "skillPath": "home-assistant/SKILL.md"
+  },
+  {
+    "id": "todoist",
+    "name": "Todoist",
+    "summary": "Capture tasks, plan projects, and update deadlines.",
+    "symbol": "checklist",
+    "credentialKeys": [
+      "TODOIST_API_TOKEN",
+      "TODOIST_TOKEN"
+    ],
+    "tokenURL": "https://app.todoist.com/app/settings/integrations/developer",
+    "manageURL": "https://app.todoist.com/app/settings/integrations/developer",
+    "permissionsHelp": "Copy your personal API token from Todoist Settings \u2192 Integrations \u2192 Developer. This token acts as your account; keep it private.",
+    "skillID": "senko-todoist-integration",
+    "skillPath": "todoist/SKILL.md"
+  },
+  {
+    "id": "linear",
+    "name": "Linear",
+    "summary": "Create issues, update status, and follow project work.",
+    "symbol": "circle.lefthalf.filled",
+    "credentialKeys": [
+      "LINEAR_API_KEY"
+    ],
+    "tokenURL": "https://linear.app/settings/api",
+    "manageURL": "https://linear.app/settings/api",
+    "permissionsHelp": "Create a personal API key in Linear Settings \u2192 Security & access. Limit its permissions and teams to the tasks you want Senko to handle. Use a personal key, not an OAuth access token.",
+    "skillID": "senko-linear-integration",
+    "skillPath": "linear/SKILL.md"
+  },
+  {
+    "id": "airtable",
+    "name": "Airtable",
+    "summary": "Find and update records across your bases.",
+    "symbol": "tablecells",
+    "credentialKeys": [
+      "AIRTABLE_TOKEN",
+      "AIRTABLE_PAT"
+    ],
+    "tokenURL": "https://airtable.com/create/tokens",
+    "manageURL": "https://airtable.com/create/tokens",
+    "permissionsHelp": "Create a personal access token and choose the bases it can access. Add schema.bases:read and data.records:read for browsing; add data.records:write only to make changes. Legacy API keys are not supported.",
+    "skillID": "senko-airtable-integration",
+    "skillPath": "airtable/SKILL.md"
+  },
+  {
+    "id": "gitlab",
+    "name": "GitLab",
+    "summary": "Work with projects, issues, and merge requests.",
+    "symbol": "chevron.left.forwardslash.chevron.right",
+    "credentialKeys": [
+      "GITLAB_TOKEN",
+      "GITLAB_ACCESS_TOKEN"
+    ],
+    "tokenURL": "https://gitlab.com/-/user_settings/personal_access_tokens",
+    "manageURL": "https://gitlab.com/-/user_settings/personal_access_tokens",
+    "permissionsHelp": "Create a personal access token on GitLab.com. Use read_api for browsing, or api for changes. read_user alone can verify your account but cannot read your project data. This connection supports GitLab.com, not self-hosted servers.",
+    "skillID": "senko-gitlab-integration",
+    "skillPath": "gitlab/SKILL.md"
+  }
+]

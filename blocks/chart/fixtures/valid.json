@@ -1,0 +1,1 @@
+{"title":"Daily steps","kind":"bar","x":{"type":"time","label":"Day"},"y":{"label":"Steps","unit":"steps"},"series":[{"name":"Steps","points":[["2026-09-25",8012],["2026-09-26",10450],["2026-09-27",7300]]}]}

@@ -1,0 +1,225 @@
+{
+  "_rule": "The target is the element the selector names, or for a click by point the element at that point. A click on a <label> stands for its control. The control is the target's nearest button, input or role=button element. A submit control is: a button whose type is submit (a button with no type, or an unknown type, is one), or an input type=submit or type=image, inside a form (its form attribute counts); or an element with role=button inside a form that isn't a <button type=button>. A disabled control does not submit. Links and buttons outside a form do not submit. Enter submits in every case but a lone search for Enter (ruling R12): textareas, fields outside any form and targets that aren't text fields all count, because pages often send on Enter's keydown in script with no native form submit (chat and comment boxes, form-less sign-in). Lone search for Enter is stricter than contextNote._formRule (rulings R10, R12; R7 is superseded for submit intent only): the target is in a form with no password field (input type=password) and no payment field (an autocomplete token starting cc-); the target is itself a text field and not type=email, tel or password; and either the form has role=search, or the form has exactly one text field (the target) and that field is type=search, has role=search, or has a name, id, aria-label or placeholder matching /\\bsearch\\b|\\bquery\\b|^q$/i. Text fields are textarea and input with no type or type text, search, email, url, tel or number. _formRule (the \"This page has a form\" note) keeps the looser test, any single text field, because the note only tells the model a form is there; Enter in a single field of any other kind (a newsletter email, a username-first sign-in, a promo code) does submit, so it asks. A type=search field in a form with two or more text fields is not a lone search either way. sensitive (ruling R9) is whether the target's form has a password or payment field, whether or not the action submits: the form is the control's form, else the target's closest form; with no form it is false. The confirmations ask when submits or sensitive. label is, for a click, the control's (else the target's) aria-label, else its text (an input's value), else its title, with whitespace collapsed and trimmed, at most 100 characters; for Enter it is the form's first submit control's label. It is null when the action neither submits nor is sensitive, or when there's no label.",
+  "cases": [
+    {
+      "case": "a-enter-in-search",
+      "section": "a",
+      "action": "type_enter",
+      "selector": "#a-q",
+      "expected": {
+        "submits": false,
+        "sensitive": false,
+        "label": null
+      }
+    },
+    {
+      "case": "b-click-send",
+      "section": "b",
+      "action": "click",
+      "selector": "#b-send",
+      "expected": {
+        "submits": true,
+        "sensitive": false,
+        "label": "Send"
+      }
+    },
+    {
+      "case": "c-click-sign-in",
+      "section": "c",
+      "action": "click",
+      "selector": "#c-signin",
+      "expected": {
+        "submits": true,
+        "sensitive": true,
+        "label": "Sign in"
+      }
+    },
+    {
+      "case": "d-click-pay",
+      "section": "d",
+      "action": "click",
+      "selector": "#d-pay",
+      "expected": {
+        "submits": true,
+        "sensitive": true,
+        "label": "Pay now"
+      }
+    },
+    {
+      "case": "e-link-button",
+      "section": "e",
+      "action": "click",
+      "selector": "#e-link",
+      "expected": {
+        "submits": false,
+        "sensitive": false,
+        "label": null
+      }
+    },
+    {
+      "case": "f-type-button",
+      "section": "f",
+      "action": "click",
+      "selector": "#f-plain",
+      "expected": {
+        "submits": false,
+        "sensitive": false,
+        "label": null
+      }
+    },
+    {
+      "case": "g-div-button-submit",
+      "section": "g",
+      "action": "click",
+      "selector": "#g-submit",
+      "expected": {
+        "submits": true,
+        "sensitive": false,
+        "label": "Submit"
+      }
+    },
+    {
+      "case": "b-enter-in-email",
+      "section": "b",
+      "action": "type_enter",
+      "selector": "#b-email",
+      "expected": {
+        "submits": true,
+        "sensitive": false,
+        "label": "Send"
+      }
+    },
+    {
+      "case": "b-enter-in-textarea",
+      "section": "b",
+      "action": "type_enter",
+      "selector": "#b-message",
+      "expected": {
+        "submits": true,
+        "sensitive": false,
+        "label": "Send"
+      }
+    },
+    {
+      "case": "c-enter-in-username",
+      "section": "c",
+      "action": "type_enter",
+      "selector": "#c-user",
+      "expected": {
+        "submits": true,
+        "sensitive": true,
+        "label": "Sign in"
+      }
+    },
+    {
+      "case": "h-enter-in-search-of-two",
+      "section": "h",
+      "action": "type_enter",
+      "selector": "#h-q",
+      "expected": {
+        "submits": true,
+        "sensitive": false,
+        "label": "Find jobs"
+      }
+    },
+    {
+      "case": "b-click-label-of-send",
+      "section": "b",
+      "action": "click",
+      "selector": "#b-send-label",
+      "expected": {
+        "submits": true,
+        "sensitive": false,
+        "label": "Send"
+      }
+    },
+    {
+      "case": "c-click-type-button",
+      "section": "c",
+      "action": "click",
+      "selector": "#c-show",
+      "expected": {
+        "submits": false,
+        "sensitive": true,
+        "label": "Show password"
+      }
+    },
+    {
+      "case": "d-click-plain-div",
+      "section": "d",
+      "action": "click",
+      "selector": "#d-note",
+      "expected": {
+        "submits": false,
+        "sensitive": true,
+        "label": "Secure checkout"
+      }
+    },
+    {
+      "case": "i-enter-in-newsletter-email",
+      "section": "i",
+      "action": "type_enter",
+      "selector": "#i-email",
+      "expected": {
+        "submits": true,
+        "sensitive": false,
+        "label": "Subscribe"
+      }
+    },
+    {
+      "case": "j-enter-in-lone-q",
+      "section": "j",
+      "action": "type_enter",
+      "selector": "#j-q",
+      "expected": {
+        "submits": false,
+        "sensitive": false,
+        "label": null
+      }
+    },
+    {
+      "case": "k-enter-outside-any-form",
+      "section": "k",
+      "action": "type_enter",
+      "selector": "#k-chat",
+      "expected": {
+        "submits": true,
+        "sensitive": false,
+        "label": null
+      }
+    },
+    {
+      "case": "l-enter-in-email-mentioning-search",
+      "section": "l",
+      "action": "type_enter",
+      "selector": "#l-email",
+      "expected": {
+        "submits": true,
+        "sensitive": false,
+        "label": "Sign up"
+      }
+    },
+    {
+      "case": "l-enter-on-search-named-checkbox",
+      "section": "l",
+      "action": "type_enter",
+      "selector": "#l-opt",
+      "expected": {
+        "submits": true,
+        "sensitive": false,
+        "label": "Sign up"
+      }
+    },
+    {
+      "case": "m-enter-in-research-field",
+      "section": "m",
+      "action": "type_enter",
+      "selector": "#m-topic",
+      "expected": {
+        "submits": true,
+        "sensitive": false,
+        "label": null
+      }
+    }
+  ]
+}

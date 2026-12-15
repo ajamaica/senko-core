@@ -1,0 +1,73 @@
+{
+ "about": "SlideCanvas (the Select · Draw · Zoom control, spec §5.1) and SlideContextMenu (the object menu, spec §5.2; S3 plan rulings 8-11 and 25). Read by iOS SlideCanvasTests and Android SlideCanvasTest. Points are slide points; box is [x, y, width, height], rotation degrees about the box's centre. A context-menu press does not hit-test here: the engine decides what it selects, by the same Select-tool tap the canvas sends (DeckModel.selectAt), and the menu is built from the selection after that. The one exception is keepsSelection: with two or more objects selected, a press inside one of their rotated frames (edges included) keeps the selection and sends no tap, so Group still works. Ask Senko (asksenko, no command) ends every menu (Ask Senko plan ruling 15).",
+ "tools": [
+  {"tool": "select", "touchTool": "Select", "draw": false, "id": "slides.canvas.tool.select"},
+  {"tool": "pen", "touchTool": "Pen", "draw": true, "id": "slides.canvas.tool.draw.pen"},
+  {"tool": "highlighter", "touchTool": "Highlighter", "draw": true, "id": "slides.canvas.tool.draw.highlighter"},
+  {"tool": "eraser", "touchTool": "Eraser", "draw": true, "id": "slides.canvas.tool.draw.eraser"},
+  {"tool": "scribble", "touchTool": "Scribble", "draw": true, "id": "slides.canvas.tool.draw.scribble"},
+  {"tool": "freeform", "touchTool": "Freeform", "draw": true, "id": "slides.canvas.tool.draw.freeform"},
+  {"tool": "curve", "touchTool": "Curve", "draw": true, "id": "slides.canvas.tool.draw.curve"}
+ ],
+ "drawTools": ["pen", "highlighter", "eraser", "scribble", "freeform", "curve"],
+ "fromTouchTool": [
+  {"touchTool": "Select", "tool": "select"},
+  {"touchTool": "Curve", "tool": "curve"},
+  {"touchTool": "Shape", "tool": "select"},
+  {"touchTool": "Text", "tool": "select"},
+  {"touchTool": "Pan", "tool": "select"},
+  {"touchTool": "", "tool": "select"}
+ ],
+ "drawFace": [
+  {"current": "select", "last": null, "face": "pen"},
+  {"current": "select", "last": "eraser", "face": "eraser"},
+  {"current": "curve", "last": "eraser", "face": "curve"},
+  {"current": "select", "last": "select", "face": "pen"}
+ ],
+ "zoom": [
+  {"step": "fit", "from": 2.5, "to": 1, "enabled": true},
+  {"step": "in", "from": 1, "to": 1.25, "enabled": true},
+  {"step": "in", "from": 3.5, "to": 4, "enabled": true},
+  {"step": "in", "from": 4, "to": 4, "enabled": false},
+  {"step": "out", "from": 1, "to": 0.8, "enabled": true},
+  {"step": "out", "from": 0.11, "to": 0.1, "enabled": true},
+  {"step": "out", "from": 0.1, "to": 0.1, "enabled": false}
+ ],
+ "pinch": [
+  {"start": 1, "scale": 2, "to": 2},
+  {"start": 3, "scale": 2, "to": 4},
+  {"start": 0.2, "scale": 0.1, "to": 0.1}
+ ],
+ "focalPinch": [
+  {"name": "zooming in about a point right of centre moves the slide left", "start": 1, "scale": 2, "offset": [100, -50], "shift": [-100, 50]},
+  {"name": "zooming out about a point moves the slide towards it", "start": 2, "scale": 0.5, "offset": [40, -40], "shift": [20, -20]},
+  {"name": "no zoom, no shift", "start": 1, "scale": 1, "offset": [80, 80], "shift": [0, 0]},
+  {"name": "past 400 % the shift uses the clamped zoom (Review Focus 4)", "start": 3, "scale": 2, "offset": [60, 30], "shift": [-20, -10]},
+  {"name": "a pinch at the centre moves nothing", "start": 1, "scale": 3, "offset": [0, 0], "shift": [0, 0]}
+ ],
+ "menu": [
+  {"name": "a shape", "kind": "shape", "onObject": true, "items": ["cut", "copy", "paste", "duplicate", "delete", {"arrange": ["front", "forward", "backward", "back", "group", "ungroup"]}, "edittext", "alttext", "asksenko"]},
+  {"name": "a text box being edited", "kind": "text", "onObject": true, "items": ["cut", "copy", "paste", "duplicate", "delete", {"arrange": ["front", "forward", "backward", "back", "group", "ungroup"]}, "edittext", "alttext", "asksenko"]},
+  {"name": "a picture has no Edit Text", "kind": "picture", "onObject": true, "items": ["cut", "copy", "paste", "duplicate", "delete", {"arrange": ["front", "forward", "backward", "back", "group", "ungroup"]}, "alttext", "asksenko"]},
+  {"name": "a video", "kind": "media", "onObject": true, "items": ["cut", "copy", "paste", "duplicate", "delete", {"arrange": ["front", "forward", "backward", "back", "group", "ungroup"]}, "alttext", "asksenko"]},
+  {"name": "a line", "kind": "line", "onObject": true, "items": ["cut", "copy", "paste", "duplicate", "delete", {"arrange": ["front", "forward", "backward", "back", "group", "ungroup"]}, "alttext", "asksenko"]},
+  {"name": "a table edits its cells on its tab", "kind": "table", "onObject": true, "items": ["cut", "copy", "paste", "duplicate", "delete", {"arrange": ["front", "forward", "backward", "back", "group", "ungroup"]}, "alttext", "asksenko"]},
+  {"name": "a chart", "kind": "chart", "onObject": true, "items": ["cut", "copy", "paste", "duplicate", "delete", {"arrange": ["front", "forward", "backward", "back", "group", "ungroup"]}, "alttext", "asksenko"]},
+  {"name": "a group", "kind": "other", "onObject": true, "items": ["cut", "copy", "paste", "duplicate", "delete", {"arrange": ["front", "forward", "backward", "back", "group", "ungroup"]}, "alttext", "asksenko"]},
+  {"name": "a mixed selection has no Edit Text or Alt Text", "kind": "mixed", "onObject": true, "items": ["cut", "copy", "paste", "duplicate", "delete", {"arrange": ["front", "forward", "backward", "back", "group", "ungroup"]}, "asksenko"]},
+  {"name": "empty slide area", "kind": "none", "onObject": false, "items": ["paste", "asksenko"]},
+  {"name": "an object the selection didn't reach reads as empty", "kind": "none", "onObject": true, "items": ["paste", "asksenko"]}
+ ],
+ "commands": {"cut": "edit.cut", "copy": "edit.copy", "paste": "edit.paste", "duplicate": "edit.duplicate", "delete": "edit.delete", "arrange": null,
+              "front": "arrange.bringToFront", "forward": "arrange.bringForward", "backward": "arrange.sendBackward", "back": "arrange.sendToBack",
+              "group": "arrange.group", "ungroup": "arrange.ungroup", "edittext": null, "alttext": "shape.altText", "asksenko": null},
+ "keepsSelection": [
+  {"name": "inside one of two selected boxes", "selection": [{"id": 2, "box": [100, 100, 300, 200]}, {"id": 5, "box": [500, 100, 100, 100]}], "press": [550, 150], "keeps": true},
+  {"name": "outside both selected boxes", "selection": [{"id": 2, "box": [100, 100, 300, 200]}, {"id": 5, "box": [500, 100, 100, 100]}], "press": [450, 400], "keeps": false},
+  {"name": "the edge belongs to the box", "selection": [{"id": 2, "box": [100, 100, 300, 200]}, {"id": 5, "box": [500, 100, 100, 100]}], "press": [400, 300], "keeps": true},
+  {"name": "a rotated frame is its turned outline", "selection": [{"id": 4, "box": [100, 100, 200, 100], "rotation": 90}, {"id": 5, "box": [500, 100, 100, 100]}], "press": [200, 60], "keeps": true},
+  {"name": "a rotated frame misses where only its unturned box was", "selection": [{"id": 4, "box": [100, 100, 200, 100], "rotation": 90}, {"id": 5, "box": [500, 100, 100, 100]}], "press": [110, 150], "keeps": false},
+  {"name": "a single selection never keeps", "selection": [{"id": 2, "box": [100, 100, 300, 200]}], "press": [200, 150], "keeps": false},
+  {"name": "no selection never keeps", "selection": [], "press": [200, 150], "keeps": false}
+ ]
+}

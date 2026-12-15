@@ -1,0 +1,3 @@
+# Videos keeps rustfmt's defaults (it was formatted with them before it joined the workspace);
+# this file stops src/shared/core/rustfmt.toml from applying here.
+edition = "2024"

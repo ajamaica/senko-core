@@ -1,0 +1,19 @@
+{
+  "comment": "After initialized, sends the client requests it must answer: one it does not know, workspace/configuration, client/registerCapability, window/workDoneProgress/create, workspace/applyEdit; and a window/logMessage.",
+  "capabilities": {"textDocumentSync": 2},
+  "on": {
+    "initialized": {
+      "request": [
+        {"method": "senko/unknownRequest", "params": {"x": 1}},
+        {"method": "workspace/configuration", "params": {"items": [{"section": "fake.lint"}, {"section": "missing"}, {}]}},
+        {"method": "client/registerCapability", "params": {"registrations": [{"id": "reg-1", "method": "workspace/didChangeWatchedFiles", "registerOptions": {"watchers": [{"globPattern": "**/*.py"}]}}]}},
+        {"method": "window/workDoneProgress/create", "params": {"token": "index"}},
+        {"method": "workspace/applyEdit", "params": {"edit": {"changes": {}}}}
+      ],
+      "notify": [
+        {"method": "window/logMessage", "params": {"type": 3, "message": "fake server says hello"}},
+        {"method": "window/showMessage", "params": {"type": 1, "message": "fake server shouts"}}
+      ]
+    }
+  }
+}

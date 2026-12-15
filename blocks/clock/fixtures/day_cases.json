@@ -1,0 +1,1 @@
+{"cases": [["2026-10-10T23:30:00Z", "UTC", "Asia/Tokyo", 1], ["2026-10-10T02:00:00Z", "UTC", "America/Mexico_City", -1], ["2026-10-10T12:00:00Z", "Europe/Madrid", "America/New_York", 0], ["2026-10-10T20:00:00Z", "Asia/Tokyo", "America/Los_Angeles", -1], ["2026-10-10T14:59:00Z", "Asia/Tokyo", "Asia/Tokyo", 0]]}

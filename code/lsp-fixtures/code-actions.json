@@ -1,0 +1,21 @@
+{
+  "comment": "Two code actions at the position: a quick fix with an edit, and one that carries only a server command (never run).",
+  "capabilities": {
+    "positionEncoding": "utf-16",
+    "textDocumentSync": {"openClose": true, "change": 2, "save": {"includeText": false}},
+    "codeActionProvider": {"codeActionKinds": ["quickfix", "source.organizeImports"], "resolveProvider": true},
+    "executeCommandProvider": {"commands": ["fake.applyFix"]}
+  },
+  "on": {
+    "textDocument/codeAction": {"result": [
+      {"title": "Insert missing import", "kind": "quickfix", "edit": {"changes": {"{{uri}}": [
+        {"range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 0}}, "newText": "import os\n"}
+      ]}}},
+      {"title": "Run the fake fix", "kind": "quickfix", "command": {"title": "Run the fake fix", "command": "fake.applyFix", "arguments": ["{{uri}}"]}}
+    ]},
+    "codeAction/resolve": {"result": {"title": "Insert missing import", "kind": "quickfix", "edit": {"changes": {"{{uri}}": [
+      {"range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 0}}, "newText": "import os\n"}
+    ]}}}},
+    "workspace/executeCommand": {"result": null, "request": [{"method": "workspace/applyEdit", "params": {"label": "fake fix", "edit": {"changes": {}}}}]}
+  }
+}

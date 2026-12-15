@@ -1,0 +1,14 @@
+[
+  {
+    "email": "octocat@github.com",
+    "verified": true,
+    "primary": true,
+    "visibility": "public"
+  },
+  {
+    "email": "octocat@example.com",
+    "verified": false,
+    "primary": false,
+    "visibility": null
+  }
+]

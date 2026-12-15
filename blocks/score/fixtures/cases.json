@@ -1,0 +1,571 @@
+{
+ "cases": [
+  {
+   "name": "live soccer",
+   "body": "{\"sport\": \"soccer\", \"league\": \"Liga MX\", \"status\": \"live\", \"clock\": \"67'\", \"home\": {\"name\": \"Club América\", \"abbr\": \"AME\", \"score\": 2}, \"away\": {\"name\": \"Chivas\", \"abbr\": \"CHI\", \"score\": 1}, \"venue\": \"Estadio Azteca\", \"periods\": [{\"label\": \"1st\", \"home\": 1, \"away\": 0}, {\"label\": \"2nd\", \"home\": 1, \"away\": 1}], \"events\": [{\"time\": \"23'\", \"team\": \"home\", \"text\": \"Goal: Henry Martín\"}, {\"time\": \"51'\", \"team\": \"away\", \"text\": \"Goal: Alvarado\"}], \"source_url\": \"https://www.ligamx.net/\", \"checked_at\": \"2026-10-11T20:07:00-06:00\"}",
+   "expect": {
+    "sport": "soccer",
+    "league": "Liga MX",
+    "status": "live",
+    "clock": "67'",
+    "venue": "Estadio Azteca",
+    "source_url": "https://www.ligamx.net/",
+    "start_ms": null,
+    "checked_at_ms": 1791770820000,
+    "home": [
+     "Club América",
+     "AME",
+     2
+    ],
+    "away": [
+     "Chivas",
+     "CHI",
+     1
+    ],
+    "periods": [
+     [
+      "1st",
+      1,
+      0
+     ],
+     [
+      "2nd",
+      1,
+      1
+     ]
+    ],
+    "events": [
+     [
+      "23'",
+      "home",
+      "Goal: Henry Martín"
+     ],
+     [
+      "51'",
+      "away",
+      "Goal: Alvarado"
+     ]
+    ],
+    "winner": null,
+    "refresh": "Check the latest score of Chivas vs Club América and show it as a score card."
+   }
+  },
+  {
+   "name": "final baseball extra innings",
+   "body": "{\"sport\": \"baseball\", \"league\": \"MLB\", \"status\": \"final\", \"home\": {\"name\": \"Dodgers\", \"abbr\": \"LAD\", \"score\": 5}, \"away\": {\"name\": \"Yankees\", \"abbr\": \"NYY\", \"score\": 4}, \"periods\": [{\"label\": \"1\", \"home\": 0, \"away\": 0}, {\"label\": \"2\", \"home\": 0, \"away\": 0}, {\"label\": \"3\", \"home\": 0, \"away\": 0}, {\"label\": \"4\", \"home\": 0, \"away\": 0}, {\"label\": \"5\", \"home\": 0, \"away\": 0}, {\"label\": \"6\", \"home\": 0, \"away\": 0}, {\"label\": \"7\", \"home\": 0, \"away\": 0}, {\"label\": \"8\", \"home\": 0, \"away\": 0}, {\"label\": \"9\", \"home\": 0, \"away\": 0}, {\"label\": \"10\", \"home\": 1, \"away\": 0}], \"checked_at\": \"2026-10-11T23:59:59.999Z\"}",
+   "expect": {
+    "sport": "baseball",
+    "league": "MLB",
+    "status": "final",
+    "clock": null,
+    "venue": null,
+    "source_url": null,
+    "start_ms": null,
+    "checked_at_ms": 1791763199999,
+    "home": [
+     "Dodgers",
+     "LAD",
+     5
+    ],
+    "away": [
+     "Yankees",
+     "NYY",
+     4
+    ],
+    "periods": [
+     [
+      "1",
+      0,
+      0
+     ],
+     [
+      "2",
+      0,
+      0
+     ],
+     [
+      "3",
+      0,
+      0
+     ],
+     [
+      "4",
+      0,
+      0
+     ],
+     [
+      "5",
+      0,
+      0
+     ],
+     [
+      "6",
+      0,
+      0
+     ],
+     [
+      "7",
+      0,
+      0
+     ],
+     [
+      "8",
+      0,
+      0
+     ],
+     [
+      "9",
+      0,
+      0
+     ],
+     [
+      "10",
+      1,
+      0
+     ]
+    ],
+    "events": [],
+    "winner": "home",
+    "refresh": "Check the latest score of Yankees vs Dodgers and show it as a score card."
+   }
+  },
+  {
+   "name": "scheduled nfl",
+   "body": "{\"sport\": \"football\", \"league\": \"NFL\", \"status\": \"scheduled\", \"home\": {\"name\": \"Kansas City Chiefs\", \"abbr\": \"KC\"}, \"away\": {\"name\": \"Buffalo Bills\", \"abbr\": \"BUF\"}, \"start\": \"2026-10-12T20:20:00-04:00\", \"venue\": \"Arrowhead Stadium\"}",
+   "expect": {
+    "sport": "football",
+    "league": "NFL",
+    "status": "scheduled",
+    "clock": null,
+    "venue": "Arrowhead Stadium",
+    "source_url": null,
+    "start_ms": 1791850800000,
+    "checked_at_ms": null,
+    "home": [
+     "Kansas City Chiefs",
+     "KC",
+     null
+    ],
+    "away": [
+     "Buffalo Bills",
+     "BUF",
+     null
+    ],
+    "periods": [],
+    "events": [],
+    "winner": null,
+    "refresh": "Check the latest score of Buffalo Bills vs Kansas City Chiefs and show it as a score card."
+   }
+  },
+  {
+   "name": "basketball quarters away wins",
+   "body": "{\"sport\": \"basketball\", \"status\": \"final\", \"home\": {\"name\": \"Lakers\", \"score\": 101}, \"away\": {\"name\": \"Celtics\", \"score\": 110}, \"periods\": [{\"label\": \"Q1\", \"home\": 25, \"away\": 30}, {\"label\": \"Q2\", \"home\": 26, \"away\": 28}, {\"label\": \"Q3\", \"home\": 24, \"away\": 27}, {\"label\": \"Q4\", \"home\": 26, \"away\": 25}]}",
+   "expect": {
+    "sport": "basketball",
+    "league": null,
+    "status": "final",
+    "clock": null,
+    "venue": null,
+    "source_url": null,
+    "start_ms": null,
+    "checked_at_ms": null,
+    "home": [
+     "Lakers",
+     null,
+     101
+    ],
+    "away": [
+     "Celtics",
+     null,
+     110
+    ],
+    "periods": [
+     [
+      "Q1",
+      25,
+      30
+     ],
+     [
+      "Q2",
+      26,
+      28
+     ],
+     [
+      "Q3",
+      24,
+      27
+     ],
+     [
+      "Q4",
+      26,
+      25
+     ]
+    ],
+    "events": [],
+    "winner": "away",
+    "refresh": "Check the latest score of Celtics vs Lakers and show it as a score card."
+   }
+  },
+  {
+   "name": "hockey tie in overtime has no winner while live",
+   "body": "{\"sport\": \"hockey\", \"status\": \"live\", \"clock\": \"OT 2:13\", \"home\": {\"name\": \"Oilers\", \"score\": 3}, \"away\": {\"name\": \"Flames\", \"score\": 3}}",
+   "expect": {
+    "sport": "hockey",
+    "league": null,
+    "status": "live",
+    "clock": "OT 2:13",
+    "venue": null,
+    "source_url": null,
+    "start_ms": null,
+    "checked_at_ms": null,
+    "home": [
+     "Oilers",
+     null,
+     3
+    ],
+    "away": [
+     "Flames",
+     null,
+     3
+    ],
+    "periods": [],
+    "events": [],
+    "winner": null,
+    "refresh": "Check the latest score of Flames vs Oilers and show it as a score card."
+   }
+  },
+  {
+   "name": "rugby final draw",
+   "body": "{\"sport\": \"rugby\", \"league\": \"Six Nations\", \"status\": \"final\", \"home\": {\"name\": \"France\", \"score\": 24}, \"away\": {\"name\": \"Ireland\", \"score\": 24}}",
+   "expect": {
+    "sport": "rugby",
+    "league": "Six Nations",
+    "status": "final",
+    "clock": null,
+    "venue": null,
+    "source_url": null,
+    "start_ms": null,
+    "checked_at_ms": null,
+    "home": [
+     "France",
+     null,
+     24
+    ],
+    "away": [
+     "Ireland",
+     null,
+     24
+    ],
+    "periods": [],
+    "events": [],
+    "winner": null,
+    "refresh": "Check the latest score of Ireland vs France and show it as a score card."
+   }
+  },
+  {
+   "name": "lenient fields",
+   "body": "{\"sport\": \"Soccer\", \"league\": \"  \", \"status\": \"LIVE\", \"clock\": \"ccccccccccccccccc\", \"home\": {\"name\": \" Home Team \", \"abbr\": \"HOMETEAM\", \"score\": 2.5}, \"away\": {\"name\": \"Away\", \"abbr\": \" \", \"score\": true}, \"start\": \"2026-10-12T20:20:00\", \"venue\": 5, \"periods\": [{\"home\": 1}, \"x\", {\"label\": \"Overtime\", \"home\": -1, \"away\": 1000}, {\"label\": \"2\", \"home\": \"1\", \"away\": 1.0}], \"events\": [{\"text\": \" \"}, {\"text\": \"Red card\", \"team\": \"Home\", \"time\": \"  90+2'  \"}, 5, {\"text\": \"eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee\", \"time\": \"ttttttttttt\"}], \"source_url\": \"javascript:alert(1)\", \"checked_at\": \"yesterday\"}",
+   "expect": {
+    "sport": "other",
+    "league": null,
+    "status": "unknown",
+    "clock": "cccccccccccccccc",
+    "venue": null,
+    "source_url": null,
+    "start_ms": null,
+    "checked_at_ms": null,
+    "home": [
+     "Home Team",
+     "HOMET",
+     null
+    ],
+    "away": [
+     "Away",
+     null,
+     null
+    ],
+    "periods": [
+     [
+      "Overti",
+      null,
+      null
+     ],
+     [
+      "2",
+      null,
+      1
+     ]
+    ],
+    "events": [
+     [
+      "90+2'",
+      null,
+      "Red card"
+     ],
+     [
+      "tttttttttt",
+      null,
+      "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+     ]
+    ],
+    "winner": null,
+    "refresh": "Check the latest score of Away vs Home Team and show it as a score card."
+   }
+  },
+  {
+   "name": "periods and events capped at 20",
+   "body": "{\"home\": {\"name\": \"H\"}, \"away\": {\"name\": \"A\"}, \"periods\": [{\"label\": \"0\"}, {\"label\": \"1\"}, {\"label\": \"2\"}, {\"label\": \"3\"}, {\"label\": \"4\"}, {\"label\": \"5\"}, {\"label\": \"6\"}, {\"label\": \"7\"}, {\"label\": \"8\"}, {\"label\": \"9\"}, {\"label\": \"10\"}, {\"label\": \"11\"}, {\"label\": \"12\"}, {\"label\": \"13\"}, {\"label\": \"14\"}, {\"label\": \"15\"}, {\"label\": \"16\"}, {\"label\": \"17\"}, {\"label\": \"18\"}, {\"label\": \"19\"}, {\"label\": \"20\"}, {\"label\": \"21\"}, {\"label\": \"22\"}, {\"label\": \"23\"}, {\"label\": \"24\"}], \"events\": [{\"text\": \"e0\"}, {\"text\": \"e1\"}, {\"text\": \"e2\"}, {\"text\": \"e3\"}, {\"text\": \"e4\"}, {\"text\": \"e5\"}, {\"text\": \"e6\"}, {\"text\": \"e7\"}, {\"text\": \"e8\"}, {\"text\": \"e9\"}, {\"text\": \"e10\"}, {\"text\": \"e11\"}, {\"text\": \"e12\"}, {\"text\": \"e13\"}, {\"text\": \"e14\"}, {\"text\": \"e15\"}, {\"text\": \"e16\"}, {\"text\": \"e17\"}, {\"text\": \"e18\"}, {\"text\": \"e19\"}, {\"text\": \"e20\"}, {\"text\": \"e21\"}, {\"text\": \"e22\"}, {\"text\": \"e23\"}, {\"text\": \"e24\"}]}",
+   "expect": {
+    "sport": "other",
+    "league": null,
+    "status": "unknown",
+    "clock": null,
+    "venue": null,
+    "source_url": null,
+    "start_ms": null,
+    "checked_at_ms": null,
+    "home": [
+     "H",
+     null,
+     null
+    ],
+    "away": [
+     "A",
+     null,
+     null
+    ],
+    "periods": [
+     [
+      "0",
+      null,
+      null
+     ],
+     [
+      "1",
+      null,
+      null
+     ],
+     [
+      "2",
+      null,
+      null
+     ],
+     [
+      "3",
+      null,
+      null
+     ],
+     [
+      "4",
+      null,
+      null
+     ],
+     [
+      "5",
+      null,
+      null
+     ],
+     [
+      "6",
+      null,
+      null
+     ],
+     [
+      "7",
+      null,
+      null
+     ],
+     [
+      "8",
+      null,
+      null
+     ],
+     [
+      "9",
+      null,
+      null
+     ],
+     [
+      "10",
+      null,
+      null
+     ],
+     [
+      "11",
+      null,
+      null
+     ],
+     [
+      "12",
+      null,
+      null
+     ],
+     [
+      "13",
+      null,
+      null
+     ],
+     [
+      "14",
+      null,
+      null
+     ],
+     [
+      "15",
+      null,
+      null
+     ],
+     [
+      "16",
+      null,
+      null
+     ],
+     [
+      "17",
+      null,
+      null
+     ],
+     [
+      "18",
+      null,
+      null
+     ],
+     [
+      "19",
+      null,
+      null
+     ]
+    ],
+    "events": [
+     [
+      null,
+      null,
+      "e0"
+     ],
+     [
+      null,
+      null,
+      "e1"
+     ],
+     [
+      null,
+      null,
+      "e2"
+     ],
+     [
+      null,
+      null,
+      "e3"
+     ],
+     [
+      null,
+      null,
+      "e4"
+     ],
+     [
+      null,
+      null,
+      "e5"
+     ],
+     [
+      null,
+      null,
+      "e6"
+     ],
+     [
+      null,
+      null,
+      "e7"
+     ],
+     [
+      null,
+      null,
+      "e8"
+     ],
+     [
+      null,
+      null,
+      "e9"
+     ],
+     [
+      null,
+      null,
+      "e10"
+     ],
+     [
+      null,
+      null,
+      "e11"
+     ],
+     [
+      null,
+      null,
+      "e12"
+     ],
+     [
+      null,
+      null,
+      "e13"
+     ],
+     [
+      null,
+      null,
+      "e14"
+     ],
+     [
+      null,
+      null,
+      "e15"
+     ],
+     [
+      null,
+      null,
+      "e16"
+     ],
+     [
+      null,
+      null,
+      "e17"
+     ],
+     [
+      null,
+      null,
+      "e18"
+     ],
+     [
+      null,
+      null,
+      "e19"
+     ]
+    ],
+    "winner": null,
+    "refresh": "Check the latest score of A vs H and show it as a score card."
+   }
+  },
+  {
+   "name": "missing home",
+   "body": "{\"away\": {\"name\": \"A\"}}",
+   "expect": null
+  },
+  {
+   "name": "blank away name",
+   "body": "{\"home\": {\"name\": \"H\"}, \"away\": {\"name\": \"  \"}}",
+   "expect": null
+  },
+  {
+   "name": "home not object",
+   "body": "{\"home\": \"H\", \"away\": {\"name\": \"A\"}}",
+   "expect": null
+  },
+  {
+   "name": "v 2",
+   "body": "{\"v\": 2, \"home\": {\"name\": \"H\"}, \"away\": {\"name\": \"A\"}}",
+   "expect": null
+  },
+  {
+   "name": "partial",
+   "body": "{\"home\":{\"name\":\"H\"},\"away\":{\"name\":\"A\"",
+   "expect": null
+  }
+ ]
+}

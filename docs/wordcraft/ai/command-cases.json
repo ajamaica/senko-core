@@ -1,0 +1,1520 @@
+{
+  "cases": [
+    {
+      "action": "create",
+      "args": [
+        "create",
+        "Notes"
+      ],
+      "data": {
+        "blocks": 1,
+        "card": "```document\n{\"v\":1,\"path\":\"/var/senko/shared/Documents/Notes.docx\",\"title\":\"Notes\",\"words\":0}\n```",
+        "link": "senko://shared/Documents/Notes.docx",
+        "path": "/var/senko/shared/Documents/Notes.docx",
+        "title": "Notes",
+        "words": 0
+      },
+      "exit": 0,
+      "files": {},
+      "inputs": {},
+      "listing": [
+        "Notes.docx"
+      ],
+      "name": "create blank"
+    },
+    {
+      "action": "create",
+      "args": [
+        "create",
+        "Letter",
+        "--template",
+        "letter"
+      ],
+      "data": {
+        "blocks": 9,
+        "card": "```document\n{\"v\":1,\"path\":\"/var/senko/shared/Documents/Letter.docx\",\"title\":\"Letter\",\"preview\":\"[Your name] [Street address] [City, ST ZIP] [Date] Dear [Recipient], [Write your letter here.] Sincerely, [Your name]\",\"words\":17}\n```",
+        "link": "senko://shared/Documents/Letter.docx",
+        "path": "/var/senko/shared/Documents/Letter.docx",
+        "title": "Letter",
+        "words": 17
+      },
+      "exit": 0,
+      "files": {},
+      "inputs": {},
+      "listing": [
+        "Letter.docx"
+      ],
+      "name": "create from the letter template"
+    },
+    {
+      "action": "create",
+      "args": [
+        "create",
+        "Q3 Report",
+        "--template=report",
+        "--from-markdown=/in/q3.md"
+      ],
+      "data": {
+        "blocks": 7,
+        "card": "```document\n{\"v\":1,\"path\":\"/var/senko/shared/Documents/Q3 Report.docx\",\"title\":\"Q3 Report\",\"preview\":\"Plan We ship May 4, with care. one two first Item Cost Tea 3\",\"words\":14}\n```",
+        "link": "senko://shared/Documents/Q3%20Report.docx",
+        "path": "/var/senko/shared/Documents/Q3 Report.docx",
+        "title": "Q3 Report",
+        "words": 14
+      },
+      "exit": 0,
+      "files": {},
+      "inputs": {
+        "/in/q3.md": "# Plan\r\n\r\nWe ship **May 4**, with *care*.\n\n- one\n  - two\n1. first\n\n| Item | Cost |\n|---|---|\n| Tea | 3 |"
+      },
+      "listing": [
+        "Q3 Report.docx"
+      ],
+      "name": "create from markdown"
+    },
+    {
+      "action": "create",
+      "args": [
+        "create",
+        "Blank page",
+        "--from-markdown",
+        "/in/empty.md"
+      ],
+      "data": {
+        "blocks": 1,
+        "card": "```document\n{\"v\":1,\"path\":\"/var/senko/shared/Documents/Blank page.docx\",\"title\":\"Blank page\",\"words\":0}\n```",
+        "link": "senko://shared/Documents/Blank%20page.docx",
+        "path": "/var/senko/shared/Documents/Blank page.docx",
+        "title": "Blank page",
+        "words": 0
+      },
+      "exit": 0,
+      "files": {},
+      "inputs": {
+        "/in/empty.md": " \n\n"
+      },
+      "name": "create from markdown with no blocks"
+    },
+    {
+      "action": "create",
+      "args": [
+        "create",
+        "plain.docx"
+      ],
+      "data": {
+        "blocks": 1,
+        "card": "```document\n{\"v\":1,\"path\":\"/var/senko/shared/Documents/plain 2.docx\",\"title\":\"plain 2\",\"words\":0}\n```",
+        "link": "senko://shared/Documents/plain%202.docx",
+        "path": "/var/senko/shared/Documents/plain 2.docx",
+        "title": "plain 2",
+        "words": 0
+      },
+      "exit": 0,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "listing": [
+        "Plain.docx",
+        "plain 2.docx"
+      ],
+      "name": "create takes the first free name"
+    },
+    {
+      "action": "create",
+      "args": [
+        "create",
+        "Q3: plan"
+      ],
+      "data": {
+        "blocks": 1,
+        "card": "```document\n{\"v\":1,\"path\":\"/var/senko/shared/Documents/Q3- plan.docx\",\"title\":\"Q3- plan\",\"words\":0}\n```",
+        "link": "senko://shared/Documents/Q3-%20plan.docx",
+        "path": "/var/senko/shared/Documents/Q3- plan.docx",
+        "title": "Q3- plan",
+        "words": 0
+      },
+      "exit": 0,
+      "files": {},
+      "inputs": {},
+      "listing": [
+        "Q3- plan.docx"
+      ],
+      "name": "create sanitizes the title"
+    },
+    {
+      "action": "create",
+      "args": [
+        "create",
+        "/var/senko/shared/Documents/Résumé 2026 (draft).docx"
+      ],
+      "data": {
+        "blocks": 1,
+        "card": "```document\n{\"v\":1,\"path\":\"/var/senko/shared/Documents/Résumé 2026 (draft).docx\",\"title\":\"Résumé 2026 (draft)\",\"words\":0}\n```",
+        "link": "senko://shared/Documents/R%C3%A9sum%C3%A9%202026%20%28draft%29.docx",
+        "path": "/var/senko/shared/Documents/Résumé 2026 (draft).docx",
+        "title": "Résumé 2026 (draft)",
+        "words": 0
+      },
+      "exit": 0,
+      "files": {},
+      "inputs": {},
+      "listing": [
+        "Résumé 2026 (draft).docx"
+      ],
+      "name": "create from an absolute path"
+    },
+    {
+      "action": "read",
+      "args": [
+        "read",
+        "Props"
+      ],
+      "data": {
+        "content": "<!-- b:0-f9cee5 -->\n# Seattle Coffee Culture\n\n<!-- b:1-134fc0 -->\n# Introduction\n\n<!-- b:2-05b0ed -->\nCentered\n\n<!-- b:3-9437e1 -->\n> Quoted\n\n<!-- b:4-3bf6ef -->\nIndented twice\n\n<!-- b:5-1d1fea -->\nHanging\n\n<!-- b:6-9482aa -->\nDistributed\n",
+        "format": "markdown",
+        "path": "/var/senko/shared/Documents/Props.docx",
+        "title": "Props"
+      },
+      "exit": 0,
+      "files": {
+        "Props.docx": "fixtures/03-paragraph-props"
+      },
+      "inputs": {},
+      "name": "read markdown"
+    },
+    {
+      "action": "read",
+      "args": [
+        "read",
+        "Table.docx",
+        "--format",
+        "json"
+      ],
+      "data": {
+        "content": {
+          "blocks": [
+            {
+              "block": {
+                "inlines": [
+                  {
+                    "text": "Shops",
+                    "type": "run"
+                  }
+                ],
+                "type": "paragraph"
+              },
+              "id": "0-f80220"
+            },
+            {
+              "block": {
+                "columns": [
+                  4675,
+                  4675
+                ],
+                "rows": [
+                  {
+                    "cells": [
+                      {
+                        "blocks": [
+                          {
+                            "inlines": [
+                              {
+                                "text": "Shop",
+                                "type": "run"
+                              }
+                            ],
+                            "type": "paragraph"
+                          }
+                        ]
+                      },
+                      {
+                        "blocks": [
+                          {
+                            "inlines": [
+                              {
+                                "text": "Since",
+                                "type": "run"
+                              }
+                            ],
+                            "type": "paragraph"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "cells": [
+                      {
+                        "blocks": [
+                          {
+                            "inlines": [
+                              {
+                                "text": "Victrola",
+                                "type": "run"
+                              }
+                            ],
+                            "type": "paragraph"
+                          }
+                        ]
+                      },
+                      {
+                        "blocks": [
+                          {
+                            "inlines": [
+                              {
+                                "text": "2000",
+                                "type": "run"
+                              }
+                            ],
+                            "type": "paragraph"
+                          }
+                        ]
+                      }
+                    ]
+                  },
+                  {
+                    "cells": [
+                      {
+                        "blocks": [
+                          {
+                            "type": "paragraph"
+                          }
+                        ]
+                      },
+                      {
+                        "blocks": [
+                          {
+                            "inlines": [
+                              {
+                                "text": "empty left",
+                                "type": "run"
+                              }
+                            ],
+                            "type": "paragraph"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ],
+                "type": "table"
+              },
+              "id": "1-912705"
+            },
+            {
+              "block": {
+                "type": "paragraph"
+              },
+              "id": "2-8b47c0"
+            }
+          ]
+        },
+        "format": "json",
+        "path": "/var/senko/shared/Documents/Table.docx",
+        "title": "Table"
+      },
+      "exit": 0,
+      "files": {
+        "Table.docx": "fixtures/06-table"
+      },
+      "inputs": {},
+      "name": "read json"
+    },
+    {
+      "action": "read",
+      "args": [
+        "read",
+        "senko://shared/Documents/My%20Lists.docx",
+        "--blocks",
+        "3-c258da, 0-5c2b1b,3-c258da"
+      ],
+      "data": {
+        "content": "<!-- b:0-5c2b1b -->\n- Beans\n\n<!-- b:3-c258da -->\n1. Brew\n",
+        "format": "markdown",
+        "path": "/var/senko/shared/Documents/My Lists.docx",
+        "title": "My Lists"
+      },
+      "exit": 0,
+      "files": {
+        "My Lists.docx": "fixtures/04-lists"
+      },
+      "inputs": {},
+      "name": "read some blocks"
+    },
+    {
+      "action": "read",
+      "args": [
+        "--compact",
+        "read",
+        "/var/senko/shared/Documents/Plain.docx",
+        "-q"
+      ],
+      "data": {
+        "content": "<!-- b:0-2d16af -->\nHello, world.\n\n<!-- b:1-2c0fa8 -->\nSecond paragraph \n\n<!-- b:2-8b47c0 -->\n(empty)\n",
+        "format": "markdown",
+        "path": "/var/senko/shared/Documents/Plain.docx",
+        "title": "Plain"
+      },
+      "exit": 0,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "name": "read with output flags"
+    },
+    {
+      "action": "outline",
+      "args": [
+        "outline",
+        "Lists"
+      ],
+      "data": {
+        "blocks": [
+          {
+            "id": "0-5c2b1b",
+            "list": {
+              "kind": "bullet",
+              "level": 0
+            },
+            "style": "ListParagraph",
+            "text": "Beans",
+            "type": "paragraph"
+          },
+          {
+            "id": "1-43a436",
+            "list": {
+              "kind": "bullet",
+              "level": 1
+            },
+            "style": "ListParagraph",
+            "text": "Arabica",
+            "type": "paragraph"
+          },
+          {
+            "id": "2-4433e8",
+            "list": {
+              "kind": "number",
+              "level": 0
+            },
+            "style": "ListParagraph",
+            "text": "Grind",
+            "type": "paragraph"
+          },
+          {
+            "id": "3-c258da",
+            "list": {
+              "kind": "number",
+              "level": 0
+            },
+            "style": "ListParagraph",
+            "text": "Brew",
+            "type": "paragraph"
+          },
+          {
+            "id": "4-fed61b",
+            "text": "Not a list",
+            "type": "paragraph"
+          },
+          {
+            "id": "5-432d7a",
+            "text": "Unknown list",
+            "type": "paragraph"
+          }
+        ],
+        "path": "/var/senko/shared/Documents/Lists.docx",
+        "title": "Lists"
+      },
+      "exit": 0,
+      "files": {
+        "Lists.docx": "fixtures/04-lists"
+      },
+      "inputs": {},
+      "name": "outline lists"
+    },
+    {
+      "action": "outline",
+      "args": [
+        "outline",
+        "Table"
+      ],
+      "data": {
+        "blocks": [
+          {
+            "id": "0-f80220",
+            "text": "Shops",
+            "type": "paragraph"
+          },
+          {
+            "id": "1-912705",
+            "text": "Shop Since Victrola 2000  empty left",
+            "type": "table"
+          },
+          {
+            "id": "2-8b47c0",
+            "text": "",
+            "type": "paragraph"
+          }
+        ],
+        "path": "/var/senko/shared/Documents/Table.docx",
+        "title": "Table"
+      },
+      "exit": 0,
+      "files": {
+        "Table.docx": "fixtures/06-table"
+      },
+      "inputs": {},
+      "name": "outline table"
+    },
+    {
+      "action": "outline",
+      "args": [
+        "outline",
+        "Tables"
+      ],
+      "data": {
+        "blocks": [
+          {
+            "id": "0-34e353",
+            "text": "Merged",
+            "type": "table"
+          },
+          {
+            "id": "1-8b47c0",
+            "text": "",
+            "type": "paragraph"
+          },
+          {
+            "id": "2-f751ad",
+            "text": "inner   outer",
+            "type": "table"
+          },
+          {
+            "id": "3-8b47c0",
+            "text": "",
+            "type": "paragraph"
+          }
+        ],
+        "path": "/var/senko/shared/Documents/Tables.docx",
+        "title": "Tables"
+      },
+      "exit": 0,
+      "files": {
+        "Tables.docx": "fixtures/07-table-unsupported"
+      },
+      "inputs": {},
+      "name": "outline preserved"
+    },
+    {
+      "action": "outline",
+      "args": [
+        "outline",
+        "Image"
+      ],
+      "data": {
+        "blocks": [
+          {
+            "id": "0-628a6c",
+            "text": "Our machine:",
+            "type": "paragraph"
+          },
+          {
+            "id": "1-99a6dc",
+            "text": "",
+            "type": "paragraph"
+          }
+        ],
+        "path": "/var/senko/shared/Documents/Image.docx",
+        "title": "Image"
+      },
+      "exit": 0,
+      "files": {
+        "Image.docx": "fixtures/08-image"
+      },
+      "inputs": {},
+      "name": "outline image"
+    },
+    {
+      "action": "edit",
+      "args": [
+        "edit",
+        "Plain",
+        "--ops",
+        "/in/ops.json"
+      ],
+      "data": {
+        "blocks": 4,
+        "card": "```document\n{\"v\":1,\"path\":\"/var/senko/shared/Documents/Plain.docx\",\"title\":\"Plain\",\"preview\":\"Hello Second paragraph  a b\",\"words\":5}\n```",
+        "changed": [
+          "0-554ca3",
+          "1-17cf44",
+          "2-a5f49b",
+          "3-49daa4"
+        ],
+        "link": "senko://shared/Documents/Plain.docx",
+        "path": "/var/senko/shared/Documents/Plain.docx",
+        "title": "Plain"
+      },
+      "exit": 0,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {
+        "/in/ops.json": "{\"ops\": [{\"op\": \"replace\", \"id\": \"0-2d16af\", \"markdown\": \"# Hello\"}, {\"op\": \"insert_after\", \"id\": \"1-2c0fa8\", \"markdown\": \"- a\\n- b\"}, {\"op\": \"set_run_props\", \"id\": \"1-2c0fa8\", \"props\": {\"bold\": true}}, {\"op\": \"delete\", \"id\": \"2-8b47c0\"}]}"
+      },
+      "name": "edit"
+    },
+    {
+      "action": "append",
+      "args": [
+        "append",
+        "Table",
+        "--markdown",
+        "/in/more.md"
+      ],
+      "data": {
+        "blocks": 4,
+        "card": "```document\n{\"v\":1,\"path\":\"/var/senko/shared/Documents/Table.docx\",\"title\":\"Table\",\"preview\":\"Shops Shop Since Victrola 2000 empty left Closing words.\",\"words\":9}\n```",
+        "changed": [
+          "3-9445a8"
+        ],
+        "link": "senko://shared/Documents/Table.docx",
+        "path": "/var/senko/shared/Documents/Table.docx",
+        "title": "Table"
+      },
+      "exit": 0,
+      "files": {
+        "Table.docx": "fixtures/06-table"
+      },
+      "inputs": {
+        "/in/more.md": "Closing **words**."
+      },
+      "name": "append"
+    },
+    {
+      "action": "export",
+      "args": [
+        "export",
+        "Plain",
+        "--to",
+        "md"
+      ],
+      "data": {
+        "link": "senko://workspace/Plain.md",
+        "out": "/var/senko/workspace/Plain.md",
+        "path": "/var/senko/shared/Documents/Plain.docx"
+      },
+      "exit": 0,
+      "exported": {
+        "Plain.md": "Hello, world.\n\nSecond paragraph \n"
+      },
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "name": "export markdown"
+    },
+    {
+      "action": "export",
+      "args": [
+        "export",
+        "Plain",
+        "--to=md",
+        "--out",
+        "/var/senko/workspace/Plain notes.md"
+      ],
+      "data": {
+        "link": "senko://workspace/Plain%20notes.md",
+        "out": "/var/senko/workspace/Plain notes.md",
+        "path": "/var/senko/shared/Documents/Plain.docx"
+      },
+      "exit": 0,
+      "exported": {
+        "Plain notes.md": "Hello, world.\n\nSecond paragraph \n"
+      },
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "name": "export markdown to a named file"
+    },
+    {
+      "action": "open",
+      "args": [
+        "open",
+        "Plain"
+      ],
+      "data": {
+        "opened": true,
+        "path": "/var/senko/shared/Documents/Plain.docx",
+        "title": "Plain"
+      },
+      "exit": 0,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "name": "open"
+    },
+    {
+      "action": "open",
+      "args": [
+        "open",
+        "Plain"
+      ],
+      "data": {
+        "already_open": true,
+        "opened": true,
+        "path": "/var/senko/shared/Documents/Plain.docx",
+        "title": "Plain"
+      },
+      "exit": 0,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "name": "open when already showing",
+      "show": "alreadyOpen"
+    },
+    {
+      "action": "frob",
+      "args": [
+        "frob",
+        "x"
+      ],
+      "code": "invalid_args",
+      "exit": 2,
+      "files": {},
+      "inputs": {},
+      "message": "Unknown command 'frob'. Valid commands: create, read, outline, edit, append, export, open. Use --help for details.",
+      "name": "unknown command"
+    },
+    {
+      "action": "read",
+      "args": [
+        "read",
+        "Plain",
+        "--fast"
+      ],
+      "code": "invalid_args",
+      "exit": 2,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "message": "Unknown option '--fast' for read. Use --help for details.",
+      "name": "unknown option"
+    },
+    {
+      "action": "read",
+      "args": [
+        "read",
+        "Plain",
+        "-v"
+      ],
+      "code": "invalid_args",
+      "exit": 2,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "message": "Unknown option '-v' for read. Use --help for details.",
+      "name": "unknown short option"
+    },
+    {
+      "action": "read",
+      "args": [
+        "read",
+        "Plain",
+        "--ops",
+        "/in/ops.json"
+      ],
+      "code": "invalid_args",
+      "exit": 2,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "message": "Unknown option '--ops' for read. Use --help for details.",
+      "name": "option of another command"
+    },
+    {
+      "action": "edit",
+      "args": [
+        "edit",
+        "Plain",
+        "--ops"
+      ],
+      "code": "invalid_args",
+      "exit": 2,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "message": "--ops needs a value.",
+      "name": "missing value"
+    },
+    {
+      "action": "read",
+      "args": [
+        "read",
+        "Plain",
+        "--format",
+        "json",
+        "--format=markdown"
+      ],
+      "code": "invalid_args",
+      "exit": 2,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "message": "--format is given more than once.",
+      "name": "option given twice"
+    },
+    {
+      "action": "read",
+      "args": [
+        "read"
+      ],
+      "code": "invalid_args",
+      "exit": 2,
+      "files": {},
+      "inputs": {},
+      "message": "read needs a document path. Use --help for details.",
+      "name": "missing path"
+    },
+    {
+      "action": "read",
+      "args": [
+        "read",
+        "Plain",
+        "Other"
+      ],
+      "code": "invalid_args",
+      "exit": 2,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "message": "Unexpected argument 'Other'. Use --help for details.",
+      "name": "extra argument"
+    },
+    {
+      "action": "edit",
+      "args": [
+        "edit",
+        "Plain",
+        "--ops",
+        "-"
+      ],
+      "code": "invalid_args",
+      "exit": 2,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "message": "--ops takes a guest file path; stdin (-) is not accepted. Write the text to a file first.",
+      "name": "stdin is refused"
+    },
+    {
+      "action": "create",
+      "args": [
+        "create",
+        "X",
+        "--template",
+        "memo"
+      ],
+      "code": "invalid_args",
+      "exit": 2,
+      "files": {},
+      "inputs": {},
+      "message": "--template must be blank, letter, resume or report.",
+      "name": "unknown template"
+    },
+    {
+      "action": "read",
+      "args": [
+        "read",
+        "Plain",
+        "--format",
+        "html"
+      ],
+      "code": "invalid_args",
+      "exit": 2,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "message": "--format must be markdown or json.",
+      "name": "unknown format"
+    },
+    {
+      "action": "edit",
+      "args": [
+        "edit",
+        "Plain"
+      ],
+      "code": "invalid_args",
+      "exit": 2,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "message": "edit needs --ops <file>.",
+      "name": "edit without ops"
+    },
+    {
+      "action": "append",
+      "args": [
+        "append",
+        "Plain"
+      ],
+      "code": "invalid_args",
+      "exit": 2,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "message": "append needs --markdown <file>.",
+      "name": "append without markdown"
+    },
+    {
+      "action": "export",
+      "args": [
+        "export",
+        "Plain"
+      ],
+      "code": "invalid_args",
+      "exit": 2,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "message": "export needs --to pdf or --to md.",
+      "name": "export without a format"
+    },
+    {
+      "action": "export",
+      "args": [
+        "export",
+        "Plain",
+        "--to",
+        "docx"
+      ],
+      "code": "invalid_args",
+      "exit": 2,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "message": "--to must be pdf or md.",
+      "name": "export to docx"
+    },
+    {
+      "action": "edit",
+      "args": [
+        "edit",
+        "Plain",
+        "--ops",
+        "/in/missing.json"
+      ],
+      "code": "invalid_args",
+      "exit": 2,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "message": "Can't read /in/missing.json: it must be an existing UTF-8 file of at most 1 MiB.",
+      "name": "unreadable input"
+    },
+    {
+      "action": "create",
+      "args": [
+        "create",
+        "New",
+        "--from-markdown",
+        "/in/missing.md"
+      ],
+      "code": "invalid_args",
+      "exit": 2,
+      "files": {},
+      "inputs": {},
+      "message": "Can't read /in/missing.md: it must be an existing UTF-8 file of at most 1 MiB.",
+      "name": "unreadable markdown for create"
+    },
+    {
+      "action": "export",
+      "args": [
+        "export",
+        "Plain",
+        "--to",
+        "md",
+        "--out",
+        "/etc/x.md"
+      ],
+      "code": "invalid_args",
+      "exit": 2,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "message": "Can't write to /etc/x.md: use a path in an existing folder, such as /var/senko/workspace/Plain.md.",
+      "name": "output outside the guest"
+    },
+    {
+      "action": "export",
+      "args": [
+        "export",
+        "Plain",
+        "--to",
+        "pdf",
+        "--out",
+        "/var/senko/workspace/none/x.pdf"
+      ],
+      "code": "invalid_args",
+      "exit": 2,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "message": "Can't write to /var/senko/workspace/none/x.pdf: use a path in an existing folder, such as /var/senko/workspace/Plain.pdf.",
+      "name": "output folder missing"
+    },
+    {
+      "action": "read",
+      "args": [
+        "read",
+        "Plain",
+        "--blocks",
+        " , "
+      ],
+      "code": "invalid_args",
+      "exit": 2,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "message": "--blocks needs block ids, separated by commas.",
+      "name": "empty block list"
+    },
+    {
+      "action": "read",
+      "args": [
+        "read",
+        "../Plain.docx"
+      ],
+      "code": "outside_documents",
+      "exit": 2,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "message": "'../Plain.docx' is not a document directly in /var/senko/shared/Documents. senko-docs works only there: copy the file in first.",
+      "name": "parent folder"
+    },
+    {
+      "action": "create",
+      "args": [
+        "create",
+        "/var/senko/shared/Documents/sub/x.docx"
+      ],
+      "code": "outside_documents",
+      "exit": 2,
+      "files": {},
+      "inputs": {},
+      "message": "'/var/senko/shared/Documents/sub/x.docx' is not a document directly in /var/senko/shared/Documents. senko-docs works only there: copy the file in first.",
+      "name": "subfolder"
+    },
+    {
+      "action": "read",
+      "args": [
+        "read",
+        "/var/senko/workspace/x.docx"
+      ],
+      "code": "outside_documents",
+      "exit": 2,
+      "files": {},
+      "inputs": {},
+      "message": "'/var/senko/workspace/x.docx' is not a document directly in /var/senko/shared/Documents. senko-docs works only there: copy the file in first.",
+      "name": "another folder"
+    },
+    {
+      "action": "read",
+      "args": [
+        "read",
+        "/var/senko/shared/Documents/Plain"
+      ],
+      "code": "outside_documents",
+      "exit": 2,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "message": "'/var/senko/shared/Documents/Plain' is not a document directly in /var/senko/shared/Documents. senko-docs works only there: copy the file in first.",
+      "name": "absolute path without docx"
+    },
+    {
+      "action": "create",
+      "args": [
+        "create",
+        ".."
+      ],
+      "code": "outside_documents",
+      "exit": 2,
+      "files": {},
+      "inputs": {},
+      "message": "'..' is not a document directly in /var/senko/shared/Documents. senko-docs works only there: copy the file in first.",
+      "name": "dot-dot name"
+    },
+    {
+      "action": "read",
+      "args": [
+        "read",
+        "senko://shared/Documents/a%2Fb.docx"
+      ],
+      "code": "outside_documents",
+      "exit": 2,
+      "files": {},
+      "inputs": {},
+      "message": "'senko://shared/Documents/a%2Fb.docx' is not a document directly in /var/senko/shared/Documents. senko-docs works only there: copy the file in first.",
+      "name": "encoded slash"
+    },
+    {
+      "action": "read",
+      "args": [
+        "read",
+        "Missing"
+      ],
+      "code": "not_found",
+      "exit": 1,
+      "files": {},
+      "inputs": {},
+      "message": "No document 'Missing.docx' in /var/senko/shared/Documents.",
+      "name": "missing document"
+    },
+    {
+      "action": "open",
+      "args": [
+        "open",
+        "Missing.DOCX"
+      ],
+      "code": "not_found",
+      "exit": 1,
+      "files": {},
+      "inputs": {},
+      "message": "No document 'Missing.DOCX' in /var/senko/shared/Documents.",
+      "name": "open a missing document"
+    },
+    {
+      "action": "read",
+      "args": [
+        "read",
+        "Bad"
+      ],
+      "code": "unsupported",
+      "exit": 1,
+      "files": {
+        "Bad.docx": "text:not a zip"
+      },
+      "inputs": {},
+      "message": "'Bad.docx' can't be opened: it isn't a Word (.docx) document, or it is encrypted.",
+      "name": "not a docx"
+    },
+    {
+      "action": "edit",
+      "args": [
+        "edit",
+        "Plain",
+        "--ops",
+        "/in/ops.json"
+      ],
+      "code": "stale_ids",
+      "exit": 1,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {
+        "/in/ops.json": "[{\"op\": \"delete\", \"id\": \"9-abcdef\"}, {\"op\": \"delete\", \"id\": \"0-2d16af\"}, {\"op\": \"delete\", \"id\": \"0-000000\"}, {\"op\": \"delete\", \"id\": \"9-abcdef\"}]"
+      },
+      "message": "Document changed, run `senko-docs read` again: 9-abcdef, 0-000000",
+      "name": "stale ids"
+    },
+    {
+      "action": "read",
+      "args": [
+        "read",
+        "Plain",
+        "--blocks",
+        "0-2d16af,1-ffffff"
+      ],
+      "code": "stale_ids",
+      "exit": 1,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "message": "Document changed, run `senko-docs read` again: 1-ffffff",
+      "name": "stale block in read"
+    },
+    {
+      "action": "edit",
+      "args": [
+        "edit",
+        "Plain",
+        "--ops",
+        "/in/ops.json"
+      ],
+      "code": "invalid_ops",
+      "exit": 2,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {
+        "/in/ops.json": "{ops:"
+      },
+      "message": "The ops file is not valid JSON.",
+      "name": "ops that are not json"
+    },
+    {
+      "action": "append",
+      "args": [
+        "append",
+        "Plain",
+        "--markdown",
+        "/in/empty.md"
+      ],
+      "code": "invalid_ops",
+      "exit": 2,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {
+        "/in/empty.md": "\n"
+      },
+      "message": "op 1: the Markdown has no blocks; use delete to remove a block",
+      "name": "markdown with no blocks"
+    },
+    {
+      "action": "edit",
+      "args": [
+        "edit",
+        "Image",
+        "--ops",
+        "/in/ops.json"
+      ],
+      "code": "protected_block",
+      "exit": 1,
+      "files": {
+        "Image.docx": "fixtures/08-image"
+      },
+      "inputs": {
+        "/in/ops.json": "[{\"op\": \"replace\", \"id\": \"0-628a6c\", \"markdown\": \"x\"}]"
+      },
+      "message": "op 1: block 0-628a6c holds Image: Espresso machine and can't be replaced",
+      "name": "protected block"
+    },
+    {
+      "action": "edit",
+      "args": [
+        "edit",
+        "Plain",
+        "--ops",
+        "/in/ops.json"
+      ],
+      "code": "unknown_style",
+      "exit": 1,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {
+        "/in/ops.json": "[{\"op\": \"set_style\", \"id\": \"0-2d16af\", \"style\": \"Fancy\"}]"
+      },
+      "message": "op 1: unknown style \"Fancy\". Available: Normal, Title, Subtitle, Heading1, Heading2, Heading3, Quote, ListParagraph",
+      "name": "unknown style"
+    },
+    {
+      "action": "read",
+      "args": [
+        "read",
+        "plain.DOCX"
+      ],
+      "data": {
+        "content": "<!-- b:0-2d16af -->\nHello, world.\n\n<!-- b:1-2c0fa8 -->\nSecond paragraph \n\n<!-- b:2-8b47c0 -->\n(empty)\n",
+        "format": "markdown",
+        "path": "/var/senko/shared/Documents/Plain.docx",
+        "title": "Plain"
+      },
+      "exit": 0,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "name": "a different case finds the file on disk"
+    },
+    {
+      "action": "open",
+      "args": [
+        "open",
+        "Résumé"
+      ],
+      "data": {
+        "opened": true,
+        "path": "/var/senko/shared/Documents/Résumé.docx",
+        "title": "Résumé"
+      },
+      "exit": 0,
+      "files": {
+        "Résumé.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "name": "an NFC request finds an NFD name on disk"
+    },
+    {
+      "action": "open",
+      "args": [
+        "open",
+        "Résumé.docx"
+      ],
+      "data": {
+        "opened": true,
+        "path": "/var/senko/shared/Documents/Résumé.docx",
+        "title": "Résumé"
+      },
+      "exit": 0,
+      "files": {
+        "Résumé.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "name": "an NFD request finds an NFC name on disk"
+    },
+    {
+      "action": "create",
+      "args": [
+        "create",
+        "PLAIN"
+      ],
+      "data": {
+        "blocks": 1,
+        "card": "```document\n{\"v\":1,\"path\":\"/var/senko/shared/Documents/PLAIN 2.docx\",\"title\":\"PLAIN 2\",\"words\":0}\n```",
+        "link": "senko://shared/Documents/PLAIN%202.docx",
+        "path": "/var/senko/shared/Documents/PLAIN 2.docx",
+        "title": "PLAIN 2",
+        "words": 0
+      },
+      "exit": 0,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "listing": [
+        "PLAIN 2.docx",
+        "Plain.docx"
+      ],
+      "name": "create in another case takes a free name"
+    },
+    {
+      "action": "read",
+      "args": [
+        "read",
+        "--",
+        "-draft"
+      ],
+      "data": {
+        "content": "<!-- b:0-2d16af -->\nHello, world.\n\n<!-- b:1-2c0fa8 -->\nSecond paragraph \n\n<!-- b:2-8b47c0 -->\n(empty)\n",
+        "format": "markdown",
+        "path": "/var/senko/shared/Documents/-draft.docx",
+        "title": "-draft"
+      },
+      "exit": 0,
+      "files": {
+        "-draft.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "name": "double dash ends the options"
+    },
+    {
+      "action": "read",
+      "args": [
+        "--compact",
+        "read",
+        "--format",
+        "markdown",
+        "--",
+        "-q"
+      ],
+      "data": {
+        "content": "<!-- b:0-2d16af -->\nHello, world.\n\n<!-- b:1-2c0fa8 -->\nSecond paragraph \n\n<!-- b:2-8b47c0 -->\n(empty)\n",
+        "format": "markdown",
+        "path": "/var/senko/shared/Documents/-q.docx",
+        "title": "-q"
+      },
+      "exit": 0,
+      "files": {
+        "-q.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "name": "output flags before double dash"
+    },
+    {
+      "action": "read",
+      "args": [
+        "read",
+        "-draft"
+      ],
+      "code": "invalid_args",
+      "exit": 2,
+      "files": {
+        "-draft.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "message": "Unknown option '-draft' for read. Use --help for details.",
+      "name": "a name starting with a dash needs double dash"
+    },
+    {
+      "action": "export",
+      "args": [
+        "export",
+        "Plain",
+        "--to",
+        "md",
+        "--out",
+        "/var/senko/shared/Documents/Plain.md"
+      ],
+      "code": "invalid_args",
+      "exit": 2,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "message": "Can't write to /var/senko/shared/Documents/Plain.md: exports don't go in /var/senko/shared/Documents. Use a path such as /var/senko/workspace/Plain.md.",
+      "name": "export into Documents"
+    },
+    {
+      "action": "export",
+      "args": [
+        "export",
+        "Plain",
+        "--to",
+        "pdf",
+        "--out",
+        "/var/senko/shared/Documents/Plain.docx"
+      ],
+      "code": "invalid_args",
+      "exit": 2,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "message": "Can't write to /var/senko/shared/Documents/Plain.docx: exports don't go in /var/senko/shared/Documents. Use a path such as /var/senko/workspace/Plain.pdf.",
+      "name": "export over the document itself"
+    },
+    {
+      "action": "create",
+      "args": [
+        "create",
+        "Notes"
+      ],
+      "code": "io_error",
+      "exit": 1,
+      "files": {},
+      "inputs": {},
+      "message": "The blank template is missing.",
+      "name": "missing template",
+      "template": "missing"
+    },
+    {
+      "action": "open",
+      "args": [
+        "open",
+        "Plain"
+      ],
+      "code": "busy",
+      "exit": 1,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "message": "Another document is open in the editor. Ask the user to close it first.",
+      "name": "busy",
+      "show": "busy"
+    },
+    {
+      "action": "export",
+      "args": [
+        "export",
+        "Plain",
+        "--to",
+        "md",
+        "--out",
+        "/var/senko/workspace/other/../locked/x.md"
+      ],
+      "code": "invalid_args",
+      "exit": 2,
+      "files": {
+        "Plain.docx": "fixtures/01-plain"
+      },
+      "inputs": {},
+      "locked": [
+        "/var/senko/workspace/locked/"
+      ],
+      "message": "Can't write to /var/senko/workspace/other/../locked/x.md: that folder is locked (read-only). Use a path such as /var/senko/workspace/Plain.md.",
+      "name": "export into a locked folder"
+    },
+    {
+      "action": "read",
+      "args": [
+        "read",
+        "Props",
+        "--from",
+        "4-3bf6ef"
+      ],
+      "data": {
+        "content": "<!-- b:4-3bf6ef -->\nIndented twice\n\n<!-- b:5-1d1fea -->\nHanging\n\n<!-- b:6-9482aa -->\nDistributed\n",
+        "format": "markdown",
+        "path": "/var/senko/shared/Documents/Props.docx",
+        "title": "Props"
+      },
+      "exit": 0,
+      "files": {
+        "Props.docx": "fixtures/03-paragraph-props"
+      },
+      "inputs": {},
+      "name": "read from a block"
+    },
+    {
+      "action": "read",
+      "args": [
+        "read",
+        "Props",
+        "--from",
+        "9-abcdef"
+      ],
+      "code": "stale_ids",
+      "exit": 1,
+      "files": {
+        "Props.docx": "fixtures/03-paragraph-props"
+      },
+      "inputs": {},
+      "message": "Document changed, run `senko-docs read` again: 9-abcdef",
+      "name": "read from a stale block"
+    },
+    {
+      "action": "read",
+      "args": [
+        "read",
+        "Props",
+        "--from",
+        " "
+      ],
+      "code": "invalid_args",
+      "exit": 2,
+      "files": {
+        "Props.docx": "fixtures/03-paragraph-props"
+      },
+      "inputs": {},
+      "message": "--from needs a block id.",
+      "name": "read from an empty id"
+    }
+  ]
+}

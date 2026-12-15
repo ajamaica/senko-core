@@ -1,0 +1,15 @@
+{
+  "modes": [
+    { "title": "Normal", "layer": "Normal", "brush": "normal" },
+    { "title": "Multiply", "layer": "Multiply", "brush": "multiply" },
+    { "title": "Screen", "layer": "Screen", "brush": "screen" },
+    { "title": "Overlay", "layer": "Overlay", "brush": "overlay" },
+    { "title": "Soft Light", "layer": "Soft Light", "brush": null },
+    { "title": "Hard Light", "layer": "Hard Light", "brush": null },
+    { "title": "Darken", "layer": "Darken", "brush": "darken" },
+    { "title": "Lighten", "layer": "Lighten", "brush": "lighten" },
+    { "title": "Difference", "layer": "Difference", "brush": "difference" },
+    { "title": "Color", "layer": "Color", "brush": null },
+    { "title": "Luminosity", "layer": "Luminosity", "brush": null }
+  ]
+}

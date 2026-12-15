@@ -1,0 +1,31 @@
+{
+  "total_count": 2,
+  "check_runs": [
+    {
+      "id": 4001,
+      "head_sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+      "name": "build",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/octocat/Hello-World/runs/4001",
+      "details_url": "https://github.com/octocat/Hello-World/actions/runs/77/job/4001",
+      "started_at": "2026-11-29T10:00:05Z",
+      "completed_at": "2026-11-29T10:03:00Z",
+      "output": { "title": "Build passed", "summary": "", "annotations_count": 0 },
+      "app": { "id": 15368, "slug": "github-actions", "name": "GitHub Actions" }
+    },
+    {
+      "id": 4002,
+      "head_sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e",
+      "name": "test",
+      "status": "completed",
+      "conclusion": "failure",
+      "html_url": "https://github.com/octocat/Hello-World/runs/4002",
+      "details_url": "https://github.com/octocat/Hello-World/actions/runs/77/job/4002",
+      "started_at": "2026-11-29T10:00:05Z",
+      "completed_at": "2026-11-29T10:04:11Z",
+      "output": { "title": "1 test failed", "summary": "src/app.test.ts failed", "annotations_count": 2 },
+      "app": { "id": 15368, "slug": "github-actions", "name": "GitHub Actions" }
+    }
+  ]
+}

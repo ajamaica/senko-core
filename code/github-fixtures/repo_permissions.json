@@ -1,0 +1,15 @@
+{
+  "id": 1059340,
+  "node_id": "MDEwOlJlcG9zaXRvcnkxMDU5MzQw",
+  "name": "octo-repo",
+  "full_name": "octo-org/octo-repo",
+  "owner": { "login": "octo-org", "id": 9919, "type": "Organization" },
+  "private": false,
+  "html_url": "https://github.com/octo-org/octo-repo",
+  "description": "An organization's repository",
+  "fork": false,
+  "clone_url": "https://github.com/octo-org/octo-repo.git",
+  "default_branch": "main",
+  "pushed_at": "2026-10-02T08:00:00Z",
+  "permissions": { "admin": false, "maintain": false, "push": false, "triage": false, "pull": true }
+}

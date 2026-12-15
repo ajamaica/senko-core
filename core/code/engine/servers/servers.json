@@ -1,0 +1,85 @@
+{
+  "comment": "Senko Code's language servers. Each runs on the person's build machine, started only by their tap. Each row is a fixed program name and fixed words (no shell syntax in them; the first of a row's commands the machine has); the machine's login shell resolves the program and starts it through /bin/sh with the checked PATH, and the start card shows that whole line. What the server then runs is not fixed: the project's own files (toolchain files, plugins, wrappers, build definitions, the interpreter or SDK it names) decide which programs and build code run on the machine. Languages with no row use the fallback. Read by src/lsp/config.rs; the rows are pinned by tests/lsp_config.rs.",
+  "servers": [
+    {
+      "id": "typescript",
+      "displayName": "typescript-language-server",
+      "languages": ["typescript", "tsx", "javascript"],
+      "rootMarkers": ["tsconfig.json", "jsconfig.json", "package.json"],
+      "defaultHost": "machine",
+      "remote": { "candidates": [["typescript-language-server", "--stdio"]] },
+      "settings": null,
+      "initOptions": null
+    },
+    {
+      "id": "pyright",
+      "displayName": "Pyright",
+      "languages": ["python"],
+      "rootMarkers": ["pyrightconfig.json", "pyproject.toml", "setup.py", "setup.cfg", "requirements.txt"],
+      "defaultHost": "machine",
+      "remote": { "candidates": [["pyright-langserver", "--stdio"]] },
+      "settings": null,
+      "initOptions": null
+    },
+    {
+      "id": "rust-analyzer",
+      "displayName": "rust-analyzer",
+      "languages": ["rust"],
+      "rootMarkers": ["Cargo.toml"],
+      "defaultHost": "machine",
+      "remote": { "candidates": [["rust-analyzer"]] },
+      "settings": { "rust-analyzer": { "cargo": { "buildScripts": { "enable": false } }, "procMacro": { "enable": false }, "checkOnSave": false } },
+      "initOptions": { "cargo": { "buildScripts": { "enable": false } }, "procMacro": { "enable": false }, "checkOnSave": false }
+    },
+    {
+      "id": "sourcekit-lsp",
+      "displayName": "SourceKit-LSP",
+      "languages": ["swift", "objc"],
+      "rootMarkers": ["Package.swift", "buildServer.json", "compile_commands.json"],
+      "defaultHost": "machine",
+      "remote": { "candidates": [["xcrun", "sourcekit-lsp"], ["sourcekit-lsp"]] },
+      "settings": null,
+      "initOptions": null
+    },
+    {
+      "id": "kotlin",
+      "displayName": "Kotlin LSP",
+      "languages": ["kotlin"],
+      "rootMarkers": ["settings.gradle.kts", "settings.gradle", "build.gradle.kts", "build.gradle", "pom.xml"],
+      "defaultHost": "machine",
+      "remote": { "candidates": [["kotlin-lsp", "--stdio"], ["kotlin-language-server"]] },
+      "settings": null,
+      "initOptions": null
+    },
+    {
+      "id": "clangd",
+      "displayName": "clangd",
+      "languages": ["c"],
+      "rootMarkers": ["compile_commands.json", "compile_flags.txt", ".clangd"],
+      "defaultHost": "machine",
+      "remote": { "candidates": [["clangd"]] },
+      "settings": null,
+      "initOptions": null
+    },
+    {
+      "id": "gopls",
+      "displayName": "gopls",
+      "languages": ["go"],
+      "rootMarkers": ["go.work", "go.mod"],
+      "defaultHost": "machine",
+      "remote": { "candidates": [["gopls"]] },
+      "settings": null,
+      "initOptions": null
+    },
+    {
+      "id": "jdtls",
+      "displayName": "Eclipse JDT LS",
+      "languages": ["java"],
+      "rootMarkers": ["pom.xml", "build.gradle", "build.gradle.kts", "settings.gradle", ".project"],
+      "defaultHost": "machine",
+      "remote": { "candidates": [["jdtls"]] },
+      "settings": null,
+      "initOptions": null
+    }
+  ]
+}

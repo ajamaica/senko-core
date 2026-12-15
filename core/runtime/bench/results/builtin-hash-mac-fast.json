@@ -1,0 +1,163 @@
+{
+  "schema_version": 1,
+  "label": "mac-local-fast",
+  "host": "macOS (Apple silicon)",
+  "machine": "arm64",
+  "recorded_at": "2026-11-09T04:29:44Z",
+  "suite_sha256": "ab0d35f3eb1d5d13c01d84344815981d06003a210e9a2ffc89fb752b71f66d02",
+  "repeat": 3,
+  "timeout_seconds": 300,
+  "transport": {
+    "transport": "cli",
+    "runner": "senko-run",
+    "runner_sha256": "d59348fc7cc9c4643609b51191b8755b9e6c75746693f712d37f96e2430abc5f",
+    "rootfs": "root",
+    "storage": "store",
+    "network": "disabled",
+    "memory_mib": 512,
+    "rootfs_mib": 512
+  },
+  "available": {},
+  "results": [
+    {
+      "id": "sha256-8m",
+      "group": "io",
+      "command": "head -c 8388608 /dev/zero | sha256sum | cut -c1-8",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 4.734520417056046,
+          "stdout": "2daeb1f3\n",
+          "stderr": "",
+          "instructions": 762763041
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 5.012877041997854,
+          "stdout": "2daeb1f3\n",
+          "stderr": "",
+          "instructions": 762763041
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 10.26180270803161,
+          "stdout": "2daeb1f3\n",
+          "stderr": "",
+          "instructions": 762763041
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 5.012877041997854,
+      "min_seconds": 4.734520417056046,
+      "median_instructions": 762763041
+    },
+    {
+      "id": "senko-hash-pipe-8m",
+      "group": "builtin",
+      "command": "head -c 8388608 /dev/zero | senko-hash | cut -c1-16",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 5.827660875045694,
+          "stdout": "2daeb1f36095b44b\n",
+          "stderr": "",
+          "instructions": 337356931
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 3.0532752919825725,
+          "stdout": "2daeb1f36095b44b\n",
+          "stderr": "",
+          "instructions": 337356931
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 2.715790458023548,
+          "stdout": "2daeb1f36095b44b\n",
+          "stderr": "",
+          "instructions": 337356931
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 3.0532752919825725,
+      "min_seconds": 2.715790458023548,
+      "median_instructions": 337356931
+    },
+    {
+      "id": "senko-hash-file-8m",
+      "group": "builtin",
+      "command": "head -c 8388608 /dev/zero >/tmp/hbench; senko-hash </tmp/hbench | cut -c1-16; rm -f /tmp/hbench",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 1.8806930829887278,
+          "stdout": "2daeb1f36095b44b\n",
+          "stderr": "",
+          "instructions": 337523801
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 2.4934190830099396,
+          "stdout": "2daeb1f36095b44b\n",
+          "stderr": "",
+          "instructions": 337523801
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 2.009719875000883,
+          "stdout": "2daeb1f36095b44b\n",
+          "stderr": "",
+          "instructions": 337523801
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 2.009719875000883,
+      "min_seconds": 1.8806930829887278,
+      "median_instructions": 337523801
+    },
+    {
+      "id": "sha256sum-file-8m",
+      "group": "builtin",
+      "command": "head -c 8388608 /dev/zero >/tmp/hbench; sha256sum </tmp/hbench | cut -c1-16; rm -f /tmp/hbench",
+      "samples": [
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 4.583763625007123,
+          "stdout": "2daeb1f36095b44b\n",
+          "stderr": "",
+          "instructions": 762770024
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 8.550002041971311,
+          "stdout": "2daeb1f36095b44b\n",
+          "stderr": "",
+          "instructions": 762770024
+        },
+        {
+          "status": "ok",
+          "exit": 0,
+          "seconds": 10.897776792000514,
+          "stdout": "2daeb1f36095b44b\n",
+          "stderr": "",
+          "instructions": 762770024
+        }
+      ],
+      "status": "ok",
+      "median_seconds": 8.550002041971311,
+      "min_seconds": 4.583763625007123,
+      "median_instructions": 762770024
+    }
+  ]
+}

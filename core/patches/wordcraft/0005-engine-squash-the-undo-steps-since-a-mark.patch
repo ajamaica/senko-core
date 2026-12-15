@@ -1,0 +1,143 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Fri, 20 Nov 2026 12:00:00 -0600
+Subject: [PATCH] engine: squash the undo steps since a mark into one
+
+What: `Session::undo_mark` records where the undo history stands (its depth, the steps the undo
+limit has pushed out so far, the document and the selection), and `Session::squash_undo` replaces
+every step pushed since with one labelled step that goes back to the marked document and
+selection, clearing redo. The document, the selection and `rev` stay as they are.
+
+Why: an embedding that lets an agent make many changes for one request wants one Undo for all of
+them. `edit_snapshot` + `restore` + `checkpoint` can fold them only while at most four steps leave
+a full stack: past that, `restore` truncates to the old depth and some of the folded steps stay
+under the new one, so the next Undo brings part of the agent's work back. `squash_undo` counts the
+evicted steps, so the fold is exact however many there were.
+
+---
+diff --git a/crates/engine/src/lib.rs b/crates/engine/src/lib.rs
+index e9c6101..03ac3c7 100644
+--- a/crates/engine/src/lib.rs
++++ b/crates/engine/src/lib.rs
+@@ -24,7 +24,7 @@ use serde_json::Value;
+ pub use io::Password;
+ pub use keymap::KeyMap;
+ pub use ribbon::RibbonLayout;
+-pub use session::{ColumnBlock, EditSnapshot, FindState, MathEdit, Prefs, Selection, Session, ViewState};
++pub use session::{ColumnBlock, EditSnapshot, FindState, MathEdit, Prefs, Selection, Session, UndoMark, ViewState};
+ pub use wordcraft_doc as doc;
+ pub use wordcraft_layout as layout;
+ pub use wordcraft_render as render;
+diff --git a/crates/engine/src/session.rs b/crates/engine/src/session.rs
+index a06a7d5..ea0272a 100644
+--- a/crates/engine/src/session.rs
++++ b/crates/engine/src/session.rs
+@@ -187,6 +187,28 @@ impl EditSnapshot {
+     }
+ }
+ 
++/// Where the undo history stood, for [`Session::squash_undo`]: its depth, how many steps the
++/// undo limit had pushed out by then, and the document and selection (cheap: the document's
++/// blocks are shared). See [`Session::undo_mark`].
++#[derive(Clone)]
++pub struct UndoMark {
++    depth: usize,
++    evicted: u64,
++    doc: Document,
++    sel: Selection,
++}
++
++impl UndoMark {
++    /// The document when the mark was taken.
++    pub fn doc(&self) -> &Document {
++        &self.doc
++    }
++    /// The number of undo steps then.
++    pub fn undo_depth(&self) -> usize {
++        self.depth
++    }
++}
++
+ /// An editing session.
+ pub struct Session {
+     pub doc: Document,
+@@ -536,6 +558,36 @@ impl Session {
+     pub fn undo_labels(&self) -> Vec<String> {
+         self.history.iter().rev().map(|u| u.label.clone()).collect()
+     }
++    /// A mark for [`Session::squash_undo`]: the undo history, document and selection now.
++    pub fn undo_mark(&self) -> UndoMark {
++        UndoMark { depth: self.history.len(), evicted: self.undo_evicted, doc: self.doc.clone(), sel: self.sel.clone() }
++    }
++    /// Replace every undo step pushed since `mark` with one step named `label` that goes back to
++    /// the mark's document and selection, so one Undo takes back everything done since (an agent's
++    /// whole turn, say). Redo is cleared and the typing group closed; the document, the selection
++    /// and `rev` stay as they are. Steps the undo limit pushed out since the mark are counted, so
++    /// none of the replaced steps stays under the new one however many there were. Returns how many
++    /// steps were replaced; with none (nothing pushed since, or the history undone below the mark)
++    /// nothing changes.
++    pub fn squash_undo(&mut self, mark: &UndoMark, label: &str) -> usize {
++        let gone = usize::try_from(self.undo_evicted.saturating_sub(mark.evicted)).unwrap_or(usize::MAX);
++        // The steps from before the mark that are still on the stack.
++        let keep = mark.depth.saturating_sub(gone);
++        let replaced = self.history.len().saturating_sub(keep);
++        if replaced == 0 {
++            return 0;
++        }
++        self.history.truncate(keep);
++        self.history.push(Arc::new(Undo { label: label.to_string(), doc: mark.doc.clone(), sel: mark.sel.clone() }));
++        if self.history.len() > MAX_UNDO {
++            self.history.remove(0);
++            self.undo_evicted += 1;
++        }
++        self.redo.clear();
++        self.typing_open = false;
++        self.join_next = false;
++        replaced
++    }
+     pub fn undo(&mut self) -> bool {
+         self.typing_open = false;
+         let Some(u) = self.history.pop().map(Arc::unwrap_or_clone) else { return false };
+diff --git a/crates/engine/src/tests.rs b/crates/engine/src/tests.rs
+index 18c2957..c8aa06c 100644
+--- a/crates/engine/src/tests.rs
++++ b/crates/engine/src/tests.rs
+@@ -247,6 +247,38 @@ fn restore_is_exact_at_the_undo_limit() {
+     assert_eq!(walk(&mut s), expected, "push_undo between snapshot and restore");
+ }
+ 
++#[test]
++fn squash_undo_folds_the_steps_since_the_mark_even_at_the_undo_limit() {
++    // 510 steps, each with its own indent: the stack holds the newest 500.
++    let indent = |s: &Session| s.doc.para_at(&Pos::body(0, 0)).and_then(|p| p.props.indent_left);
++    let mut s = s();
++    run(&mut s, "text.insert", json!({"text": "alpha"}));
++    let mut before_last = None;
++    for i in 0..510 {
++        before_last = indent(&s);
++        run(&mut s, "para.indents", json!({"left": f64::from(i)}));
++    }
++    let at_mark = indent(&s);
++    let mark = s.undo_mark();
++    // More steps than an edit snapshot brings back: 12 steps from before the mark leave for good.
++    for i in 0..12 {
++        run(&mut s, "para.indents", json!({"left": f64::from(1000 + i)}));
++    }
++    let now = indent(&s);
++    assert_eq!(s.squash_undo(&mark, "Agent"), 12);
++    assert_eq!((s.undo_label(), s.can_redo(), s.undo_depth()), (Some("Agent"), false, 489));
++    assert_eq!(indent(&s), now, "the document stays");
++    s.undo();
++    assert_eq!(indent(&s), at_mark);
++    // Below it is the last step from before the mark, not a folded one.
++    s.undo();
++    assert_eq!(indent(&s), before_last);
++    // Nothing pushed since a mark: nothing changes.
++    let mark = s.undo_mark();
++    assert_eq!(s.squash_undo(&mark, "Agent"), 0);
++    assert_eq!(s.undo_depth(), 487);
++}
++
+ #[test]
+ fn restore_keeps_the_open_undo_step() {
+     // Typing in progress: text typed after the restore joins the same undo step.

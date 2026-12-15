@@ -1,0 +1,2152 @@
+{
+ "chat": "chat-1",
+ "cases": [
+  {
+   "name": "first deploy asks, accepts terms, publishes and remembers the folder",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip"
+   ],
+   "folder": "plain",
+   "links": {},
+   "consent": "accept",
+   "backend": [
+    {
+     "method": "GET",
+     "path": "/v1/apps",
+     "status": 200,
+     "json": {
+      "apps": [],
+      "limit": 10,
+      "terms_version": "2026-11",
+      "terms_accepted": false,
+      "can_publish": true
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/apps/terms",
+     "body": {
+      "version": "2026-11"
+     },
+     "status": 200,
+     "json": {
+      "terms_version": "2026-11"
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/apps/deploy",
+     "body": {
+      "app_id": null,
+      "name": "Trip planner",
+      "delete_classes": []
+     },
+     "files": 5,
+     "status": 200,
+     "json": {
+      "id": "11111111-1111-1111-1111-111111111111",
+      "url": "https://trip-planner-abc234.apps.example",
+      "status": "active"
+     }
+    }
+   ],
+   "expect": {
+    "exit": 0,
+    "asked": {
+     "kind": "publish",
+     "shows_terms": true,
+     "name": "Trip planner",
+     "files": 5
+    },
+    "data": {
+     "id": "11111111-1111-1111-1111-111111111111",
+     "url": "https://trip-planner-abc234.apps.example",
+     "status": "active",
+     "files": 5,
+     "skipped": [],
+     "created": true
+    },
+    "links_after": {
+     "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+    }
+   }
+  },
+  {
+   "name": "terms already accepted are not shown again",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip"
+   ],
+   "folder": "plain",
+   "links": {},
+   "consent": "accept",
+   "backend": [
+    {
+     "method": "GET",
+     "path": "/v1/apps",
+     "status": 200,
+     "json": {
+      "apps": [],
+      "limit": 10,
+      "terms_version": "2026-11",
+      "terms_accepted": true,
+      "can_publish": true
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/apps/deploy",
+     "body": {
+      "app_id": null
+     },
+     "status": 200,
+     "json": {
+      "id": "11111111-1111-1111-1111-111111111111",
+      "url": "https://trip-planner-abc234.apps.example",
+      "status": "active"
+     }
+    }
+   ],
+   "expect": {
+    "exit": 0,
+    "asked": {
+     "kind": "publish",
+     "shows_terms": false
+    },
+    "data": {
+     "created": true
+    },
+    "links_after": {
+     "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+    }
+   }
+  },
+  {
+   "name": "a later deploy of the same folder does not ask",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip"
+   ],
+   "folder": "plain",
+   "links": {
+    "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+   },
+   "consent": "none",
+   "backend": [
+    {
+     "method": "POST",
+     "path": "/v1/apps/deploy",
+     "body": {
+      "app_id": "11111111-1111-1111-1111-111111111111",
+      "name": "Trip planner"
+     },
+     "status": 200,
+     "json": {
+      "id": "11111111-1111-1111-1111-111111111111",
+      "url": "https://trip-planner-abc234.apps.example",
+      "status": "active"
+     }
+    }
+   ],
+   "expect": {
+    "exit": 0,
+    "asked": null,
+    "data": {
+     "id": "11111111-1111-1111-1111-111111111111",
+     "created": false
+    },
+    "links_after": {
+     "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+    }
+   }
+  },
+  {
+   "name": "--name overrides the manifest name",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip",
+    "--name",
+    "Holiday"
+   ],
+   "folder": "plain",
+   "links": {
+    "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+   },
+   "consent": "none",
+   "backend": [
+    {
+     "method": "POST",
+     "path": "/v1/apps/deploy",
+     "body": {
+      "app_id": "11111111-1111-1111-1111-111111111111",
+      "name": "Holiday"
+     },
+     "status": 200,
+     "json": {
+      "id": "11111111-1111-1111-1111-111111111111",
+      "url": "https://trip-planner-abc234.apps.example",
+      "status": "active"
+     }
+    }
+   ],
+   "expect": {
+    "exit": 0,
+    "asked": null
+   }
+  },
+  {
+   "name": "--delete-class is passed through",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip",
+    "--delete-class",
+    "Old",
+    "--delete-class",
+    "Older"
+   ],
+   "folder": "plain",
+   "links": {
+    "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+   },
+   "consent": "none",
+   "backend": [
+    {
+     "method": "POST",
+     "path": "/v1/apps/deploy",
+     "body": {
+      "delete_classes": [
+       "Old",
+       "Older"
+      ]
+     },
+     "status": 200,
+     "json": {
+      "id": "11111111-1111-1111-1111-111111111111",
+      "url": "https://trip-planner-abc234.apps.example",
+      "status": "active"
+     }
+    }
+   ],
+   "expect": {
+    "exit": 0,
+    "asked": null
+   }
+  },
+  {
+   "name": "--app from another folder asks and names the URL it replaces",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip",
+    "--app",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   "folder": "plain",
+   "links": {},
+   "consent": "accept",
+   "backend": [
+    {
+     "method": "GET",
+     "path": "/v1/apps",
+     "status": 200,
+     "json": {
+      "apps": [
+       {
+        "id": "11111111-1111-1111-1111-111111111111",
+        "name": "Trip planner",
+        "url": "https://trip-planner-abc234.apps.example",
+        "status": "active",
+        "paused_reason": null,
+        "updated_at": "2026-11-23T10:00:00+00:00"
+       }
+      ],
+      "limit": 10,
+      "terms_version": "2026-11",
+      "terms_accepted": true,
+      "can_publish": true
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/apps/deploy",
+     "body": {
+      "app_id": "11111111-1111-1111-1111-111111111111"
+     },
+     "status": 200,
+     "json": {
+      "id": "11111111-1111-1111-1111-111111111111",
+      "url": "https://trip-planner-abc234.apps.example",
+      "status": "active"
+     }
+    }
+   ],
+   "expect": {
+    "exit": 0,
+    "asked": {
+     "kind": "replace",
+     "url": "https://trip-planner-abc234.apps.example",
+     "shows_terms": false
+    },
+    "data": {
+     "created": false
+    },
+    "links_after": {
+     "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+    }
+   }
+  },
+  {
+   "name": "--app with an id that is not the owner's is refused before asking",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip",
+    "--app",
+    "22222222-2222-2222-2222-222222222222"
+   ],
+   "folder": "plain",
+   "links": {},
+   "consent": "none",
+   "backend": [
+    {
+     "method": "GET",
+     "path": "/v1/apps",
+     "status": 200,
+     "json": {
+      "apps": [
+       {
+        "id": "11111111-1111-1111-1111-111111111111",
+        "name": "Trip planner",
+        "url": "https://trip-planner-abc234.apps.example",
+        "status": "active",
+        "paused_reason": null,
+        "updated_at": "2026-11-23T10:00:00+00:00"
+       }
+      ],
+      "limit": 10,
+      "terms_version": "2026-11",
+      "terms_accepted": true,
+      "can_publish": true
+     }
+    }
+   ],
+   "expect": {
+    "exit": 6,
+    "error": {
+     "code": "not_found"
+    },
+    "asked": null,
+    "links_after": {}
+   }
+  },
+  {
+   "name": "cancel publishes nothing",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip"
+   ],
+   "folder": "plain",
+   "links": {},
+   "consent": "cancel",
+   "backend": [
+    {
+     "method": "GET",
+     "path": "/v1/apps",
+     "status": 200,
+     "json": {
+      "apps": [],
+      "limit": 10,
+      "terms_version": "2026-11",
+      "terms_accepted": true,
+      "can_publish": true
+     }
+    }
+   ],
+   "expect": {
+    "exit": 4,
+    "error": {
+     "code": "cancelled"
+    },
+    "links_after": {}
+   }
+  },
+  {
+   "name": "nobody to ask",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip"
+   ],
+   "folder": "plain",
+   "links": {},
+   "consent": "needs_user",
+   "backend": [
+    {
+     "method": "GET",
+     "path": "/v1/apps",
+     "status": 200,
+     "json": {
+      "apps": [],
+      "limit": 10,
+      "terms_version": "2026-11",
+      "terms_accepted": true,
+      "can_publish": true
+     }
+    }
+   ],
+   "expect": {
+    "exit": 3,
+    "error": {
+     "code": "needs_user"
+    },
+    "links_after": {}
+   }
+  },
+  {
+   "name": "no subscription is reported before asking",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip"
+   ],
+   "folder": "plain",
+   "links": {},
+   "consent": "none",
+   "backend": [
+    {
+     "method": "GET",
+     "path": "/v1/apps",
+     "status": 200,
+     "json": {
+      "apps": [],
+      "limit": 0,
+      "terms_version": "2026-11",
+      "terms_accepted": true,
+      "can_publish": false
+     }
+    }
+   ],
+   "expect": {
+    "exit": 6,
+    "error": {
+     "code": "subscription_required"
+    },
+    "asked": null
+   }
+  },
+  {
+   "name": "publishing switched off",
+   "argv": [
+    "list"
+   ],
+   "folder": null,
+   "links": {},
+   "consent": "none",
+   "backend": [
+    {
+     "method": "GET",
+     "path": "/v1/apps",
+     "status": 404,
+     "json": {
+      "error": {
+       "code": "not_found",
+       "type": "senko_error",
+       "message": "Publishing is not available."
+      }
+     }
+    }
+   ],
+   "expect": {
+    "exit": 5,
+    "error": {
+     "code": "unavailable"
+    }
+   }
+  },
+  {
+   "name": "offline",
+   "argv": [
+    "list"
+   ],
+   "folder": null,
+   "links": {},
+   "consent": "none",
+   "backend": [
+    {
+     "method": "GET",
+     "path": "/v1/apps",
+     "status": 0,
+     "json": null
+    }
+   ],
+   "expect": {
+    "exit": 5,
+    "error": {
+     "code": "unavailable"
+    }
+   }
+  },
+  {
+   "name": "the publisher's refusal is passed through",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip"
+   ],
+   "folder": "plain",
+   "links": {
+    "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+   },
+   "consent": "none",
+   "backend": [
+    {
+     "method": "POST",
+     "path": "/v1/apps/deploy",
+     "status": 400,
+     "json": {
+      "error": {
+       "code": "class_removed",
+       "type": "senko_error",
+       "message": "This would delete stored data: Trip was published before and is missing now."
+      }
+     }
+    }
+   ],
+   "expect": {
+    "exit": 7,
+    "error": {
+     "code": "class_removed",
+     "message": "This would delete stored data: Trip was published before and is missing now."
+    },
+    "links_after": {
+     "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+    }
+   }
+  },
+  {
+   "name": "app limit",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip"
+   ],
+   "folder": "plain",
+   "links": {},
+   "consent": "accept",
+   "backend": [
+    {
+     "method": "GET",
+     "path": "/v1/apps",
+     "status": 200,
+     "json": {
+      "apps": [],
+      "limit": 10,
+      "terms_version": "2026-11",
+      "terms_accepted": true,
+      "can_publish": true
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/apps/deploy",
+     "status": 409,
+     "json": {
+      "error": {
+       "code": "app_limit",
+       "type": "senko_error",
+       "message": "Delete a published app before publishing another."
+      }
+     }
+    }
+   ],
+   "expect": {
+    "exit": 6,
+    "error": {
+     "code": "app_limit"
+    },
+    "links_after": {}
+   }
+  },
+  {
+   "name": "busy",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip"
+   ],
+   "folder": "plain",
+   "links": {
+    "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+   },
+   "consent": "none",
+   "backend": [
+    {
+     "method": "POST",
+     "path": "/v1/apps/deploy",
+     "status": 409,
+     "json": {
+      "error": {
+       "code": "deploy_in_progress",
+       "type": "senko_error",
+       "message": "This app is being published. Try again shortly."
+      }
+     }
+    }
+   ],
+   "expect": {
+    "exit": 8,
+    "error": {
+     "code": "deploy_in_progress"
+    }
+   }
+  },
+  {
+   "name": "our failure",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip"
+   ],
+   "folder": "plain",
+   "links": {
+    "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+   },
+   "consent": "none",
+   "backend": [
+    {
+     "method": "POST",
+     "path": "/v1/apps/deploy",
+     "status": 502,
+     "json": {
+      "error": {
+       "code": "publish_failed",
+       "type": "senko_error",
+       "message": "Publishing is not working right now. Try again."
+      }
+     }
+    }
+   ],
+   "expect": {
+    "exit": 9,
+    "error": {
+     "code": "publish_failed"
+    }
+   }
+  },
+  {
+   "name": "the remembered app was deleted elsewhere: the folder is treated as new",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip"
+   ],
+   "folder": "plain",
+   "links": {
+    "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+   },
+   "consent": "accept",
+   "backend": [
+    {
+     "method": "POST",
+     "path": "/v1/apps/deploy",
+     "body": {
+      "app_id": "11111111-1111-1111-1111-111111111111"
+     },
+     "status": 404,
+     "json": {
+      "error": {
+       "code": "not_found",
+       "type": "senko_error",
+       "message": "No such app."
+      }
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/v1/apps",
+     "status": 200,
+     "json": {
+      "apps": [],
+      "limit": 10,
+      "terms_version": "2026-11",
+      "terms_accepted": true,
+      "can_publish": true
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/apps/deploy",
+     "body": {
+      "app_id": null
+     },
+     "status": 200,
+     "json": {
+      "id": "11111111-1111-1111-1111-111111111111",
+      "url": "https://trip-planner-abc234.apps.example",
+      "status": "active"
+     }
+    }
+   ],
+   "expect": {
+    "exit": 0,
+    "asked": {
+     "kind": "publish",
+     "shows_terms": false
+    },
+    "data": {
+     "created": true
+    },
+    "links_after": {
+     "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+    }
+   }
+  },
+  {
+   "name": "no index.html fails before any call",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip"
+   ],
+   "folder": "no-index",
+   "links": {},
+   "consent": "none",
+   "backend": [],
+   "expect": {
+    "exit": 7,
+    "error": {
+     "code": "missing_index"
+    },
+    "asked": null
+   }
+  },
+  {
+   "name": "a folder that does not exist",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/nope"
+   ],
+   "folder": null,
+   "links": {},
+   "consent": "none",
+   "backend": [],
+   "expect": {
+    "exit": 2,
+    "error": {
+     "code": "usage"
+    }
+   }
+  },
+  {
+   "name": "a folder outside the chat's files",
+   "argv": [
+    "deploy",
+    "/etc"
+   ],
+   "folder": null,
+   "links": {},
+   "consent": "none",
+   "backend": [],
+   "expect": {
+    "exit": 2,
+    "error": {
+     "code": "usage"
+    }
+   }
+  },
+  {
+   "name": "skipped entries are reported",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip"
+   ],
+   "folder": "with-link",
+   "links": {
+    "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+   },
+   "consent": "none",
+   "backend": [
+    {
+     "method": "POST",
+     "path": "/v1/apps/deploy",
+     "files": 1,
+     "status": 200,
+     "json": {
+      "id": "11111111-1111-1111-1111-111111111111",
+      "url": "https://trip-planner-abc234.apps.example",
+      "status": "active"
+     }
+    }
+   ],
+   "expect": {
+    "exit": 0,
+    "data": {
+     "files": 1,
+     "skipped": [
+      "hosts.txt",
+      "linked.css"
+     ]
+    }
+   }
+  },
+  {
+   "name": "list adds the folder this device knows",
+   "argv": [
+    "list"
+   ],
+   "folder": null,
+   "links": {
+    "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+   },
+   "consent": "none",
+   "backend": [
+    {
+     "method": "GET",
+     "path": "/v1/apps",
+     "status": 200,
+     "json": {
+      "apps": [
+       {
+        "id": "11111111-1111-1111-1111-111111111111",
+        "name": "Trip planner",
+        "url": "https://trip-planner-abc234.apps.example",
+        "status": "active",
+        "paused_reason": null,
+        "updated_at": "2026-11-23T10:00:00+00:00"
+       }
+      ],
+      "limit": 10,
+      "terms_version": "2026-11",
+      "terms_accepted": true,
+      "can_publish": true
+     }
+    }
+   ],
+   "expect": {
+    "exit": 0,
+    "data": {
+     "apps": [
+      {
+       "id": "11111111-1111-1111-1111-111111111111",
+       "name": "Trip planner",
+       "url": "https://trip-planner-abc234.apps.example",
+       "status": "active",
+       "paused_reason": null,
+       "updated_at": "2026-11-23T10:00:00+00:00",
+       "folder": "/var/senko/workspace/trip"
+      }
+     ],
+     "limit": 10,
+     "can_publish": true
+    }
+   }
+  },
+  {
+   "name": "status by url",
+   "argv": [
+    "status",
+    "https://trip-planner-abc234.apps.example"
+   ],
+   "folder": null,
+   "links": {},
+   "consent": "none",
+   "backend": [
+    {
+     "method": "GET",
+     "path": "/v1/apps",
+     "status": 200,
+     "json": {
+      "apps": [
+       {
+        "id": "11111111-1111-1111-1111-111111111111",
+        "name": "Trip planner",
+        "url": "https://trip-planner-abc234.apps.example",
+        "status": "active",
+        "paused_reason": null,
+        "updated_at": "2026-11-23T10:00:00+00:00"
+       }
+      ],
+      "limit": 10,
+      "terms_version": "2026-11",
+      "terms_accepted": true,
+      "can_publish": true
+     }
+    }
+   ],
+   "expect": {
+    "exit": 0,
+    "data": {
+     "id": "11111111-1111-1111-1111-111111111111",
+     "name": "Trip planner",
+     "url": "https://trip-planner-abc234.apps.example",
+     "status": "active",
+     "paused_reason": null,
+     "updated_at": "2026-11-23T10:00:00+00:00",
+     "folder": null
+    }
+   }
+  },
+  {
+   "name": "status of an unknown app",
+   "argv": [
+    "status",
+    "nope"
+   ],
+   "folder": null,
+   "links": {},
+   "consent": "none",
+   "backend": [
+    {
+     "method": "GET",
+     "path": "/v1/apps",
+     "status": 200,
+     "json": {
+      "apps": [
+       {
+        "id": "11111111-1111-1111-1111-111111111111",
+        "name": "Trip planner",
+        "url": "https://trip-planner-abc234.apps.example",
+        "status": "active",
+        "paused_reason": null,
+        "updated_at": "2026-11-23T10:00:00+00:00"
+       }
+      ],
+      "limit": 10,
+      "terms_version": "2026-11",
+      "terms_accepted": true,
+      "can_publish": true
+     }
+    }
+   ],
+   "expect": {
+    "exit": 6,
+    "error": {
+     "code": "not_found"
+    }
+   }
+  },
+  {
+   "name": "errors",
+   "argv": [
+    "errors",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   "folder": null,
+   "links": {},
+   "consent": "none",
+   "backend": [
+    {
+     "method": "GET",
+     "path": "/v1/apps/11111111-1111-1111-1111-111111111111/errors",
+     "status": 200,
+     "json": {
+      "errors": [
+       {
+        "t": 1,
+        "path": "/api/x",
+        "message": "boom"
+       }
+      ]
+     }
+    }
+   ],
+   "expect": {
+    "exit": 0,
+    "data": {
+     "errors": [
+      {
+       "t": 1,
+       "path": "/api/x",
+       "message": "boom"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "name": "pause",
+   "argv": [
+    "pause",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   "folder": null,
+   "links": {},
+   "consent": "none",
+   "backend": [
+    {
+     "method": "POST",
+     "path": "/v1/apps/11111111-1111-1111-1111-111111111111/pause",
+     "status": 200,
+     "json": {
+      "id": "11111111-1111-1111-1111-111111111111",
+      "name": "Trip planner",
+      "url": "https://trip-planner-abc234.apps.example",
+      "status": "paused",
+      "paused_reason": "owner",
+      "updated_at": "2026-11-23T10:00:00+00:00"
+     }
+    }
+   ],
+   "expect": {
+    "exit": 0,
+    "data": {
+     "status": "paused",
+     "paused_reason": "owner"
+    }
+   }
+  },
+  {
+   "name": "resume",
+   "argv": [
+    "resume",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   "folder": null,
+   "links": {},
+   "consent": "none",
+   "backend": [
+    {
+     "method": "POST",
+     "path": "/v1/apps/11111111-1111-1111-1111-111111111111/resume",
+     "status": 200,
+     "json": {
+      "id": "11111111-1111-1111-1111-111111111111",
+      "name": "Trip planner",
+      "url": "https://trip-planner-abc234.apps.example",
+      "status": "active",
+      "paused_reason": null,
+      "updated_at": "2026-11-23T10:00:00+00:00"
+     }
+    }
+   ],
+   "expect": {
+    "exit": 0,
+    "data": {
+     "status": "active"
+    }
+   }
+  },
+  {
+   "name": "delete asks, then deletes and forgets the folder",
+   "argv": [
+    "delete",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   "folder": null,
+   "links": {
+    "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+   },
+   "consent": "accept",
+   "backend": [
+    {
+     "method": "GET",
+     "path": "/v1/apps",
+     "status": 200,
+     "json": {
+      "apps": [
+       {
+        "id": "11111111-1111-1111-1111-111111111111",
+        "name": "Trip planner",
+        "url": "https://trip-planner-abc234.apps.example",
+        "status": "active",
+        "paused_reason": null,
+        "updated_at": "2026-11-23T10:00:00+00:00"
+       }
+      ],
+      "limit": 10,
+      "terms_version": "2026-11",
+      "terms_accepted": true,
+      "can_publish": true
+     }
+    },
+    {
+     "method": "DELETE",
+     "path": "/v1/apps/11111111-1111-1111-1111-111111111111",
+     "status": 200,
+     "json": {
+      "deleted": true
+     }
+    }
+   ],
+   "expect": {
+    "exit": 0,
+    "asked": {
+     "kind": "delete",
+     "url": "https://trip-planner-abc234.apps.example",
+     "name": "Trip planner"
+    },
+    "data": {
+     "deleted": true
+    },
+    "links_after": {}
+   }
+  },
+  {
+   "name": "delete cancelled",
+   "argv": [
+    "delete",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   "folder": null,
+   "links": {
+    "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+   },
+   "consent": "cancel",
+   "backend": [
+    {
+     "method": "GET",
+     "path": "/v1/apps",
+     "status": 200,
+     "json": {
+      "apps": [
+       {
+        "id": "11111111-1111-1111-1111-111111111111",
+        "name": "Trip planner",
+        "url": "https://trip-planner-abc234.apps.example",
+        "status": "active",
+        "paused_reason": null,
+        "updated_at": "2026-11-23T10:00:00+00:00"
+       }
+      ],
+      "limit": 10,
+      "terms_version": "2026-11",
+      "terms_accepted": true,
+      "can_publish": true
+     }
+    }
+   ],
+   "expect": {
+    "exit": 4,
+    "error": {
+     "code": "cancelled"
+    },
+    "links_after": {
+     "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+    }
+   }
+  },
+  {
+   "name": "blocked app",
+   "argv": [
+    "pause",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   "folder": null,
+   "links": {},
+   "consent": "none",
+   "backend": [
+    {
+     "method": "POST",
+     "path": "/v1/apps/11111111-1111-1111-1111-111111111111/pause",
+     "status": 403,
+     "json": {
+      "error": {
+       "code": "blocked",
+       "type": "senko_error",
+       "message": "This app was taken down and cannot be changed."
+      }
+     }
+    }
+   ],
+   "expect": {
+    "exit": 6,
+    "error": {
+     "code": "blocked"
+    }
+   }
+  },
+  {
+   "name": "no subcommand",
+   "argv": [],
+   "folder": null,
+   "links": {},
+   "consent": "none",
+   "backend": [],
+   "expect": {
+    "exit": 2,
+    "error": {
+     "code": "usage"
+    }
+   }
+  },
+  {
+   "name": "unknown subcommand",
+   "argv": [
+    "publish"
+   ],
+   "folder": null,
+   "links": {},
+   "consent": "none",
+   "backend": [],
+   "expect": {
+    "exit": 2,
+    "error": {
+     "code": "usage"
+    }
+   }
+  },
+  {
+   "name": "deploy without a folder",
+   "argv": [
+    "deploy"
+   ],
+   "folder": null,
+   "links": {},
+   "consent": "none",
+   "backend": [],
+   "expect": {
+    "exit": 2,
+    "error": {
+     "code": "usage"
+    }
+   }
+  },
+  {
+   "name": "no working Senko session",
+   "argv": [
+    "list"
+   ],
+   "folder": null,
+   "links": {},
+   "consent": "none",
+   "backend": [
+    {
+     "method": "GET",
+     "path": "/v1/apps",
+     "status": 401,
+     "json": {
+      "error": {
+       "code": "unauthorized",
+       "type": "senko_error",
+       "message": "Sign-in required."
+      }
+     }
+    }
+   ],
+   "expect": {
+    "exit": 5,
+    "error": {
+     "code": "unavailable"
+    }
+   }
+  },
+  {
+   "name": "an update of a linked folder still needs someone there",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip"
+   ],
+   "folder": "plain",
+   "links": {
+    "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+   },
+   "attended": false,
+   "consent": "none",
+   "backend": [],
+   "expect": {
+    "exit": 3,
+    "error": {
+     "code": "needs_user"
+    },
+    "asked": null,
+    "links_after": {
+     "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+    }
+   }
+  },
+  {
+   "name": "publishing switched off does not forget which app a folder is",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip"
+   ],
+   "folder": "plain",
+   "links": {
+    "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+   },
+   "consent": "none",
+   "backend": [
+    {
+     "method": "POST",
+     "path": "/v1/apps/deploy",
+     "status": 404,
+     "json": {
+      "error": {
+       "code": "not_found",
+       "type": "senko_error",
+       "message": "Publishing is not available."
+      }
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/v1/apps",
+     "status": 404,
+     "json": {
+      "error": {
+       "code": "not_found",
+       "type": "senko_error",
+       "message": "Publishing is not available."
+      }
+     }
+    }
+   ],
+   "expect": {
+    "exit": 5,
+    "error": {
+     "code": "unavailable"
+    },
+    "asked": null,
+    "links_after": {
+     "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+    }
+   }
+  },
+  {
+   "name": "/var/senko/workspace is too wide to publish",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace"
+   ],
+   "folder": null,
+   "links": {},
+   "consent": "none",
+   "backend": [],
+   "expect": {
+    "exit": 2,
+    "error": {
+     "code": "usage"
+    },
+    "asked": null
+   }
+  },
+  {
+   "name": "/var/senko/shared is too wide to publish",
+   "argv": [
+    "deploy",
+    "/var/senko/shared"
+   ],
+   "folder": null,
+   "links": {},
+   "consent": "none",
+   "backend": [],
+   "expect": {
+    "exit": 2,
+    "error": {
+     "code": "usage"
+    },
+    "asked": null
+   }
+  },
+  {
+   "name": "/var/senko/attachments is too wide to publish",
+   "argv": [
+    "deploy",
+    "/var/senko/attachments"
+   ],
+   "folder": null,
+   "links": {},
+   "consent": "none",
+   "backend": [],
+   "expect": {
+    "exit": 2,
+    "error": {
+     "code": "usage"
+    },
+    "asked": null
+   }
+  },
+  {
+   "name": "/var/senko/mounts is too wide to publish",
+   "argv": [
+    "deploy",
+    "/var/senko/mounts"
+   ],
+   "folder": null,
+   "links": {},
+   "consent": "none",
+   "backend": [],
+   "expect": {
+    "exit": 2,
+    "error": {
+     "code": "usage"
+    },
+    "asked": null
+   }
+  },
+  {
+   "name": "/var/senko/mounts/vault is too wide to publish",
+   "argv": [
+    "deploy",
+    "/var/senko/mounts/vault"
+   ],
+   "folder": null,
+   "links": {},
+   "consent": "none",
+   "backend": [],
+   "expect": {
+    "exit": 2,
+    "error": {
+     "code": "usage"
+    },
+    "asked": null
+   }
+  },
+  {
+   "name": "/var/senko/workspace/ is too wide to publish",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/"
+   ],
+   "folder": null,
+   "links": {},
+   "consent": "none",
+   "backend": [],
+   "expect": {
+    "exit": 2,
+    "error": {
+     "code": "usage"
+    },
+    "asked": null
+   }
+  },
+  {
+   "name": "/var/senko/workspace/trip/.. is too wide to publish",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip/.."
+   ],
+   "folder": null,
+   "links": {},
+   "consent": "none",
+   "backend": [],
+   "expect": {
+    "exit": 2,
+    "error": {
+     "code": "usage"
+    },
+    "asked": null
+   }
+  },
+  {
+   "name": "/var/senko/memory/notes is too wide to publish",
+   "argv": [
+    "deploy",
+    "/var/senko/memory/notes"
+   ],
+   "folder": null,
+   "links": {},
+   "consent": "none",
+   "backend": [],
+   "expect": {
+    "exit": 2,
+    "error": {
+     "code": "usage"
+    },
+    "asked": null
+   }
+  },
+  {
+   "name": "a first deploy nobody heard back from is remembered as pending",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip"
+   ],
+   "folder": "plain",
+   "links": {},
+   "consent": "accept",
+   "backend": [
+    {
+     "method": "GET",
+     "path": "/v1/apps",
+     "status": 200,
+     "json": {
+      "apps": [
+       {
+        "id": "33333333-3333-3333-3333-333333333333",
+        "name": "Other",
+        "url": "https://other-abc234.apps.example",
+        "status": "active",
+        "paused_reason": null,
+        "updated_at": "2026-11-23T10:00:00+00:00"
+       }
+      ],
+      "limit": 10,
+      "terms_version": "2026-11",
+      "terms_accepted": true,
+      "can_publish": true
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/apps/deploy",
+     "status": 0,
+     "json": null
+    }
+   ],
+   "expect": {
+    "exit": 5,
+    "error": {
+     "code": "unavailable"
+    },
+    "links_after": {},
+    "pending_after": {
+     "/var/senko/workspace/trip": "Trip planner"
+    },
+    "pending_known_after": {
+     "/var/senko/workspace/trip": [
+      "33333333-3333-3333-3333-333333333333"
+     ]
+    }
+   }
+  },
+  {
+   "name": "a pending first deploy is matched to the app it made, not published twice",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip"
+   ],
+   "folder": "plain",
+   "links": {},
+   "pending": {
+    "/var/senko/workspace/trip": {
+     "name": "Trip planner",
+     "known": [
+      "33333333-3333-3333-3333-333333333333"
+     ]
+    }
+   },
+   "consent": "accept",
+   "backend": [
+    {
+     "method": "GET",
+     "path": "/v1/apps",
+     "status": 200,
+     "json": {
+      "apps": [
+       {
+        "id": "33333333-3333-3333-3333-333333333333",
+        "name": "Other",
+        "url": "https://other-abc234.apps.example",
+        "status": "active",
+        "paused_reason": null,
+        "updated_at": "2026-11-23T10:00:00+00:00"
+       },
+       {
+        "id": "11111111-1111-1111-1111-111111111111",
+        "name": "Trip planner",
+        "url": "https://trip-planner-abc234.apps.example",
+        "status": "active",
+        "paused_reason": null,
+        "updated_at": "2026-11-23T10:00:00+00:00"
+       }
+      ],
+      "limit": 10,
+      "terms_version": "2026-11",
+      "terms_accepted": true,
+      "can_publish": true
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/apps/deploy",
+     "body": {
+      "app_id": "11111111-1111-1111-1111-111111111111"
+     },
+     "status": 200,
+     "json": {
+      "id": "11111111-1111-1111-1111-111111111111",
+      "url": "https://trip-planner-abc234.apps.example",
+      "status": "active"
+     }
+    }
+   ],
+   "expect": {
+    "exit": 0,
+    "asked": {
+     "kind": "replace",
+     "url": "https://trip-planner-abc234.apps.example"
+    },
+    "data": {
+     "id": "11111111-1111-1111-1111-111111111111",
+     "created": false
+    },
+    "links_after": {
+     "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+    },
+    "pending_after": {}
+   }
+  },
+  {
+   "name": "a pending first deploy with no matching app publishes a new one",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip"
+   ],
+   "folder": "plain",
+   "links": {},
+   "pending": {
+    "/var/senko/workspace/trip": {
+     "name": "Trip planner",
+     "known": []
+    }
+   },
+   "consent": "accept",
+   "backend": [
+    {
+     "method": "GET",
+     "path": "/v1/apps",
+     "status": 200,
+     "json": {
+      "apps": [
+       {
+        "id": "33333333-3333-3333-3333-333333333333",
+        "name": "Other",
+        "url": "https://other-abc234.apps.example",
+        "status": "active",
+        "paused_reason": null,
+        "updated_at": "2026-11-23T10:00:00+00:00"
+       }
+      ],
+      "limit": 10,
+      "terms_version": "2026-11",
+      "terms_accepted": true,
+      "can_publish": true
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/apps/deploy",
+     "body": {
+      "app_id": null
+     },
+     "status": 200,
+     "json": {
+      "id": "11111111-1111-1111-1111-111111111111",
+      "url": "https://trip-planner-abc234.apps.example",
+      "status": "active"
+     }
+    }
+   ],
+   "expect": {
+    "exit": 0,
+    "data": {
+     "created": true
+    },
+    "links_after": {
+     "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+    },
+    "pending_after": {}
+   }
+  },
+  {
+   "name": "a first deploy the backend refuses leaves nothing pending",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip"
+   ],
+   "folder": "plain",
+   "links": {},
+   "consent": "accept",
+   "backend": [
+    {
+     "method": "GET",
+     "path": "/v1/apps",
+     "status": 200,
+     "json": {
+      "apps": [],
+      "limit": 10,
+      "terms_version": "2026-11",
+      "terms_accepted": true,
+      "can_publish": true
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/apps/deploy",
+     "status": 400,
+     "json": {
+      "error": {
+       "code": "bad_import",
+       "type": "senko_error",
+       "message": "worker.js may import only from cloudflare:workers."
+      }
+     }
+    }
+   ],
+   "expect": {
+    "exit": 7,
+    "error": {
+     "code": "bad_import"
+    },
+    "links_after": {},
+    "pending_after": {}
+   }
+  },
+  {
+   "name": "a name is shown and sent as one plain line",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip",
+    "--name",
+    "  Trip\n\tplanner\u202e\u0007 2  "
+   ],
+   "folder": "plain",
+   "links": {
+    "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+   },
+   "consent": "none",
+   "backend": [
+    {
+     "method": "POST",
+     "path": "/v1/apps/deploy",
+     "body": {
+      "name": "Trip planner 2"
+     },
+     "status": 200,
+     "json": {
+      "id": "11111111-1111-1111-1111-111111111111",
+      "url": "https://trip-planner-abc234.apps.example",
+      "status": "active"
+     }
+    }
+   ],
+   "expect": {
+    "exit": 0
+   }
+  },
+  {
+   "name": "a first deploy answered with our failure may have made the app: it stays pending",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip"
+   ],
+   "folder": "plain",
+   "links": {},
+   "consent": "accept",
+   "backend": [
+    {
+     "method": "GET",
+     "path": "/v1/apps",
+     "status": 200,
+     "json": {
+      "apps": [],
+      "limit": 10,
+      "terms_version": "2026-11",
+      "terms_accepted": true,
+      "can_publish": true
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/apps/deploy",
+     "status": 502,
+     "json": {
+      "error": {
+       "code": "publish_failed",
+       "type": "senko_error",
+       "message": "Publishing is not working right now. Try again."
+      }
+     }
+    }
+   ],
+   "expect": {
+    "exit": 9,
+    "error": {
+     "code": "publish_failed"
+    },
+    "links_after": {},
+    "pending_after": {
+     "/var/senko/workspace/trip": "Trip planner"
+    }
+   }
+  },
+  {
+   "name": "a refusal while catching up with a pending deploy keeps the note",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip"
+   ],
+   "folder": "plain",
+   "links": {},
+   "pending": {
+    "/var/senko/workspace/trip": {
+     "name": "Trip planner",
+     "known": []
+    }
+   },
+   "consent": "accept",
+   "backend": [
+    {
+     "method": "GET",
+     "path": "/v1/apps",
+     "status": 200,
+     "json": {
+      "apps": [
+       {
+        "id": "11111111-1111-1111-1111-111111111111",
+        "name": "Trip planner",
+        "url": "https://trip-planner-abc234.apps.example",
+        "status": "active",
+        "paused_reason": null,
+        "updated_at": "2026-11-23T10:00:00+00:00"
+       }
+      ],
+      "limit": 10,
+      "terms_version": "2026-11",
+      "terms_accepted": true,
+      "can_publish": true
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/apps/deploy",
+     "body": {
+      "app_id": "11111111-1111-1111-1111-111111111111"
+     },
+     "status": 409,
+     "json": {
+      "error": {
+       "code": "deploy_in_progress",
+       "type": "senko_error",
+       "message": "This app is being published. Try again shortly."
+      }
+     }
+    }
+   ],
+   "expect": {
+    "exit": 8,
+    "error": {
+     "code": "deploy_in_progress"
+    },
+    "links_after": {},
+    "pending_after": {
+     "/var/senko/workspace/trip": "Trip planner"
+    }
+   }
+  },
+  {
+   "name": "nobody there and no app yet: no call is made",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip"
+   ],
+   "folder": "plain",
+   "links": {},
+   "attended": false,
+   "consent": "none",
+   "backend": [],
+   "expect": {
+    "exit": 3,
+    "error": {
+     "code": "needs_user"
+    },
+    "asked": null,
+    "links_after": {}
+   }
+  },
+  {
+   "name": "nobody there: delete makes no call",
+   "argv": [
+    "delete",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   "folder": null,
+   "links": {
+    "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+   },
+   "attended": false,
+   "consent": "none",
+   "backend": [],
+   "expect": {
+    "exit": 3,
+    "error": {
+     "code": "needs_user"
+    },
+    "asked": null,
+    "links_after": {
+     "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+    }
+   }
+  },
+  {
+   "name": "an empty --name is a usage error",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip",
+    "--name",
+    ""
+   ],
+   "folder": "plain",
+   "links": {
+    "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+   },
+   "consent": "none",
+   "backend": [],
+   "expect": {
+    "exit": 2,
+    "error": {
+     "code": "usage"
+    }
+   }
+  },
+  {
+   "name": "an app is found by its address even with a path after it",
+   "argv": [
+    "status",
+    "https://trip-planner-abc234.apps.example/some/page?x=1"
+   ],
+   "folder": null,
+   "links": {},
+   "consent": "none",
+   "backend": [
+    {
+     "method": "GET",
+     "path": "/v1/apps",
+     "status": 200,
+     "json": {
+      "apps": [
+       {
+        "id": "11111111-1111-1111-1111-111111111111",
+        "name": "Trip planner",
+        "url": "https://trip-planner-abc234.apps.example",
+        "status": "active",
+        "paused_reason": null,
+        "updated_at": "2026-11-23T10:00:00+00:00"
+       }
+      ],
+      "limit": 10,
+      "terms_version": "2026-11",
+      "terms_accepted": true,
+      "can_publish": true
+     }
+    }
+   ],
+   "expect": {
+    "exit": 0,
+    "data": {
+     "id": "11111111-1111-1111-1111-111111111111"
+    }
+   }
+  },
+  {
+   "name": "a linked app confirmed gone is forgotten in every folder of every chat",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip"
+   ],
+   "folder": "plain",
+   "links": {
+    "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111",
+    "/var/senko/workspace/copy": "11111111-1111-1111-1111-111111111111"
+   },
+   "consent": "accept",
+   "backend": [
+    {
+     "method": "POST",
+     "path": "/v1/apps/deploy",
+     "body": {
+      "app_id": "11111111-1111-1111-1111-111111111111"
+     },
+     "status": 404,
+     "json": {
+      "error": {
+       "code": "not_found",
+       "type": "senko_error",
+       "message": "No such app."
+      }
+     }
+    },
+    {
+     "method": "GET",
+     "path": "/v1/apps",
+     "status": 200,
+     "json": {
+      "apps": [],
+      "limit": 10,
+      "terms_version": "2026-11",
+      "terms_accepted": true,
+      "can_publish": true
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/apps/deploy",
+     "body": {
+      "app_id": null
+     },
+     "status": 200,
+     "json": {
+      "id": "11111111-1111-1111-1111-111111111111",
+      "url": "https://trip-planner-abc234.apps.example",
+      "status": "active"
+     }
+    }
+   ],
+   "expect": {
+    "exit": 0,
+    "data": {
+     "created": true
+    },
+    "links_after": {
+     "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+    }
+   }
+  },
+  {
+   "name": "no index.html is reported before a count limit",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip"
+   ],
+   "folder": "no-index",
+   "links": {
+    "/var/senko/workspace/trip": "11111111-1111-1111-1111-111111111111"
+   },
+   "consent": "none",
+   "backend": [],
+   "expect": {
+    "exit": 7,
+    "error": {
+     "code": "missing_index"
+    }
+   }
+  },
+  {
+   "name": "an app that already existed before the lost attempt is never taken for the one it made",
+   "argv": [
+    "deploy",
+    "/var/senko/workspace/trip"
+   ],
+   "folder": "plain",
+   "links": {},
+   "pending": {
+    "/var/senko/workspace/trip": {
+     "name": "Trip planner",
+     "known": [
+      "11111111-1111-1111-1111-111111111111"
+     ]
+    }
+   },
+   "consent": "accept",
+   "backend": [
+    {
+     "method": "GET",
+     "path": "/v1/apps",
+     "status": 200,
+     "json": {
+      "apps": [
+       {
+        "id": "11111111-1111-1111-1111-111111111111",
+        "name": "Trip planner",
+        "url": "https://trip-planner-abc234.apps.example",
+        "status": "active",
+        "paused_reason": null,
+        "updated_at": "2026-11-23T10:00:00+00:00"
+       }
+      ],
+      "limit": 10,
+      "terms_version": "2026-11",
+      "terms_accepted": true,
+      "can_publish": true
+     }
+    },
+    {
+     "method": "POST",
+     "path": "/v1/apps/deploy",
+     "body": {
+      "app_id": null
+     },
+     "status": 200,
+     "json": {
+      "id": "44444444-4444-4444-4444-444444444444",
+      "url": "https://trip-planner-zzz234.apps.example",
+      "status": "active"
+     }
+    }
+   ],
+   "expect": {
+    "exit": 0,
+    "asked": {
+     "kind": "publish"
+    },
+    "data": {
+     "id": "44444444-4444-4444-4444-444444444444",
+     "created": true
+    },
+    "links_after": {
+     "/var/senko/workspace/trip": "44444444-4444-4444-4444-444444444444"
+    },
+    "pending_after": {}
+   }
+  },
+  {
+   "name": "nobody there: pause makes no call",
+   "argv": [
+    "pause",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   "folder": null,
+   "links": {},
+   "attended": false,
+   "consent": "none",
+   "backend": [],
+   "expect": {
+    "exit": 3,
+    "error": {
+     "code": "needs_user"
+    },
+    "asked": null
+   }
+  },
+  {
+   "name": "nobody there: resume makes no call",
+   "argv": [
+    "resume",
+    "11111111-1111-1111-1111-111111111111"
+   ],
+   "folder": null,
+   "links": {},
+   "attended": false,
+   "consent": "none",
+   "backend": [],
+   "expect": {
+    "exit": 3,
+    "error": {
+     "code": "needs_user"
+    },
+    "asked": null
+   }
+  },
+  {
+   "name": "nobody there: list, status and errors still work",
+   "argv": [
+    "list"
+   ],
+   "folder": null,
+   "links": {},
+   "attended": false,
+   "consent": "none",
+   "backend": [
+    {
+     "method": "GET",
+     "path": "/v1/apps",
+     "status": 200,
+     "json": {
+      "apps": [
+       {
+        "id": "11111111-1111-1111-1111-111111111111",
+        "name": "Trip planner",
+        "url": "https://trip-planner-abc234.apps.example",
+        "status": "active",
+        "paused_reason": null,
+        "updated_at": "2026-11-23T10:00:00+00:00"
+       }
+      ],
+      "limit": 10,
+      "terms_version": "2026-11",
+      "terms_accepted": true,
+      "can_publish": true
+     }
+    }
+   ],
+   "expect": {
+    "exit": 0,
+    "data": {
+     "limit": 10
+    }
+   }
+  }
+ ]
+}

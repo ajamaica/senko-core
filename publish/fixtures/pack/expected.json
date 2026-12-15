@@ -1,0 +1,50 @@
+{
+ "nested": {
+  "bytes": 18,
+  "files": [
+   "a/b/two.txt",
+   "a/one.txt",
+   "index.html"
+  ],
+  "name": "nested",
+  "skipped": []
+ },
+ "no-index": {
+  "error": "missing_index"
+ },
+ "plain": {
+  "bytes": 112,
+  "files": [
+   "img/logo.png",
+   "index.html",
+   "senko.app.json",
+   "style.css",
+   "worker.js"
+  ],
+  "name": "Trip planner",
+  "skipped": []
+ },
+ "with-hidden": {
+  "bytes": 17,
+  "files": [
+   "app.js",
+   "index.html"
+  ],
+  "name": "with-hidden",
+  "skipped": [
+   ".cache/data",
+   ".hidden"
+  ]
+ },
+ "with-link": {
+  "bytes": 15,
+  "files": [
+   "index.html"
+  ],
+  "name": "with-link",
+  "skipped": [
+   "hosts.txt",
+   "linked.css"
+  ]
+ }
+}

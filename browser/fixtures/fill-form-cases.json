@@ -1,0 +1,302 @@
+[
+ {
+  "case": "b-by-label",
+  "section": "b",
+  "fields": [
+   {
+    "field": "Email address",
+    "value": "ada@example.com"
+   }
+  ],
+  "expected": [
+   {
+    "field": "Email address",
+    "result": "filled",
+    "value": "ada@example.com"
+   }
+  ]
+ },
+ {
+  "case": "b-by-placeholder",
+  "section": "b",
+  "fields": [
+   {
+    "field": "Say hello",
+    "value": "Hi there"
+   }
+  ],
+  "expected": [
+   {
+    "field": "Say hello",
+    "result": "filled",
+    "value": "Hi there"
+   }
+  ]
+ },
+ {
+  "case": "b-by-name",
+  "section": "b",
+  "fields": [
+   {
+    "field": "email",
+    "value": "grace@example.com"
+   }
+  ],
+  "expected": [
+   {
+    "field": "email",
+    "result": "filled",
+    "value": "grace@example.com"
+   }
+  ]
+ },
+ {
+  "case": "b-by-aria-label",
+  "section": "b",
+  "fields": [
+   {
+    "field": "Your message",
+    "value": "Hello"
+   }
+  ],
+  "expected": [
+   {
+    "field": "Your message",
+    "result": "filled",
+    "value": "Hello"
+   }
+  ]
+ },
+ {
+  "case": "b-by-selector",
+  "section": "b",
+  "fields": [
+   {
+    "field": "#b-message",
+    "value": "Via selector"
+   }
+  ],
+  "expected": [
+   {
+    "field": "#b-message",
+    "result": "filled",
+    "value": "Via selector"
+   }
+  ]
+ },
+ {
+  "case": "b-two-fields",
+  "section": "b",
+  "fields": [
+   {
+    "field": "Email address",
+    "value": "ada@example.com"
+   },
+   {
+    "field": "Message",
+    "value": "Hello"
+   }
+  ],
+  "expected": [
+   {
+    "field": "Email address",
+    "result": "filled",
+    "value": "ada@example.com"
+   },
+   {
+    "field": "Message",
+    "result": "filled",
+    "value": "Hello"
+   }
+  ]
+ },
+ {
+  "case": "b-not-found",
+  "section": "b",
+  "fields": [
+   {
+    "field": "Phone number",
+    "value": "555"
+   }
+  ],
+  "expected": [
+   {
+    "field": "Phone number",
+    "result": "notFound"
+   }
+  ]
+ },
+ {
+  "case": "c-password-refused",
+  "section": "c",
+  "fields": [
+   {
+    "field": "Password",
+    "value": "hunter2"
+   }
+  ],
+  "expected": [
+   {
+    "field": "Password",
+    "result": "passwordField"
+   }
+  ]
+ },
+ {
+  "case": "c-username-filled",
+  "section": "c",
+  "fields": [
+   {
+    "field": "Username",
+    "value": "ada"
+   },
+   {
+    "field": "#c-pass",
+    "value": "hunter2"
+   }
+  ],
+  "expected": [
+   {
+    "field": "Username",
+    "result": "filled",
+    "value": "ada"
+   },
+   {
+    "field": "#c-pass",
+    "result": "passwordField"
+   }
+  ]
+ },
+ {
+  "case": "d-card-refused",
+  "section": "d",
+  "fields": [
+   {
+    "field": "Card number",
+    "value": "4242424242424242"
+   }
+  ],
+  "expected": [
+   {
+    "field": "Card number",
+    "result": "paymentField"
+   }
+  ]
+ },
+ {
+  "case": "d-card-by-name-refused",
+  "section": "d",
+  "fields": [
+   {
+    "field": "cardnumber",
+    "value": "4242424242424242"
+   }
+  ],
+  "expected": [
+   {
+    "field": "cardnumber",
+    "result": "paymentField"
+   }
+  ]
+ },
+ {
+  "case": "d-cc-name-refused",
+  "section": "d",
+  "fields": [
+   {
+    "field": "Name on card",
+    "value": "Ada Lovelace"
+   }
+  ],
+  "expected": [
+   {
+    "field": "Name on card",
+    "result": "paymentField"
+   }
+  ]
+ },
+ {
+  "case": "n-wrapping-label-colon",
+  "section": "n",
+  "fields": [
+   {
+    "field": "Customer name",
+    "value": "Ada"
+   }
+  ],
+  "expected": [
+   {
+    "field": "Customer name",
+    "result": "filled",
+    "value": "Ada"
+   }
+  ]
+ },
+ {
+  "case": "n-label-star",
+  "section": "n",
+  "fields": [
+   {
+    "field": "Delivery time",
+    "value": "09:30"
+   }
+  ],
+  "expected": [
+   {
+    "field": "Delivery time",
+    "result": "filled",
+    "value": "09:30"
+   }
+  ]
+ },
+ {
+  "case": "n-label-case",
+  "section": "n",
+  "fields": [
+   {
+    "field": "mobile number",
+    "value": "555"
+   }
+  ],
+  "expected": [
+   {
+    "field": "mobile number",
+    "result": "filled",
+    "value": "555"
+   }
+  ]
+ },
+ {
+  "case": "n-label-optional-colon",
+  "section": "n",
+  "fields": [
+   {
+    "field": "comments",
+    "value": "Hi"
+   }
+  ],
+  "expected": [
+   {
+    "field": "comments",
+    "result": "filled",
+    "value": "Hi"
+   }
+  ]
+ },
+ {
+  "case": "n-partial-label-not-matched",
+  "section": "n",
+  "fields": [
+   {
+    "field": "Customer",
+    "value": "Ada"
+   }
+  ],
+  "expected": [
+   {
+    "field": "Customer",
+    "result": "notFound"
+   }
+  ]
+ }
+]

@@ -1,0 +1,5 @@
+{"v":1,"id":"r_0123456789ab","mode":"walking","distance_m":1699,"duration_s":435,
+ "polyline":"ohaad@~ora|DoaD~rN",
+ "from":{"lat":19.4326,"lon":-99.1332,"title":"Zócalo"},
+ "to":{"lat":19.4352,"lon":-99.1412,"title":"Bellas Artes"},
+ "steps":[{"instruction":"Walk west on the walkway.","distance_m":73}]}

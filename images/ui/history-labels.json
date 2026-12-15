@@ -1,0 +1,840 @@
+{
+  "labels": {
+    "Accented Edges": {
+      "title": "Accented edges",
+      "senko": false
+    },
+    "Adaptive Wide Angle": {
+      "title": "Adaptive wide angle",
+      "senko": false
+    },
+    "Add Anchor Point": {
+      "title": "Add anchor point",
+      "senko": false
+    },
+    "Add Layer Mask": {
+      "title": "Add mask",
+      "senko": false
+    },
+    "Add Noise": {
+      "title": "Add noise",
+      "senko": false
+    },
+    "Adjust": {
+      "title": "Adjust",
+      "senko": false
+    },
+    "Angled Strokes": {
+      "title": "Angled strokes",
+      "senko": false
+    },
+    "Arrange": {
+      "title": "Arrange",
+      "senko": false
+    },
+    "Average": {
+      "title": "Average",
+      "senko": false
+    },
+    "Bas Relief": {
+      "title": "Bas relief",
+      "senko": false
+    },
+    "Black & White": {
+      "title": "Black and white",
+      "senko": false
+    },
+    "Blur": {
+      "title": "Blur",
+      "senko": false
+    },
+    "Blur More": {
+      "title": "Blur more",
+      "senko": false
+    },
+    "Box Blur": {
+      "title": "Box blur",
+      "senko": false
+    },
+    "Brightness/Contrast": {
+      "title": "Brightness and contrast",
+      "senko": false
+    },
+    "Brush Tool": {
+      "title": "Brush",
+      "senko": false
+    },
+    "Camera Raw Filter": {
+      "title": "Camera Raw filter",
+      "senko": false
+    },
+    "Canvas Size": {
+      "title": "Canvas size",
+      "senko": false
+    },
+    "Chalk & Charcoal": {
+      "title": "Chalk and charcoal",
+      "senko": false
+    },
+    "Channel Mixer": {
+      "title": "Channel mixer",
+      "senko": false
+    },
+    "Charcoal": {
+      "title": "Charcoal",
+      "senko": false
+    },
+    "Chrome": {
+      "title": "Chrome",
+      "senko": false
+    },
+    "Clouds": {
+      "title": "Clouds",
+      "senko": false
+    },
+    "Color Balance": {
+      "title": "Color balance",
+      "senko": false
+    },
+    "Color Halftone": {
+      "title": "Color halftone",
+      "senko": false
+    },
+    "Color Lookup": {
+      "title": "Color lookup",
+      "senko": false
+    },
+    "Color to Alpha": {
+      "title": "Color to alpha",
+      "senko": false
+    },
+    "Colored Pencil": {
+      "title": "Colored pencil",
+      "senko": false
+    },
+    "Conté Crayon": {
+      "title": "Conté crayon",
+      "senko": false
+    },
+    "Convert Point": {
+      "title": "Convert point",
+      "senko": false
+    },
+    "Convert to Smart Object": {
+      "title": "Convert to Smart Object",
+      "senko": false
+    },
+    "Craquelure": {
+      "title": "Craquelure",
+      "senko": false
+    },
+    "Crop": {
+      "title": "Crop",
+      "senko": false
+    },
+    "Crosshatch": {
+      "title": "Crosshatch",
+      "senko": false
+    },
+    "Crystallize": {
+      "title": "Crystallize",
+      "senko": false
+    },
+    "Curves": {
+      "title": "Curves",
+      "senko": false
+    },
+    "Custom": {
+      "title": "Custom",
+      "senko": false
+    },
+    "Cut Pixels": {
+      "title": "Cut",
+      "senko": false
+    },
+    "Cutout": {
+      "title": "Cutout",
+      "senko": false
+    },
+    "Dark Strokes": {
+      "title": "Dark strokes",
+      "senko": false
+    },
+    "De-Interlace": {
+      "title": "De-interlace",
+      "senko": false
+    },
+    "Delete Anchor Point": {
+      "title": "Delete anchor",
+      "senko": false
+    },
+    "Delete Layer": {
+      "title": "Delete layer",
+      "senko": false
+    },
+    "Delete Layer Mask": {
+      "title": "Remove mask",
+      "senko": false
+    },
+    "Desaturate": {
+      "title": "Desaturate",
+      "senko": false
+    },
+    "Deselect": {
+      "title": "Deselect all",
+      "senko": false
+    },
+    "Despeckle": {
+      "title": "Despeckle",
+      "senko": false
+    },
+    "Difference Clouds": {
+      "title": "Difference clouds",
+      "senko": false
+    },
+    "Diffuse": {
+      "title": "Diffuse",
+      "senko": false
+    },
+    "Diffuse Glow": {
+      "title": "Diffuse glow",
+      "senko": false
+    },
+    "Drag Anchor Points": {
+      "title": "Move anchor",
+      "senko": false
+    },
+    "Drag Direction Point": {
+      "title": "Move handle",
+      "senko": false
+    },
+    "Dry Brush": {
+      "title": "Dry brush",
+      "senko": false
+    },
+    "Duplicate Layer": {
+      "title": "Duplicate layer",
+      "senko": false
+    },
+    "Dust & Scratches": {
+      "title": "Dust and scratches",
+      "senko": false
+    },
+    "Edit Contents": {
+      "title": "Edit contents",
+      "senko": false
+    },
+    "Edit Shape": {
+      "title": "Edit shape",
+      "senko": false
+    },
+    "Edit Type": {
+      "title": "Edit text",
+      "senko": false
+    },
+    "Edit Vector Mask": {
+      "title": "Edit vector mask",
+      "senko": false
+    },
+    "Edit in Quick Mask": {
+      "title": "Quick mask",
+      "senko": false
+    },
+    "Elliptical Marquee": {
+      "title": "Ellipse selection",
+      "senko": false
+    },
+    "Emboss": {
+      "title": "Emboss",
+      "senko": false
+    },
+    "Equalize": {
+      "title": "Equalize",
+      "senko": false
+    },
+    "Eraser": {
+      "title": "Erase",
+      "senko": false
+    },
+    "Exposure": {
+      "title": "Exposure",
+      "senko": false
+    },
+    "Extrude": {
+      "title": "Extrude",
+      "senko": false
+    },
+    "Facet": {
+      "title": "Facet",
+      "senko": false
+    },
+    "Fibers": {
+      "title": "Fibers",
+      "senko": false
+    },
+    "Field Blur": {
+      "title": "Field blur",
+      "senko": false
+    },
+    "Fill": {
+      "title": "Fill",
+      "senko": false
+    },
+    "Fill Path": {
+      "title": "Fill path",
+      "senko": false
+    },
+    "Film Grain": {
+      "title": "Film grain",
+      "senko": false
+    },
+    "Find Edges": {
+      "title": "Find edges",
+      "senko": false
+    },
+    "Flame…": {
+      "title": "Flame",
+      "senko": false
+    },
+    "Flip Canvas Horizontal": {
+      "title": "Flip horizontal",
+      "senko": false
+    },
+    "Flip Canvas Vertical": {
+      "title": "Flip vertical",
+      "senko": false
+    },
+    "Fragment": {
+      "title": "Fragment",
+      "senko": false
+    },
+    "Free Transform": {
+      "title": "Transform",
+      "senko": false
+    },
+    "Fresco": {
+      "title": "Fresco",
+      "senko": false
+    },
+    "Gaussian Blur": {
+      "title": "Gaussian blur",
+      "senko": false
+    },
+    "Glass": {
+      "title": "Glass",
+      "senko": false
+    },
+    "Glowing Edges": {
+      "title": "Glowing edges",
+      "senko": false
+    },
+    "Gradient Map": {
+      "title": "Gradient map",
+      "senko": false
+    },
+    "Grain": {
+      "title": "Grain",
+      "senko": false
+    },
+    "Graphic Pen": {
+      "title": "Graphic pen",
+      "senko": false
+    },
+    "Group Layers": {
+      "title": "Group layers",
+      "senko": false
+    },
+    "HDR Toning": {
+      "title": "HDR toning",
+      "senko": false
+    },
+    "HSB/HSL": {
+      "title": "HSB/HSL",
+      "senko": false
+    },
+    "Halftone Pattern": {
+      "title": "Halftone pattern",
+      "senko": false
+    },
+    "High Pass": {
+      "title": "High pass",
+      "senko": false
+    },
+    "Hue/Saturation": {
+      "title": "Hue and saturation",
+      "senko": false
+    },
+    "Image Size": {
+      "title": "Image size",
+      "senko": false
+    },
+    "Ink Outlines": {
+      "title": "Ink outlines",
+      "senko": false
+    },
+    "Inverse": {
+      "title": "Invert selection",
+      "senko": false
+    },
+    "Invert": {
+      "title": "Invert",
+      "senko": false
+    },
+    "Iris Blur": {
+      "title": "Iris blur",
+      "senko": false
+    },
+    "Layer Properties": {
+      "title": "Layer properties",
+      "senko": false
+    },
+    "Layer Visibility": {
+      "title": "Layer visibility",
+      "senko": false
+    },
+    "Lens Blur": {
+      "title": "Lens blur",
+      "senko": false
+    },
+    "Lens Correction": {
+      "title": "Lens correction",
+      "senko": false
+    },
+    "Lens Flare": {
+      "title": "Lens flare",
+      "senko": false
+    },
+    "Levels": {
+      "title": "Levels",
+      "senko": false
+    },
+    "Lighting Effects": {
+      "title": "Lighting effects",
+      "senko": false
+    },
+    "Make Selection": {
+      "title": "Make selection",
+      "senko": false
+    },
+    "Match Color": {
+      "title": "Match color",
+      "senko": false
+    },
+    "Maximum": {
+      "title": "Maximum",
+      "senko": false
+    },
+    "Median": {
+      "title": "Median",
+      "senko": false
+    },
+    "Mezzotint": {
+      "title": "Mezzotint",
+      "senko": false
+    },
+    "Minimum": {
+      "title": "Minimum",
+      "senko": false
+    },
+    "Modify Adjustment": {
+      "title": "Edit adjustment",
+      "senko": false
+    },
+    "Mosaic": {
+      "title": "Mosaic",
+      "senko": false
+    },
+    "Mosaic Tiles": {
+      "title": "Mosaic tiles",
+      "senko": false
+    },
+    "Motion Blur": {
+      "title": "Motion blur",
+      "senko": false
+    },
+    "Move": {
+      "title": "Move",
+      "senko": false
+    },
+    "NTSC Colors": {
+      "title": "NTSC colors",
+      "senko": false
+    },
+    "Neon Glow": {
+      "title": "Neon glow",
+      "senko": false
+    },
+    "New Black & White Layer": {
+      "title": "New black and white layer",
+      "senko": false
+    },
+    "New Brightness/Contrast Layer": {
+      "title": "New brightness and contrast layer",
+      "senko": false
+    },
+    "New Channel": {
+      "title": "New channel",
+      "senko": false
+    },
+    "New Channel Mixer Layer": {
+      "title": "New channel mixer layer",
+      "senko": false
+    },
+    "New Color Balance Layer": {
+      "title": "New color balance layer",
+      "senko": false
+    },
+    "New Color Lookup Layer": {
+      "title": "New color lookup layer",
+      "senko": false
+    },
+    "New Curves Layer": {
+      "title": "New curves layer",
+      "senko": false
+    },
+    "New Exposure Layer": {
+      "title": "New exposure layer",
+      "senko": false
+    },
+    "New Gradient Map Layer": {
+      "title": "New gradient map layer",
+      "senko": false
+    },
+    "New Group": {
+      "title": "New group",
+      "senko": false
+    },
+    "New Hue/Saturation Layer": {
+      "title": "New hue and saturation layer",
+      "senko": false
+    },
+    "New Invert Layer": {
+      "title": "New invert layer",
+      "senko": false
+    },
+    "New Layer": {
+      "title": "New layer",
+      "senko": false
+    },
+    "New Levels Layer": {
+      "title": "New levels layer",
+      "senko": false
+    },
+    "New Photo Filter Layer": {
+      "title": "New photo filter layer",
+      "senko": false
+    },
+    "New Posterize Layer": {
+      "title": "New posterize layer",
+      "senko": false
+    },
+    "New Selective Color Layer": {
+      "title": "New selective color layer",
+      "senko": false
+    },
+    "New Shape Layer": {
+      "title": "New shape layer",
+      "senko": false
+    },
+    "New Threshold Layer": {
+      "title": "New threshold layer",
+      "senko": false
+    },
+    "New Type Layer": {
+      "title": "New text layer",
+      "senko": false
+    },
+    "New Vibrance Layer": {
+      "title": "New vibrance layer",
+      "senko": false
+    },
+    "Note Paper": {
+      "title": "Note paper",
+      "senko": false
+    },
+    "Ocean Ripple": {
+      "title": "Ocean ripple",
+      "senko": false
+    },
+    "Offset": {
+      "title": "Offset",
+      "senko": false
+    },
+    "Oil Paint": {
+      "title": "Oil paint",
+      "senko": false
+    },
+    "Open": {
+      "title": "Open",
+      "senko": false
+    },
+    "Paint Daubs": {
+      "title": "Paint daubs",
+      "senko": false
+    },
+    "Palette Knife": {
+      "title": "Palette knife",
+      "senko": false
+    },
+    "Paste": {
+      "title": "Paste",
+      "senko": false
+    },
+    "Patchwork": {
+      "title": "Patchwork",
+      "senko": false
+    },
+    "Path Blur": {
+      "title": "Path blur",
+      "senko": false
+    },
+    "Photo Filter": {
+      "title": "Photo filter",
+      "senko": false
+    },
+    "Photocopy": {
+      "title": "Photocopy",
+      "senko": false
+    },
+    "Picture Frame…": {
+      "title": "Picture frame",
+      "senko": false
+    },
+    "Pinch": {
+      "title": "Pinch",
+      "senko": false
+    },
+    "Place Embedded": {
+      "title": "Place image",
+      "senko": false
+    },
+    "Plaster": {
+      "title": "Plaster",
+      "senko": false
+    },
+    "Plastic Wrap": {
+      "title": "Plastic wrap",
+      "senko": false
+    },
+    "Pointillize": {
+      "title": "Pointillize",
+      "senko": false
+    },
+    "Polar Coordinates": {
+      "title": "Polar coordinates",
+      "senko": false
+    },
+    "Poster Edges": {
+      "title": "Poster edges",
+      "senko": false
+    },
+    "Posterize": {
+      "title": "Posterize",
+      "senko": false
+    },
+    "Radial Blur": {
+      "title": "Radial blur",
+      "senko": false
+    },
+    "Rectangular Marquee": {
+      "title": "Rectangle selection",
+      "senko": false
+    },
+    "Reduce Noise": {
+      "title": "Reduce noise",
+      "senko": false
+    },
+    "Relight": {
+      "title": "Relight",
+      "senko": false
+    },
+    "Rename Layer": {
+      "title": "Rename layer",
+      "senko": false
+    },
+    "Reorder Layers": {
+      "title": "Reorder layers",
+      "senko": false
+    },
+    "Replace Color": {
+      "title": "Replace color",
+      "senko": false
+    },
+    "Reticulation": {
+      "title": "Reticulation",
+      "senko": false
+    },
+    "Ripple": {
+      "title": "Ripple",
+      "senko": false
+    },
+    "Rotate Canvas": {
+      "title": "Rotate canvas",
+      "senko": false
+    },
+    "Rough Pastels": {
+      "title": "Rough pastels",
+      "senko": false
+    },
+    "Select All": {
+      "title": "Select all",
+      "senko": false
+    },
+    "Selective Color": {
+      "title": "Selective color",
+      "senko": false
+    },
+    "Senko Edit": {
+      "title": "Senko edit",
+      "senko": true
+    },
+    "Shadows/Highlights": {
+      "title": "Shadows and highlights",
+      "senko": false
+    },
+    "Shape Blur": {
+      "title": "Shape blur",
+      "senko": false
+    },
+    "Sharpen": {
+      "title": "Sharpen",
+      "senko": false
+    },
+    "Sharpen Edges": {
+      "title": "Sharpen edges",
+      "senko": false
+    },
+    "Sharpen More": {
+      "title": "Sharpen more",
+      "senko": false
+    },
+    "Shear": {
+      "title": "Shear",
+      "senko": false
+    },
+    "Smart Blur": {
+      "title": "Smart blur",
+      "senko": false
+    },
+    "Smart Sharpen": {
+      "title": "Smart sharpen",
+      "senko": false
+    },
+    "Smudge Stick": {
+      "title": "Smudge stick",
+      "senko": false
+    },
+    "Solarize": {
+      "title": "Solarize",
+      "senko": false
+    },
+    "Spatter": {
+      "title": "Spatter",
+      "senko": false
+    },
+    "Spherize": {
+      "title": "Spherize",
+      "senko": false
+    },
+    "Spin Blur": {
+      "title": "Spin blur",
+      "senko": false
+    },
+    "Sponge": {
+      "title": "Sponge",
+      "senko": false
+    },
+    "Sprayed Strokes": {
+      "title": "Sprayed strokes",
+      "senko": false
+    },
+    "Stained Glass": {
+      "title": "Stained glass",
+      "senko": false
+    },
+    "Stamp": {
+      "title": "Stamp",
+      "senko": false
+    },
+    "Stroke Path": {
+      "title": "Stroke path",
+      "senko": false
+    },
+    "Sumi-e": {
+      "title": "Sumi-e",
+      "senko": false
+    },
+    "Surface Blur": {
+      "title": "Surface blur",
+      "senko": false
+    },
+    "Texturizer": {
+      "title": "Texturizer",
+      "senko": false
+    },
+    "Threshold": {
+      "title": "Threshold",
+      "senko": false
+    },
+    "Tiles": {
+      "title": "Tiles",
+      "senko": false
+    },
+    "Tilt-Shift": {
+      "title": "Tilt-shift",
+      "senko": false
+    },
+    "Torn Edges": {
+      "title": "Torn edges",
+      "senko": false
+    },
+    "Trace Contour": {
+      "title": "Trace contour",
+      "senko": false
+    },
+    "Tree…": {
+      "title": "Tree",
+      "senko": false
+    },
+    "Twirl": {
+      "title": "Twirl",
+      "senko": false
+    },
+    "Underpainting": {
+      "title": "Underpainting",
+      "senko": false
+    },
+    "Unsharp Mask": {
+      "title": "Unsharp mask",
+      "senko": false
+    },
+    "Vibrance": {
+      "title": "Vibrance",
+      "senko": false
+    },
+    "Water Paper": {
+      "title": "Water paper",
+      "senko": false
+    },
+    "Watercolor": {
+      "title": "Watercolor",
+      "senko": false
+    },
+    "Wave": {
+      "title": "Wave",
+      "senko": false
+    },
+    "Wind": {
+      "title": "Wind",
+      "senko": false
+    },
+    "Work Path": {
+      "title": "Work path",
+      "senko": false
+    },
+    "ZigZag": {
+      "title": "Zigzag",
+      "senko": false
+    }
+  }
+}

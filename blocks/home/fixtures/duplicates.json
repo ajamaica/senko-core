@@ -1,0 +1,4 @@
+{"v":1,"accessories":[
+ {"name":"Lamp","room":"Kitchen","power":true,"writable":["power"]},
+ {"name":"Desk","room":"Office","power":true,"writable":["power"]},
+ {"name":" lamp ","room":"Hall","power":false,"writable":["power"]}]}

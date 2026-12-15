@@ -1,0 +1,19 @@
+{
+  "comment": "Bytes Sheets (GridCraft and its bridge) adds to libsenko_core per shipping slice (design §10): the same link with and without ss_call referenced, Videos, Images and Presentations in both. docsBytes is what Docs (WordCraft and its bridge) adds on top of Sheets: on iOS the link with wd_call referenced minus the one without; on Android the link without code_jni.c minus the same link also without docs_jni.c. codeBytes is what Code (the Lapce-based editor engine and its bridge) adds on top of everything else: on iOS the link with se_call referenced minus the one without; on Android the shipped .so minus the same link without code_jni.c. Sheets is measured without Docs or Code on both slices, and Docs without Code, so the crates they share count for the earlier engine. codeLaterBytes is what Code's later git phase would add (git2 with libgit2 and OpenSSL, and russh): the size probe src/shared/core/code/probe, built with the release profile and never linked into the apps, linked with its clone, push and SSH exec entry points referenced, minus the same link with only its standard-library baseline referenced. Code has no budget yet; codeBytes and codeLaterBytes are recorded by the first run with SENKO_WRITE_SIZE=1 and are absent until then. docsBudgetBytes is Docs' budget. totalBytes is all of libsenko_core in that slice, Docs and Code included. scripts/tests/test_senko_core_size.sh measures; SENKO_WRITE_SIZE=1 records. Budgets change only with the user's agreement (2026-10-13: 10 MiB each for Sheets and Docs per slice).",
+  "slices": {
+    "ios-arm64": {
+      "budgetBytes": 10485760,
+      "sheetsBytes": 5974616,
+      "totalBytes": 65421712,
+      "docsBytes": 9086944,
+      "docsBudgetBytes": 10485760
+    },
+    "android-arm64-v8a": {
+      "budgetBytes": 10485760,
+      "sheetsBytes": 5957344,
+      "totalBytes": 67024792,
+      "docsBytes": 8967680,
+      "docsBudgetBytes": 10485760
+    }
+  }
+}

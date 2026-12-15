@@ -1,0 +1,18 @@
+{
+  "comment": "Publishes diagnostics for a file when it opens or changes: an error on line 10, a warning on line 2, and one at column 999 of line 0 (positions from a server are not trusted).",
+  "capabilities": {
+    "positionEncoding": "utf-16",
+    "textDocumentSync": {"openClose": true, "change": 2, "save": {"includeText": false}}
+  },
+  "on": {
+    "textDocument/didOpen": {"notify": [{"method": "textDocument/publishDiagnostics", "params": {"uri": "{{uri}}", "version": "{{version}}", "diagnostics": [
+      {"range": {"start": {"line": 10, "character": 0}, "end": {"line": 10, "character": 4}}, "severity": 1, "message": "undefined name 'boom'", "source": "fake", "code": "E0001"},
+      {"range": {"start": {"line": 2, "character": 0}, "end": {"line": 2, "character": 1}}, "severity": 2, "message": "unused import", "source": "fake", "code": 401},
+      {"range": {"start": {"line": 0, "character": 999}, "end": {"line": 0, "character": 1000}}, "severity": 3, "message": "past the end of the line"}
+    ]}}]},
+    "textDocument/didChange": {"notify": [{"method": "textDocument/publishDiagnostics", "params": {"uri": "{{uri}}", "version": "{{version}}", "diagnostics": [
+      {"range": {"start": {"line": 10, "character": 0}, "end": {"line": 10, "character": 4}}, "severity": 1, "message": "undefined name 'boom'", "source": "fake", "code": "E0001"}
+    ]}}]},
+    "textDocument/didClose": {"notify": [{"method": "textDocument/publishDiagnostics", "params": {"uri": "{{uri}}", "diagnostics": []}}]}
+  }
+}

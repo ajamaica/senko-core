@@ -1,0 +1,446 @@
+{
+ "cases": [
+  {
+   "name": "minimal motion",
+   "block": {
+    "v": 1,
+    "time": "2026-10-10T14:05:00Z",
+    "motion": "still"
+   },
+   "valid": true,
+   "expect": {
+    "activity": null,
+    "motion": "still",
+    "orientation": null,
+    "heading_deg": null,
+    "pressure_hpa": null,
+    "altitude_m": null,
+    "light_lux": null,
+    "proximity": null
+   },
+   "time_ms": 1791641100000
+  },
+  {
+   "name": "v 1.0",
+   "block": {
+    "v": 1.0,
+    "time": "2026-10-10T14:05:00Z",
+    "proximity": "far"
+   },
+   "valid": true,
+   "expect": {
+    "activity": null,
+    "motion": null,
+    "orientation": null,
+    "heading_deg": null,
+    "pressure_hpa": null,
+    "altitude_m": null,
+    "light_lux": null,
+    "proximity": "far"
+   },
+   "time_ms": 1791641100000
+  },
+  {
+   "name": "local time is UTC in tests",
+   "block": {
+    "v": 1,
+    "time": "2026-10-10T14:05:00",
+    "light_lux": 0
+   },
+   "valid": true,
+   "expect": {
+    "activity": null,
+    "motion": null,
+    "orientation": null,
+    "heading_deg": null,
+    "pressure_hpa": null,
+    "altitude_m": null,
+    "light_lux": 0,
+    "proximity": null
+   },
+   "time_ms": 1791641100000
+  },
+  {
+   "name": "v missing",
+   "block": {
+    "time": "2026-10-10T14:05:00Z",
+    "motion": "still"
+   },
+   "valid": false
+  },
+  {
+   "name": "v string",
+   "block": {
+    "v": "1",
+    "time": "2026-10-10T14:05:00Z",
+    "motion": "still"
+   },
+   "valid": false
+  },
+  {
+   "name": "v true",
+   "block": {
+    "v": true,
+    "time": "2026-10-10T14:05:00Z",
+    "motion": "still"
+   },
+   "valid": false
+  },
+  {
+   "name": "v 1.5",
+   "block": {
+    "v": 1.5,
+    "time": "2026-10-10T14:05:00Z",
+    "motion": "still"
+   },
+   "valid": false
+  },
+  {
+   "name": "time missing",
+   "block": {
+    "v": 1,
+    "motion": "still"
+   },
+   "valid": false
+  },
+  {
+   "name": "time date only",
+   "block": {
+    "v": 1,
+    "time": "2026-10-10",
+    "motion": "still"
+   },
+   "valid": false
+  },
+  {
+   "name": "time bad offset",
+   "block": {
+    "v": 1,
+    "time": "2026-10-10T14:05:00+18:01",
+    "motion": "still"
+   },
+   "valid": false
+  },
+  {
+   "name": "time number",
+   "block": {
+    "v": 1,
+    "time": 1791727500,
+    "motion": "still"
+   },
+   "valid": false
+  },
+  {
+   "name": "no readings",
+   "block": {
+    "v": 1,
+    "time": "2026-10-10T14:05:00Z"
+   },
+   "valid": false
+  },
+  {
+   "name": "only invalid readings",
+   "block": {
+    "v": 1,
+    "time": "2026-10-10T14:05:00Z",
+    "motion": "Still",
+    "heading_deg": "90",
+    "light_lux": null,
+    "proximity": true
+   },
+   "valid": false
+  },
+  {
+   "name": "enum case and space",
+   "block": {
+    "v": 1,
+    "time": "2026-10-10T14:05:00Z",
+    "activity": "Walking",
+    "motion": "still ",
+    "orientation": "face_up"
+   },
+   "valid": true,
+   "expect": {
+    "activity": null,
+    "motion": null,
+    "orientation": "face_up",
+    "heading_deg": null,
+    "pressure_hpa": null,
+    "altitude_m": null,
+    "light_lux": null,
+    "proximity": null
+   },
+   "time_ms": 1791641100000
+  },
+  {
+   "name": "all enums",
+   "block": {
+    "v": 1,
+    "time": "2026-10-10T14:05:00Z",
+    "activity": "automotive",
+    "motion": "vigorous",
+    "orientation": "landscape_right",
+    "proximity": "near"
+   },
+   "valid": true,
+   "expect": {
+    "activity": "automotive",
+    "motion": "vigorous",
+    "orientation": "landscape_right",
+    "heading_deg": null,
+    "pressure_hpa": null,
+    "altitude_m": null,
+    "light_lux": null,
+    "proximity": "near"
+   },
+   "time_ms": 1791641100000
+  },
+  {
+   "name": "heading rounding",
+   "block": {
+    "v": 1,
+    "time": "2026-10-10T14:05:00Z",
+    "heading_deg": 359.5
+   },
+   "valid": true,
+   "expect": {
+    "activity": null,
+    "motion": null,
+    "orientation": null,
+    "heading_deg": 0,
+    "pressure_hpa": null,
+    "altitude_m": null,
+    "light_lux": null,
+    "proximity": null
+   },
+   "time_ms": 1791641100000
+  },
+  {
+   "name": "heading 360",
+   "block": {
+    "v": 1,
+    "time": "2026-10-10T14:05:00Z",
+    "heading_deg": 360
+   },
+   "valid": true,
+   "expect": {
+    "activity": null,
+    "motion": null,
+    "orientation": null,
+    "heading_deg": 0,
+    "pressure_hpa": null,
+    "altitude_m": null,
+    "light_lux": null,
+    "proximity": null
+   },
+   "time_ms": 1791641100000
+  },
+  {
+   "name": "heading half up",
+   "block": {
+    "v": 1,
+    "time": "2026-10-10T14:05:00Z",
+    "heading_deg": 89.5
+   },
+   "valid": true,
+   "expect": {
+    "activity": null,
+    "motion": null,
+    "orientation": null,
+    "heading_deg": 90,
+    "pressure_hpa": null,
+    "altitude_m": null,
+    "light_lux": null,
+    "proximity": null
+   },
+   "time_ms": 1791641100000
+  },
+  {
+   "name": "heading out of range",
+   "block": {
+    "v": 1,
+    "time": "2026-10-10T14:05:00Z",
+    "heading_deg": 360.5,
+    "motion": "still"
+   },
+   "valid": true,
+   "expect": {
+    "activity": null,
+    "motion": "still",
+    "orientation": null,
+    "heading_deg": null,
+    "pressure_hpa": null,
+    "altitude_m": null,
+    "light_lux": null,
+    "proximity": null
+   },
+   "time_ms": 1791641100000
+  },
+  {
+   "name": "heading negative",
+   "block": {
+    "v": 1,
+    "time": "2026-10-10T14:05:00Z",
+    "heading_deg": -0.1,
+    "motion": "still"
+   },
+   "valid": true,
+   "expect": {
+    "activity": null,
+    "motion": "still",
+    "orientation": null,
+    "heading_deg": null,
+    "pressure_hpa": null,
+    "altitude_m": null,
+    "light_lux": null,
+    "proximity": null
+   },
+   "time_ms": 1791641100000
+  },
+  {
+   "name": "range boundaries in",
+   "block": {
+    "v": 1,
+    "time": "2026-10-10T14:05:00Z",
+    "pressure_hpa": 300,
+    "altitude_m": -500,
+    "light_lux": 200000
+   },
+   "valid": true,
+   "expect": {
+    "activity": null,
+    "motion": null,
+    "orientation": null,
+    "heading_deg": null,
+    "pressure_hpa": 300,
+    "altitude_m": -500,
+    "light_lux": 200000,
+    "proximity": null
+   },
+   "time_ms": 1791641100000
+  },
+  {
+   "name": "range boundaries in high",
+   "block": {
+    "v": 1,
+    "time": "2026-10-10T14:05:00Z",
+    "pressure_hpa": 1100,
+    "altitude_m": 9000
+   },
+   "valid": true,
+   "expect": {
+    "activity": null,
+    "motion": null,
+    "orientation": null,
+    "heading_deg": null,
+    "pressure_hpa": 1100,
+    "altitude_m": 9000,
+    "light_lux": null,
+    "proximity": null
+   },
+   "time_ms": 1791641100000
+  },
+  {
+   "name": "range boundaries out",
+   "block": {
+    "v": 1,
+    "time": "2026-10-10T14:05:00Z",
+    "pressure_hpa": 299.9,
+    "altitude_m": 9000.1,
+    "light_lux": -1,
+    "motion": "still"
+   },
+   "valid": true,
+   "expect": {
+    "activity": null,
+    "motion": "still",
+    "orientation": null,
+    "heading_deg": null,
+    "pressure_hpa": null,
+    "altitude_m": null,
+    "light_lux": null,
+    "proximity": null
+   },
+   "time_ms": 1791641100000
+  },
+  {
+   "name": "numbers are not rounded",
+   "block": {
+    "v": 1,
+    "time": "2026-10-10T14:05:00Z",
+    "pressure_hpa": 1013.27,
+    "altitude_m": 12.6,
+    "light_lux": 0.5
+   },
+   "valid": true,
+   "expect": {
+    "activity": null,
+    "motion": null,
+    "orientation": null,
+    "heading_deg": null,
+    "pressure_hpa": 1013.27,
+    "altitude_m": 12.6,
+    "light_lux": 0.5,
+    "proximity": null
+   },
+   "time_ms": 1791641100000
+  },
+  {
+   "name": "booleans are not numbers",
+   "block": {
+    "v": 1,
+    "time": "2026-10-10T14:05:00Z",
+    "light_lux": true,
+    "altitude_m": false,
+    "motion": "still"
+   },
+   "valid": true,
+   "expect": {
+    "activity": null,
+    "motion": "still",
+    "orientation": null,
+    "heading_deg": null,
+    "pressure_hpa": null,
+    "altitude_m": null,
+    "light_lux": null,
+    "proximity": null
+   },
+   "time_ms": 1791641100000
+  },
+  {
+   "name": "unknown keys ignored",
+   "block": {
+    "v": 1,
+    "time": "2026-10-10T14:05:00Z",
+    "motion": "still",
+    "extra": {
+     "a": 1
+    },
+    "steps": 10
+   },
+   "valid": true,
+   "expect": {
+    "activity": null,
+    "motion": "still",
+    "orientation": null,
+    "heading_deg": null,
+    "pressure_hpa": null,
+    "altitude_m": null,
+    "light_lux": null,
+    "proximity": null
+   },
+   "time_ms": 1791641100000
+  },
+  {
+   "name": "array body",
+   "block": [
+    {
+     "v": 1,
+     "time": "2026-10-10T14:05:00Z",
+     "motion": "still"
+    }
+   ],
+   "valid": false
+  }
+ ]
+}

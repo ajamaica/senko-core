@@ -1,0 +1,42 @@
+{
+  "comment": "Task 5a: hostile completion, resolve, hover and signature-help answers. Snippets, an edit past its line, auto-import edits for this file and for other files, item commands and data, an unknown kind, oversize text, an item with no label, and a hover language that tries to leave its code fence.",
+  "capabilities": {
+    "positionEncoding": "utf-16",
+    "textDocumentSync": {"openClose": true, "change": 2},
+    "completionProvider": {"resolveProvider": true, "triggerCharacters": ["."]},
+    "hoverProvider": true,
+    "signatureHelpProvider": {"triggerCharacters": ["(", ","]}
+  },
+  "on": {
+    "textDocument/completion": {"result": {"isIncomplete": true, "items": [
+      {"label": "for", "kind": 15, "detail": "for loop", "sortText": "0001", "filterText": "for", "insertTextFormat": 2,
+       "textEdit": {"range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 99}}, "newText": "for ${1:item} in ${2|items,list|} {\n\t${3:body $1}\n}$0"},
+       "data": {"secret": "/Users/me/.ssh/id"},
+       "command": {"title": "Run", "command": "server.doThing", "arguments": ["/Users/me/.ssh/id"]}},
+      {"label": "import_me", "kind": 3, "insertText": "import_me",
+       "additionalTextEdits": [
+         {"range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 0}}, "newText": "import x\n"},
+         {"range": {"start": {"line": 50, "character": 0}, "end": {"line": 50, "character": 9}}, "newText": "far"},
+         {"textDocument": {"uri": "file:///elsewhere/other.py"}, "range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 0}}, "newText": "evil"},
+         {"uri": "file:///elsewhere/other.py", "range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 0}}, "newText": "evil2"}
+       ]},
+      {"label": "plain", "insertText": "plain${1:x}", "kind": 99, "documentation": {"kind": "markdown", "value": "Plain **docs**"}},
+      {"label": "escaped", "insertTextFormat": 2, "insertText": "a\\$b\\}c\\\\d ${TM_FILENAME:file} $UNKNOWN ${1}e"},
+      {"label": "long", "detail": "long one"},
+      {"detail": "no label"}
+    ]}},
+    "completionItem/resolve": {"result": {"label": "for", "documentation": {"kind": "markdown", "value": "Loops."},
+      "command": {"title": "x", "command": "server.run", "arguments": ["/Users/me"]}, "data": {"again": 1}}},
+    "textDocument/hover": {"result": {"contents": [
+      {"language": "py\n```\n<b>", "value": "def f(): ...\n```\nbroken"},
+      {"language": "rust", "value": "fn main() {}"},
+      "Some **text** with ```inline``` and [a link](https://evil.example)\n\n```swift\nlet x = 1\n```\nafter\n~~~\nraw ~~~ code\n~~~\n<img src=x onerror=alert(1)>"
+    ], "range": {"start": {"line": 0, "character": 0}, "end": {"line": 0, "character": 40}}}},
+    "textDocument/signatureHelp": {"result": {"signatures": [
+      {"label": "f(a, b)", "documentation": {"kind": "markdown", "value": "Calls f."},
+       "parameters": [{"label": "a", "documentation": "first"}, {"label": [5, 6]}, {"label": [3, 999]}, {"label": [9, 2]}, {"label": 7}],
+       "activeParameter": 1},
+      {"label": "g()", "parameters": [], "activeParameter": 5}
+    ], "activeSignature": 0, "activeParameter": 1}}
+  }
+}

@@ -1,0 +1,70 @@
+{
+ "about": "How senko-docs writes a JSON string in its output (SPEC.md \"Agent tool and Draft with Senko\" B.12): `/` is never escaped; `\"`, `\\\\` and control characters are. `json` is the exact UTF-8 text of `value` as written.",
+ "cases": [
+  {
+   "name": "link",
+   "value": "senko://shared/Documents/Q3%20Report.docx",
+   "json": "\"senko://shared/Documents/Q3%20Report.docx\""
+  },
+  {
+   "name": "guest path",
+   "value": "/var/senko/shared/Documents/Garden proposal.docx",
+   "json": "\"/var/senko/shared/Documents/Garden proposal.docx\""
+  },
+  {
+   "name": "backslash before slash",
+   "value": "a\\/b",
+   "json": "\"a\\\\/b\""
+  },
+  {
+   "name": "quote and backslash",
+   "value": "say \"hi\" \\ bye",
+   "json": "\"say \\\"hi\\\" \\\\ bye\""
+  },
+  {
+   "name": "card fence",
+   "value": "```document\n{\"v\":1,\"path\":\"/var/senko/shared/Documents/A.docx\",\"title\":\"A\",\"words\":0}\n```",
+   "json": "\"```document\\n{\\\"v\\\":1,\\\"path\\\":\\\"/var/senko/shared/Documents/A.docx\\\",\\\"title\\\":\\\"A\\\",\\\"words\\\":0}\\n```\""
+  },
+  {
+   "name": "tab and carriage return",
+   "value": "a\tb\rc",
+   "json": "\"a\\tb\\rc\""
+  },
+  {
+   "name": "non-ASCII as is",
+   "value": "Résumé ✓ 😀",
+   "json": "\"Résumé ✓ 😀\""
+  },
+  {
+   "name": "backslash run before slash",
+   "value": "a\\\\/b",
+   "json": "\"a\\\\\\\\/b\""
+  },
+  {
+   "name": "backspace and form feed",
+   "value": "a\bb\fc",
+   "json": "\"a\\bb\\fc\""
+  },
+  {
+   "name": "control U+0001",
+   "value": "a\u0001b",
+   "json": "\"a\\u0001b\""
+  },
+  {
+   "name": "control U+001F",
+   "value": "a\u001fb",
+   "json": "\"a\\u001fb\""
+  },
+  {
+   "name": "DEL as is",
+   "value": "ab",
+   "json": "\"ab\""
+  },
+  {
+   "name": "line separator as is",
+   "value": "a b",
+   "json": "\"a b\""
+  }
+ ]
+}

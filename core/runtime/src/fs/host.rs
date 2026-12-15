@@ -1,0 +1,599 @@
+//! Directory-relative host mount operations. Guest names never become absolute
+//! host paths, and every traversed directory rejects host symlinks.
+use super::*;
+use rustix::fs::{self as host, AtFlags, Mode, OFlags};
+use std::{collections::BTreeSet, fs::File, os::unix::fs::FileExt};
+pub(super) type Identity = (u64, u64);
+pub(super) struct HostDirectory {
+    root: File,
+    identities: RefCell<BTreeMap<String, Identity>>,
+    dirty: RefCell<BTreeSet<String>>,
+    dirty_dirs: RefCell<BTreeSet<String>>,
+    dirty_open: RefCell<BTreeMap<Identity, Rc<File>>>,
+}
+fn errno(error: impl Into<std::io::Error>) -> i64 {
+    use std::io::ErrorKind;
+    match error.into().kind() {
+        ErrorKind::NotFound => -2,
+        ErrorKind::PermissionDenied => -13,
+        ErrorKind::AlreadyExists => -17,
+        ErrorKind::NotADirectory => -20,
+        ErrorKind::IsADirectory => -21,
+        ErrorKind::DirectoryNotEmpty => -39,
+        ErrorKind::ReadOnlyFilesystem => -30,
+        ErrorKind::StorageFull => -28,
+        ErrorKind::InvalidInput => -22,
+        ErrorKind::OutOfMemory => -12,
+        ErrorKind::Unsupported => -95,
+        ErrorKind::WouldBlock => -11,
+        _ => -5,
+    }
+}
+fn flags(write: bool) -> OFlags {
+    (if write { OFlags::WRONLY } else { OFlags::RDONLY }) | OFlags::NOFOLLOW | OFlags::CLOEXEC | OFlags::NONBLOCK
+}
+pub(super) struct PinnedFile {
+    read: Rc<File>,
+    writer: RefCell<Option<Rc<File>>>,
+}
+impl PinnedFile {
+    pub fn writable(&self) -> bool {
+        self.writer.borrow().is_some()
+    }
+}
+/// What a link cleanup did: how many links went, and the ones that could not
+/// be removed, by path relative to the mount root.
+#[derive(Default, Debug)]
+pub(super) struct LinkSweep {
+    pub removed: usize,
+    pub failed: Vec<String>,
+}
+pub(super) struct Snapshot {
+    pub entries: BTreeMap<String, (Identity, Node)>,
+    pub bytes: usize,
+}
+fn identity(file: &File) -> Result<Identity> {
+    use std::os::unix::fs::MetadataExt;
+    let metadata = file.metadata().map_err(errno)?;
+    Ok((metadata.dev(), metadata.ino()))
+}
+fn snapshot_node(metadata: &std::fs::Metadata, contents: Contents) -> Node {
+    use std::os::unix::fs::MetadataExt;
+    Node {
+        contents,
+        mode: metadata.mode(),
+        uid: 0,
+        gid: 0,
+        mtime: [metadata.mtime() as u64, metadata.mtime_nsec() as u64],
+        atime: [metadata.atime() as u64, metadata.atime_nsec() as u64],
+        ctime: [metadata.ctime() as u64, metadata.ctime_nsec() as u64],
+    }
+}
+impl HostDirectory {
+    pub fn staging_dirs(&self, relative: &str, created: &mut Vec<(String, bool)>) -> Result<()> {
+        let mut directory = self.root.try_clone().map_err(errno)?;
+        let mut current = String::new();
+        for part in relative.split('/').filter(|part| !part.is_empty()) {
+            if part == "." || part == ".." || part.contains('\0') {
+                return Err(-22);
+            }
+            if !current.is_empty() {
+                current.push('/');
+            }
+            current.push_str(part);
+            match host::statat(&directory, part, AtFlags::SYMLINK_NOFOLLOW) {
+                Ok(stat) if host::FileType::from_raw_mode(stat.st_mode) == host::FileType::Directory => {}
+                Err(error) if error == rustix::io::Errno::NOENT => {
+                    host::mkdirat(&directory, part, Mode::from_raw_mode(0o700)).map_err(errno)?;
+                    created.push((current.clone(), true));
+                }
+                _ => return Err(-20),
+            }
+            directory = File::from(host::openat(&directory, part, flags(false) | OFlags::DIRECTORY, Mode::empty()).map_err(errno)?);
+            self.identities.borrow_mut().insert(current.clone(), identity(&directory)?);
+        }
+        Ok(())
+    }
+
+    pub fn validate_native_path(&self, source: &Path, relative: &str, missing: bool) -> Result<()> {
+        let current = File::from(host::open(source, flags(false) | OFlags::DIRECTORY, Mode::empty()).map_err(errno)?);
+        if identity(&current)? != identity(&self.root)? {
+            return Err(-116);
+        }
+        if relative.is_empty() {
+            return Ok(());
+        }
+        let (parent, leaf) = self.parent(relative)?;
+        self.verify(relative, &parent, &leaf, missing)?;
+        match host::statat(&parent, leaf, AtFlags::SYMLINK_NOFOLLOW) {
+            Ok(stat) if matches!(host::FileType::from_raw_mode(stat.st_mode), host::FileType::RegularFile | host::FileType::Directory) => {
+                Ok(())
+            }
+            Err(error) if missing && error == rustix::io::Errno::NOENT => Ok(()),
+            _ => Err(-95),
+        }
+    }
+
+    pub fn pin(&self, relative: &str, write: bool) -> Result<PinnedFile> {
+        let read = Rc::new(self.file(relative, false)?);
+        let writer = if write { Some(Rc::new(self.file(relative, true)?)) } else { None };
+        Ok(PinnedFile { read, writer: RefCell::new(writer) })
+    }
+    pub fn upgrade(&self, relative: &str, pinned: &PinnedFile) -> Result<()> {
+        if pinned.writer.borrow().is_none() {
+            let file = self.file(relative, true)?;
+            if identity(&file)? != identity(&pinned.read)? {
+                return Err(-116);
+            }
+            *pinned.writer.borrow_mut() = Some(Rc::new(file));
+        }
+        Ok(())
+    }
+    pub fn chmod_pinned(&self, pinned: &PinnedFile, mode: u32) -> Result<()> {
+        if mode & 0o6000 != 0 {
+            return Err(-95);
+        }
+        host::fchmod(&*pinned.read, Mode::from_raw_mode((mode & 0o1777) as _)).map_err(errno)?;
+        self.dirty_open.borrow_mut().insert(identity(&pinned.read)?, pinned.read.clone());
+        Ok(())
+    }
+    pub fn times_pinned(&self, pinned: &PinnedFile, atime: [u64; 2], mtime: [u64; 2]) -> Result<()> {
+        let times = host::Timestamps {
+            last_access: host::Timespec { tv_sec: atime[0] as _, tv_nsec: atime[1] as _ },
+            last_modification: host::Timespec { tv_sec: mtime[0] as _, tv_nsec: mtime[1] as _ },
+        };
+        host::futimens(&*pinned.read, &times).map_err(errno)?;
+        self.dirty_open.borrow_mut().insert(identity(&pinned.read)?, pinned.read.clone());
+        Ok(())
+    }
+    pub fn write_pinned(&self, pinned: &PinnedFile, offset: usize, bytes: &[u8]) -> Result<usize> {
+        let writer = pinned.writer.borrow();
+        let file = writer.as_ref().ok_or(-9i64)?;
+        let count = file.write_at(bytes, offset as u64).map_err(errno)?;
+        self.dirty_open.borrow_mut().insert(identity(file)?, file.clone());
+        Ok(count)
+    }
+    pub fn truncate_pinned(&self, pinned: &PinnedFile, length: usize) -> Result<()> {
+        let writer = pinned.writer.borrow();
+        let file = writer.as_ref().ok_or(-9i64)?;
+        file.set_len(length as u64).map_err(errno)?;
+        self.dirty_open.borrow_mut().insert(identity(file)?, file.clone());
+        Ok(())
+    }
+    pub fn identities(&self) -> BTreeMap<String, Identity> {
+        self.identities.borrow().clone()
+    }
+    pub fn replace_identities(&self, identities: BTreeMap<String, Identity>) {
+        *self.identities.borrow_mut() = identities;
+    }
+    /// Read only through retained directory capabilities. A concurrent host rename
+    /// cannot turn a directory or regular file into a followed host symlink.
+    pub fn snapshot(&self, source: &Path, budget: usize) -> Result<Snapshot> {
+        let current = File::from(host::open(source, flags(false) | OFlags::DIRECTORY, Mode::empty()).map_err(errno)?);
+        if identity(&current)? != identity(&self.root)? {
+            return Err(-116);
+        }
+        let mut snapshot = Snapshot { entries: BTreeMap::new(), bytes: 0 };
+        let metadata = self.root.metadata().map_err(errno)?;
+        snapshot.entries.insert(String::new(), (identity(&self.root)?, snapshot_node(&metadata, Contents::Dir)));
+        Self::snapshot_dir(&self.root, "", 0, budget, &mut snapshot, &mut BTreeMap::new())?;
+        Ok(snapshot)
+    }
+    fn snapshot_dir(
+        directory: &File,
+        relative: &str,
+        depth: usize,
+        budget: usize,
+        snapshot: &mut Snapshot,
+        links: &mut BTreeMap<Identity, Node>,
+    ) -> Result<()> {
+        if depth > 64 {
+            return Err(-36);
+        }
+        let entries = host::Dir::read_from(directory).map_err(errno)?;
+        for entry in entries {
+            let entry = entry.map_err(errno)?;
+            let name = entry.file_name().to_str().map_err(|_| -84i64)?;
+            if name == "." || name == ".." {
+                continue;
+            }
+            let path = if relative.is_empty() { name.to_owned() } else { format!("{relative}/{name}") };
+            if path.len() > 4095 || snapshot.entries.len() >= 16384 {
+                return Err(-28);
+            }
+            let stat = host::statat(directory, name, AtFlags::SYMLINK_NOFOLLOW).map_err(errno)?;
+            let expected = (stat.st_dev as u64, stat.st_ino as u64);
+            let kind = host::FileType::from_raw_mode(stat.st_mode);
+            if kind == host::FileType::Symlink {
+                let target = host::readlinkat(directory, name, Vec::new()).map_err(errno)?.into_string().map_err(|_| -84i64)?;
+                if target.len() > 4096 {
+                    return Err(-36);
+                }
+                if Self::identity(directory, name)? != expected {
+                    return Err(-116);
+                }
+                let mut node = Node::new(Contents::Symlink(target), stat.st_mode as u32);
+                node.mtime = [stat.st_mtime as u64, stat.st_mtime_nsec as u64];
+                node.atime = [stat.st_atime as u64, stat.st_atime_nsec as u64];
+                snapshot.entries.insert(path, (expected, node));
+                continue;
+            }
+            if !matches!(kind, host::FileType::Directory | host::FileType::RegularFile) {
+                return Err(-95);
+            }
+            let file = File::from(
+                host::openat(
+                    directory,
+                    name,
+                    flags(false) | if kind == host::FileType::Directory { OFlags::DIRECTORY } else { OFlags::empty() },
+                    Mode::empty(),
+                )
+                .map_err(errno)?,
+            );
+            let metadata = file.metadata().map_err(errno)?;
+            if identity(&file)? != expected
+                || metadata.is_dir() != (kind == host::FileType::Directory)
+                || (!metadata.is_dir() && !metadata.is_file())
+            {
+                return Err(-116);
+            }
+            if metadata.is_dir() {
+                snapshot.entries.insert(path.clone(), (expected, snapshot_node(&metadata, Contents::Dir)));
+                Self::snapshot_dir(&file, &path, depth + 1, budget, snapshot, links)?;
+            } else if let Some(node) = links.get(&expected) {
+                snapshot.entries.insert(path, (expected, node.clone()));
+            } else {
+                let remaining = budget.saturating_sub(snapshot.bytes);
+                if metadata.len() > remaining as u64 {
+                    return Err(-28);
+                }
+                let mut bytes = Vec::new();
+                (&file).take(remaining as u64 + 1).read_to_end(&mut bytes).map_err(errno)?;
+                let after = file.metadata().map_err(errno)?;
+                if bytes.len() > remaining {
+                    return Err(-28);
+                }
+                if after.len() != metadata.len() || after.modified().ok() != metadata.modified().ok() {
+                    return Err(-116);
+                }
+                snapshot.bytes += bytes.len();
+                let node = snapshot_node(&metadata, Contents::File(bytes.into()));
+                links.insert(expected, node.clone());
+                snapshot.entries.insert(path, (expected, node));
+            }
+        }
+        Ok(())
+    }
+
+    pub fn safe_link_target(&self, relative: &str) -> Result<()> {
+        if relative.is_empty() {
+            return Ok(());
+        }
+        let mut directory = self.root.try_clone().map_err(errno)?;
+        let parts: Vec<_> = relative.split('/').collect();
+        for (index, part) in parts.iter().enumerate() {
+            let stat = match host::statat(&directory, *part, AtFlags::SYMLINK_NOFOLLOW) {
+                Ok(stat) => stat,
+                Err(error) if error == rustix::io::Errno::NOENT => return Ok(()),
+                Err(error) => return Err(errno(error)),
+            };
+            let kind = host::FileType::from_raw_mode(stat.st_mode);
+            if !matches!(kind, host::FileType::RegularFile | host::FileType::Directory) {
+                return Err(-95);
+            }
+            if index + 1 < parts.len() {
+                directory = File::from(host::openat(&directory, *part, flags(false) | OFlags::DIRECTORY, Mode::empty()).map_err(errno)?);
+            }
+        }
+        Ok(())
+    }
+    /// Remove every host symlink below the root that `keep(parent, target)`
+    /// refuses, never following one. Only real directories are entered, through
+    /// held descriptors; a link is removed as a name. Never fails: a link that
+    /// is gone already counts as removed, a folder that cannot be opened is not
+    /// entered, and a link that cannot be removed is reported in `failed` (its
+    /// path relative to the root) so the caller can keep it out of the guest.
+    pub fn remove_links_unless(&self, keep: &dyn Fn(&str, &str) -> bool) -> LinkSweep {
+        let mut sweep = LinkSweep::default();
+        Self::remove_links_in(&self.root, "", 0, keep, &mut sweep);
+        sweep
+    }
+    fn remove_links_in(directory: &File, relative: &str, depth: usize, keep: &dyn Fn(&str, &str) -> bool, sweep: &mut LinkSweep) {
+        if depth > 64 {
+            return; // The import refuses a tree this deep anyway.
+        }
+        let mut names = Vec::new();
+        let Ok(entries) = host::Dir::read_from(directory) else {
+            return;
+        };
+        for entry in entries.flatten() {
+            // A name that is not UTF-8 cannot be imported or reached by host code paths.
+            if let Ok(name) = entry.file_name().to_str()
+                && name != "."
+                && name != ".."
+            {
+                names.push(name.to_owned());
+            }
+        }
+        for name in names {
+            let Ok(stat) = host::statat(directory, name.as_str(), AtFlags::SYMLINK_NOFOLLOW) else {
+                continue;
+            };
+            let path = if relative.is_empty() { name.clone() } else { format!("{relative}/{name}") };
+            match host::FileType::from_raw_mode(stat.st_mode) {
+                host::FileType::Symlink => {
+                    let target = match host::readlinkat(directory, name.as_str(), Vec::new()) {
+                        Ok(target) => Some(target),
+                        // Gone, or no longer a link: nothing to remove.
+                        Err(error) if error == rustix::io::Errno::NOENT || error == rustix::io::Errno::INVAL => continue,
+                        Err(_) => None,
+                    };
+                    // A target that is not UTF-8, or that cannot be read, cannot be checked, so it cannot be kept.
+                    if target.as_ref().is_some_and(|target| target.to_str().is_ok_and(|target| keep(relative, target))) {
+                        continue;
+                    }
+                    if Self::unlink_link(directory, &name) {
+                        sweep.removed += 1;
+                    } else {
+                        sweep.failed.push(path);
+                    }
+                }
+                host::FileType::Directory => {
+                    if let Ok(child) = host::openat(directory, name.as_str(), flags(false) | OFlags::DIRECTORY, Mode::empty()) {
+                        Self::remove_links_in(&File::from(child), &path, depth + 1, keep, sweep);
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+    /// Unlink a link by name. ENOENT means it is gone already. On EACCES or EPERM
+    /// the held folder gains owner write once and the unlink is tried again.
+    fn unlink_link(directory: &File, name: &str) -> bool {
+        match host::unlinkat(directory, name, AtFlags::empty()) {
+            Ok(()) => true,
+            Err(error) if error == rustix::io::Errno::NOENT => true,
+            Err(error) if error == rustix::io::Errno::ACCESS || error == rustix::io::Errno::PERM => {
+                let Ok(folder) = host::fstat(directory) else {
+                    return false;
+                };
+                // `st_mode` is narrower than u32 on Apple platforms and already u32 elsewhere.
+                #[allow(clippy::unnecessary_cast)]
+                let mode = Mode::from_raw_mode((folder.st_mode as u32 & 0o7777 | 0o300) as _);
+                host::fchmod(directory, mode).is_ok()
+                    && match host::unlinkat(directory, name, AtFlags::empty()) {
+                        Ok(()) => true,
+                        Err(error) => error == rustix::io::Errno::NOENT,
+                    }
+            }
+            Err(_) => false,
+        }
+    }
+    pub fn open(path: &Path) -> Result<Self> {
+        let root = File::from(host::open(path, flags(false) | OFlags::DIRECTORY, Mode::empty()).map_err(errno)?);
+        Ok(Self {
+            root,
+            identities: RefCell::new(BTreeMap::new()),
+            dirty: RefCell::new(BTreeSet::new()),
+            dirty_dirs: RefCell::new(BTreeSet::new()),
+            dirty_open: RefCell::new(BTreeMap::new()),
+        })
+    }
+    fn parent(&self, relative: &str) -> Result<(File, String)> {
+        if relative.is_empty() || !relative.split('/').all(|part| !part.is_empty() && part != "." && part != ".." && !part.contains('\0')) {
+            return Err(-22);
+        }
+        let mut parts: Vec<_> = relative.split('/').collect();
+        let leaf = parts.pop().unwrap().to_owned();
+        let mut directory = self.root.try_clone().map_err(errno)?;
+        for part in parts {
+            directory = File::from(host::openat(&directory, part, flags(false) | OFlags::DIRECTORY, Mode::empty()).map_err(errno)?);
+        }
+        Ok((directory, leaf))
+    }
+    fn identity(parent: &File, name: &str) -> Result<Identity> {
+        let stat = host::statat(parent, name, AtFlags::SYMLINK_NOFOLLOW).map_err(errno)?;
+        Ok((stat.st_dev as u64, stat.st_ino as u64))
+    }
+    pub fn register(&self, relative: &str) -> Result<()> {
+        if relative.is_empty() {
+            self.identities.borrow_mut().insert(String::new(), identity(&self.root)?);
+            return Ok(());
+        }
+        let (parent, leaf) = self.parent(relative)?;
+        self.identities.borrow_mut().insert(relative.into(), Self::identity(&parent, &leaf)?);
+        Ok(())
+    }
+    fn verify(&self, relative: &str, parent: &File, leaf: &str, missing: bool) -> Result<()> {
+        let expected = self.identities.borrow().get(relative).copied();
+        match (Self::identity(parent, leaf), expected) {
+            (Ok(actual), Some(expected)) if actual == expected => Ok(()),
+            (Err(-2), None) if missing => Ok(()),
+            _ => Err(-116), // ESTALE: do not overwrite host changes that have not been imported.
+        }
+    }
+    fn file(&self, relative: &str, write: bool) -> Result<File> {
+        if relative.is_empty() {
+            return self.root.try_clone().map_err(errno);
+        }
+        let (parent, leaf) = self.parent(relative)?;
+        self.verify(relative, &parent, &leaf, false)?;
+        let file = File::from(host::openat(&parent, &leaf, flags(write), Mode::empty()).map_err(errno)?);
+        let metadata = file.metadata().map_err(errno)?;
+        use std::os::unix::fs::MetadataExt;
+        if (!metadata.is_file() && !metadata.is_dir()) || self.identities.borrow().get(relative) != Some(&(metadata.dev(), metadata.ino()))
+        {
+            return Err(-116);
+        }
+        Ok(file)
+    }
+    pub fn write(&self, relative: &str, offset: usize, bytes: &[u8]) -> Result<usize> {
+        let count = self.file(relative, true)?.write_at(bytes, offset as u64).map_err(errno)?;
+        self.dirty.borrow_mut().insert(relative.into());
+        Ok(count)
+    }
+    pub fn truncate(&self, relative: &str, length: usize) -> Result<()> {
+        self.file(relative, true)?.set_len(length as u64).map_err(errno)?;
+        self.dirty.borrow_mut().insert(relative.into());
+        Ok(())
+    }
+    pub fn read(&self, relative: &str, limit: usize) -> Result<Vec<u8>> {
+        let file = self.file(relative, false)?;
+        let metadata = file.metadata().map_err(errno)?;
+        if !metadata.is_file() {
+            return Err(-21);
+        }
+        if metadata.len() > limit as u64 {
+            return Err(-28);
+        }
+        let mut bytes = Vec::new();
+        file.take(limit as u64 + 1).read_to_end(&mut bytes).map_err(errno)?;
+        if bytes.len() > limit {
+            return Err(-28);
+        }
+        Ok(bytes)
+    }
+    pub fn chmod(&self, relative: &str, mode: u32) -> Result<()> {
+        if mode & 0o6000 != 0 {
+            return Err(-95);
+        }
+        host::fchmod(self.file(relative, false)?, Mode::from_raw_mode((mode & 0o1777) as _)).map_err(errno)?;
+        if relative.is_empty() {
+            self.dirty_dirs.borrow_mut().insert(String::new());
+        } else {
+            self.dirty.borrow_mut().insert(relative.into());
+        }
+        Ok(())
+    }
+    pub fn times(&self, relative: &str, atime: [u64; 2], mtime: [u64; 2]) -> Result<()> {
+        let times = host::Timestamps {
+            last_access: host::Timespec { tv_sec: atime[0] as _, tv_nsec: atime[1] as _ },
+            last_modification: host::Timespec { tv_sec: mtime[0] as _, tv_nsec: mtime[1] as _ },
+        };
+        if relative.is_empty() {
+            host::futimens(&self.root, &times).map_err(errno)?;
+            self.dirty_dirs.borrow_mut().insert(String::new());
+        } else {
+            let (parent, leaf) = self.parent(relative)?;
+            self.verify(relative, &parent, &leaf, false)?;
+            let kind = host::FileType::from_raw_mode(host::statat(&parent, &leaf, AtFlags::SYMLINK_NOFOLLOW).map_err(errno)?.st_mode);
+            host::utimensat(&parent, leaf, &times, AtFlags::SYMLINK_NOFOLLOW).map_err(errno)?;
+            if kind != host::FileType::Symlink {
+                self.dirty.borrow_mut().insert(relative.into());
+            }
+            self.changed_parent(relative);
+        }
+        Ok(())
+    }
+    pub fn create(&self, relative: &str, contents: &Contents, mode: u32) -> Result<()> {
+        if mode & 0o6000 != 0 {
+            return Err(-95);
+        }
+        let (parent, leaf) = self.parent(relative)?;
+        self.verify(relative, &parent, &leaf, true)?;
+        match contents {
+            Contents::File(_) => {
+                let file =
+                    host::openat(&parent, &leaf, flags(true) | OFlags::CREATE | OFlags::EXCL, Mode::from_raw_mode((mode & 0o777) as _))
+                        .map_err(errno)?;
+                host::fchmod(file, Mode::from_raw_mode((mode & 0o777) as _)).map_err(errno)?;
+                self.dirty.borrow_mut().insert(relative.into());
+            }
+            Contents::Dir => {
+                host::mkdirat(&parent, &leaf, Mode::from_raw_mode(0o700)).map_err(errno)?;
+                let file = host::openat(&parent, &leaf, flags(false) | OFlags::DIRECTORY, Mode::empty()).map_err(errno)?;
+                host::fchmod(file, Mode::from_raw_mode((mode & 0o1777) as _)).map_err(errno)?;
+                self.dirty_dirs.borrow_mut().insert(relative.into());
+            }
+            Contents::Symlink(target) => host::symlinkat(target, &parent, &leaf).map_err(errno)?,
+            _ => return Err(-95),
+        }
+        self.identities.borrow_mut().insert(relative.into(), Self::identity(&parent, &leaf)?);
+        self.changed_parent(relative);
+        Ok(())
+    }
+    pub fn unlink(&self, relative: &str, directory: bool) -> Result<()> {
+        let (parent, leaf) = self.parent(relative)?;
+        self.verify(relative, &parent, &leaf, false)?;
+        host::unlinkat(&parent, &leaf, if directory { AtFlags::REMOVEDIR } else { AtFlags::empty() }).map_err(errno)?;
+        self.identities.borrow_mut().remove(relative);
+        self.dirty.borrow_mut().remove(relative);
+        self.dirty_dirs.borrow_mut().remove(relative);
+        self.changed_parent(relative);
+        Ok(())
+    }
+    pub fn rename(&self, old: &str, new: &str, no_replace: bool) -> Result<()> {
+        let (old_parent, old_leaf) = self.parent(old)?;
+        let (new_parent, new_leaf) = self.parent(new)?;
+        self.verify(old, &old_parent, &old_leaf, false)?;
+        self.verify(new, &new_parent, &new_leaf, true)?;
+        if no_replace {
+            let flags = host::RenameFlags::NOREPLACE;
+            host::renameat_with(&old_parent, &old_leaf, &new_parent, &new_leaf, flags).map_err(errno)?;
+        } else {
+            host::renameat(&old_parent, &old_leaf, &new_parent, &new_leaf).map_err(errno)?;
+        }
+        let mut identities = self.identities.borrow_mut();
+        let moved: Vec<_> = identities
+            .iter()
+            .filter(|(path, _)| path.as_str() == old || path.starts_with(&format!("{old}/")))
+            .map(|(path, id)| (path.clone(), format!("{new}{}", &path[old.len()..]), *id))
+            .collect();
+        identities.remove(new);
+        for (from, to, id) in moved {
+            identities.remove(&from);
+            identities.insert(to.clone(), id);
+            if self.dirty.borrow_mut().remove(&from) {
+                self.dirty.borrow_mut().insert(to);
+            }
+        }
+        let directories: Vec<_> =
+            self.dirty_dirs.borrow().iter().filter(|path| path.as_str() == old || path.starts_with(&format!("{old}/"))).cloned().collect();
+        for path in directories {
+            self.dirty_dirs.borrow_mut().remove(&path);
+            self.dirty_dirs.borrow_mut().insert(format!("{new}{}", &path[old.len()..]));
+        }
+        self.changed_parent(old);
+        self.changed_parent(new);
+        Ok(())
+    }
+    pub fn hardlink(&self, old: &str, new: &str) -> Result<()> {
+        let (old_parent, old_leaf) = self.parent(old)?;
+        let (new_parent, new_leaf) = self.parent(new)?;
+        self.verify(old, &old_parent, &old_leaf, false)?;
+        self.verify(new, &new_parent, &new_leaf, true)?;
+        host::linkat(&old_parent, &old_leaf, &new_parent, &new_leaf, AtFlags::empty()).map_err(errno)?;
+        let id = self.identities.borrow()[old];
+        self.identities.borrow_mut().insert(new.into(), id);
+        self.changed_parent(new);
+        Ok(())
+    }
+    fn changed_parent(&self, relative: &str) {
+        self.dirty_dirs.borrow_mut().insert(relative.rsplit_once('/').map_or("", |(parent, _)| parent).into());
+    }
+    pub fn checkpoint(&self) -> Result<()> {
+        for file in self.dirty_open.borrow().values() {
+            file.sync_all().map_err(errno)?;
+        }
+        self.dirty_open.borrow_mut().clear();
+        let pending: Vec<_> = self.dirty.borrow().iter().cloned().collect();
+        for path in pending {
+            self.file(&path, false)?.sync_all().map_err(errno)?;
+            self.dirty.borrow_mut().remove(&path);
+        }
+        let mut directories: Vec<_> = self.dirty_dirs.borrow().iter().cloned().collect();
+        directories.sort_by_key(|path| std::cmp::Reverse(path.len()));
+        for path in directories {
+            let directory = if path.is_empty() {
+                self.root.try_clone().map_err(errno)?
+            } else {
+                let (parent, leaf) = self.parent(&path)?;
+                self.verify(&path, &parent, &leaf, false)?;
+                File::from(host::openat(&parent, leaf, flags(false) | OFlags::DIRECTORY, Mode::empty()).map_err(errno)?)
+            };
+            directory.sync_all().map_err(errno)?;
+            self.dirty_dirs.borrow_mut().remove(&path);
+        }
+        Ok(())
+    }
+}

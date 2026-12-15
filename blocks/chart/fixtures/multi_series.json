@@ -1,0 +1,1 @@
+{"title":"Revenue by quarter","kind":"line","x":{"type":"category","label":"Quarter"},"y":{"label":"Revenue","unit":"USD"},"series":[{"name":"2025","points":[["Q1",120],["Q2",135.5],["Q3",150],["Q4",170]]},{"name":"2026","points":[["Q1",140],["Q2",160],["Q3",158.25],["Q5",181]]}]}
