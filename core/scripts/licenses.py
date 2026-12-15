@@ -20,7 +20,7 @@ DeckCraft, Code on Lapce's editor core and tree-sitter, and every crate they pul
 into it, and each
 distinct license or notice text once. Crates that only run during the build (procedural macros, build scripts and their
 dependencies) are listed apart. A third-party license expression must be satisfiable from
-ALLOWED; Senko's own crates must be LicenseRef-Proprietary.
+ALLOWED; Senko's own crates must be GPL-3.0-only.
 """
 import html
 import hashlib
@@ -39,7 +39,7 @@ PATCHES = CORE / "patches/gridcraft"
 WORDCRAFT_PATCHED = ROOT / "deps/.cache/wordcraft-patched"
 WORDCRAFT_PATCHES = CORE / "patches/wordcraft"
 TARGETS = ["aarch64-apple-ios", "aarch64-apple-ios-sim", "aarch64-linux-android", "x86_64-linux-android"]
-# Third-party licenses Senko (proprietary) can take a crate under. MPL-2.0 is Symphonia (Videos'
+# Third-party licenses Senko (GPL-3.0-only) can take a crate under. MPL-2.0 is Symphonia (Videos'
 # audio decoders), used unmodified; its source is the exact-version archive listed with it. ISC is
 # libloading (wgpu's Vulkan and GLES loader on Android). BSD-2-Clause is arrayref, and IJG is
 # jpeg-encoder's DCT, ported from libjpeg (both Images, through PhotoCraft). A crate whose license
@@ -49,9 +49,9 @@ TARGETS = ["aarch64-apple-ios", "aarch64-apple-ios-sim", "aarch64-linux-android"
 ALLOWED = {"MIT", "Apache-2.0", "Zlib", "BSD-2-Clause", "BSD-3-Clause", "0BSD", "Unlicense", "Unicode-3.0",
            "MPL-2.0", "ISC", "IJG"}
 IJG_STATEMENT = "this software is based in part on the work of the Independent JPEG Group"
-OWN_LICENSE = "LicenseRef-Proprietary"
+OWN_LICENSE = "GPL-3.0-only"
 # How Senko's own crates are labelled in the bundled notices.
-OWN_LABEL = "Proprietary"
+OWN_LABEL = "GPL-3.0-only"
 FONT_LICENSE = "OFL-1.1"
 NOTICE_PATTERNS = ("LICENSE*", "LICENCE*", "UNLICENSE*", "COPYING*", "COPYRIGHT*", "NOTICE*", "license*", "licenses/*")
 GRIDCRAFT_URL = "https://github.com/storytold/gridcraft"
@@ -103,7 +103,7 @@ BUNDLED = {
 # Licenses outside ALLOWED that Senko takes for one named part of one bundled library, each
 # approved by the user for exactly that code: (linked crate, part, license) -> approval. Any other
 # part under a license outside ALLOWED fails the check.
-# - libgit2's linking exception permits linking it into Senko's proprietary binary; approved
+# - libgit2's linking exception permits linking it into Senko's binary under any license; approved
 #   2026-11-06 for Senko Code's git support.
 # - xdiff is linked as libgit2 ships it, under LGPL-2.1-or-later; approved 2026-11-25. libgit2-sys
 #   has no switch to leave it out (its build.rs compiles deps/xdiff unconditionally).
@@ -656,7 +656,7 @@ def own_entry(name, version, package, role, packages, add_text):
             raise SystemExit(f"{name} adapts {project} code, but {', '.join(missing)} is missing from {folder.relative_to(CORE)}")
         return entry | {
             "origin": f"Senko, with code adapted from {project} `{pin.group(1)[:8]}` ({license})",
-            "source": f"Senko's own code ({OWN_LABEL.lower()})",
+            "source": f"Senko's own code ({OWN_LABEL})",
             "notes": [f"Senko's crate. It includes code adapted from {project} ({url}, commit {pin.group(1)}),",
                       f"used under {license} and modified by Senko. {project}'s license text is listed here.",
                       *OWN_NOTES.get(name, [])],
@@ -672,7 +672,7 @@ def own_entry(name, version, package, role, packages, add_text):
     source = git_source(upstream["source"])
     return entry | {
         "origin": f"Senko, with code adapted from {project} `{source.rsplit(' ', 1)[1][:8]}` (MIT OR Apache-2.0)",
-        "source": f"Senko's own code ({OWN_LABEL.lower()})",
+        "source": f"Senko's own code ({OWN_LABEL})",
         "notes": [f"Senko's crate. It includes code adapted from {project} ({source}),",
                   f"used under MIT OR Apache-2.0 and taken under MIT. {project}'s texts are listed here."],
         "texts": sorted({add_text(folder / f) for f in ADAPTED_TEXTS}),
@@ -833,7 +833,7 @@ def outputs(crates, std, fonts, data, texts):
         "Open-source notices: Senko's Rust core (libsenko_core)",
         "",
         "Senko links one Rust library, libsenko_core, into its iOS and Android apps. It holds Senko's",
-        f"own code (proprietary), the {len(linked)} third-party crates below, and the Rust standard",
+        f"own code ({OWN_LABEL}), the {len(linked)} third-party crates below, and the Rust standard",
         "library, and it compiles in the fonts and data listed after them. Each is used under the license",
         "shown.",
         "Where a crate offers a choice of licenses, every license text it ships is included.",

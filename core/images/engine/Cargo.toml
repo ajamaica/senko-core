@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.95"
 publish = false
-license = "LicenseRef-Proprietary"
+license = "GPL-3.0-only"
 
 [dependencies]
 photocraft-engine = { git = "https://github.com/storytold/photocraft.git", rev = "fd351918e52f31df3f692a063c5db959bc5c9365" }

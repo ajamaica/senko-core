@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.95"
 publish = false
-license = "LicenseRef-Proprietary"
+license = "GPL-3.0-only"
 
 # A member of the senko-core workspace (src/shared/core): it builds with the workspace's
 # Cargo.lock, toolchain and release profile, and links into libsenko_core through senko-core,

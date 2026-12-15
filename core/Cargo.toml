@@ -12,7 +12,7 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.95"
 publish = false
-license = "LicenseRef-Proprietary"
+license = "GPL-3.0-only"
 
 [workspace.dependencies]
 # GridCraft, pinned to one commit (design §2, ruling 1). Bump only in a change of its own that
