@@ -55,9 +55,8 @@ use senko_code_engine::git::{
 };
 use senko_code_engine::policy::{MAX_COMMAND_BYTES, classify_command_in};
 use senko_code_engine::remote::{
-    FolderRunRequest, KnownHosts, Machine, Mirror, RunRequest, SSH_SCHEME, mirror_path,
-    public_key, run_controls, run_in_work_folder, run_machine, ssh_transport, sync_machine,
-    test_machine,
+    FolderRunRequest, KnownHosts, Machine, Mirror, RunRequest, SSH_SCHEME, mirror_path, public_key,
+    run_controls, run_in_work_folder, run_machine, ssh_transport, sync_machine, test_machine,
 };
 use senko_code_engine::suggest::suggest;
 use senko_code_engine::workspace::{

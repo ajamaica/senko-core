@@ -220,7 +220,11 @@ fn wide_top_row(width: f64, height: f64) -> f64 {
 /// Tabletop's split, from the area's top: (upper, flat_top). `visible` is the height the keyboard leaves. With the keyboard
 /// up the flat half keeps 220 above it (Photos' TABLETOP_TYPING_ROOM), the upright half giving way down to 160.
 fn tabletop_split(crease: f64, visible: f64, keyboard: f64) -> (f64, f64) {
-    let line = if keyboard > 0.0 { crease.min((visible - 220.0 - 8.0).max(160.0)) } else { crease };
+    let line = if keyboard > 0.0 {
+        crease.min((visible - 220.0 - 8.0).max(160.0))
+    } else {
+        crease
+    };
     (line - 8.0, line + 8.0)
 }
 
@@ -238,15 +242,25 @@ fn layout_cases_follow_the_rule() {
         // The height input is the visible height plus the keyboard's (absent: none).
         let height = case["height"].as_f64().unwrap() + case["keyboard"].as_f64().unwrap_or(0.0);
         assert_eq!(
-            layout(width, height, case["accessibility"].as_bool().unwrap(), case["crease"].as_f64()),
+            layout(
+                width,
+                height,
+                case["accessibility"].as_bool().unwrap(),
+                case["crease"].as_f64()
+            ),
             case["expect"].as_str().unwrap(),
             "{case}"
         );
         if let Some(row) = case["wideTopRow"].as_f64() {
-            assert!((wide_top_row(width, height) - row).abs() < 0.5, "wide top row: {case}");
+            assert!(
+                (wide_top_row(width, height) - row).abs() < 0.5,
+                "wide top row: {case}"
+            );
         }
         if let Some(split) = case["tabletopSplit"].as_array() {
-            let crease = case["crease"].as_f64().expect("a tabletop split needs a crease");
+            let crease = case["crease"]
+                .as_f64()
+                .expect("a tabletop split needs a crease");
             let visible = case["height"].as_f64().unwrap();
             let keyboard = case["keyboard"].as_f64().unwrap_or(0.0);
             let (upper, flat_top) = tabletop_split(crease, visible, keyboard);
@@ -257,9 +271,15 @@ fn layout_cases_follow_the_rule() {
             );
         }
         if let Some(scrolls) = case["tabletopFlatScrolls"].as_bool() {
-            let crease = case["crease"].as_f64().expect("tabletopFlatScrolls needs a crease");
+            let crease = case["crease"]
+                .as_f64()
+                .expect("tabletopFlatScrolls needs a crease");
             let accessibility = case["accessibility"].as_bool().unwrap();
-            assert_eq!(tabletop_flat_scrolls(height, crease, accessibility), scrolls, "tabletop flat half scrolls: {case}");
+            assert_eq!(
+                tabletop_flat_scrolls(height, crease, accessibility),
+                scrolls,
+                "tabletop flat half scrolls: {case}"
+            );
         }
     }
 }

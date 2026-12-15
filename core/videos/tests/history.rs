@@ -814,9 +814,10 @@ fn serial_counts_push_after_background_job() {
         writer.write_image_data(&pixels).unwrap();
     }
     std::fs::write(folder.0.join("assets/pattern.png"), bytes).unwrap();
-    let item = workspace.import(workspace.revision(), "pattern.png").unwrap()["output"]["items"]
-        [0]
-    .clone();
+    let item = workspace
+        .import(workspace.revision(), "pattern.png")
+        .unwrap()["output"]["items"][0]
+        .clone();
     edit(
         &mut workspace,
         "timeline.place",

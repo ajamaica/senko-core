@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2024"
 rust-version = "1.95"
 publish = false
-license = "LicenseRef-Proprietary"
+license = "GPL-3.0-only"
 description = "Tests only: a scripted language server that plays $F/*.json scripts. Never linked into libsenko_core."
 
 [lib]

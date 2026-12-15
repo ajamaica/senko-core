@@ -43,12 +43,12 @@ class AllowlistTests(unittest.TestCase):
         for expression in ("", "UNKNOWN", "Apache-2.0 WITH LLVM-exception", "MIT OR", "(MIT", "MIT)", "AND"):
             self.assertFalse(licenses.satisfiable(expression), expression)
 
-    def test_proprietary_is_only_for_senkos_own_crates(self):
+    def test_gpl_is_only_for_senkos_own_crates(self):
         self.assertFalse(licenses.satisfiable("GPL-3.0-only"))
         self.assertFalse(licenses.satisfiable("LicenseRef-Proprietary"))
-        self.assertEqual(licenses.license_problem("senko-videos", "LicenseRef-Proprietary", own=True), None)
-        self.assertIn("LicenseRef-Proprietary", licenses.license_problem("senko-videos", None, own=True))
-        self.assertIn("LicenseRef-Proprietary", licenses.license_problem("senko-videos", "GPL-3.0-only", own=True))
+        self.assertEqual(licenses.license_problem("senko-videos", "GPL-3.0-only", own=True), None)
+        self.assertIn("GPL-3.0-only", licenses.license_problem("senko-videos", None, own=True))
+        self.assertIn("GPL-3.0-only", licenses.license_problem("senko-videos", "LicenseRef-Proprietary", own=True))
         self.assertIsNotNone(licenses.license_problem("some-crate", "GPL-3.0-only", own=False))
         self.assertIsNotNone(licenses.license_problem("some-crate", "LicenseRef-Proprietary", own=False))
         self.assertIsNotNone(licenses.license_problem("some-crate", None, own=False))
@@ -390,7 +390,7 @@ class PhotoCraftTests(unittest.TestCase):
                              "ATTRIBUTION.md": "72da37942343"}.items():
             self.assertEqual(hashlib.sha256((folder / name).read_bytes()).hexdigest()[:12], digest, name)
         bundle = RustStdTests.BUNDLE.read_text()
-        entry = re.search(r"(?ms)^senko-images-engine 0\.1\.0 \(Proprietary\)\n.*?\n\n", bundle)
+        entry = re.search(r"(?ms)^senko-images-engine 0\.1\.0 \(GPL-3\.0-only\)\n.*?\n\n", bundle)
         self.assertTrue(entry, "senko-images-engine entry")
         self.assertIn("includes code adapted from PhotoCraft", entry.group(0))
         self.assertIn("MIT OR Apache-2.0", entry.group(0))
@@ -400,7 +400,7 @@ class PhotoCraftTests(unittest.TestCase):
         for header in ("images/engine/src/policy.rs", "images/engine/src/view.rs"):
             self.assertIn("src/shared/core/licenses/photocraft", (licenses.CORE / header).read_text(), header)
         markdown = (licenses.LICENSES / "DEPENDENCIES.md").read_text()
-        self.assertRegex(markdown, r"\| senko-images-engine \| 0\.1\.0 \| Proprietary \| Senko, with code adapted from PhotoCraft")
+        self.assertRegex(markdown, r"\| senko-images-engine \| 0\.1\.0 \| GPL-3\.0-only \| Senko, with code adapted from PhotoCraft")
 
     def test_every_shipped_upstream_notice_has_its_attribution_list(self):
         # GridCraft's, WordCraft's, FilmCraft's and PhotoCraft's NOTICE say their per-file list is in
