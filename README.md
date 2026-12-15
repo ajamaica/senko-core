@@ -1,4 +1,8 @@
-# senko-core
+<p align="center">
+  <img src=".github/readme/senko-cat.png" width="120" alt="Senko's cat">
+</p>
+
+<h1 align="center">senko-core</h1>
 
 The shared core of [Senko](https://github.com/ajamaica/senko-apps), a personal
 AI computer for iOS and Android. It holds the Rust engines behind Docs, Sheets,
