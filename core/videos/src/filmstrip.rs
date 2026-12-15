@@ -80,7 +80,11 @@ impl Shared {
     fn clear(&self) {
         *self.tiles.lock().unwrap_or_else(PoisonError::into_inner) = Tiles::default();
         // The pool (its sources, decoders and decoded frames) is dropped outside the lock.
-        let pool = self.pool.lock().unwrap_or_else(PoisonError::into_inner).take();
+        let pool = self
+            .pool
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner)
+            .take();
         drop(pool);
     }
 }
@@ -141,7 +145,11 @@ impl FilmstripCache {
     /// The cache's own media pool, made on first use from `session`'s openers and proxy setting
     /// (`crate::export_media::pool`): nothing in it is shared with a player.
     fn pool(&self, session: &MediaPool) -> Arc<MediaPool> {
-        let mut pool = self.shared.pool.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut pool = self
+            .shared
+            .pool
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
         let pool = pool.get_or_insert_with(|| crate::export_media::pool(session));
         pool.set_use_proxies(session.use_proxies());
         pool.clone()
@@ -170,7 +178,11 @@ impl FilmstripCache {
 
     /// Drops `item`'s tiles (its media turned out to be unreadable).
     pub(crate) fn forget(&mut self, item: ItemId) {
-        let mut tiles = self.shared.tiles.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut tiles = self
+            .shared
+            .tiles
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
         let keys: Vec<Key> = tiles
             .entries
             .keys()
@@ -193,7 +205,11 @@ impl FilmstripCache {
     ) -> Option<Arc<Vec<u8>>> {
         let key = (item, grid_tick(source_tick), height);
         {
-            let mut tiles = self.shared.tiles.lock().unwrap_or_else(PoisonError::into_inner);
+            let mut tiles = self
+                .shared
+                .tiles
+                .lock()
+                .unwrap_or_else(PoisonError::into_inner);
             tiles.clock += 1;
             let stamp = tiles.clock;
             if let Some(entry) = tiles.entries.get_mut(&key) {
@@ -210,7 +226,11 @@ impl FilmstripCache {
         {
             self.decodes += 1;
         }
-        let mut tiles = self.shared.tiles.lock().unwrap_or_else(PoisonError::into_inner);
+        let mut tiles = self
+            .shared
+            .tiles
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
         tiles.clock += 1;
         let stamp = tiles.clock;
         tiles.remove(&key);

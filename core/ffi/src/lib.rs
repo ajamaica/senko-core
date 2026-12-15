@@ -46,4 +46,4 @@ pub use senko_skill_archive::bridge::{sa_call, sa_release};
 
 /// Shared model invocation option resolution.
 #[cfg(feature = "model-options")]
-pub use senko_model_options::bridge::{mo_resolve, mo_release};
+pub use senko_model_options::bridge::{mo_release, mo_resolve};
