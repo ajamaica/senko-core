@@ -1,0 +1,44 @@
+name: authorship
+
+on:
+  pull_request:
+    types: [opened, edited, synchronize, reopened]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  authorship:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: No tool attribution in commits or the pull request
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          HEAD: ${{ github.event.pull_request.head.sha || github.sha }}
+          PR_BODY: ${{ github.event.pull_request.body }}
+        run: |
+          set -euo pipefail
+          # Co-author trailers with a noreply address that is not a GitHub user's,
+          # any "<Something>-Session:" trailer, and "Generated with" lines.
+          pattern='^co-authored-by:.*noreply@(?!users\.noreply\.github\.com)|^[a-z0-9-]+-session:|generated with \['
+          bad=0
+          if [ "$BASE" = "0000000000000000000000000000000000000000" ] || ! git cat-file -e "$BASE" 2>/dev/null; then
+            range="$HEAD"
+          else
+            range="$BASE..$HEAD"
+          fi
+          for c in $(git rev-list "$range"); do
+            if git log -1 --format=%B "$c" | grep -qiP "$pattern"; then
+              echo "::error::commit $c credits a tool; see CONTRIBUTING.md (Authorship)"; bad=1
+            fi
+          done
+          if [ "$EVENT" = "pull_request" ] && printf '%s\n' "$PR_BODY" | grep -qiP "$pattern"; then
+            echo "::error::the pull request description credits a tool; see CONTRIBUTING.md (Authorship)"; bad=1
+          fi
+          exit $bad
