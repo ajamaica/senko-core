@@ -349,13 +349,7 @@ pub(crate) fn def(lang: Language) -> Option<Def> {
             injections: None,
             locals: None,
         },
-        Language::Sql => Def {
-            grammar: tree_sitter_sequel::LANGUAGE.into(),
-            highlights: q!("sql", "highlights"),
-            injections: None,
-            locals: None,
-        },
-        Language::Plain => return None,
+        Language::Sql | Language::Plain => return None,
     })
 }
 

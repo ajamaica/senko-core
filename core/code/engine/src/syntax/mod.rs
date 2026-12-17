@@ -373,6 +373,13 @@ impl DocBuffer {
         slice: Option<Duration>,
     ) -> Result<StyledLines, Error> {
         let lines = self.lines(first, count)?;
+        if self.lang == Language::Sql {
+            let spans = highlight::highlight_sql(&lines);
+            return Ok(StyledLines {
+                lines: lines.into_iter().zip(spans).collect(),
+                styled: true,
+            });
+        }
         let parsed = self.parsed(slice);
         let styled = !matches!(parsed, Parsed::Pending);
         let spans = match (parsed.tree(), highlight::compiled(self.lang)) {

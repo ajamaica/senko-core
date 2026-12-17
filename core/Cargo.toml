@@ -100,7 +100,7 @@ incremental = false
 lto = "off"
 
 [profile.release]
-opt-level = "s"
+opt-level = "z"
 lto = "fat"
 codegen-units = 1
 # GridCraft's dispatcher and every bridge rely on catch_unwind.
