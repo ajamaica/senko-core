@@ -33,7 +33,7 @@ tree-sitter-c = "0.24.2"
 tree-sitter-objc = "3.0.2"
 tree-sitter-java = "0.23.5"
 tree-sitter-go = "0.25.0"
-tree-sitter-sequel = "0.3.13"
+# SQL uses a lightweight lexical highlighter (highlight_sql) instead of tree-sitter-sequel (12.8 MB).
 # Project walk and search (MIT OR Unlicense).
 ignore = "0.4"
 grep-searcher = "0.1"

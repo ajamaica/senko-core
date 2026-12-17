@@ -272,3 +272,298 @@ fn paint(text: &str, caps: &mut [(usize, usize, usize, u16)]) -> Vec<Span> {
     }
     spans
 }
+
+/// Lightweight lexical SQL highlighter replacing the 12.8 MB `tree-sitter-sequel` parse table.
+pub(crate) fn highlight_sql(lines: &[String]) -> Vec<Vec<Span>> {
+    const COMMENT: u16 = 2;
+    const BOOLEAN: u16 = 1;
+    const CONSTANT_BUILTIN: u16 = 5;
+    const KEYWORD: u16 = 13;
+    const NUMBER: u16 = 29;
+    const OPERATOR: u16 = 30;
+    const PUNCT_BRACKET: u16 = 33;
+    const PUNCT_DELIM: u16 = 34;
+    const STRING: u16 = 36;
+    const TYPE_BUILTIN: u16 = 42;
+
+    const KEYWORDS: &[&str] = &[
+        "ADD",
+        "ALL",
+        "ALTER",
+        "AND",
+        "AS",
+        "ASC",
+        "BETWEEN",
+        "BY",
+        "CASE",
+        "CAST",
+        "CHECK",
+        "COLUMN",
+        "COMMIT",
+        "CONFLICT",
+        "CONSTRAINT",
+        "CREATE",
+        "CROSS",
+        "DATABASE",
+        "DEFAULT",
+        "DELETE",
+        "DESC",
+        "DISTINCT",
+        "DO",
+        "DROP",
+        "ELSE",
+        "END",
+        "EXCEPT",
+        "EXISTS",
+        "EXPLAIN",
+        "FOREIGN",
+        "FROM",
+        "FULL",
+        "GROUP",
+        "HAVING",
+        "IF",
+        "ILIKE",
+        "IN",
+        "INDEX",
+        "INNER",
+        "INSERT",
+        "INTERSECT",
+        "INTO",
+        "IS",
+        "JOIN",
+        "KEY",
+        "LEFT",
+        "LIKE",
+        "LIMIT",
+        "NOT",
+        "OFFSET",
+        "ON",
+        "OR",
+        "ORDER",
+        "OUTER",
+        "OVER",
+        "PARTITION",
+        "PRIMARY",
+        "REFERENCES",
+        "RENAME",
+        "REPLACE",
+        "RETURNING",
+        "RIGHT",
+        "ROLLBACK",
+        "SCHEMA",
+        "SELECT",
+        "SET",
+        "TABLE",
+        "TEMP",
+        "TEMPORARY",
+        "THEN",
+        "TO",
+        "TRANSACTION",
+        "TRIGGER",
+        "UNION",
+        "UNIQUE",
+        "UPDATE",
+        "USING",
+        "VALUES",
+        "VIEW",
+        "WHEN",
+        "WHERE",
+        "WINDOW",
+        "WITH",
+    ];
+    const TYPES: &[&str] = &[
+        "BIGINT",
+        "BINARY",
+        "BIT",
+        "BLOB",
+        "BOOL",
+        "BOOLEAN",
+        "BYTEA",
+        "CHAR",
+        "CHARACTER",
+        "CLOB",
+        "DATE",
+        "DATETIME",
+        "DECIMAL",
+        "DOUBLE",
+        "FLOAT",
+        "INT",
+        "INT2",
+        "INT4",
+        "INT8",
+        "INTEGER",
+        "JSON",
+        "JSONB",
+        "NUMERIC",
+        "REAL",
+        "SERIAL",
+        "SMALLINT",
+        "TEXT",
+        "TIME",
+        "TIMESTAMP",
+        "TIMESTAMPTZ",
+        "TINYINT",
+        "UUID",
+        "VARBINARY",
+        "VARCHAR",
+    ];
+
+    let mut in_block_comment = false;
+    lines
+        .iter()
+        .map(|line| {
+            let cap = floor_boundary(line, MAX_LINE_BYTES);
+            let s = &line[..cap];
+            let b = s.as_bytes();
+            let mut spans = Vec::new();
+            let mut i = 0usize;
+            let mut col = 0u32;
+
+            let advance = |from: usize, to: usize, cur_col: &mut u32| {
+                *cur_col += s[from..to].encode_utf16().count() as u32;
+            };
+
+            while i < b.len() {
+                if in_block_comment {
+                    let start_col = col;
+                    let start = i;
+                    while i < b.len() {
+                        if i + 1 < b.len() && b[i] == b'*' && b[i + 1] == b'/' {
+                            i += 2;
+                            in_block_comment = false;
+                            break;
+                        }
+                        i += 1;
+                    }
+                    advance(start, i, &mut col);
+                    spans.push(Span {
+                        start: start_col,
+                        end: col,
+                        scope: COMMENT,
+                    });
+                    continue;
+                }
+                if i + 1 < b.len() && b[i] == b'-' && b[i + 1] == b'-' {
+                    let start_col = col;
+                    advance(i, b.len(), &mut col);
+                    spans.push(Span {
+                        start: start_col,
+                        end: col,
+                        scope: COMMENT,
+                    });
+                    break;
+                }
+                if i + 1 < b.len() && b[i] == b'/' && b[i + 1] == b'*' {
+                    let start_col = col;
+                    let start = i;
+                    i += 2;
+                    in_block_comment = true;
+                    while i < b.len() {
+                        if i + 1 < b.len() && b[i] == b'*' && b[i + 1] == b'/' {
+                            i += 2;
+                            in_block_comment = false;
+                            break;
+                        }
+                        i += 1;
+                    }
+                    advance(start, i, &mut col);
+                    spans.push(Span {
+                        start: start_col,
+                        end: col,
+                        scope: COMMENT,
+                    });
+                    continue;
+                }
+                if b[i] == b'\'' {
+                    let start_col = col;
+                    let start = i;
+                    i += 1;
+                    while i < b.len() {
+                        if b[i] == b'\'' {
+                            i += 1;
+                            if i < b.len() && b[i] == b'\'' {
+                                i += 1;
+                                continue;
+                            }
+                            break;
+                        }
+                        i += 1;
+                    }
+                    advance(start, i, &mut col);
+                    spans.push(Span {
+                        start: start_col,
+                        end: col,
+                        scope: STRING,
+                    });
+                    continue;
+                }
+                if b[i].is_ascii_digit() {
+                    let start_col = col;
+                    let start = i;
+                    i += 1;
+                    while i < b.len()
+                        && (b[i].is_ascii_alphanumeric() || b[i] == b'.' || b[i] == b'_')
+                    {
+                        i += 1;
+                    }
+                    advance(start, i, &mut col);
+                    spans.push(Span {
+                        start: start_col,
+                        end: col,
+                        scope: NUMBER,
+                    });
+                    continue;
+                }
+                if b[i].is_ascii_alphabetic() || b[i] == b'_' {
+                    let start_col = col;
+                    let start = i;
+                    i += 1;
+                    while i < b.len() && (b[i].is_ascii_alphanumeric() || b[i] == b'_') {
+                        i += 1;
+                    }
+                    let word = &s[start..i];
+                    advance(start, i, &mut col);
+                    let upper = word.to_ascii_uppercase();
+                    let scope = if upper == "TRUE" || upper == "FALSE" {
+                        Some(BOOLEAN)
+                    } else if upper == "NULL" {
+                        Some(CONSTANT_BUILTIN)
+                    } else if KEYWORDS.binary_search(&upper.as_str()).is_ok() {
+                        Some(KEYWORD)
+                    } else if TYPES.binary_search(&upper.as_str()).is_ok() {
+                        Some(TYPE_BUILTIN)
+                    } else {
+                        None
+                    };
+                    if let Some(scope) = scope {
+                        spans.push(Span {
+                            start: start_col,
+                            end: col,
+                            scope,
+                        });
+                    }
+                    continue;
+                }
+                let ch = s[i..].chars().next().unwrap();
+                let next = i + ch.len_utf8();
+                let start_col = col;
+                col += ch.len_utf16() as u32;
+                let scope = match ch {
+                    '(' | ')' | '[' | ']' => Some(PUNCT_BRACKET),
+                    ',' | ';' | '.' => Some(PUNCT_DELIM),
+                    '=' | '<' | '>' | '!' | '+' | '-' | '*' | '/' | '%' | '|' => Some(OPERATOR),
+                    _ => None,
+                };
+                if let Some(scope) = scope {
+                    spans.push(Span {
+                        start: start_col,
+                        end: col,
+                        scope,
+                    });
+                }
+                i = next;
+            }
+            spans
+        })
+        .collect()
+}
