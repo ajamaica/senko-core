@@ -66,7 +66,7 @@ pub(super) fn epoll_ready(epoll: &Epoll) -> bool {
     epoll.borrow().values().any(|w| w.open.upgrade().is_some_and(|o| w.pending(&o.borrow()) != 0))
 }
 impl Machine {
-    pub(super) fn poll_call(&mut self, l: &mut Linux, n: u64, a: &[u64; 31]) -> Result<i64, Error> {
+    pub(super) fn poll_call(&mut self, l: &mut Linux, n: u64, a: &[u64; 6]) -> Result<i64, Error> {
         macro_rules! errno {
             ($value:expr) => {
                 match $value {
@@ -281,7 +281,7 @@ impl Machine {
             _ => unreachable!(),
         }
     }
-    fn epoll_wait(&mut self, l: &mut Linux, n: u64, a: &[u64; 31], epoll: &Epoll) -> Result<i64, Error> {
+    fn epoll_wait(&mut self, l: &mut Linux, n: u64, a: &[u64; 6], epoll: &Epoll) -> Result<i64, Error> {
         let mut bytes = Vec::new();
         let mut reported = Vec::new();
         for (key, watch) in epoll.borrow_mut().iter_mut() {

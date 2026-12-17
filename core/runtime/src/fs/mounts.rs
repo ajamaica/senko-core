@@ -260,6 +260,7 @@ impl Rootfs {
                 self.cookies.remove(path);
             }
         }
+        self.invalidate_index();
         for (id, node) in nodes {
             self.nodes[id] = node;
             self.refresh_file_pages(id);
@@ -277,6 +278,9 @@ impl Rootfs {
         self.mounts.active
     }
     pub(super) fn mount_for(&self, path: &str) -> Option<&Binding> {
+        if self.mounts.active == 0 {
+            return None;
+        }
         self.mounts
             .namespaces
             .get(&self.mounts.active)?
@@ -284,19 +288,20 @@ impl Rootfs {
             .filter(|binding| contains(&binding.target, path))
             .max_by_key(|b| b.target.len())
     }
-    pub(super) fn physical(&self, logical: &str) -> String {
-        self.mount_for(logical)
-            .map_or_else(|| logical.to_owned(), |b| format!("{}{}", self.mounts.directories[&b.mount].prefix, &logical[b.target.len()..]))
+    pub(super) fn physical<'a>(&self, logical: &'a str) -> Cow<'a, str> {
+        self.mount_for(logical).map_or(Cow::Borrowed(logical), |b| {
+            Cow::Owned(format!("{}{}", self.mounts.directories[&b.mount].prefix, &logical[b.target.len()..]))
+        })
     }
     pub(super) fn logical(&self, physical: &str) -> Option<String> {
         if !physical.starts_with('\0') {
-            return (self.physical(physical) == physical).then(|| physical.to_owned());
+            return (self.physical(physical).as_ref() == physical).then(|| physical.to_owned());
         }
         for b in self.mounts.namespaces.get(&self.mounts.active)? {
             let prefix = &self.mounts.directories[&b.mount].prefix;
             if contains(prefix, physical) {
                 let path = format!("{}{}", b.target, &physical[prefix.len()..]);
-                if self.physical(&path) == physical {
+                if self.physical(&path).as_ref() == physical {
                     return Some(path);
                 }
             }
@@ -412,6 +417,7 @@ impl Rootfs {
                         self.names.insert(physical.clone(), *id);
                         self.cookies.insert(physical, self.next_cookie);
                         self.next_cookie += 1;
+                        self.invalidate_index();
                     } else {
                         let node = imported.nodes[old].clone();
                         let bytes = if let Contents::File(data) = &node.contents { data.len() } else { 0 };

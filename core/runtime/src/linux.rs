@@ -65,6 +65,21 @@ enum PtyWait {
     SlaveRead,
     SlaveWrite,
 }
+pub(crate) const PREEMPT_QUANTUM: u64 = 4096;
+
+fn trace_enabled() -> bool {
+    static ENABLED: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+    *ENABLED.get_or_init(|| std::env::var_os("SENKO_RUNTIME_TRACE").is_some())
+}
+
+fn fill_random(bytes: &mut [u8]) -> Result<(), Error> {
+    use std::io::Read;
+    static URANDOM: std::sync::OnceLock<std::sync::Mutex<std::fs::File>> = std::sync::OnceLock::new();
+    let file = URANDOM.get_or_init(|| std::sync::Mutex::new(std::fs::File::open("/dev/urandom").expect("open /dev/urandom")));
+    let mut guard = file.lock().unwrap_or_else(|e| e.into_inner());
+    guard.read_exact(bytes).map_err(|e| Error::Io(e.to_string()))
+}
+
 const PTY_COUNT: usize = 64;
 const PTY_INO: u64 = 0x7f00_0000;
 #[derive(Clone)]
@@ -239,7 +254,7 @@ const PATH_MAX: u64 = 4096;
 const ARG_MAX: u64 = 128 * 1024;
 /// Whether a path syscall acts on what a final symlink points to, not on the link: readlink, lstat,
 /// unlink and rename, among others, must see the /proc/self/fd/N link itself.
-fn follows_last_link(n: u64, a: &[u64; 31]) -> bool {
+fn follows_last_link(n: u64, a: &[u64; 6]) -> bool {
     match n {
         43 | 48 | 49 | 53 | 221 => true,
         37 => a[4] & 0x400 != 0,
@@ -535,22 +550,32 @@ impl Machine {
     }
 
     fn other_memory_bytes(&self) -> usize {
-        let mut spaces: Vec<&crate::memory::Memory> = vec![&self.memory];
+        if self.children.is_empty() {
+            return 0;
+        }
+        let mut spaces: [&crate::memory::Memory; 32] = [&self.memory; 32];
+        let mut count = 1usize;
         let mut total = 0;
         for guest in &self.children {
-            if !spaces.iter().any(|m| m.same_space(&guest.memory)) {
+            if !spaces[..count].iter().any(|m| m.same_space(&guest.memory)) {
                 total += guest.memory.allocated();
-                spaces.push(&guest.memory);
+                if count < spaces.len() {
+                    spaces[count] = &guest.memory;
+                    count += 1;
+                }
             }
         }
         total
     }
     pub(crate) fn linux_syscall(&mut self) -> Result<Option<u8>, Error> {
-        let available = self.limits.memory_bytes.saturating_sub(self.other_memory_bytes());
-        self.memory.set_budget(available);
+        if !self.children.is_empty() {
+            let available = self.limits.memory_bytes.saturating_sub(self.other_memory_bytes());
+            self.memory.set_budget(available);
+        }
         let number = self.cpu.x[8];
-        let a: [u64; 31] = std::array::from_fn(|i| self.cpu.x[i]);
-        if std::env::var_os("SENKO_RUNTIME_TRACE").is_some() && matches!(number, 56 | 78 | 79) {
+        let a: [u64; 6] = [self.cpu.x[0], self.cpu.x[1], self.cpu.x[2], self.cpu.x[3], self.cpu.x[4], self.cpu.x[5]];
+        let trace = trace_enabled();
+        if trace && matches!(number, 56 | 78 | 79) {
             eprintln!("path {:?}", self.memory.cstring(a[1], PATH_MAX));
         }
         if matches!(number, 93 | 94) {
@@ -585,7 +610,7 @@ impl Machine {
             Err(Error::MemoryFault { .. }) => self.cpu.x[0] = (-14i64) as u64,
             Err(error) => return Err(error),
         }
-        if std::env::var_os("SENKO_RUNTIME_TRACE").is_some() {
+        if trace {
             eprintln!(
                 "syscall {number}({:#x}, {:#x}, {:#x}, {:#x}, {:#x}, {:#x}) = {:#x}",
                 a[0], a[1], a[2], a[3], a[4], a[5], self.cpu.x[0]
@@ -593,7 +618,7 @@ impl Machine {
         }
         Ok(None)
     }
-    fn dispatch(&mut self, l: &mut Linux, n: u64, a: &[u64; 31]) -> Result<i64, Error> {
+    fn dispatch(&mut self, l: &mut Linux, n: u64, a: &[u64; 6]) -> Result<i64, Error> {
         macro_rules! errno {
             ($value:expr) => {
                 match $value {
@@ -1398,22 +1423,32 @@ impl Machine {
                     Contents::Symlink(target) => target.len(),
                 };
                 let passage = fs.confined_passage(id);
-                self.stat(out, id as u64 + 1, node.mode, size as u64, if passage { 2 } else { fs.nlink(id) })?;
-                self.memory.write(out + 24, 4, u64::from(node.uid))?;
-                self.memory.write(out + 28, 4, u64::from(node.gid))?;
-                if let Contents::Special(rdev) = node.contents {
-                    self.memory.write(out + 32, 8, u64::from(rdev))?;
-                } else if matches!(node.contents, Contents::Null) {
-                    self.memory.write(out + 32, 8, 0x103)?;
-                }
+                let nlink = if passage { 2 } else { fs.nlink(id) };
+                let rdev = match node.contents {
+                    Contents::Special(rdev) => u64::from(rdev),
+                    Contents::Null => 0x103,
+                    _ => 0,
+                };
                 // A passage's times would tell when something hidden in it changed.
                 let (atime, ctime, mtime) = if passage { ([0; 2], [0; 2], [0; 2]) } else { (node.atime, node.ctime, node.mtime) };
-                self.memory.write(out + 72, 8, atime[0])?;
-                self.memory.write(out + 80, 8, atime[1])?;
-                self.memory.write(out + 104, 8, ctime[0])?;
-                self.memory.write(out + 112, 8, ctime[1])?;
-                self.memory.write(out + 88, 8, mtime[0])?;
-                self.memory.write(out + 96, 8, mtime[1])?;
+                let mut data = [0u8; 128];
+                data[0..8].copy_from_slice(&1u64.to_le_bytes());
+                data[8..16].copy_from_slice(&(id as u64 + 1).to_le_bytes());
+                data[16..20].copy_from_slice(&node.mode.to_le_bytes());
+                data[20..24].copy_from_slice(&nlink.to_le_bytes());
+                data[24..28].copy_from_slice(&node.uid.to_le_bytes());
+                data[28..32].copy_from_slice(&node.gid.to_le_bytes());
+                data[32..40].copy_from_slice(&rdev.to_le_bytes());
+                data[48..56].copy_from_slice(&(size as u64).to_le_bytes());
+                data[56..60].copy_from_slice(&4096u32.to_le_bytes());
+                data[64..72].copy_from_slice(&(size as u64).div_ceil(512).to_le_bytes());
+                data[72..80].copy_from_slice(&atime[0].to_le_bytes());
+                data[80..88].copy_from_slice(&atime[1].to_le_bytes());
+                data[88..96].copy_from_slice(&mtime[0].to_le_bytes());
+                data[96..104].copy_from_slice(&mtime[1].to_le_bytes());
+                data[104..112].copy_from_slice(&ctime[0].to_le_bytes());
+                data[112..120].copy_from_slice(&ctime[1].to_le_bytes());
+                self.memory.write_bytes(out, &data)?;
                 Ok(0)
             }
             81 | 82 | 83 | 267 => {
@@ -1537,8 +1572,7 @@ impl Machine {
                 let count = a[1].min(256 * 1024) as usize;
                 self.memory.check(a[0], count, Access::Write)?;
                 let mut bytes = vec![0; count];
-                use std::io::Read;
-                std::fs::File::open("/dev/urandom").and_then(|mut f| f.read_exact(&mut bytes)).map_err(|e| Error::Io(e.to_string()))?;
+                fill_random(&mut bytes)?;
                 self.memory.write_bytes(a[0], &bytes)?;
                 Ok(count as i64)
             }
@@ -1995,8 +2029,7 @@ impl Machine {
                 };
                 // Embedders supply a startup random seed. Exec derives a fresh block from the host source.
                 let mut random = [0u8; 16];
-                use std::io::Read;
-                std::fs::File::open("/dev/urandom").and_then(|mut f| f.read_exact(&mut random)).map_err(|e| Error::Io(e.to_string()))?;
+                fill_random(&mut random)?;
                 let retained = if self.children.iter().any(|g| self.memory.same_space(&g.memory)) { self.memory.allocated() } else { 0 };
                 let budget = self.limits.memory_bytes.saturating_sub(self.other_memory_bytes() + retained);
                 let (memory, entry, sp, brk) = match crate::elf::load_dynamic(&program, linker.as_ref(), &args, &env, budget, &random) {
@@ -2252,7 +2285,6 @@ impl Machine {
         Ok(0)
     }
     fn read_device(&mut self, device: u32, address: u64, count: u64) -> Result<i64, Error> {
-        use std::io::Read;
         if device == 0x103 {
             return Ok(0);
         }
@@ -2262,12 +2294,14 @@ impl Machine {
         // Linux permits short device reads. Bound host allocations independently
         // of the guest's request, including for /dev/zero and /dev/random.
         let count = count.min(65536) as usize;
-        self.memory.check(address, count, Access::Write)?;
-        let mut bytes = vec![0; count];
         if matches!(device, 0x108 | 0x109) {
-            std::fs::File::open("/dev/urandom").and_then(|mut file| file.read_exact(&mut bytes)).map_err(|e| Error::Io(e.to_string()))?;
+            self.memory.check(address, count, Access::Write)?;
+            let mut bytes = vec![0; count];
+            fill_random(&mut bytes)?;
+            self.memory.write_bytes(address, &bytes)?;
+        } else {
+            self.memory.zero_bytes(address, count)?;
         }
-        self.memory.write_bytes(address, &bytes)?;
         Ok(count as i64)
     }
     /// pread64/pwrite64 on a regular file or virtual device; the file offset is unchanged.
@@ -2393,7 +2427,7 @@ impl Machine {
             return Ok(size as i64);
         }
         if let Kind::Socket(socket) = &open.kind {
-            let mut args = [0; 31];
+            let mut args = [0; 6];
             args[1] = address;
             args[2] = count;
             return self.socket_io(l, socket, open.flags, false, &args);
@@ -2432,8 +2466,13 @@ impl Machine {
             }
             let count = (count as usize).min(p.data.len());
             self.memory.check(address, count, Access::Write)?;
-            let data: Vec<u8> = p.data.drain(..count).collect();
-            self.memory.write_bytes(address, &data)?;
+            let (front, back) = p.data.as_slices();
+            let first = count.min(front.len());
+            self.memory.write_bytes(address, &front[..first])?;
+            if first < count {
+                self.memory.write_bytes(address + first as u64, &back[..count - first])?;
+            }
+            p.data.drain(..count);
             return Ok(count as i64);
         }
         if let Kind::File(id) = open.kind
@@ -2460,6 +2499,16 @@ impl Machine {
                 Ok(count as i64)
             }
             Kind::File(id) => {
+                if let Some(slice) = match fs.file_slice(id) {
+                    Ok(slice) => slice,
+                    Err(e) => return Ok(e),
+                } {
+                    let start = open.offset.min(slice.len());
+                    let n = (count as usize).min(slice.len() - start);
+                    self.memory.write_bytes(address, &slice[start..start + n])?;
+                    open.offset += n;
+                    return Ok(n as i64);
+                }
                 let size = match fs.file_len(id) {
                     Ok(size) => size,
                     Err(e) => return Ok(e),
@@ -2489,7 +2538,7 @@ impl Machine {
             return Ok(-22);
         }
         if let Kind::Socket(socket) = &open.kind {
-            let mut args = [0; 31];
+            let mut args = [0; 6];
             args[1] = address;
             args[2] = count;
             return self.socket_io(l, socket, open.flags, true, &args);
@@ -2512,6 +2561,26 @@ impl Machine {
             }
             e.value += value;
             return Ok(8);
+        }
+        if let Kind::PipeWrite(pipe) = &open.kind {
+            let req = count as usize;
+            self.memory.check(address, req, Access::Read)?;
+            let mut p = pipe.borrow_mut();
+            if p.reader.upgrade().is_none() {
+                queue_signal(l, 13, 0);
+                return Ok(-32);
+            }
+            let room = 65536 - p.data.len();
+            if room == 0 || (req <= 4096 && req > room) {
+                if open.flags & 0x800 != 0 {
+                    return Ok(-11);
+                }
+                l.blocked = Some(Block::Write(pipe.clone()));
+                return Ok(0);
+            }
+            let n = req.min(room);
+            self.memory.append_deque(address, n, &mut p.data)?;
+            return Ok(n as i64);
         }
         let data = self.memory.bytes(address, count as usize)?;
         drop(open);
@@ -2712,7 +2781,10 @@ impl Machine {
         let Some(active) = self.linux.as_ref() else {
             return Ok(true);
         };
-        if !active.stopped && active.blocked.is_none() && active.exit.is_none() && !self.steps.is_multiple_of(512) {
+        if !active.stopped && active.blocked.is_none() && active.exit.is_none() && !self.steps.is_multiple_of(PREEMPT_QUANTUM) {
+            return Ok(true);
+        }
+        if self.children.is_empty() && !active.stopped && active.blocked.is_none() && active.exit.is_none() {
             return Ok(true);
         }
         let next = self.children.iter().position(|g| Self::ready(&g.linux, &self.children, Some(active)));
@@ -3272,7 +3344,7 @@ mod tests {
     impl Machine {
         /// Forces a switch to the other task, as a preemption point would.
         fn schedule_child_for_test(&mut self) {
-            self.steps = self.steps.next_multiple_of(512);
+            self.steps = self.steps.next_multiple_of(PREEMPT_QUANTUM);
             self.schedule().unwrap();
         }
     }

@@ -214,7 +214,7 @@ impl Rootfs {
         }
         for root in confinement.writable_roots() {
             let canonical = self.resolve("/", root, true, false).ok().filter(|resolved| resolved == root);
-            let id = canonical.and_then(|_| self.names.get(&self.physical(root)).copied());
+            let id = canonical.and_then(|_| self.names.get(self.physical(root).as_ref()).copied());
             if !id.is_some_and(|id| matches!(self.nodes[id].contents, Contents::Dir)) {
                 return Err(Error::UnsupportedElf("a writable confinement root must be a canonical directory"));
             }

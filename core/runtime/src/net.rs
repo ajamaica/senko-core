@@ -266,7 +266,7 @@ impl Machine {
         self.memory.write_bytes(at, &bytes[..capacity.min(bytes.len())])?;
         self.memory.write(length, 4, bytes.len() as u64)
     }
-    pub(super) fn network_call(&mut self, l: &mut Linux, n: u64, a: &[u64; 31]) -> Result<i64, Error> {
+    pub(super) fn network_call(&mut self, l: &mut Linux, n: u64, a: &[u64; 6]) -> Result<i64, Error> {
         macro_rules! errno {
             ($value:expr) => {
                 match $value {
@@ -526,7 +526,7 @@ impl Machine {
             _ => Ok(-38),
         }
     }
-    pub(super) fn socket_io(&mut self, l: &mut Linux, socket: &Rc<Socket>, flags: u64, write: bool, a: &[u64; 31]) -> Result<i64, Error> {
+    pub(super) fn socket_io(&mut self, l: &mut Linux, socket: &Rc<Socket>, flags: u64, write: bool, a: &[u64; 6]) -> Result<i64, Error> {
         if a[2] > self.limits.memory_bytes as u64 {
             return Ok(-22);
         }
@@ -615,7 +615,7 @@ impl Machine {
     /// sendmsg/recvmsg over a guest msghdr (name, namelen, iov, iovlen, control,
     /// controllen, flags). musl's resolver reads DNS replies this way. Ancillary data
     /// is never delivered: recvmsg reports an empty control buffer, sendmsg refuses one.
-    fn socket_msg(&mut self, l: &mut Linux, socket: &Rc<Socket>, flags: u64, write: bool, a: &[u64; 31]) -> Result<i64, Error> {
+    fn socket_msg(&mut self, l: &mut Linux, socket: &Rc<Socket>, flags: u64, write: bool, a: &[u64; 6]) -> Result<i64, Error> {
         let msg = a[1];
         if a[2] & !(0x40 | 0x4000) != 0 {
             return Ok(-95);
