@@ -16,9 +16,14 @@ pub(crate) struct FilePage {
     pub bytes: Rc<RefCell<[u8; 4096]>>,
     pub valid: Rc<Cell<bool>>,
 }
-#[derive(Clone)]
 struct Page {
-    bytes: Rc<[u8; 4096]>,
+    /// When `Some(u)`, the page's uniquely-owned bytes live in `AddressSpace::unique[u]`.
+    /// When `None`, the page's bytes live in `AddressSpace::shared_bytes[slot]` (CoW / RO / exec / zero).
+    unique_slot: Option<u32>,
+    /// True when `AddressSpace::shared_bytes[slot]` holds an up-to-date `Rc<[u8; 4096]>`.
+    /// Read-only pages keep `shared_valid = true` even after promoting a fast-load copy into `unique`
+    /// so `code_page` and `fork` reuse the same `Rc` without copying or evicting `rtlb`.
+    shared_valid: bool,
     shared: Option<Rc<RefCell<[u8; 4096]>>>,
     flags: u32,
     file_valid: Option<Rc<Cell<bool>>>,
@@ -44,7 +49,30 @@ pub(crate) struct Refill {
 }
 impl Page {
     fn new(flags: u32, inherit: bool) -> Self {
-        Self { bytes: zero_page(), shared: None, flags, file_valid: None, file_inode: None, inherit, origin: None, lazy: None }
+        Self {
+            unique_slot: None,
+            shared_valid: true,
+            shared: None,
+            flags,
+            file_valid: None,
+            file_inode: None,
+            inherit,
+            origin: None,
+            lazy: None,
+        }
+    }
+    fn clone_shared(&self) -> Self {
+        Self {
+            unique_slot: None,
+            shared_valid: true,
+            shared: self.shared.clone(),
+            flags: self.flags,
+            file_valid: self.file_valid.clone(),
+            file_inode: self.file_inode.clone(),
+            inherit: self.inherit,
+            origin: self.origin.clone(),
+            lazy: self.lazy.clone(),
+        }
     }
 }
 thread_local! {
@@ -75,45 +103,81 @@ struct FileBacking {
     /// The address file offset 0 would have, so splitting a reserve keeps its offsets.
     start: u64,
 }
+const FILE_PAGE_CACHE_SIZE: usize = 512;
+struct CachedFilePage {
+    key: crate::fs::DataKey,
+    offset: usize,
+    bytes: Rc<[u8; 4096]>,
+}
+thread_local! {
+    static FILE_PAGE_CACHE: RefCell<Box<[Option<CachedFilePage>; FILE_PAGE_CACHE_SIZE]>> =
+        RefCell::new(Box::new(std::array::from_fn(|_| None)));
+}
+
 impl FileBacking {
     /// One page of the file; bytes past its end read as zero, as on Linux.
+    /// Immutable file pages are cached per thread so repeated `execve` shares the same `Rc<[u8; 4096]>`.
     fn page(&self, key: u64, access: Access) -> Result<Rc<[u8; 4096]>, Error> {
-        let mut bytes = [0; PAGE as usize];
         let offset = usize::try_from(key.wrapping_sub(self.start)).map_err(|_| Error::MemoryFault { address: key, access })?;
+        if let Some((data_key, ptr_tag)) = self.data.cache_key() {
+            let idx = ((ptr_tag >> 4).wrapping_mul(0x9e3779b97f4a7c15usize) ^ (offset >> 12)) & (FILE_PAGE_CACHE_SIZE - 1);
+            if let Some(hit) = FILE_PAGE_CACHE.with(|cache| {
+                let c = cache.borrow();
+                c[idx].as_ref().filter(|e| e.offset == offset && e.key.matches(&self.data)).map(|e| e.bytes.clone())
+            }) {
+                return Ok(hit);
+            }
+            let mut bytes = [0; PAGE as usize];
+            self.data.read_at(offset, &mut bytes).map_err(|_| Error::MemoryFault { address: key, access })?;
+            let rc = Rc::new(bytes);
+            FILE_PAGE_CACHE.with(|cache| {
+                cache.borrow_mut()[idx] = Some(CachedFilePage { key: data_key, offset, bytes: rc.clone() });
+            });
+            return Ok(rc);
+        }
+        let mut bytes = [0; PAGE as usize];
         self.data.read_at(offset, &mut bytes).map_err(|_| Error::MemoryFault { address: key, access })?;
         Ok(Rc::new(bytes))
     }
 }
 
 const TLB_SIZE: usize = 1024;
-/// Not a page address (not a multiple of the page size), with or without the bits below.
-const TLB_EMPTY: (u64, u32) = (4, 0);
-/// Low bits of a translation cache entry's page address: the page is plain private memory (not
-/// shared, not synchronized with a file) that may be read, or written and not executed, so
-/// `load` and `store` can use it without looking at the page's other fields.
-const TLB_READ: u64 = 1;
-const TLB_WRITE: u64 = 2;
+const SLOT_TLB_SIZE: usize = 256;
+/// Sentinel that never equals `(address >> 12)` (since guest addresses are < 2^48, `address >> 12 < 2^36`).
+const TLB_EMPTY: u64 = u64::MAX;
+const SLOT_TLB_EMPTY: (u64, u32) = (4, 0);
+const TLB_SLOT_MASK: u64 = (1 << 24) - 1;
 
 /// Software page table. Fork shares immutable pages until a guest write.
-/// Pages live in `slots`; `index` maps page addresses to slots and a small
-/// direct-mapped translation cache skips the index on most accesses. The cache is
-/// cleared whenever a page is mapped or unmapped (slot numbers can be reused).
 ///
-/// An entry's `TLB_READ` and `TLB_WRITE` bits are set by `arm` after an access through `Memory`
-/// succeeded, and cleared whenever the page is handed out for change (`page_mut`,
-/// `pages_in_mut`, `insert_page`, `remove_page`), so they never outlive what they describe.
-#[derive(Clone)]
+/// Hot private pages live in a flat contiguous `unique: Vec<[u8; 4096]>` arena so guest loads and
+/// stores avoid `Page` struct access, `Rc` indirection, and `TLB_SHARED` branching. Inline 8 KiB
+/// read (`rtlb`) and write (`wtlb`) direct-mapped caches live at offsets `0` and `0x2000` under
+/// `#[repr(C)]`, packing `((key >> 12) << 24) | unique_slot` into one `u64` per entry.
+#[repr(C)]
 pub(crate) struct AddressSpace {
+    /// Hot 8 KiB read TLB (offset 0): `((key >> 12) << 24) | unique_slot`.
+    rtlb: [Cell<u64>; TLB_SIZE],
+    /// Hot 8 KiB write TLB (offset 0x2000, unique writable non-exec only): `((key >> 12) << 24) | unique_slot`.
+    wtlb: [Cell<u64>; TLB_SIZE],
+    /// Contiguous flat arena for hot private pages (right after TLBs).
+    unique: Vec<[u8; 4096]>,
+    local_epoch: u64,
+    has_reservation: bool,
     index: BTreeMap<u64, u32>,
     slots: Vec<Page>,
+    /// Bytes for non-unique / shared / executable pages, parallel with `slots`.
+    shared_bytes: Vec<Rc<[u8; 4096]>>,
     free: Vec<u32>,
-    tlb: Box<[Cell<(u64, u32)>; TLB_SIZE]>,
+    unique_free: Vec<u32>,
+    /// Cold lookup cache for `Memory::read`/`write`/`check`: `(key, slot)`.
+    slot_tlb: Box<[Cell<(u64, u32)>; SLOT_TLB_SIZE]>,
     /// Keyed by start address; never overlaps `index` or another reserve.
     reserved: BTreeMap<u64, Reserve>,
     /// A zero page per permission, standing in for reserved pages on reads.
     templates: Rc<[Page; 8]>,
     budget: usize,
-    pub epoch: Rc<Cell<u64>>,
+    shared_epoch: Rc<Cell<u64>>,
     /// Changes whenever executable bytes or a page's mapping, permissions or sharing may have changed, so a
     /// cached code page (`Memory::code_page`) is current while it matches. Values are unique across spaces.
     code_generation: Rc<Cell<u64>>,
@@ -125,89 +189,247 @@ fn next_code_generation() -> u64 {
 impl AddressSpace {
     pub fn new(budget: usize) -> Self {
         Self {
+            rtlb: std::array::from_fn(|_| Cell::new(TLB_EMPTY)),
+            wtlb: std::array::from_fn(|_| Cell::new(TLB_EMPTY)),
+            unique: Vec::new(),
+            local_epoch: 0,
+            has_reservation: false,
             index: BTreeMap::new(),
             slots: Vec::new(),
+            shared_bytes: Vec::new(),
             free: Vec::new(),
-            tlb: Box::new(std::array::from_fn(|_| Cell::new(TLB_EMPTY))),
+            unique_free: Vec::new(),
+            slot_tlb: Box::new(std::array::from_fn(|_| Cell::new(SLOT_TLB_EMPTY))),
             reserved: BTreeMap::new(),
             templates: Rc::new(std::array::from_fn(|flags| Page::new(flags as u32, true))),
             budget,
-            epoch: Rc::new(Cell::new(0)),
+            shared_epoch: Rc::new(Cell::new(0)),
             code_generation: Rc::new(Cell::new(next_code_generation())),
         }
     }
     #[inline]
     fn slot(&self, key: u64) -> Option<usize> {
-        let entry = &self.tlb[((key >> 12) as usize) % TLB_SIZE];
+        let entry = &self.slot_tlb[((key >> 12) as usize) & (SLOT_TLB_SIZE - 1)];
         let (cached, slot) = entry.get();
-        if cached & !(TLB_READ | TLB_WRITE) == key {
+        if cached == key {
             return Some(slot as usize);
         }
         let slot = *self.index.get(&key)?;
         entry.set((key, slot));
         Some(slot as usize)
     }
+    #[inline(always)]
+    fn slot_bytes(&self, slot: usize) -> &[u8; 4096] {
+        if let Some(u) = self.slots[slot].unique_slot { &self.unique[u as usize] } else { &self.shared_bytes[slot] }
+    }
+    fn alloc_unique(&mut self, bytes: [u8; 4096]) -> u32 {
+        match self.unique_free.pop() {
+            Some(u) => {
+                self.unique[u as usize] = bytes;
+                u
+            }
+            None => {
+                let u = self.unique.len() as u32;
+                self.unique.push(bytes);
+                u
+            }
+        }
+    }
+    fn ensure_unique(&mut self, slot: usize) -> &mut [u8; 4096] {
+        if let Some(u) = self.slots[slot].unique_slot {
+            if self.slots[slot].shared_valid {
+                self.shared_bytes[slot] = zero_page();
+                self.slots[slot].shared_valid = false;
+            }
+            return &mut self.unique[u as usize];
+        }
+        let bytes = *self.shared_bytes[slot];
+        let u = self.alloc_unique(bytes);
+        self.shared_bytes[slot] = zero_page();
+        self.slots[slot].shared_valid = false;
+        self.slots[slot].unique_slot = Some(u);
+        &mut self.unique[u as usize]
+    }
+    /// Promotes a readable private page into `unique` for zero-branch `rtlb` loads.
+    /// Read-only pages keep `shared_bytes[slot]` valid so `code_page` and `fork` reuse it.
+    fn ensure_read_unique(&mut self, slot: usize) -> u32 {
+        if let Some(u) = self.slots[slot].unique_slot {
+            return u;
+        }
+        let bytes = *self.shared_bytes[slot];
+        let u = self.alloc_unique(bytes);
+        self.slots[slot].unique_slot = Some(u);
+        if self.slots[slot].flags & WRITE != 0 {
+            self.shared_bytes[slot] = zero_page();
+            self.slots[slot].shared_valid = false;
+        }
+        u
+    }
+    fn ensure_shared(&mut self, key: u64, slot: usize, evict_writable: bool) -> Rc<[u8; 4096]> {
+        let writable = self.slots[slot].flags & WRITE != 0;
+        if self.slots[slot].shared_valid {
+            if evict_writable
+                && writable
+                && let Some(u) = self.slots[slot].unique_slot.take()
+            {
+                self.unique_free.push(u);
+                self.disarm(key);
+            }
+            return self.shared_bytes[slot].clone();
+        }
+        let u = self.slots[slot].unique_slot.expect("non-shared page has unique slot");
+        let rc = Rc::new(self.unique[u as usize]);
+        self.shared_bytes[slot] = rc.clone();
+        self.slots[slot].shared_valid = true;
+        if evict_writable || writable {
+            self.slots[slot].unique_slot = None;
+            self.unique_free.push(u);
+            self.disarm(key);
+        }
+        rc
+    }
     /// Lets `load` and `store` use the page at `key`, as far as its state allows.
-    fn arm(&self, key: u64) {
-        let entry = &self.tlb[((key >> 12) as usize) % TLB_SIZE];
-        let (cached, slot) = entry.get();
-        if cached & !(TLB_READ | TLB_WRITE) != key {
+    fn arm(&mut self, key: u64) {
+        let Some(slot) = self.slot(key) else {
+            return;
+        };
+        let (flags, private) = {
+            let page = &self.slots[slot];
+            (page.flags, page.shared.is_none() && page.file_valid.is_none())
+        };
+        if !private {
             return;
         }
-        let page = &self.slots[slot as usize];
-        let mut bits = 0;
-        if page.shared.is_none() && page.file_valid.is_none() {
-            if page.flags & READ != 0 {
-                bits |= TLB_READ;
+        let tlb_idx = ((key >> 12) as usize) & (TLB_SIZE - 1);
+        let tag = (key >> 12) << 24;
+        if flags & READ != 0 {
+            let u = self.ensure_read_unique(slot);
+            self.rtlb[tlb_idx].set(tag | u64::from(u));
+            if flags & (WRITE | EXEC) == WRITE {
+                self.wtlb[tlb_idx].set(tag | u64::from(u));
             }
-            if page.flags & (WRITE | EXEC) == WRITE {
-                bits |= TLB_WRITE;
-            }
+        } else if flags & (WRITE | EXEC) == WRITE
+            && let Some(u) = self.slots[slot].unique_slot
+        {
+            self.wtlb[tlb_idx].set(tag | u64::from(u));
         }
-        entry.set((key | bits, slot));
     }
     /// The page at `key` is about to change: `load` and `store` must not use it until `arm` looks again.
     fn disarm(&self, key: u64) {
-        let entry = &self.tlb[((key >> 12) as usize) % TLB_SIZE];
-        let (cached, slot) = entry.get();
-        if cached & !(TLB_READ | TLB_WRITE) == key {
-            entry.set((key, slot));
+        let tlb_idx = ((key >> 12) as usize) & (TLB_SIZE - 1);
+        self.rtlb[tlb_idx].set(TLB_EMPTY);
+        self.wtlb[tlb_idx].set(TLB_EMPTY);
+    }
+    fn flush_fast_tlb(&self) {
+        for entry in self.rtlb.iter() {
+            entry.set(TLB_EMPTY);
+        }
+        for entry in self.wtlb.iter() {
+            entry.set(TLB_EMPTY);
         }
     }
+    #[inline(always)]
+    fn bump_local_epoch(&mut self) {
+        self.local_epoch = self.local_epoch.wrapping_add(1);
+        self.has_reservation = false;
+    }
+    #[inline(always)]
+    fn bump_shared_epoch(&mut self) {
+        self.shared_epoch.set(self.shared_epoch.get().wrapping_add(1));
+        self.has_reservation = false;
+    }
     /// Changes with every write to this space or to memory it shares (`Memory::epoch`).
+    #[inline(always)]
     pub(crate) fn epoch(&self) -> u64 {
-        self.epoch.get()
+        self.local_epoch.wrapping_add(self.shared_epoch.get())
+    }
+    /// Marks that an exclusive monitor is active in this space and returns the current epoch.
+    #[inline(always)]
+    pub(crate) fn arm_reservation(&mut self) -> u64 {
+        self.has_reservation = true;
+        self.epoch()
     }
     /// `N` bytes at `address` when they lie in one armed readable page; None sends the caller to
     /// the full path (`Memory::read`), which also reports faults.
     #[inline(always)]
     pub(crate) fn load<const N: usize>(&self, address: u64) -> Option<[u8; N]> {
-        let (cached, slot) = self.tlb[((address >> 12) as usize) % TLB_SIZE].get();
-        if cached | TLB_WRITE != address & !(PAGE - 1) | TLB_READ | TLB_WRITE {
+        let entry = self.rtlb[((address >> 12) as usize) & (TLB_SIZE - 1)].get();
+        if (entry >> 24) != (address >> 12) {
             return None;
         }
-        let offset = (address % PAGE) as usize;
-        self.slots.get(slot as usize)?.bytes.get(offset..offset + N)?.try_into().ok()
+        let offset = (address & (PAGE - 1)) as usize;
+        if offset > PAGE as usize - N {
+            return None;
+        }
+        let slot = (entry & TLB_SLOT_MASK) as usize;
+        let page = self.unique.get(slot)?;
+        let mut out = [0u8; N];
+        out.copy_from_slice(&page[offset..offset + N]);
+        Some(out)
     }
-    /// Stores `bytes` at `address` when they lie in one armed writable page that nothing else
-    /// holds; false sends the caller to the full path (`Memory::write`) without having written.
+    /// Returns the armed unique page containing `address` for hoisted-TLB micro-loops.
+    #[inline(always)]
+    pub(crate) fn read_page(&self, address: u64) -> Option<&[u8; 4096]> {
+        let entry = self.rtlb[((address >> 12) as usize) & (TLB_SIZE - 1)].get();
+        if (entry >> 24) != (address >> 12) {
+            return None;
+        }
+        self.unique.get((entry & TLB_SLOT_MASK) as usize)
+    }
+    /// Returns the `unique` arena slot for an armed readable page containing `address`.
+    #[inline(always)]
+    pub(crate) fn rtlb_slot(&self, address: u64) -> Option<usize> {
+        let entry = self.rtlb[((address >> 12) as usize) & (TLB_SIZE - 1)].get();
+        if (entry >> 24) != (address >> 12) {
+            return None;
+        }
+        let slot = (entry & TLB_SLOT_MASK) as usize;
+        (slot < self.unique.len()).then_some(slot)
+    }
+    /// Returns the `unique` arena slot for an armed writable (non-exec) page containing `address`.
+    #[inline(always)]
+    pub(crate) fn wtlb_slot(&self, address: u64) -> Option<usize> {
+        let entry = self.wtlb[((address >> 12) as usize) & (TLB_SIZE - 1)].get();
+        if (entry >> 24) != (address >> 12) {
+            return None;
+        }
+        let slot = (entry & TLB_SLOT_MASK) as usize;
+        (slot < self.unique.len()).then_some(slot)
+    }
+    /// Records a write to `unique` for exclusive-monitor invalidation.
+    #[inline(always)]
+    pub(crate) fn note_write(&mut self) {
+        if self.has_reservation {
+            self.local_epoch = self.local_epoch.wrapping_add(1);
+            self.has_reservation = false;
+        }
+    }
+    /// Direct access to the `unique` page arena for hoisted-TLB micro-loops (slots already validated).
+    #[inline(always)]
+    pub(crate) fn unique_mut(&mut self) -> &mut [[u8; 4096]] {
+        &mut self.unique
+    }
+    /// Stores `bytes` at `address` when they lie in one armed unique writable page; false sends
+    /// the caller to the full path (`Memory::write`) without having written.
     #[inline(always)]
     pub(crate) fn store<const N: usize>(&mut self, address: u64, bytes: [u8; N]) -> bool {
-        let (cached, slot) = self.tlb[((address >> 12) as usize) % TLB_SIZE].get();
-        if cached | TLB_READ != address & !(PAGE - 1) | TLB_READ | TLB_WRITE {
+        let entry = self.wtlb[((address >> 12) as usize) & (TLB_SIZE - 1)].get();
+        if (entry >> 24) != (address >> 12) {
             return false;
         }
-        let offset = (address % PAGE) as usize;
-        let Some(page) = self.slots.get_mut(slot as usize) else {
+        let offset = (address & (PAGE - 1)) as usize;
+        if offset > PAGE as usize - N {
+            return false;
+        }
+        let u_slot = (entry & TLB_SLOT_MASK) as usize;
+        let Some(page) = self.unique.get_mut(u_slot) else {
             return false;
         };
-        // A page shared with a fork or held by an instruction cache is copied by the full path.
-        let Some(place) = Rc::get_mut(&mut page.bytes).and_then(|data| data.get_mut(offset..offset + N)) else {
-            return false;
-        };
-        let place: &mut [u8; N] = place.try_into().expect("a slice of N bytes");
-        *place = bytes;
-        self.epoch.set(self.epoch.get().wrapping_add(1));
+        page[offset..offset + N].copy_from_slice(&bytes);
+        if self.has_reservation {
+            self.local_epoch = self.local_epoch.wrapping_add(1);
+            self.has_reservation = false;
+        }
         true
     }
     #[inline]
@@ -269,12 +491,14 @@ impl AddressSpace {
             return Err(Error::Limit("memory budget"));
         }
         let mut page = Page::new(reserve.flags, reserve.inherit);
-        if let Some(file) = &reserve.file {
-            page.bytes = file.page(key, Access::Read)?;
+        let bytes = if let Some(file) = &reserve.file {
             page.lazy = Some(file.clone());
-        }
+            file.page(key, Access::Read)?
+        } else {
+            zero_page()
+        };
         self.cut_reserves(key, key + PAGE);
-        self.insert_page(key, page);
+        self.insert_page(key, page, bytes);
         Ok(())
     }
     /// Loads the demand-paged page holding `address`; false when there is none to load.
@@ -315,23 +539,30 @@ impl AddressSpace {
         self.code_generation.set(next_code_generation());
     }
     fn flush_tlb(&self) {
-        for entry in self.tlb.iter() {
-            entry.set(TLB_EMPTY);
+        self.flush_fast_tlb();
+        for entry in self.slot_tlb.iter() {
+            entry.set(SLOT_TLB_EMPTY);
         }
     }
-    fn insert_page(&mut self, key: u64, page: Page) {
+    fn insert_page(&mut self, key: u64, page: Page, bytes: Rc<[u8; 4096]>) {
         self.disarm(key);
         if let Some(&slot) = self.index.get(&key) {
+            if let Some(u) = self.slots[slot as usize].unique_slot.take() {
+                self.unique_free.push(u);
+            }
             self.slots[slot as usize] = page;
+            self.shared_bytes[slot as usize] = bytes;
             return;
         }
         let slot = match self.free.pop() {
             Some(slot) => {
                 self.slots[slot as usize] = page;
+                self.shared_bytes[slot as usize] = bytes;
                 slot
             }
             None => {
                 self.slots.push(page);
+                self.shared_bytes.push(bytes);
                 (self.slots.len() - 1) as u32
             }
         };
@@ -340,8 +571,12 @@ impl AddressSpace {
     fn remove_page(&mut self, key: u64) {
         self.disarm(key);
         if let Some(slot) = self.index.remove(&key) {
+            if let Some(u) = self.slots[slot as usize].unique_slot.take() {
+                self.unique_free.push(u);
+            }
             // Drop the page's data now; the slot is reused by a later mapping.
             self.slots[slot as usize] = Page::new(0, false);
+            self.shared_bytes[slot as usize] = zero_page();
             self.free.push(slot);
         }
     }
@@ -400,7 +635,7 @@ impl AddressSpace {
         if charge && flags & WRITE != 0 && (end - start) as usize > self.budget.saturating_sub(self.allocated() - replaced) {
             return Err(Error::Limit("memory budget"));
         }
-        self.epoch.set(self.epoch.get().wrapping_add(1));
+        self.bump_local_epoch();
         self.code_changed();
         let keys: Vec<_> = self.index.range(start..end).map(|(key, _)| *key).collect();
         for key in keys {
@@ -415,7 +650,7 @@ impl AddressSpace {
         if size == 0 {
             return Ok(());
         }
-        self.epoch.set(self.epoch.get().wrapping_add(1));
+        self.bump_local_epoch();
         self.code_changed();
         let (start, end) = Self::range(address, size)?;
         // Iterate only existing pages: a huge unmapped range must not cause a huge loop.
@@ -432,7 +667,7 @@ impl AddressSpace {
         if size == 0 {
             return Ok(());
         }
-        self.epoch.set(self.epoch.get().wrapping_add(1));
+        self.bump_local_epoch();
         let (start, end) = Self::range(address, size)?;
         if (end - start) / PAGE != self.mapped(start, end) {
             return Err(Error::MemoryFault { address, access: Access::Write });
@@ -441,8 +676,15 @@ impl AddressSpace {
             return Err(Error::UnsupportedElf("writable shared file mappings"));
         }
         self.code_changed();
-        for page in self.pages_in_mut(start, end) {
+        let slots: Vec<usize> = self.index.range(start..end).map(|(_, &slot)| slot as usize).collect();
+        self.flush_tlb();
+        for slot in slots {
+            let page = &mut self.slots[slot];
             page.flags = flags;
+            if flags & WRITE != 0 && page.unique_slot.is_some() && page.shared_valid {
+                page.shared_valid = false;
+                self.shared_bytes[slot] = zero_page();
+            }
         }
         for (at, reserve) in self.cut_reserves(start, end) {
             self.reserved.insert(at, Reserve { flags, ..reserve });
@@ -483,12 +725,11 @@ impl AddressSpace {
                 Access::Write => WRITE,
                 Access::Execute => EXEC,
             };
-            if let Some(page) = self.page(address & !(PAGE - 1))
-                && page.flags & flag != 0
-                && page.shared.is_none()
-                && page.file_valid.is_none()
-            {
-                return Ok(load(&page.bytes[..], offset, size));
+            if let Some(slot) = self.slot(address & !(PAGE - 1)) {
+                let page = &self.slots[slot];
+                if page.flags & flag != 0 && page.shared.is_none() && page.file_valid.is_none() {
+                    return Ok(load(&self.slot_bytes(slot)[..], offset, size));
+                }
             }
         }
         self.read_slow(address, size, access)
@@ -509,22 +750,38 @@ impl AddressSpace {
                 Access::Write => WRITE,
                 Access::Execute => EXEC,
             };
-            let page = self
-                .page(address & !(PAGE - 1))
-                .filter(|page| page.flags & flag != 0 && page.file_valid.as_ref().is_none_or(|valid| valid.get()))
-                .ok_or(Error::MemoryFault { address, access })?;
-            if let Some(shared) = &page.shared {
-                return Ok(load(&shared.borrow()[..], offset, size));
+            let key = address & !(PAGE - 1);
+            if let Some(slot) = self.slot(key) {
+                let page = &self.slots[slot];
+                if page.flags & flag == 0 || page.file_valid.as_ref().is_some_and(|valid| !valid.get()) {
+                    return Err(Error::MemoryFault { address, access });
+                }
+                if let Some(shared) = &page.shared {
+                    return Ok(load(&shared.borrow()[..], offset, size));
+                }
+                return Ok(load(&self.slot_bytes(slot)[..], offset, size));
             }
-            return Ok(load(&page.bytes[..], offset, size));
+            let Some((_, reserve)) = self.reserve_at(key).filter(|(_, r)| r.file.is_none() && r.flags & flag != 0) else {
+                return Err(Error::MemoryFault { address, access });
+            };
+            let _ = reserve;
+            return Ok(0);
         }
         self.check(address, size, access)?;
         let mut value = 0;
         for offset in 0..size {
             let at = address + offset as u64;
-            let page = self.page(at & !(PAGE - 1)).expect("validated mapping");
-            let byte =
-                if let Some(shared) = &page.shared { shared.borrow()[(at % PAGE) as usize] } else { page.bytes[(at % PAGE) as usize] };
+            let key = at & !(PAGE - 1);
+            let byte = if let Some(slot) = self.slot(key) {
+                let page = &self.slots[slot];
+                if let Some(shared) = &page.shared {
+                    shared.borrow()[(at % PAGE) as usize]
+                } else {
+                    self.slot_bytes(slot)[(at % PAGE) as usize]
+                }
+            } else {
+                0
+            };
             value |= u64::from(byte) << (offset * 8);
         }
         Ok(value)
@@ -533,16 +790,18 @@ impl AddressSpace {
     #[inline(always)]
     pub fn write(&mut self, address: u64, size: usize, value: u64) -> Result<(), Error> {
         let offset = (address % PAGE) as usize;
+        let key = address & !(PAGE - 1);
         if matches!(size, 1 | 2 | 4 | 8)
             && offset + size <= PAGE as usize
-            && let Some(page) = self.page_mut(address & !(PAGE - 1))
-            && page.flags & (WRITE | EXEC) == WRITE
-            && page.shared.is_none()
-            && page.file_valid.is_none()
+            && let Some(slot) = self.slot(key)
         {
-            store(&mut Rc::make_mut(&mut page.bytes)[..], offset, size, value);
-            self.epoch.set(self.epoch.get().wrapping_add(1));
-            return Ok(());
+            let page = &self.slots[slot];
+            if page.flags & (WRITE | EXEC) == WRITE && page.shared.is_none() && page.file_valid.is_none() {
+                let buf = self.ensure_unique(slot);
+                store(&mut buf[..], offset, size, value);
+                self.bump_local_epoch();
+                return Ok(());
+            }
         }
         self.write_slow(address, size, value)
     }
@@ -551,20 +810,28 @@ impl AddressSpace {
     fn write_slow(&mut self, address: u64, size: usize, value: u64) -> Result<(), Error> {
         let offset = (address % PAGE) as usize;
         if matches!(size, 1 | 2 | 4 | 8) && offset + size <= PAGE as usize {
+            let key = address & !(PAGE - 1);
             // One page: a single lookup, permission check and fixed-size store.
-            if self.page(address & !(PAGE - 1)).is_some_and(|page| page.flags & WRITE != 0) {
-                self.materialize(address & !(PAGE - 1))?;
+            if self.page(key).is_some_and(|page| page.flags & WRITE != 0) {
+                self.materialize(key)?;
             }
-            let page = self
-                .page_mut(address & !(PAGE - 1))
-                .filter(|page| page.flags & WRITE != 0 && page.file_valid.as_ref().is_none_or(|valid| valid.get()))
-                .ok_or(Error::MemoryFault { address, access: Access::Write })?;
+            let Some(slot) = self.slot(key) else {
+                return Err(Error::MemoryFault { address, access: Access::Write });
+            };
+            let page = &self.slots[slot];
+            if page.flags & WRITE == 0 || page.file_valid.as_ref().is_some_and(|valid| !valid.get()) {
+                return Err(Error::MemoryFault { address, access: Access::Write });
+            }
+            self.disarm(key);
             let executable = page.flags & EXEC != 0;
-            match &page.shared {
-                Some(shared) => store(&mut shared.borrow_mut()[..], offset, size, value),
-                None => store(&mut Rc::make_mut(&mut page.bytes)[..], offset, size, value),
+            if let Some(shared) = page.shared.clone() {
+                store(&mut shared.borrow_mut()[..], offset, size, value);
+                self.bump_shared_epoch();
+            } else {
+                let buf = self.ensure_unique(slot);
+                store(&mut buf[..], offset, size, value);
+                self.bump_local_epoch();
             }
-            self.epoch.set(self.epoch.get().wrapping_add(1));
             if executable {
                 self.code_changed();
             }
@@ -598,20 +865,54 @@ impl AddressSpace {
         self.check(address, bytes.len(), Access::Write)?;
         self.initialize(address, bytes)
     }
+    /// Zeroes `len` bytes in guest memory without allocating a host zero buffer.
+    pub fn zero_bytes(&mut self, mut address: u64, mut len: usize) -> Result<(), Error> {
+        self.check(address, len, Access::Write)?;
+        if len == 0 {
+            return Ok(());
+        }
+        if let Some(end) = address.checked_add(len as u64) {
+            self.materialize_range(address & !(PAGE - 1), end.next_multiple_of(PAGE))?;
+        }
+        self.bump_local_epoch();
+        while len != 0 {
+            let offset = (address % PAGE) as usize;
+            let chunk = len.min(PAGE as usize - offset);
+            let key = address & !(PAGE - 1);
+            let slot = self.slot(key).expect("validated mapping");
+            self.disarm(key);
+            let executable = self.slots[slot].flags & EXEC != 0;
+            if let Some(shared) = self.slots[slot].shared.clone() {
+                shared.borrow_mut()[offset..offset + chunk].fill(0);
+                self.bump_shared_epoch();
+            } else {
+                self.ensure_unique(slot)[offset..offset + chunk].fill(0);
+            }
+            if executable {
+                self.code_changed();
+            }
+            len -= chunk;
+            address += chunk as u64;
+        }
+        Ok(())
+    }
     fn initialize(&mut self, mut address: u64, mut bytes: &[u8]) -> Result<(), Error> {
         if let Some(end) = address.checked_add(bytes.len() as u64).filter(|_| !bytes.is_empty()) {
             self.materialize_range(address & !(PAGE - 1), end.next_multiple_of(PAGE))?;
         }
-        self.epoch.set(self.epoch.get().wrapping_add(1));
+        self.bump_local_epoch();
         while !bytes.is_empty() {
             let offset = (address % PAGE) as usize;
             let len = bytes.len().min(PAGE as usize - offset);
-            let page = self.page_mut(address & !(PAGE - 1)).expect("validated mapping");
-            let executable = page.flags & EXEC != 0;
-            if let Some(shared) = &page.shared {
+            let key = address & !(PAGE - 1);
+            let slot = self.slot(key).expect("validated mapping");
+            self.disarm(key);
+            let executable = self.slots[slot].flags & EXEC != 0;
+            if let Some(shared) = self.slots[slot].shared.clone() {
                 shared.borrow_mut()[offset..offset + len].copy_from_slice(&bytes[..len]);
+                self.bump_shared_epoch();
             } else {
-                Rc::make_mut(&mut page.bytes)[offset..offset + len].copy_from_slice(&bytes[..len]);
+                self.ensure_unique(slot)[offset..offset + len].copy_from_slice(&bytes[..len]);
             }
             if executable {
                 self.code_changed();
@@ -627,11 +928,16 @@ impl AddressSpace {
         while remaining != 0 {
             let offset = (address % PAGE) as usize;
             let len = remaining.min(PAGE as usize - offset);
-            let page = self.page(address & !(PAGE - 1)).expect("validated mapping");
-            if let Some(shared) = &page.shared {
-                out.extend_from_slice(&shared.borrow()[offset..offset + len]);
+            let key = address & !(PAGE - 1);
+            if let Some(slot) = self.slot(key) {
+                let page = &self.slots[slot];
+                if let Some(shared) = &page.shared {
+                    out.extend_from_slice(&shared.borrow()[offset..offset + len]);
+                } else {
+                    out.extend_from_slice(&self.slot_bytes(slot)[offset..offset + len]);
+                }
             } else {
-                out.extend_from_slice(&page.bytes[offset..offset + len]);
+                out.resize(out.len() + len, 0);
             }
             address += len as u64;
             remaining -= len;
@@ -648,14 +954,74 @@ impl AddressSpace {
         self.append(address, len, &mut out)?;
         Ok(out)
     }
-    pub fn cstring(&self, address: u64, limit: u64) -> Result<String, Error> {
+    pub fn append_deque(&self, mut address: u64, size: usize, out: &mut std::collections::VecDeque<u8>) -> Result<(), Error> {
+        self.check(address, size, Access::Read)?;
+        let mut remaining = size;
+        while remaining != 0 {
+            let offset = (address % PAGE) as usize;
+            let len = remaining.min(PAGE as usize - offset);
+            let key = address & !(PAGE - 1);
+            if let Some(slot) = self.slot(key) {
+                let page = &self.slots[slot];
+                if let Some(shared) = &page.shared {
+                    out.extend(&shared.borrow()[offset..offset + len]);
+                } else {
+                    out.extend(&self.slot_bytes(slot)[offset..offset + len]);
+                }
+            } else {
+                out.extend(std::iter::repeat_n(0u8, len));
+            }
+            address += len as u64;
+            remaining -= len;
+        }
+        Ok(())
+    }
+    pub fn cstring(&self, mut address: u64, limit: u64) -> Result<String, Error> {
         let mut bytes = Vec::new();
-        for offset in 0..limit {
-            let byte = self.read(address.checked_add(offset).ok_or(Error::Limit("string address"))?, 1, Access::Read)? as u8;
-            if byte == 0 {
+        let mut remaining = limit as usize;
+        while remaining != 0 {
+            if address >= ADDRESS_END {
+                return Err(Error::MemoryFault { address, access: Access::Read });
+            }
+            let offset = (address % PAGE) as usize;
+            let chunk = remaining.min(PAGE as usize - offset);
+            let key = address & !(PAGE - 1);
+            let found = if let Some(slot) = self.slot(key) {
+                let page = &self.slots[slot];
+                if page.flags & READ == 0 || page.file_valid.as_ref().is_some_and(|v| !v.get()) {
+                    return Err(Error::MemoryFault { address, access: Access::Read });
+                }
+                if let Some(shared) = &page.shared {
+                    let borrow = shared.borrow();
+                    let slice = &borrow[offset..offset + chunk];
+                    if let Some(pos) = slice.iter().position(|&b| b == 0) {
+                        bytes.extend_from_slice(&slice[..pos]);
+                        true
+                    } else {
+                        bytes.extend_from_slice(slice);
+                        false
+                    }
+                } else {
+                    let slice = &self.slot_bytes(slot)[offset..offset + chunk];
+                    if let Some(pos) = slice.iter().position(|&b| b == 0) {
+                        bytes.extend_from_slice(&slice[..pos]);
+                        true
+                    } else {
+                        bytes.extend_from_slice(slice);
+                        false
+                    }
+                }
+            } else {
+                if self.reserve_at(key).is_none_or(|(_, r)| r.file.is_some() || r.flags & READ == 0) {
+                    return Err(Error::MemoryFault { address, access: Access::Read });
+                }
+                true
+            };
+            if found {
                 return String::from_utf8(bytes).map_err(|_| Error::UnsupportedElf("non-UTF8 guest path"));
             }
-            bytes.push(byte);
+            remaining -= chunk;
+            address = address.checked_add(chunk as u64).ok_or(Error::Limit("string address"))?;
         }
         Err(Error::Limit("guest string"))
     }
@@ -709,20 +1075,37 @@ impl Memory {
     /// The bytes of an executable private page, for the instruction cache; None for anything else
     /// (unmapped, not executable, shared or file-backed), which instruction fetch then reads normally.
     pub fn code_page(&self, key: u64) -> Option<Rc<[u8; 4096]>> {
-        let space = self.0.borrow();
-        let page = space.page(key)?;
-        (page.flags & EXEC != 0 && page.shared.is_none() && page.file_valid.is_none()).then(|| page.bytes.clone())
+        let mut space = self.0.borrow_mut();
+        let slot = match space.slot(key) {
+            Some(slot) => slot,
+            None => {
+                if space.reserve_at(key).is_some_and(|(_, r)| r.file.is_some() && r.flags & EXEC != 0) {
+                    space.materialize(key).ok()?;
+                    space.slot(key)?
+                } else {
+                    return None;
+                }
+            }
+        };
+        let page = &space.slots[slot];
+        if page.flags & EXEC != 0 && page.shared.is_none() && page.file_valid.is_none() {
+            Some(space.ensure_shared(key, slot, false))
+        } else {
+            None
+        }
     }
     pub fn fork(&self) -> Self {
-        let parent = self.0.borrow();
+        let mut parent = self.0.borrow_mut();
         let mut space = AddressSpace::new(parent.budget);
-        space.epoch = parent.epoch.clone();
+        space.shared_epoch = parent.shared_epoch.clone();
         space.reserved =
             parent.reserved.iter().filter(|(_, reserve)| reserve.inherit).map(|(at, reserve)| (*at, reserve.clone())).collect();
-        for (key, slot) in &parent.index {
-            let page = &parent.slots[*slot as usize];
-            if page.inherit {
-                space.insert_page(*key, page.clone());
+        let keys: Vec<(u64, usize)> = parent.index.iter().map(|(&key, &slot)| (key, slot as usize)).collect();
+        for (key, slot) in keys {
+            if parent.slots[slot].inherit {
+                let bytes = parent.ensure_shared(key, slot, true);
+                let page = parent.slots[slot].clone_shared();
+                space.insert_page(key, page, bytes);
             }
         }
         Self::from_space(space)
@@ -763,9 +1146,14 @@ impl Memory {
     /// Writes a refilled private file page, whatever its permissions (as a page fault would fill it).
     pub fn refill(&mut self, address: u64, bytes: &[u8; 4096]) {
         let mut space = self.0.borrow_mut();
-        if let Some(page) = space.page_mut(address) {
-            let executable = page.flags & EXEC != 0;
-            page.bytes = Rc::new(*bytes);
+        if let Some(slot) = space.slot(address) {
+            space.disarm(address);
+            if let Some(u) = space.slots[slot].unique_slot.take() {
+                space.unique_free.push(u);
+            }
+            let executable = space.slots[slot].flags & EXEC != 0;
+            space.slots[slot].shared_valid = true;
+            space.shared_bytes[slot] = Rc::new(*bytes);
             if executable {
                 space.code_changed();
             }
@@ -792,7 +1180,7 @@ impl Memory {
         {
             return Err(Error::UnsupportedElf("MADV_FREE outside private anonymous memory"));
         }
-        space.epoch.set(space.epoch.get().wrapping_add(1));
+        space.bump_local_epoch();
         space.code_changed();
         // Private anonymous and demand-paged pages return to a reserve, releasing their budget;
         // other file pages revert.
@@ -816,8 +1204,11 @@ impl Memory {
         let mut space = self.0.borrow_mut();
         space.materialize_range(address, address + size)?;
         space.code_changed();
-        for page in space.pages_in_mut(address, address + size) {
-            page.shared = Some(Rc::new(RefCell::new(*page.bytes)));
+        space.flush_tlb();
+        let slots: Vec<usize> = space.index.range(address..address + size).map(|(_, slot)| *slot as usize).collect();
+        for slot in slots {
+            let bytes = *space.slot_bytes(slot);
+            space.slots[slot].shared = Some(Rc::new(RefCell::new(bytes)));
         }
         Ok(())
     }
@@ -837,7 +1228,10 @@ impl Memory {
         Rc::ptr_eq(&self.0, &other.0)
     }
     pub fn epoch(&self) -> u64 {
-        self.0.borrow().epoch.get()
+        self.0.borrow().epoch()
+    }
+    pub fn arm_reservation(&self) -> u64 {
+        self.0.borrow_mut().arm_reservation()
     }
     pub fn allocated(&self) -> usize {
         self.0.borrow().allocated()
@@ -893,13 +1287,17 @@ impl Memory {
     }
     #[inline(always)]
     pub fn read(&self, address: u64, size: usize, access: Access) -> Result<u64, Error> {
-        let space = self.0.borrow();
+        let mut space = self.0.borrow_mut();
         if let Ok(value) = space.read(address, size, access) {
             space.arm(address & !(PAGE - 1));
             return Ok(value);
         }
         drop(space);
-        self.paged(|space| space.read(address, size, access))
+        self.paged(|space| {
+            let value = space.read(address, size, access)?;
+            space.arm(address & !(PAGE - 1));
+            Ok(value)
+        })
     }
     #[inline(always)]
     pub fn write(&mut self, address: u64, size: usize, value: u64) -> Result<(), Error> {
@@ -909,20 +1307,38 @@ impl Memory {
             return Ok(());
         }
         drop(space);
-        self.paged(|space| space.write(address, size, value))
+        self.paged(|space| {
+            space.write(address, size, value)?;
+            space.arm(address & !(PAGE - 1));
+            Ok(())
+        })
     }
     pub fn write_bytes(&mut self, address: u64, bytes: &[u8]) -> Result<(), Error> {
         self.paged(|space| space.write_bytes(address, bytes))
     }
+    pub fn zero_bytes(&mut self, address: u64, len: usize) -> Result<(), Error> {
+        self.paged(|space| space.zero_bytes(address, len))
+    }
+    pub fn append_deque(&self, address: u64, size: usize, out: &mut std::collections::VecDeque<u8>) -> Result<(), Error> {
+        let start = out.len();
+        self.paged(|space| {
+            out.truncate(start);
+            space.append_deque(address, size, out)
+        })
+    }
     #[inline]
     pub fn read_vector(&self, address: u64, size: usize) -> Result<u128, Error> {
-        let space = self.0.borrow();
+        let mut space = self.0.borrow_mut();
         if let Ok(value) = space.read_vector(address, size) {
             space.arm(address & !(PAGE - 1));
             return Ok(value);
         }
         drop(space);
-        self.paged(|space| space.read_vector(address, size))
+        self.paged(|space| {
+            let value = space.read_vector(address, size)?;
+            space.arm(address & !(PAGE - 1));
+            Ok(value)
+        })
     }
     #[inline]
     pub fn write_vector(&mut self, address: u64, size: usize, value: u128) -> Result<(), Error> {
@@ -932,7 +1348,11 @@ impl Memory {
             return Ok(());
         }
         drop(space);
-        self.paged(|space| space.write_vector(address, size, value))
+        self.paged(|space| {
+            space.write_vector(address, size, value)?;
+            space.arm(address & !(PAGE - 1));
+            Ok(())
+        })
     }
     pub fn append(&self, address: u64, size: usize, out: &mut Vec<u8>) -> Result<(), Error> {
         let start = out.len();

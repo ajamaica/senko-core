@@ -134,6 +134,7 @@ impl Rootfs {
             file_pages: BTreeMap::new(),
             mounts: mounts::Mounts::default(),
             leases: BTreeMap::new(),
+            index: RefCell::new(None),
         };
         // Metadata rows without data are ignored, as iSH ignored them: real installs
         // keep rows for files deleted on disk and for host paths of old mounts.

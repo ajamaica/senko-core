@@ -10,20 +10,29 @@ pub(crate) const SP: usize = 32;
 pub(crate) const SINK: usize = 33;
 
 #[derive(Clone)]
+#[repr(C)]
 pub(crate) struct Cpu {
     /// x0..x30 in slots 0..=30, then `ZR`, `SP` and `SINK`. An instruction's register number 31
     /// means the zero register or the stack pointer depending on the instruction, so pre-decoded
     /// code names a slot instead. Sized to a power of two so a masked index needs no bounds check.
+    /// Kept first under `#[repr(C)]` so every handler indexes `[x0, reg, lsl #3]` with zero offset.
     pub x: [u64; 64],
     pub pc: u64,
+    flag_a: u64,
+    flag_b: u64,
     pub thread_pointer: u64,
-    pub vectors: [u128; 32],
-    pub fpcr: u32,
-    pub fpsr: u32,
-    reservation: Option<(u64, usize, u64)>,
     /// The condition flags as in an instruction's nzcv field: N is 8, Z 4, C 2 and V 1. One
     /// byte, so that the loop in `decoded` reads and writes them in one access.
     nzcv: u8,
+    /// Deferred flag producer: 0 = materialized in `nzcv`, 1 = Sub64, 2 = Sub32, 3 = Add64,
+    /// 4 = Add32, 5 = Logic64, 6 = Logic32.
+    flag_kind: u8,
+    /// Exit reason written only when a tail-call handler exits back to `Cpu::run`.
+    run_exit: u8,
+    pub fpcr: u32,
+    pub fpsr: u32,
+    pub vectors: [u128; 32],
+    reservation: Option<(u64, usize, u64)>,
     code: decoded::CodeCache,
 }
 impl Default for Cpu {
@@ -31,12 +40,16 @@ impl Default for Cpu {
         Self {
             x: [0; 64],
             pc: 0,
+            flag_a: 0,
+            flag_b: 0,
             thread_pointer: 0,
-            vectors: [0; 32],
+            nzcv: 0,
+            flag_kind: 0,
+            run_exit: 0,
             fpcr: 0,
             fpsr: 0,
+            vectors: [0; 32],
             reservation: None,
-            nzcv: 0,
             code: decoded::CodeCache::default(),
         }
     }
@@ -405,11 +418,60 @@ impl Cpu {
     pub fn set_sp(&mut self, value: u64) {
         self.x[SP] = value;
     }
+    #[inline(always)]
+    fn compute_nzcv(kind: u8, a: u64, b: u64, cached: u8) -> u8 {
+        match kind {
+            0 => cached,
+            1 => {
+                let value = a.wrapping_sub(b);
+                u8::from((value as i64) < 0) << 3
+                    | u8::from(value == 0) << 2
+                    | u8::from(a >= b) << 1
+                    | u8::from((a as i64).overflowing_sub(b as i64).1)
+            }
+            2 => {
+                let (a, b) = (a as u32, b as u32);
+                let value = a.wrapping_sub(b);
+                u8::from((value as i32) < 0) << 3
+                    | u8::from(value == 0) << 2
+                    | u8::from(a >= b) << 1
+                    | u8::from((a as i32).overflowing_sub(b as i32).1)
+            }
+            3 => {
+                let (value, carry) = a.overflowing_add(b);
+                u8::from((value as i64) < 0) << 3
+                    | u8::from(value == 0) << 2
+                    | u8::from(carry) << 1
+                    | u8::from((a as i64).overflowing_add(b as i64).1)
+            }
+            4 => {
+                let (a, b) = (a as u32, b as u32);
+                let (value, carry) = a.overflowing_add(b);
+                u8::from((value as i32) < 0) << 3
+                    | u8::from(value == 0) << 2
+                    | u8::from(carry) << 1
+                    | u8::from((a as i32).overflowing_add(b as i32).1)
+            }
+            5 => u8::from((a as i64) < 0) << 3 | u8::from(a == 0) << 2,
+            _ => {
+                let v = a as u32;
+                u8::from((v as i32) < 0) << 3 | u8::from(v == 0) << 2
+            }
+        }
+    }
+    #[inline(always)]
+    fn materialize_flags(&mut self) {
+        if self.flag_kind != 0 {
+            self.nzcv = Self::compute_nzcv(self.flag_kind, self.flag_a, self.flag_b, self.nzcv);
+            self.flag_kind = 0;
+        }
+    }
     pub fn pstate(&self) -> u64 {
-        u64::from(self.nzcv) << 28
+        u64::from(Self::compute_nzcv(self.flag_kind, self.flag_a, self.flag_b, self.nzcv)) << 28
     }
     pub fn set_pstate(&mut self, value: u64) {
         self.nzcv = (value >> 28) as u8 & 15;
+        self.flag_kind = 0;
         self.reservation = None;
     }
     fn reg(&self, index: usize) -> u64 {
@@ -454,6 +516,7 @@ impl Cpu {
     #[inline(always)]
     fn set_flags(&mut self, n: bool, z: bool, c: bool, v: bool) {
         self.nzcv = u8::from(n) << 3 | u8::from(z) << 2 | u8::from(c) << 1 | u8::from(v);
+        self.flag_kind = 0;
     }
     fn logical_flags(&mut self, value: u64, wide: bool) {
         let bits = if wide { 64 } else { 32 };
@@ -502,6 +565,7 @@ impl Cpu {
     /// is the next instruction; on an error it is left alone.
     #[inline(never)]
     fn execute(&mut self, memory: &mut Memory, pc: u64, ins: u32, class: u8) -> Result<bool, Error> {
+        self.materialize_flags();
         let unsupported = || Error::UnsupportedInstruction { pc, instruction: ins };
         let rd = (ins & 31) as usize;
         let rn = ((ins >> 5) & 31) as usize;
@@ -910,7 +974,7 @@ impl Cpu {
                         self.put(rt2, second, size == 8);
                     }
                     if !ordered {
-                        self.reservation = Some((address, total, memory.epoch()));
+                        self.reservation = Some((address, total, memory.arm_reservation()));
                     }
                 } else if ordered {
                     aligned()?;

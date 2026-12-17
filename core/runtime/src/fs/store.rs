@@ -203,6 +203,7 @@ impl Rootfs {
             file_pages: BTreeMap::new(),
             mounts: mounts::Mounts::default(),
             leases: BTreeMap::new(),
+            index: RefCell::new(None),
         };
         for _ in 0..count {
             let kind = input.array::<1>()?[0];

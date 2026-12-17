@@ -164,7 +164,13 @@ fn image(data: &Data, memory: &mut Memory, bias: u64, dynamic: bool) -> Result<I
         let page = crate::memory::PAGE;
         let head = if offset % page == address % page && offset >= address % page { address % page } else { 0 };
         let end = offset.checked_add(filesz).ok_or(Error::InvalidElf("segment range"))?;
-        if filesz >= DEMAND_PAGE_MIN as u64 {
+        let demand_page = filesz >= DEMAND_PAGE_MIN as u64
+            || (flags & WRITE == 0
+                && filesz >= page
+                && offset % page == address % page
+                && offset >= address % page
+                && !matches!(data, Data::Spool(_)));
+        if demand_page {
             map_large_segment(memory, data, address, offset, filesz, memsz, flags)?;
             image.end = image.end.max(address.checked_add(memsz).ok_or(Error::InvalidElf("segment end overflow"))?);
             if offset <= h.phoff as u64 && (h.phoff + h.count * 56) as u64 <= offset + filesz {

@@ -107,9 +107,22 @@ codegen-units = 1
 panic = "unwind"
 debug = 0
 
+# Keep the AArch64 interpreter hot loop at full -O3 while the rest of libsenko_core stays size-optimized.
+[profile.release.package.senko-runtime]
+opt-level = 3
+
+[profile.release.package.senko-runtime-bridge]
+opt-level = 3
+
 # Optimized app/harness builds without the expensive whole-workspace LTO pass.
 # A separate output directory keeps these artifacts out of release size checks.
 [profile.fast]
 inherits = "release"
 lto = "off"
 codegen-units = 16
+
+[profile.fast.package.senko-runtime]
+opt-level = 3
+
+[profile.fast.package.senko-runtime-bridge]
+opt-level = 3

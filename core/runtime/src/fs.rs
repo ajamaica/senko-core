@@ -8,12 +8,13 @@ mod store;
 mod transfer;
 use crate::Error;
 pub use confine::Confinement;
-pub(crate) use data::{DEMAND_PAGE_MIN, Data, Spool, Stored};
+pub(crate) use data::{DEMAND_PAGE_MIN, Data, DataKey, Spool, Stored};
 pub use legacy::LegacyEntry;
 pub use mounts::DirectoryMount;
 use std::{
+    borrow::Cow,
     cell::{Cell, RefCell},
-    collections::{BTreeMap, VecDeque},
+    collections::{BTreeMap, HashMap, VecDeque},
     io::Read,
     path::Path,
     rc::{Rc, Weak},
@@ -65,6 +66,14 @@ type CachedFilePage = (Weak<RefCell<[u8; 4096]>>, Rc<Cell<bool>>);
 pub(crate) struct InodeLease {
     host: Option<host::PinnedFile>,
 }
+/// Lazily built directory/link index over `Rootfs::names`, invalidated on any name mutation.
+struct FsIndex {
+    names_len: usize,
+    nlinks: Vec<u32>,
+    paths: Vec<Vec<String>>,
+    children: HashMap<String, Vec<String>>,
+}
+
 pub struct Rootfs {
     pub(crate) names: BTreeMap<String, usize>,
     pub(crate) nodes: Vec<Node>,
@@ -77,6 +86,7 @@ pub struct Rootfs {
     file_pages: BTreeMap<(usize, usize), CachedFilePage>,
     mounts: mounts::Mounts,
     leases: BTreeMap<usize, Weak<InodeLease>>,
+    index: RefCell<Option<FsIndex>>,
 }
 impl Rootfs {
     pub(crate) fn native_stub(&mut self, path: &str) -> Result<String> {
@@ -121,6 +131,7 @@ impl Rootfs {
             file_pages: BTreeMap::new(),
             mounts: mounts::Mounts::default(),
             leases: BTreeMap::new(),
+            index: RefCell::new(None),
         };
         fs.insert("/".into(), Node::new(Contents::Dir, 0o40755)).map_err(|_| Error::Limit("rootfs entries"))?;
         if !std::fs::symlink_metadata(path).map_err(|e| Error::Io(e.to_string()))?.is_dir() {
@@ -161,7 +172,7 @@ impl Rootfs {
         self.ensure_confined_creatable(&path, matches!(node.contents, Contents::Dir))?;
         let mount = self.mount_for(&path).map(|binding| binding.mount);
         self.host_create(&path, &node)?;
-        let path = self.physical(&path);
+        let path = self.physical(&path).into_owned();
         let id = if let Some(id) = self.mounts.free.pop() {
             self.nodes[id] = node;
             id
@@ -177,6 +188,7 @@ impl Rootfs {
         self.cookies.insert(path.clone(), self.next_cookie);
         self.next_cookie += 1;
         self.names.insert(path, id);
+        self.invalidate_index();
         Ok(id)
     }
     fn import_dir(
@@ -220,6 +232,7 @@ impl Rootfs {
                 self.names.insert(path.clone(), id);
                 self.cookies.insert(path, self.next_cookie);
                 self.next_cookie += 1;
+                self.invalidate_index();
                 continue;
             }
             let contents = if metadata.file_type().is_symlink() {
@@ -285,6 +298,42 @@ impl Rootfs {
         }
         Ok(())
     }
+    pub(super) fn invalidate_index(&self) {
+        *self.index.borrow_mut() = None;
+    }
+    fn ensure_index(&self) -> std::cell::Ref<'_, FsIndex> {
+        {
+            let mut slot = self.index.borrow_mut();
+            let rebuild = slot.as_ref().is_none_or(|idx| idx.names_len != self.names.len());
+            if rebuild {
+                let mut nlinks = vec![0u32; self.nodes.len()];
+                let mut paths: Vec<Vec<String>> = vec![Vec::new(); self.nodes.len()];
+                let mut children: HashMap<String, Vec<String>> = HashMap::new();
+                for (name, &id) in &self.names {
+                    nlinks[id] += 1;
+                    paths[id].push(name.clone());
+                    if name != "/"
+                        && let Some((parent, _)) = name.rsplit_once('/')
+                    {
+                        let parent_key = if parent.is_empty() { "/" } else { parent };
+                        children.entry(parent_key.to_owned()).or_default().push(name.clone());
+                    }
+                }
+                for (id, node) in self.nodes.iter().enumerate() {
+                    if matches!(node.contents, Contents::Dir) && nlinks[id] > 0 {
+                        let subdir_count = paths[id].first().and_then(|p| children.get(p)).map_or(0, |kids| {
+                            kids.iter()
+                                .filter(|k| self.names.get(*k).is_some_and(|cid| matches!(self.nodes[*cid].contents, Contents::Dir)))
+                                .count() as u32
+                        });
+                        nlinks[id] = 2 + subdir_count;
+                    }
+                }
+                *slot = Some(FsIndex { names_len: self.names.len(), nlinks, paths, children });
+            }
+        }
+        std::cell::Ref::map(self.index.borrow(), |slot| slot.as_ref().unwrap())
+    }
     pub(crate) fn resolve(&self, cwd: &str, path: &str, follow: bool, missing: bool) -> Result<String> {
         if path.is_empty() {
             return Err(ENOENT);
@@ -295,57 +344,91 @@ impl Rootfs {
         if path.len() > 4096 {
             return Err(-36);
         }
-        let mut components: Vec<String> =
-            if path.starts_with('/') { Vec::new() } else { cwd.split('/').filter(|s| !s.is_empty()).map(str::to_owned).collect() };
-        let mut pending: VecDeque<String> = path.split('/').map(str::to_owned).collect();
+        let mut current = String::with_capacity(cwd.len() + path.len() + 2);
+        if !path.starts_with('/') && cwd != "/" {
+            current.push_str(cwd.trim_end_matches('/'));
+        }
+        let mut iter = path.split('/').peekable();
+        let mut pending: Option<VecDeque<String>> = None;
         let mut links = 0;
-        while let Some(part) = pending.pop_front() {
+        loop {
+            let (part_owned, has_more): (Cow<'_, str>, bool) = if let Some(queue) = pending.as_mut() {
+                let Some(p) = queue.pop_front() else {
+                    break;
+                };
+                (Cow::Owned(p), !queue.is_empty())
+            } else {
+                let Some(p) = iter.next() else {
+                    break;
+                };
+                (Cow::Borrowed(p), iter.peek().is_some())
+            };
+            let part = part_owned.as_ref();
             if part.is_empty() || part == "." {
                 continue;
             }
             if part == ".." {
-                components.pop();
+                if let Some(pos) = current.rfind('/') {
+                    current.truncate(pos);
+                }
                 continue;
             }
             if part.len() > 255 {
                 return Err(-36);
             }
-            components.push(part);
-            let current = format!("/{}", components.join("/"));
+            let prev_len = current.len();
+            current.push('/');
+            current.push_str(part);
             self.ensure_visible(&current)?;
-            let Some(id) = self.names.get(&self.physical(&current)) else {
-                if missing && pending.is_empty() {
+            let id = {
+                let phys = self.physical(&current);
+                self.names.get(phys.as_ref()).copied()
+            };
+            let Some(id) = id else {
+                if missing && !has_more {
                     return Ok(current);
                 }
                 return Err(ENOENT);
             };
-            if let Contents::Symlink(target) = &self.nodes[*id].contents
-                && (follow || !pending.is_empty())
+            if let Contents::Symlink(target) = &self.nodes[id].contents
+                && (follow || has_more)
             {
                 links += 1;
                 if links > 40 {
                     return Err(-40);
                 }
-                components.pop();
                 if target.starts_with('/') {
-                    components.clear();
+                    current.clear();
+                } else {
+                    current.truncate(prev_len);
                 }
+                let queue = pending.get_or_insert_with(|| iter.by_ref().map(str::to_owned).collect());
                 for piece in target.split('/').rev() {
-                    pending.push_front(piece.to_owned());
+                    queue.push_front(piece.to_owned());
                 }
-            } else if !pending.is_empty() && !matches!(self.nodes[*id].contents, Contents::Dir) {
+            } else if has_more && !matches!(self.nodes[id].contents, Contents::Dir) {
                 return Err(-20);
             }
         }
-        let resolved = format!("/{}", components.join("/"));
-        self.ensure_visible(&resolved)?;
-        Ok(resolved)
+        if current.is_empty() {
+            current.push('/');
+        }
+        self.ensure_visible(&current)?;
+        Ok(current)
     }
     pub(crate) fn lookup(&self, cwd: &str, path: &str, follow: bool) -> Result<usize> {
         let path = self.resolve(cwd, path, follow, false)?;
-        let id = self.names.get(&self.physical(&path)).copied().ok_or(ENOENT)?;
+        let id = self.names.get(self.physical(&path).as_ref()).copied().ok_or(ENOENT)?;
         self.ensure_confined_inode_readable(id)?;
         Ok(id)
+    }
+    /// Borrow resident file bytes directly when available in memory.
+    pub(crate) fn file_slice(&self, id: usize) -> Result<Option<&[u8]>> {
+        match &self.nodes[id].contents {
+            Contents::File(data) => Ok(data.as_slice()),
+            Contents::Dir => Err(-21),
+            _ => Err(-40),
+        }
     }
     pub(crate) fn file(&self, id: usize) -> Result<&[u8]> {
         match &self.nodes[id].contents {
@@ -441,7 +524,7 @@ impl Rootfs {
             return Err(-22);
         }
         let path = self.resolve(cwd, path, flags & 0x8000 == 0, flags & 0x40 != 0)?;
-        let id = if let Some(id) = self.names.get(&self.physical(&path)).copied() {
+        let id = if let Some(id) = self.names.get(self.physical(&path).as_ref()).copied() {
             if flags & 0xc0 == 0xc0 {
                 return Err(-17);
             }
@@ -484,7 +567,7 @@ impl Rootfs {
     fn destination(&self, cwd: &str, path: &str, dir: bool) -> Result<String> {
         let path = self.resolve(cwd, path, false, true)?;
         self.ensure_path_writable(&path)?;
-        if self.names.contains_key(&self.physical(&path)) {
+        if self.names.contains_key(self.physical(&path).as_ref()) {
             return Err(-17);
         }
         self.ensure_confined_creatable(&path, dir)?;
@@ -534,14 +617,16 @@ impl Rootfs {
         if self.confinement().is_some() {
             self.ensure_writable(id)?; // A new name must not reach an inode the view can't change.
         }
-        let path = self.physical(&path);
+        let path = self.physical(&path).into_owned();
         if self.names.len() >= 16384 {
             return Err(-28);
         }
-        self.host_hardlink(&self.physical(&old), &path)?;
+        let old_phys = self.physical(&old).into_owned();
+        self.host_hardlink(&old_phys, &path)?;
         self.cookies.insert(path.clone(), self.next_cookie);
         self.next_cookie += 1;
         self.names.insert(path, id);
+        self.invalidate_index();
         self.dirty = true;
         Ok(())
     }
@@ -554,7 +639,7 @@ impl Rootfs {
             return Err(-16);
         }
         self.ensure_moveable(&path)?;
-        let path = self.physical(&path);
+        let path = self.physical(&path).into_owned();
         let id = self.names[&path];
         let is_dir = matches!(self.nodes[id].contents, Contents::Dir);
         if directory && !is_dir {
@@ -563,12 +648,16 @@ impl Rootfs {
         if !directory && is_dir {
             return Err(-21);
         }
-        if is_dir && self.names.keys().any(|name| name.starts_with(&format!("{path}/"))) {
-            return Err(-39);
+        if is_dir {
+            let prefix = format!("{path}/");
+            if self.names.range(prefix.clone()..).next().is_some_and(|(name, _)| name.starts_with(&prefix)) {
+                return Err(-39);
+            }
         }
         self.host_unlink(&path, directory)?;
         self.cookies.remove(&path);
         self.names.remove(&path);
+        self.invalidate_index();
         self.dirty = true;
         Ok(())
     }
@@ -594,8 +683,8 @@ impl Rootfs {
             return Err(-18);
         }
         let logical = (old.clone(), new.clone());
-        let old = self.physical(&old);
-        let new = self.physical(&new);
+        let old = self.physical(&old).into_owned();
+        let new = self.physical(&new).into_owned();
         let id = self.names[&old];
         if no_replace && self.names.contains_key(&new) {
             return Err(-17);
@@ -612,16 +701,20 @@ impl Rootfs {
             if directory != target_dir {
                 return Err(if directory { -20 } else { -21 });
             }
-            if target_dir && self.names.keys().any(|name| name.starts_with(&format!("{new}/"))) {
-                return Err(-39);
+            if target_dir {
+                let prefix = format!("{new}/");
+                if self.names.range(prefix.clone()..).next().is_some_and(|(name, _)| name.starts_with(&prefix)) {
+                    return Err(-39);
+                }
             }
         }
-        let moved: Vec<_> = self
-            .names
-            .iter()
-            .filter(|(name, _)| *name == &old || name.starts_with(&format!("{old}/")))
-            .map(|(name, id)| (name.clone(), format!("{new}{}", &name[old.len()..]), *id))
-            .collect();
+        let old_prefix = format!("{old}/");
+        let mut moved = vec![(old.clone(), new.clone(), id)];
+        if directory {
+            for (name, id) in self.names.range(old_prefix.clone()..).take_while(|(name, _)| name.starts_with(&old_prefix)) {
+                moved.push((name.clone(), format!("{new}{}", &name[old.len()..]), *id));
+            }
+        }
         if moved.iter().any(|(_, name, _)| logical.1.len() + name.len() - new.len() > 4096) {
             return Err(-36);
         }
@@ -648,28 +741,17 @@ impl Rootfs {
             self.cookies.insert(to.clone(), cookie);
             self.names.insert(to, id);
         }
+        self.invalidate_index();
         self.dirty = true;
         Ok(logical)
     }
     pub(crate) fn path(&self, id: usize) -> Result<String> {
-        self.names.iter().filter(|(_, node)| **node == id).find_map(|(path, _)| self.logical(path)).ok_or(ENOENT)
+        let index = self.ensure_index();
+        index.paths.get(id).into_iter().flatten().find_map(|path| self.logical(path)).ok_or(ENOENT)
     }
     pub(crate) fn nlink(&self, id: usize) -> u32 {
-        let count = self.names.values().filter(|node| **node == id).count() as u32;
-        if matches!(self.nodes[id].contents, Contents::Dir) && count > 0 {
-            let path = self.names.iter().find_map(|(path, node)| (*node == id).then_some(path.as_str())).unwrap();
-            2 + self
-                .names
-                .iter()
-                .filter(|(name, node)| {
-                    name.as_str() != "/"
-                        && name.rsplit_once('/').is_some_and(|(parent, _)| if parent.is_empty() { path == "/" } else { parent == path })
-                        && matches!(self.nodes[**node].contents, Contents::Dir)
-                })
-                .count() as u32
-        } else {
-            count
-        }
+        let index = self.ensure_index();
+        index.nlinks.get(id).copied().unwrap_or(0)
     }
     pub(crate) fn entries(&self, id: usize) -> Result<Vec<(u64, u64, String, u8)>> {
         if !matches!(self.nodes[id].contents, Contents::Dir) {
@@ -680,18 +762,32 @@ impl Rootfs {
         let physical = self.physical(&path);
         let parent = path.rsplit_once('/').map(|(p, _)| if p.is_empty() { "/" } else { p }).unwrap_or("/");
         let mut entries = vec![(1, id as u64 + 1, ".".into(), 4), (2, self.lookup("/", parent, true)? as u64 + 1, "..".into(), 4)];
-        for name in self.names.keys() {
-            if name == "/" {
-                continue;
-            }
-            let Some((parent, leaf)) = name.rsplit_once('/') else {
-                continue;
-            };
-            if (if parent.is_empty() { "/" } else { parent }) == physical {
-                let logical = format!("{}/{leaf}", path.trim_end_matches('/'));
-                let actual = self.physical(&logical);
-                let node = self.names[&actual];
-                entries.push((self.cookies[&actual], node as u64 + 1, leaf.to_owned(), ((self.nodes[node].mode >> 12) & 15) as u8));
+        let index = self.ensure_index();
+        if let Some(kids) = index.children.get(physical.as_ref()) {
+            entries.reserve(kids.len());
+            let trimmed = path.trim_end_matches('/');
+            let mut logical = String::new();
+            for name in kids {
+                let Some((_, leaf)) = name.rsplit_once('/') else {
+                    continue;
+                };
+                if self.mounts.active == 0 {
+                    let node = self.names[name];
+                    entries.push((self.cookies[name], node as u64 + 1, leaf.to_owned(), ((self.nodes[node].mode >> 12) & 15) as u8));
+                } else {
+                    logical.clear();
+                    logical.push_str(trimmed);
+                    logical.push('/');
+                    logical.push_str(leaf);
+                    let actual = self.physical(&logical);
+                    let node = self.names[actual.as_ref()];
+                    entries.push((
+                        self.cookies[actual.as_ref()],
+                        node as u64 + 1,
+                        leaf.to_owned(),
+                        ((self.nodes[node].mode >> 12) & 15) as u8,
+                    ));
+                }
             }
         }
         entries.sort_by_key(|entry| entry.0);
@@ -915,6 +1011,7 @@ impl Rootfs {
             file_pages: BTreeMap::new(),
             mounts: mounts::Mounts::default(),
             leases: BTreeMap::new(),
+            index: RefCell::new(None),
         };
         for path in ["/", "/tmp", "/etc"] {
             fs.insert(path.into(), Node::new(Contents::Dir, 0o40755)).unwrap();

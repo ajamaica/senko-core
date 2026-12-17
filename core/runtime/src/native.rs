@@ -57,6 +57,12 @@ pub(crate) struct NativeState {
     next: u64,
     directory: Option<std::path::PathBuf>,
 }
+impl NativeState {
+    #[inline]
+    pub(crate) fn has_jobs(&self) -> bool {
+        !self.jobs.is_empty()
+    }
+}
 impl Machine {
     pub fn configure_native_directory(&mut self, directory: &std::path::Path) -> Result<(), Error> {
         if self.steps != 0 || self.native.directory.is_some() {

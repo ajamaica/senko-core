@@ -333,7 +333,7 @@ impl Machine {
     /// Cancellation is checked before each instruction; calling again after exit is idempotent.
     pub fn run(&mut self, cancelled: &AtomicBool) -> Result<Exit, Error> {
         loop {
-            match self.run_slice(cancelled, 10_000)? {
+            match self.run_slice(cancelled, 250_000)? {
                 RunState::Exited(exit) => return Ok(exit),
                 RunState::Waiting => std::thread::sleep(std::time::Duration::from_millis(1)),
                 RunState::Ready => {}
@@ -356,7 +356,7 @@ impl Machine {
             if self.steps.saturating_sub(self.budget_start) >= self.limits.instructions {
                 return Err(Error::Limit("instruction budget"));
             }
-            let drove = self.drive_builtins()?;
+            let drove = if self.native.has_jobs() { self.drive_builtins()? } else { false };
             if let Some(exit) = self.exited {
                 return Ok(RunState::Exited(exit));
             }
@@ -376,11 +376,16 @@ impl Machine {
             }
             // Between system calls nothing changes scheduling, signal masks or pending
             // signals, so run a burst of instructions and do that bookkeeping again only
-            // after a system call, at the next 512-step preemption point (as before), at
-            // the end of the slice, or when the instruction budget runs out.
-            let preempt = 512 - self.steps % 512;
+            // after a system call, at the next preemption point (when other tasks exist),
+            // at the end of the slice, or when the instruction budget runs out.
+            let slice_left = until - self.steps;
+            let preempt = if self.children.is_empty() && !self.native.has_jobs() {
+                slice_left
+            } else {
+                linux::PREEMPT_QUANTUM - self.steps % linux::PREEMPT_QUANTUM
+            };
             let budget = self.limits.instructions.saturating_sub(self.steps.saturating_sub(self.budget_start));
-            let burst = preempt.min(until - self.steps).min(budget).max(1);
+            let burst = preempt.min(slice_left).min(budget).max(1);
             let (ran, step) = self.cpu.run(&mut self.memory, burst);
             self.steps += ran;
             let step = match step {

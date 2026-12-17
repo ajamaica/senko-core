@@ -6,8 +6,26 @@ use std::{
     fs::File,
     io::{self, Read, Write},
     path::{Path, PathBuf},
-    sync::{Arc, OnceLock},
+    sync::{Arc, OnceLock, Weak},
 };
+
+/// Weak identity of an immutable `Data` backing so page caches stay ABA-free without retaining files.
+#[derive(Clone)]
+pub(crate) enum DataKey {
+    Memory(Weak<Vec<u8>>),
+    Stored(Weak<Stored>),
+}
+impl DataKey {
+    #[inline]
+    pub(crate) fn matches(&self, data: &Data) -> bool {
+        // Holding `Weak` keeps the `ArcInner` allocation live at its address, so pointer equality is ABA-free.
+        match (self, data) {
+            (Self::Memory(w), Data::Memory(a)) => std::ptr::eq(w.as_ptr(), Arc::as_ptr(a)),
+            (Self::Stored(w), Data::Stored(a)) => std::ptr::eq(w.as_ptr(), Arc::as_ptr(a)),
+            _ => false,
+        }
+    }
+}
 
 #[derive(Clone)]
 pub(crate) enum Data {
@@ -60,6 +78,23 @@ impl Data {
             Self::Stored(stored) => stored.bytes().map(|bytes| bytes.as_slice()),
             // Sealed before anything needs a whole spooled file (exec, inline snapshots).
             Self::Spool(_) => Err(-5),
+        }
+    }
+    /// Weak cache identity and pointer tag for immutable data (`Memory` / `Stored`); `None` for spools.
+    #[inline]
+    pub(crate) fn cache_key(&self) -> Option<(DataKey, usize)> {
+        match self {
+            Self::Memory(bytes) => Some((DataKey::Memory(Arc::downgrade(bytes)), Arc::as_ptr(bytes) as usize)),
+            Self::Stored(stored) => Some((DataKey::Stored(Arc::downgrade(stored)), Arc::as_ptr(stored) as usize)),
+            Self::Spool(_) => None,
+        }
+    }
+    /// Borrow resident bytes directly when already in memory, avoiding a temporary buffer copy.
+    pub(crate) fn as_slice(&self) -> Option<&[u8]> {
+        match self {
+            Self::Memory(bytes) => Some(bytes.as_slice()),
+            Self::Stored(stored) => stored.loaded.get().and_then(|v| v.as_deref()).map(Vec::as_slice),
+            Self::Spool(_) => None,
         }
     }
     /// Copy up to `buf.len()` bytes from `offset`; returns 0 at or past the end.

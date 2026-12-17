@@ -174,6 +174,9 @@ pub extern "C" fn sr_cancel(id: u64) {
 /// Release an owned result buffer once no host reader uses it. Unknown handles are harmless.
 #[unsafe(no_mangle)]
 pub extern "C" fn sr_release(id: u64) {
+    if id == 0 {
+        return;
+    }
     let mut buffers = buffers().lock().unwrap_or_else(|e| e.into_inner());
     if let Some(bytes) = buffers.values.remove(&id) {
         buffers.bytes -= bytes.len();
@@ -535,7 +538,7 @@ fn dispatch(registry: &mut Registry, action: u32, id: u64, input: &[u8]) -> Repl
             if let Err(error) = owner.machine.set_memory_limit(owner.memory_limit.min(available_memory)) {
                 return Reply::error(error);
             }
-            let state = owner.machine.run_slice(&owner.cancelled, 10_000);
+            let state = owner.machine.run_slice(&owner.cancelled, 250_000);
             reply.bytes = owner.machine.take_stdout();
             reply.stdout_len = reply.bytes.len();
             let stderr = owner.machine.take_stderr();
