@@ -96,7 +96,7 @@ impl Rootfs {
         mounts: &[String],
         budget: usize,
     ) -> std::result::Result<Self, Error> {
-        if entries.is_empty() || entries.len() > 16384 || mounts.len() > 128 {
+        if entries.is_empty() || entries.len() > MAX_ENTRIES || mounts.len() > 128 {
             return Err(invalid("metadata entry count"));
         }
         if mounts.iter().any(|path| path == "/" || path.len() > 4096 || !store::valid_path(path)) {
@@ -164,7 +164,7 @@ fn sentinel_target(fs: &Rootfs, roots: &[std::path::PathBuf; 2], from: &str, tar
 }
 impl Import<'_> {
     fn visit(&mut self, fs: &mut Rootfs, host: &Path, guest: &str, depth: usize) -> std::result::Result<(), Error> {
-        if depth > 64 || guest.len() > 4096 || fs.names.len() >= 16384 {
+        if depth > 64 || guest.len() > 4096 || fs.names.len() >= MAX_ENTRIES {
             return Err(invalid("tree bounds"));
         }
         let metadata = std::fs::symlink_metadata(host).map_err(io)?;
@@ -266,8 +266,8 @@ impl Import<'_> {
         }
         self.seen.insert(guest.into());
         if kind == 0o40000 && !mount_placeholder {
-            let mut entries = std::fs::read_dir(host).map_err(io)?.take(16385).collect::<std::io::Result<Vec<_>>>().map_err(io)?;
-            if entries.len() > 16384 {
+            let mut entries = std::fs::read_dir(host).map_err(io)?.take(MAX_ENTRIES + 1).collect::<std::io::Result<Vec<_>>>().map_err(io)?;
+            if entries.len() > MAX_ENTRIES {
                 return Err(invalid("directory entry bounds"));
             }
             entries.sort_by_key(|entry| entry.file_name());

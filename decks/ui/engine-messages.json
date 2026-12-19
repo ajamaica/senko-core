@@ -24,6 +24,7 @@
  ],
  "modelOnly": [
   "Ask Senko isn't holding this presentation.",
-  "Presentation changed. Inspect again before editing."
+  "Presentation changed. Inspect again before editing.",
+  "Slide numbers start at 1."
  ]
 }
