@@ -22,6 +22,7 @@ use std::{
 };
 pub(crate) use transfer::Transfer;
 pub(crate) const ENOENT: i64 = -2;
+pub(super) const MAX_ENTRIES: usize = 131_072;
 pub(crate) type Result<T> = std::result::Result<T, i64>;
 #[derive(Clone, PartialEq, Eq)]
 pub(crate) enum Contents {
@@ -164,8 +165,40 @@ impl Rootfs {
         }
         Ok(())
     }
+    pub(super) fn reclaim_unreferenced_nodes(&mut self) {
+        let mut live = vec![false; self.nodes.len()];
+        for &id in self.names.values() {
+            live[id] = true;
+        }
+        for &id in &self.mounts.free {
+            live[id] = true;
+        }
+        let mut reclaimed = Vec::new();
+        for (id, is_live) in live.iter().enumerate() {
+            if *is_live || self.mounts.owners.contains_key(&id) {
+                continue;
+            }
+            if self.leases.get(&id).is_some_and(|lease| lease.strong_count() > 0) {
+                continue;
+            }
+            if self.file_pages.iter().any(|((node, _), (page, _))| *node == id && page.strong_count() != 0) {
+                continue;
+            }
+            reclaimed.push(id);
+        }
+        for id in reclaimed {
+            self.used = self.used.saturating_sub(self.nodes[id].contents_len());
+            self.nodes[id] = Node::new(Contents::File(Data::empty()), 0o100600);
+            self.leases.remove(&id);
+            self.file_pages.retain(|(node, _), _| *node != id);
+            self.mounts.free.push(id);
+        }
+    }
     fn insert(&mut self, path: String, node: Node) -> Result<usize> {
-        if self.names.len() >= 16384 || self.nodes.len() >= 16384 && self.mounts.free.is_empty() {
+        if self.nodes.len() >= MAX_ENTRIES && self.mounts.free.is_empty() {
+            self.reclaim_unreferenced_nodes();
+        }
+        if self.names.len() >= MAX_ENTRIES || self.nodes.len() >= MAX_ENTRIES && self.mounts.free.is_empty() {
             return Err(-28);
         }
         self.ensure_path_writable(&path)?;
@@ -226,7 +259,7 @@ impl Rootfs {
             if !metadata.is_dir()
                 && let Some(&id) = links.get(&identity)
             {
-                if self.names.len() >= 16384 {
+                if self.names.len() >= MAX_ENTRIES {
                     return Err(Error::Limit("rootfs entries"));
                 }
                 self.names.insert(path.clone(), id);
@@ -618,7 +651,7 @@ impl Rootfs {
             self.ensure_writable(id)?; // A new name must not reach an inode the view can't change.
         }
         let path = self.physical(&path).into_owned();
-        if self.names.len() >= 16384 {
+        if self.names.len() >= MAX_ENTRIES {
             return Err(-28);
         }
         let old_phys = self.physical(&old).into_owned();
@@ -1118,5 +1151,27 @@ mod tests {
         fs.truncate(id, 0).unwrap();
         fs.write(id, 3, b"z").unwrap();
         assert_eq!(fs.file(id).unwrap(), b"\0\0\0z");
+    }
+    #[test]
+    fn unlinked_nodes_are_reclaimed_while_pinned_nodes_stay_alive() {
+        let mut fs = Rootfs::fixture();
+        let (reclaimable, _) = fs.open("/", "/tmp/drop", 0x42, 0o644).unwrap();
+        fs.write(reclaimable, 0, b"drop-me").unwrap();
+        let (pinned, _) = fs.open("/", "/tmp/keep", 0x42, 0o644).unwrap();
+        fs.write(pinned, 0, b"keep-me").unwrap();
+        let lease = fs.pin(pinned, false).unwrap();
+        let used_before = fs.used;
+        fs.unlink("/", "/tmp/drop", false).unwrap();
+        fs.unlink("/", "/tmp/keep", false).unwrap();
+        fs.reclaim_unreferenced_nodes();
+        assert!(fs.mounts.free.contains(&reclaimable));
+        assert!(!fs.mounts.free.contains(&pinned));
+        assert_eq!(fs.used, used_before - b"drop-me".len());
+        assert_eq!(fs.file(pinned).unwrap(), b"keep-me");
+        let (reused, _) = fs.open("/", "/tmp/reused", 0x42, 0o644).unwrap();
+        assert_eq!(reused, reclaimable);
+        drop(lease);
+        fs.reclaim_unreferenced_nodes();
+        assert!(fs.mounts.free.contains(&pinned));
     }
 }

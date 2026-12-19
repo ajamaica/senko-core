@@ -107,7 +107,7 @@ impl Rootfs {
         let exported: BTreeSet<_> = transfer.pins.keys().chain(baseline.values().map(|(id, _)| id)).copied().collect();
         let bytes: usize =
             exported.iter().map(|id| if let Contents::File(data) = &self.nodes[*id].contents { data.len() } else { 0 }).sum();
-        if bytes > self.budget || exported.len() > 16384 {
+        if bytes > self.budget || exported.len() > MAX_ENTRIES {
             return Err(Error::Limit("native staging bytes or entries"));
         }
         let mut created = Vec::new();
@@ -282,7 +282,7 @@ impl Rootfs {
             } else if let Some(id) = free.pop() {
                 id
             } else {
-                if nodes.len() >= 16384 {
+                if nodes.len() >= MAX_ENTRIES {
                     return Err(Error::Limit("native output inodes"));
                 }
                 let id = nodes.len();
@@ -311,7 +311,7 @@ impl Rootfs {
                 nodes[*id].ctime = nodes[*id].mtime;
             }
         }
-        if names.len() > 16384 {
+        if names.len() > MAX_ENTRIES {
             return Err(Error::Limit("native output entries"));
         }
         let named: BTreeSet<_> = names.values().copied().collect();

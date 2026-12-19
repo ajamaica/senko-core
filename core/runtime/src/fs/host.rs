@@ -198,7 +198,7 @@ impl HostDirectory {
                 continue;
             }
             let path = if relative.is_empty() { name.to_owned() } else { format!("{relative}/{name}") };
-            if path.len() > 4095 || snapshot.entries.len() >= 16384 {
+            if path.len() > 4095 || snapshot.entries.len() >= super::MAX_ENTRIES {
                 return Err(-28);
             }
             let stat = host::statat(directory, name, AtFlags::SYMLINK_NOFOLLOW).map_err(errno)?;

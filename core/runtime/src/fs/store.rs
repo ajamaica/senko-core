@@ -13,7 +13,6 @@ use std::{
 
 const MAGIC: &[u8; 8] = b"SENKOFS1";
 const OBJECT_MAGIC: &[u8; 8] = b"SENKOFS2";
-const MAX_ENTRIES: usize = 16384;
 static TEMP_ID: AtomicU64 = AtomicU64::new(0);
 type CachedHash = (std::sync::Weak<Vec<u8>>, [u8; 32]);
 

@@ -118,8 +118,11 @@ impl Rootfs {
                 }
             }
         }
-        if self.names.len() + missing.len() > 16384
-            || self.nodes.len() + missing.len().saturating_sub(self.mounts.free.len()) > 16384
+        if self.nodes.len() + missing.len().saturating_sub(self.mounts.free.len()) > MAX_ENTRIES {
+            self.reclaim_unreferenced_nodes();
+        }
+        if self.names.len() + missing.len() > MAX_ENTRIES
+            || self.nodes.len() + missing.len().saturating_sub(self.mounts.free.len()) > MAX_ENTRIES
             || self.next_cookie.checked_add(missing.len() as u64).is_none()
         {
             return Err(Error::Limit("mount target entries"));
@@ -189,7 +192,7 @@ impl Rootfs {
         let physical = |path: &str| if path.is_empty() { prefix.clone() } else { format!("{prefix}/{path}") };
         let old_names: BTreeMap<_, _> =
             self.names.iter().filter(|(path, _)| contains(&prefix, path)).map(|(path, id)| (path.clone(), *id)).collect();
-        if self.names.len() - old_names.len() + snapshot.entries.len() > 16384 {
+        if self.names.len() - old_names.len() + snapshot.entries.len() > MAX_ENTRIES {
             return Err(Error::Limit("mounted rootfs entries"));
         }
         let identities = directory.host.identities();
@@ -220,7 +223,10 @@ impl Rootfs {
         }
         let unique: BTreeSet<_> = snapshot.entries.values().map(|(identity, _)| *identity).collect();
         let needed = unique.len() - ids.len();
-        if needed > self.mounts.free.len() + released.len() + 16384usize.saturating_sub(self.nodes.len()) {
+        if needed > self.mounts.free.len() + released.len() + MAX_ENTRIES.saturating_sub(self.nodes.len()) {
+            self.reclaim_unreferenced_nodes();
+        }
+        if needed > self.mounts.free.len() + released.len() + MAX_ENTRIES.saturating_sub(self.nodes.len()) {
             return Err(Error::Limit("mounted rootfs inodes"));
         }
         // All fallible operations finish before changing the view.
@@ -403,7 +409,7 @@ impl Rootfs {
                     host.register(path.trim_start_matches('/'))
                         .map_err(|errno| Error::Io(format!("Mount changed during import: {errno}")))?;
                 }
-                if imported.names.len() > 16384usize.saturating_sub(self.names.len()) {
+                if imported.names.len() > MAX_ENTRIES.saturating_sub(self.names.len()) {
                     return Err(Error::Limit("mounted rootfs entries"));
                 }
                 self.mounts.next = self.mounts.next.checked_add(1).ok_or(Error::Limit("mount identifiers"))?;
