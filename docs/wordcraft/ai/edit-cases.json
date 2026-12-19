@@ -203,10 +203,10 @@
   },
   {
     "changed": [
-      "3-c2c24b",
+      "3-9156f3",
       "4-8b47c0"
     ],
-    "expected": "<!-- b:0-2d16af -->\nHello, world.\n\n<!-- b:1-2c0fa8 -->\nSecond paragraph \n\n<!-- b:2-8b47c0 -->\n(empty)\n\n<!-- b:3-c2c24b -->\n| **A** | **B** |\n| --- | --- |\n| 1 | **2** |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
+    "expected": "<!-- b:0-2d16af -->\nHello, world.\n\n<!-- b:1-2c0fa8 -->\nSecond paragraph \n\n<!-- b:2-8b47c0 -->\n(empty)\n\n<!-- b:3-9156f3 -->\n| **A** | **B** |\n| --- | --- |\n| 1 | **2** |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
     "fixture": "fixtures/01-plain",
     "name": "insert-a-table-at-the-end",
     "ops": [
@@ -248,9 +248,9 @@
   {
     "changed": [
       "2-8b47c0",
-      "3-69252a"
+      "3-80a392"
     ],
-    "expected": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-912705 -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-8b47c0 -->\n(empty)\n\n<!-- b:3-69252a -->\n| **X** |\n| --- |\n| y |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
+    "expected": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-912705 -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-8b47c0 -->\n(empty)\n\n<!-- b:3-80a392 -->\n| **X** |\n| --- |\n| y |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
     "fixture": "fixtures/06-table",
     "name": "adjacent-tables-get-a-paragraph",
     "ops": [

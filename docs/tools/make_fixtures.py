@@ -99,7 +99,55 @@ def rels_xml(rels):
     return DECL + f'<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">{items}</Relationships>'
 
 
-def package(path, body, *, numbering=False, doc_rels=(), overrides=(), parts=(), root_rels=(), stored=(), prepend=()):
+def make_styles(*, body_font="Aptos", body_sz=24, after=160, line=278, heading_color="0F4761",
+                title_font="Georgia", title_sz=56, h1_rule=None, h2_rule=None, quote_border="94A3B8"):
+    h_before = {1: 240, 2: 200, 3: 160}
+    h_sz = {1: 38, 2: 32, 3: 26}
+    headings = []
+    for n in (1, 2, 3):
+        bdr = ""
+        if n == 1 and h1_rule:
+            bdr = f'<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="4" w:color="{h1_rule}"/></w:pBdr>'
+        elif n == 2 and h2_rule:
+            bdr = f'<w:pBdr><w:bottom w:val="single" w:sz="4" w:space="2" w:color="{h2_rule}"/></w:pBdr>'
+        headings.append(
+            style("paragraph", f"Heading{n}", f"heading {n}", '<w:basedOn w:val="Normal"/><w:next w:val="Normal"/>'
+                  f'<w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="{h_before[n]}" w:after="80"/>'
+                  f'{bdr}<w:outlineLvl w:val="{n - 1}"/></w:pPr>'
+                  f'<w:rPr><w:b/><w:color w:val="{heading_color}"/><w:sz w:val="{h_sz[n]}"/></w:rPr>')
+        )
+    return (
+        DECL + f'<w:styles xmlns:w="{W}"><w:docDefaults><w:rPrDefault><w:rPr>'
+        f'<w:rFonts w:ascii="{body_font}" w:hAnsi="{body_font}" w:eastAsia="{body_font}" w:cs="{body_font}"/>'
+        f'<w:sz w:val="{body_sz}"/><w:szCs w:val="{body_sz}"/><w:lang w:val="en-US"/></w:rPr></w:rPrDefault>'
+        f'<w:pPrDefault><w:pPr><w:spacing w:after="{after}" w:line="{line}" w:lineRule="auto"/></w:pPr>'
+        "</w:pPrDefault></w:docDefaults>"
+        + style("paragraph", "Normal", "Normal", default=True)
+        + style("paragraph", "Title", "Title", '<w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/>'
+                f'<w:pPr><w:spacing w:after="120"/></w:pPr>'
+                f'<w:rPr><w:rFonts w:ascii="{title_font}" w:hAnsi="{title_font}"/><w:b/><w:color w:val="{heading_color}"/><w:sz w:val="{title_sz}"/></w:rPr>')
+        + style("paragraph", "Subtitle", "Subtitle", '<w:basedOn w:val="Normal"/><w:qFormat/>'
+                '<w:rPr><w:color w:val="595959"/><w:sz w:val="28"/></w:rPr>')
+        + "".join(headings)
+        + style("paragraph", "Quote", "Quote", '<w:basedOn w:val="Normal"/><w:qFormat/>'
+                f'<w:pPr><w:pBdr><w:left w:val="single" w:sz="18" w:space="12" w:color="{quote_border}"/></w:pBdr>'
+                '<w:ind w:left="540"/></w:pPr><w:rPr><w:i/><w:color w:val="404040"/></w:rPr>')
+        + style("paragraph", "ListParagraph", "List Paragraph", '<w:basedOn w:val="Normal"/><w:qFormat/>'
+                '<w:pPr><w:ind w:left="720"/><w:contextualSpacing/></w:pPr>')
+        + style("character", "DefaultParagraphFont", "Default Paragraph Font", "<w:uiPriority w:val=\"1\"/>", default=True)
+        + style("character", "Hyperlink", "Hyperlink", '<w:rPr><w:color w:val="467886"/><w:u w:val="single"/></w:rPr>')
+        + style("character", "CommentReference", "annotation reference", '<w:rPr><w:sz w:val="16"/></w:rPr>')
+        + style("table", "TableNormal", "Normal Table", '<w:tblPr><w:tblInd w:w="0" w:type="dxa"/><w:tblCellMar>'
+                '<w:left w:w="108" w:type="dxa"/><w:right w:w="108" w:type="dxa"/></w:tblCellMar></w:tblPr>', default=True)
+        + style("table", "TableGrid", "Table Grid", '<w:basedOn w:val="TableNormal"/><w:tblPr><w:tblBorders>'
+                + "".join(f'<w:{side} w:val="single" w:sz="4" w:space="0" w:color="D0D7DE"/>'
+                          for side in ("top", "left", "bottom", "right", "insideH", "insideV"))
+                + "</w:tblBorders></w:tblPr>")
+        + "</w:styles>"
+    )
+
+
+def package(path, body, *, numbering=False, styles=STYLES, doc_rels=(), overrides=(), parts=(), root_rels=(), stored=(), prepend=()):
     rels = [("rId1", f"{REL}/styles", "styles.xml", None)]
     over = [("/word/document.xml", f"{CT}.document.main+xml"), ("/word/styles.xml", f"{CT}.styles+xml")]
     if numbering:
@@ -121,7 +169,7 @@ def package(path, body, *, numbering=False, doc_rels=(), overrides=(), parts=(),
         ("_rels/.rels", rels_xml(root)),
         ("word/document.xml", DECL + f"<w:document {NS}><w:body>{body}</w:body></w:document>"),
         ("word/_rels/document.xml.rels", rels_xml(rels)),
-        ("word/styles.xml", STYLES),
+        ("word/styles.xml", styles),
     ]
     if numbering:
         entries.append(("word/numbering.xml", NUMBERING))
@@ -298,20 +346,29 @@ def fixtures():
 
 def templates():
     out = ROOT / "templates"
-    package(out / "blank.docx", "<w:p/>" + SECT, numbering=True)
+    blank_styles = make_styles()
+    letter_styles = make_styles(body_font="Georgia", body_sz=23, after=160, line=288, heading_color="1F2937", title_font="Georgia", title_sz=48)
+    resume_styles = make_styles(body_font="Aptos", body_sz=21, after=80, line=252, heading_color="0F4761", title_font="Aptos", title_sz=44, h1_rule="0F4761")
+    report_styles = make_styles(body_font="Aptos", body_sz=22, after=140, line=276, heading_color="1B365D", title_font="Georgia", title_sz=52, h1_rule="CBD5E1")
+    resume_sect = (
+        '<w:sectPr><w:pgSz w:w="12240" w:h="15840"/>'
+        '<w:pgMar w:top="936" w:right="936" w:bottom="936" w:left="936" w:header="540" w:footer="540" w:gutter="0"/>'
+        "</w:sectPr>"
+    )
+    package(out / "blank.docx", "<w:p/>" + SECT, numbering=True, styles=blank_styles)
     package(out / "letter.docx", "".join(para(run(t)) if t else "<w:p/>" for t in (
         "[Your name]", "[Street address]", "[City, ST ZIP]", "[Date]", "",
-        "Dear [Recipient],", "[Write your letter here.]", "Sincerely,", "[Your name]")) + SECT, numbering=True)
+        "Dear [Recipient],", "[Write your letter here.]", "Sincerely,", "[Your name]")) + SECT, numbering=True, styles=letter_styles)
     package(out / "resume.docx",
             styled("Title", "[Your Name]") + para(run("[Email] · [Phone] · [City]"))
             + styled("Heading1", "Experience") + styled("Heading2", "[Job title], [Company]")
             + bullet("[Accomplishment]") + bullet("[Accomplishment]")
             + styled("Heading1", "Education") + para(run("[Degree], [School], [Year]"))
-            + styled("Heading1", "Skills") + bullet("[Skill]") + SECT, numbering=True)
+            + styled("Heading1", "Skills") + bullet("[Skill]") + resume_sect, numbering=True, styles=resume_styles)
     package(out / "report.docx",
             styled("Title", "[Report title]") + styled("Subtitle", "[Subtitle]")
             + styled("Heading1", "Summary") + para(run("[Summarize the key points.]"))
-            + styled("Heading1", "Details") + para(run("[Add the details.]")) + SECT, numbering=True)
+            + styled("Heading1", "Details") + para(run("[Add the details.]")) + SECT, numbering=True, styles=report_styles)
 
 
 def edge_cases():

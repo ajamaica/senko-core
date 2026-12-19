@@ -6,16 +6,19 @@ use std::sync::Arc;
 
 use serde_json::Value;
 use wordcraft_doc::numbering::ListKind as WordListKind;
-use wordcraft_doc::props::{Highlight, Underline};
-use wordcraft_doc::{Block, CharProps, Document, Paragraph, Rgb, StyleKind, TextColor};
+use wordcraft_doc::props::{Border, BorderStyle, Borders, Highlight, LineSpacing, NumRef, Underline};
+use wordcraft_doc::para::Float;
+use wordcraft_doc::{Align, Block, CharProps, Document, InlineObject, Paragraph, Rgb, StyleKind, TextColor};
 
-use super::import::{self, ListKind, Target};
-use super::{MAX_DEPTH, carry, ids, is_table, labels};
+use super::import::{self, ListKind, ListRequest, Target};
+use super::{ListInfo, MAX_DEPTH, carry, ids, is_table, labels, list_info};
 use crate::{Error, ErrorCode, Result};
 
 pub const MAX_OPS: usize = 200;
 pub const START: &str = "start";
 pub const STALE_MESSAGE: &str = "Document changed, run `senko-docs read` again";
+const MAX_IMAGE_BYTES: usize = 20 << 20;
+const MAX_ALT_LENGTH: usize = 500;
 const UNDERLINES: &[&str] = &["single", "double", "none"];
 const HIGHLIGHTS: &[&str] = &[
     "yellow",
@@ -62,6 +65,46 @@ pub struct RunPatch {
     pub highlight: Field<String>,
 }
 
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct ParaPatch {
+    pub align: Field<Align>,
+    pub space_before: Field<f32>,
+    pub space_after: Field<f32>,
+    pub line_spacing: Field<f32>,
+    pub indent_left: Field<f32>,
+    pub indent_right: Field<f32>,
+    pub indent_first: Field<f32>,
+    pub shading: Field<Rgb>,
+    /// `None` clears the border ("none"); `Some(rgb)` sets a single border in that color.
+    pub border_bottom: Field<Option<Rgb>>,
+    pub border_left: Field<Option<Rgb>>,
+    pub keep_next: Field<bool>,
+    pub page_break_before: Field<bool>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ListOpKind {
+    Bullet,
+    Number,
+    None,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TableBorderPreset {
+    All,
+    Horizontal,
+    None,
+}
+
+#[derive(Clone, Debug, Default, PartialEq)]
+pub struct TablePatch {
+    pub columns: Option<Vec<f32>>,
+    pub header_row: Option<bool>,
+    pub header_shading: Field<Rgb>,
+    pub stripe_shading: Field<Rgb>,
+    pub borders: Option<TableBorderPreset>,
+}
+
 #[derive(Clone, Debug, PartialEq)]
 pub enum Op {
     /// `id` "start" inserts before the first block.
@@ -84,6 +127,29 @@ pub enum Op {
         id: String,
         props: RunPatch,
     },
+    SetParaProps {
+        id: String,
+        props: ParaPatch,
+    },
+    SetList {
+        id: String,
+        kind: ListOpKind,
+        level: u8,
+        restart: bool,
+    },
+    SetTableProps {
+        id: String,
+        props: TablePatch,
+    },
+    /// `id` "start" inserts before the first block.
+    InsertImage {
+        id: String,
+        data: String,
+        width: Option<f32>,
+        height: Option<f32>,
+        alt: String,
+        align: Option<Align>,
+    },
 }
 
 impl Op {
@@ -93,8 +159,16 @@ impl Op {
             | Op::Replace { id, .. }
             | Op::Delete { id }
             | Op::SetStyle { id, .. }
-            | Op::SetRunProps { id, .. } => id,
+            | Op::SetRunProps { id, .. }
+            | Op::SetParaProps { id, .. }
+            | Op::SetList { id, .. }
+            | Op::SetTableProps { id, .. }
+            | Op::InsertImage { id, .. } => id,
         }
+    }
+
+    fn allows_start(&self) -> bool {
+        matches!(self, Op::InsertAfter { .. } | Op::InsertImage { .. })
     }
 }
 
@@ -123,8 +197,8 @@ pub fn parse(bytes: &[u8]) -> Result<Vec<Op>> {
         .map(|(offset, value)| {
             let n = offset + 1;
             let parsed = op(value, n)?;
-            if parsed.id() == START && !matches!(parsed, Op::InsertAfter { .. }) {
-                return Err(invalid(format!("op {n}: \"start\" is only for insert_after")));
+            if parsed.id() == START && !parsed.allows_start() {
+                return Err(invalid(format!("op {n}: \"start\" is only for insert_after and insert_image")));
             }
             Ok(parsed)
         })
@@ -155,6 +229,60 @@ fn op(value: &Value, n: usize) -> Result<Op> {
                 return Err(invalid(format!("op {n}: \"props\" must be an object")));
             };
             Ok(Op::SetRunProps { id, props: patch(props, n)? })
+        }
+        "set_para_props" => {
+            let id = required("id")?;
+            let Some(Value::Object(props)) = object.get("props") else {
+                return Err(invalid(format!("op {n}: \"props\" must be an object")));
+            };
+            Ok(Op::SetParaProps { id, props: para_patch(props, n)? })
+        }
+        "set_list" => {
+            let id = required("id")?;
+            let kind = match object.get("kind").and_then(Value::as_str) {
+                Some("bullet") => ListOpKind::Bullet,
+                Some("number") => ListOpKind::Number,
+                Some("none") => ListOpKind::None,
+                _ => return Err(invalid(format!("op {n}: \"kind\" must be bullet, number or none"))),
+            };
+            let level = match object.get("level") {
+                None | Some(Value::Null) => 0,
+                Some(v) => match v.as_u64() {
+                    Some(l) if l <= 8 => l as u8,
+                    _ => return Err(invalid(format!("op {n}: \"level\" must be an integer from 0 to 8"))),
+                },
+            };
+            let restart = match object.get("restart") {
+                None | Some(Value::Null) => false,
+                Some(v) => v.as_bool().ok_or_else(|| invalid(format!("op {n}: \"restart\" must be true or false")))?,
+            };
+            Ok(Op::SetList { id, kind, level, restart })
+        }
+        "set_table_props" => {
+            let id = required("id")?;
+            let Some(Value::Object(props)) = object.get("props") else {
+                return Err(invalid(format!("op {n}: \"props\" must be an object")));
+            };
+            Ok(Op::SetTableProps { id, props: table_patch(props, n)? })
+        }
+        "insert_image" => {
+            let id = required("id")?;
+            let data = required("data")?;
+            let width = optional_dimension(object, n, "width", 4.0..=2000.0)?;
+            let height = optional_dimension(object, n, "height", 4.0..=2000.0)?;
+            let alt = match object.get("alt") {
+                None | Some(Value::Null) => String::new(),
+                Some(Value::String(s)) if s.chars().count() <= MAX_ALT_LENGTH => s.clone(),
+                _ => return Err(invalid(format!("op {n}: \"alt\" must be a string of at most {MAX_ALT_LENGTH} characters"))),
+            };
+            let align = match object.get("align") {
+                None | Some(Value::Null) => None,
+                Some(v) => Some(parse_align(v).ok_or_else(|| invalid(format!("op {n}: \"align\" must be left, center or right")))?),
+            };
+            if matches!(align, Some(Align::Justify | Align::Distribute)) {
+                return Err(invalid(format!("op {n}: \"align\" must be left, center or right")));
+            }
+            Ok(Op::InsertImage { id, data, width, height, alt, align })
         }
         other => Err(invalid(format!("op {n}: unknown op \"{other}\""))),
     }
@@ -197,6 +325,114 @@ fn patch(props: &serde_json::Map<String, Value>, n: usize) -> Result<RunPatch> {
     })
 }
 
+fn field<T>(
+    props: &serde_json::Map<String, Value>,
+    n: usize,
+    key: &str,
+    accepted: &str,
+    convert: impl Fn(&Value) -> Option<T>,
+) -> Result<Field<T>> {
+    match props.get(key) {
+        None => Ok(Field::Absent),
+        Some(Value::Null) => Ok(Field::Clear),
+        Some(value) => convert(value).map(Field::Set).ok_or_else(|| invalid(format!("op {n}: props.{key} must be {accepted} or null"))),
+    }
+}
+
+fn parse_align(v: &Value) -> Option<Align> {
+    match v.as_str()? {
+        "left" => Some(Align::Left),
+        "center" => Some(Align::Center),
+        "right" => Some(Align::Right),
+        "justify" => Some(Align::Justify),
+        "distribute" => Some(Align::Distribute),
+        _ => None,
+    }
+}
+
+fn parse_rgb(v: &Value) -> Option<Rgb> {
+    let text = v.as_str()?.trim_start_matches('#');
+    (text.chars().count() == 6 && text.chars().all(|c| c.is_ascii_hexdigit())).then(|| Rgb::parse(text)).flatten()
+}
+
+fn parse_f32_range(v: &Value, range: std::ops::RangeInclusive<f32>) -> Option<f32> {
+    let f = v.as_f64()? as f32;
+    (f.is_finite() && range.contains(&f)).then_some(f)
+}
+
+fn optional_dimension(
+    object: &serde_json::Map<String, Value>,
+    n: usize,
+    key: &str,
+    range: std::ops::RangeInclusive<f32>,
+) -> Result<Option<f32>> {
+    match object.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(v) => parse_f32_range(v, range.clone())
+            .map(Some)
+            .ok_or_else(|| invalid(format!("op {n}: \"{key}\" must be a number from {} to {}", range.start(), range.end()))),
+    }
+}
+
+fn para_patch(props: &serde_json::Map<String, Value>, n: usize) -> Result<ParaPatch> {
+    let parse_border = |v: &Value| -> Option<Option<Rgb>> {
+        if v.as_str() == Some("none") {
+            return Some(None);
+        }
+        parse_rgb(v).map(Some)
+    };
+    Ok(ParaPatch {
+        align: field(props, n, "align", "left, center, right, justify or distribute", parse_align)?,
+        space_before: field(props, n, "space_before", "a number from 0 to 1584", |v| parse_f32_range(v, 0.0..=1584.0))?,
+        space_after: field(props, n, "space_after", "a number from 0 to 1584", |v| parse_f32_range(v, 0.0..=1584.0))?,
+        line_spacing: field(props, n, "line_spacing", "a number from 0.5 to 10", |v| parse_f32_range(v, 0.5..=10.0))?,
+        indent_left: field(props, n, "indent_left", "a number from -720 to 720", |v| parse_f32_range(v, -720.0..=720.0))?,
+        indent_right: field(props, n, "indent_right", "a number from -720 to 720", |v| parse_f32_range(v, -720.0..=720.0))?,
+        indent_first: field(props, n, "indent_first", "a number from -720 to 720", |v| parse_f32_range(v, -720.0..=720.0))?,
+        shading: field(props, n, "shading", "6 hex digits", parse_rgb)?,
+        border_bottom: field(props, n, "border_bottom", "6 hex digits or none", parse_border)?,
+        border_left: field(props, n, "border_left", "6 hex digits or none", parse_border)?,
+        keep_next: field(props, n, "keep_next", "true or false", Value::as_bool)?,
+        page_break_before: field(props, n, "page_break_before", "true or false", Value::as_bool)?,
+    })
+}
+
+fn table_patch(props: &serde_json::Map<String, Value>, n: usize) -> Result<TablePatch> {
+    let columns = match props.get("columns") {
+        None | Some(Value::Null) => None,
+        Some(Value::Array(items)) if !items.is_empty() => {
+            let mut widths = Vec::with_capacity(items.len());
+            for item in items {
+                let w = parse_f32_range(item, 12.0..=1440.0)
+                    .ok_or_else(|| invalid(format!("op {n}: props.columns entries must be numbers from 12 to 1440")))?;
+                widths.push(w);
+            }
+            Some(widths)
+        }
+        _ => return Err(invalid(format!("op {n}: props.columns must be a non-empty array of numbers"))),
+    };
+    let header_row = match props.get("header_row") {
+        None | Some(Value::Null) => None,
+        Some(v) => Some(v.as_bool().ok_or_else(|| invalid(format!("op {n}: props.header_row must be true or false")))?),
+    };
+    let borders = match props.get("borders") {
+        None | Some(Value::Null) => None,
+        Some(v) => Some(match v.as_str() {
+            Some("all") => TableBorderPreset::All,
+            Some("horizontal") => TableBorderPreset::Horizontal,
+            Some("none") => TableBorderPreset::None,
+            _ => return Err(invalid(format!("op {n}: props.borders must be all, horizontal or none"))),
+        }),
+    };
+    Ok(TablePatch {
+        columns,
+        header_row,
+        header_shading: field(props, n, "header_shading", "6 hex digits", parse_rgb)?,
+        stripe_shading: field(props, n, "stripe_shading", "6 hex digits", parse_rgb)?,
+        borders,
+    })
+}
+
 // MARK: Applying (D.3–D.11)
 
 struct Entry {
@@ -220,7 +456,7 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
     let index: HashMap<&str, usize> = ids.iter().enumerate().map(|(i, id)| (id.as_str(), i)).collect();
     let mut stale: Vec<String> = Vec::new();
     for op in ops {
-        if matches!(op, Op::InsertAfter { id, .. } if id == START) {
+        if op.id() == START && op.allows_start() {
             continue;
         }
         if !index.contains_key(op.id()) && !stale.iter().any(|s| s == op.id()) {
@@ -232,8 +468,8 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
     }
 
     let protection = labels::protection(body);
-    let mut numbering = doc.numbering.clone();
-    let target = Target::of(doc);
+    let mut edited = doc.clone();
+    let target = Target::of(&edited);
     let mut entries: Vec<Entry> =
         body.iter().enumerate().map(|(i, block)| Entry { uid: i, original: Some(i), block: block.clone(), changed: false }).collect();
     let mut next_uid = body.len();
@@ -249,12 +485,23 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
             }
             entries.iter().position(|e| e.original == Some(original)).ok_or_else(|| invalid(format!("op {n}: block {id} was removed")))
         };
-        let mut imported = |markdown: &str, next_uid: &mut usize| -> Result<Vec<Entry>> {
-            let mut allocate = |kind: ListKind| {
-                Some(numbering.add_list(match kind {
-                    ListKind::Bullet => WordListKind::Bullet,
-                    ListKind::Number => WordListKind::Numbered,
-                }))
+        let import_entries = |numbering: &mut wordcraft_doc::numbering::Numbering,
+                              markdown: &str,
+                              next_uid: &mut usize,
+                              neighbor: Option<ListInfo>|
+         -> Result<Vec<Entry>> {
+            let mut reuse = neighbor.filter(|info| {
+                let want = if info.bullet { ListKind::Bullet } else { ListKind::Number };
+                import::starts_with_list_kind(markdown) == Some(want)
+            });
+            let mut allocate = |req: ListRequest| {
+                if let Some(info) = reuse.take() {
+                    let want = if info.bullet { ListKind::Bullet } else { ListKind::Number };
+                    if req.kind == want {
+                        return Some(info.num);
+                    }
+                }
+                Some(import::allocate_in(numbering, req))
             };
             let blocks = import::blocks(markdown, &target, &mut allocate);
             if blocks.is_empty() {
@@ -282,7 +529,8 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
                 {
                     at = after + 1;
                 }
-                let new = imported(markdown, &mut next_uid)?;
+                let neighbor = at.checked_sub(1).and_then(|i| entries[i].block.as_para()).and_then(|p| list_info(&edited, p));
+                let new = import_entries(&mut edited.numbering, markdown, &mut next_uid, neighbor)?;
                 let last = new.last().map(|e| e.uid);
                 entries.splice(at..at, new);
                 if let Some(last) = last {
@@ -292,7 +540,12 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
             Op::Replace { id, markdown } => {
                 let at = position(&entries, id)?;
                 unprotected(id, "replaced")?;
-                let mut new = imported(markdown, &mut next_uid)?;
+                let neighbor = entries[at]
+                    .block
+                    .as_para()
+                    .and_then(|p| list_info(&edited, p))
+                    .or_else(|| at.checked_sub(1).and_then(|i| entries[i].block.as_para()).and_then(|p| list_info(&edited, p)));
+                let mut new = import_entries(&mut edited.numbering, markdown, &mut next_uid, neighbor)?;
                 // Bookmarks follow their text; ranges that go on past the block stay whole.
                 let markers = carry::collect(std::slice::from_ref(&entries[at].block));
                 if !markers.is_empty() {
@@ -347,6 +600,116 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
                 patch_block(Arc::make_mut(&mut entries[at].block), props, 0);
                 entries[at].changed = true;
             }
+            Op::SetParaProps { id, props } => {
+                let at = position(&entries, id)?;
+                if is_table(&entries[at].block) {
+                    return Err(invalid(format!("op {n}: set_para_props applies to paragraphs, and block {id} is a table")));
+                }
+                if let Block::Para(p) = Arc::make_mut(&mut entries[at].block) {
+                    patch_para(p, props);
+                }
+                entries[at].changed = true;
+            }
+            Op::SetList { id, kind, level, restart } => {
+                let at = position(&entries, id)?;
+                if is_table(&entries[at].block) {
+                    return Err(invalid(format!("op {n}: set_list applies to paragraphs, and block {id} is a table")));
+                }
+                let neighbor = (!*restart)
+                    .then(|| at.checked_sub(1).and_then(|i| entries[i].block.as_para()).and_then(|p| list_info(&edited, p)))
+                    .flatten();
+                let current = entries[at].block.as_para().and_then(|p| list_info(&edited, p));
+                if let Block::Para(p) = Arc::make_mut(&mut entries[at].block) {
+                    match kind {
+                        ListOpKind::None => {
+                            p.props.numbering = None;
+                            if p.props.style.as_deref() == Some("ListParagraph") {
+                                p.props.style = None;
+                            }
+                        }
+                        ListOpKind::Bullet | ListOpKind::Number => {
+                            let is_bullet = *kind == ListOpKind::Bullet;
+                            let num = if !*restart
+                                && let Some(info) = neighbor.filter(|i| i.bullet == is_bullet)
+                            {
+                                info.num
+                            } else if !*restart
+                                && let Some(info) = current.filter(|i| i.bullet == is_bullet)
+                            {
+                                info.num
+                            } else {
+                                edited.numbering.add_list(if is_bullet { WordListKind::Bullet } else { WordListKind::Numbered })
+                            };
+                            p.props.numbering = Some(NumRef { num, level: *level });
+                            if p.props.style.is_none() && target.styles.contains("ListParagraph") {
+                                p.props.style = Some("ListParagraph".into());
+                            }
+                        }
+                    }
+                    p.touch();
+                }
+                entries[at].changed = true;
+            }
+            Op::SetTableProps { id, props } => {
+                let at = position(&entries, id)?;
+                let Block::Table(t) = Arc::make_mut(&mut entries[at].block) else {
+                    return Err(invalid(format!("op {n}: set_table_props applies to tables, and block {id} is a paragraph")));
+                };
+                patch_table(t, props, n)?;
+                entries[at].changed = true;
+            }
+            Op::InsertImage { id, data, width, height, alt, align } => {
+                let mut at = if id == START { 0 } else { position(&entries, id)? + 1 };
+                if let Some(last) = last_insertion.get(id)
+                    && let Some(after) = entries.iter().position(|e| e.uid == *last)
+                {
+                    at = after + 1;
+                }
+                let bytes = decode_base64(data).ok_or_else(|| invalid(format!("op {n}: \"data\" is not valid base64")))?;
+                if bytes.is_empty() || bytes.len() > MAX_IMAGE_BYTES {
+                    return Err(invalid(format!("op {n}: image must be 1 byte to 20 MiB")));
+                }
+                let (pw, ph) = wordcraft_render::image_size(&bytes)
+                    .ok_or_else(|| invalid(format!("op {n}: unsupported image format (use PNG, JPEG, GIF, WebP or BMP)")))?;
+                let ext = match bytes.get(..4) {
+                    Some([0x89, b'P', b'N', b'G']) => "png",
+                    Some([0xFF, 0xD8, ..]) => "jpeg",
+                    Some([b'G', b'I', b'F', _]) => "gif",
+                    Some([b'R', b'I', b'F', b'F']) => "webp",
+                    Some([b'B', b'M', ..]) => "bmp",
+                    _ => "png",
+                };
+                let max_w = target.text_width.max(72.0);
+                let (mut w, mut h) = (pw as f32 * 0.75, ph as f32 * 0.75);
+                match (width, height) {
+                    (Some(want_w), Some(want_h)) => {
+                        w = *want_w;
+                        h = *want_h;
+                    }
+                    (Some(want_w), None) => {
+                        w = *want_w;
+                        h = *want_w * (ph.max(1) as f32 / pw.max(1) as f32);
+                    }
+                    (None, Some(want_h)) => {
+                        h = *want_h;
+                        w = *want_h * (pw.max(1) as f32 / ph.max(1) as f32);
+                    }
+                    (None, None) => {}
+                }
+                if w > max_w {
+                    h *= max_w / w;
+                    w = max_w;
+                }
+                let key = edited.add_media(bytes, ext);
+                let obj = InlineObject::Image { media: key, w, h, alt: alt.clone(), float: Float::default(), crop: [0.0; 4], ole: None };
+                let mut p = Paragraph::new();
+                p.props.align = *align;
+                let _ = p.insert_object(0, obj, &CharProps::default());
+                let uid = next_uid;
+                next_uid += 1;
+                entries.insert(at, Entry { uid, original: None, block: Arc::new(Block::Para(p)), changed: true });
+                last_insertion.insert(id.clone(), uid);
+            }
         }
     }
 
@@ -362,9 +725,7 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
     if entries.last().is_none_or(|e| is_table(&e.block)) {
         entries.push(Entry { uid: next_uid, original: None, block: empty_paragraph(), changed: true });
     }
-    let mut edited = doc.clone();
     edited.body = entries.iter().map(|e| e.block.clone()).collect();
-    edited.numbering = numbering;
     let new_ids = ids::ids(&edited.body);
     let changed = entries.iter().zip(new_ids).filter(|(e, _)| e.changed).map(|(_, id)| id).collect();
     Ok(Outcome { doc: edited, changed })
@@ -471,4 +832,129 @@ pub fn patch_props(props: &mut CharProps, patch: &RunPatch) {
     set(&patch.size, &mut props.size, |half| Some(*half as f32 / 2.0));
     set(&patch.color, &mut props.color, |c| if c == "auto" { Some(TextColor::Auto) } else { Rgb::parse(c).map(TextColor::Rgb) });
     set(&patch.highlight, &mut props.highlight, |h| Some(Highlight::from_ooxml(h)));
+}
+
+fn patch_para(p: &mut Paragraph, patch: &ParaPatch) {
+    set(&patch.align, &mut p.props.align, |v| Some(*v));
+    set(&patch.space_before, &mut p.props.space_before, |v| Some(*v));
+    set(&patch.space_after, &mut p.props.space_after, |v| Some(*v));
+    set(&patch.line_spacing, &mut p.props.line_spacing, |v| Some(LineSpacing::Multiple(*v)));
+    set(&patch.indent_left, &mut p.props.indent_left, |v| Some(*v));
+    set(&patch.indent_right, &mut p.props.indent_right, |v| Some(*v));
+    set(&patch.indent_first, &mut p.props.indent_first, |v| Some(*v));
+    set(&patch.shading, &mut p.props.shading, |v| Some(*v));
+    set(&patch.keep_next, &mut p.props.keep_next, |v| Some(*v));
+    set(&patch.page_break_before, &mut p.props.page_break_before, |v| Some(*v));
+    if !matches!(patch.border_bottom, Field::Absent) || !matches!(patch.border_left, Field::Absent) {
+        let mut borders = p.props.borders.unwrap_or_default();
+        match &patch.border_bottom {
+            Field::Absent => {}
+            Field::Clear | Field::Set(None) => borders.bottom = None,
+            Field::Set(Some(color)) => {
+                borders.bottom = Some(Border { style: BorderStyle::Single, width: 0.75, color: Some(*color), space: 4.0 });
+            }
+        }
+        match &patch.border_left {
+            Field::Absent => {}
+            Field::Clear | Field::Set(None) => borders.left = None,
+            Field::Set(Some(color)) => {
+                borders.left = Some(Border { style: BorderStyle::Single, width: 2.25, color: Some(*color), space: 8.0 });
+            }
+        }
+        p.props.borders = borders.any_visible().then_some(borders);
+    }
+    p.touch();
+}
+
+fn patch_table(t: &mut wordcraft_doc::Table, patch: &TablePatch, n: usize) -> Result<()> {
+    if let Some(widths) = &patch.columns {
+        let cols = t.grid.len().max(t.rows.iter().map(|r| r.cells.len()).max().unwrap_or(0));
+        if widths.len() != cols {
+            return Err(invalid(format!("op {n}: props.columns has {} entries, but the table has {cols} columns", widths.len())));
+        }
+        t.grid = widths.clone();
+        for row in &mut t.rows {
+            let mut col = 0usize;
+            for cell in &mut row.cells {
+                let span = cell.props.span.max(1) as usize;
+                let w: f32 = widths.get(col..col + span).map(|s| s.iter().sum()).unwrap_or(widths[col.min(widths.len() - 1)]);
+                cell.props.width = Some(w);
+                cell.props.width_pct = None;
+                col += span;
+            }
+        }
+    }
+    if let Some(header_row) = patch.header_row
+        && let Some(first) = t.rows.first_mut()
+    {
+        first.props.header = header_row;
+    }
+    if !matches!(patch.header_shading, Field::Absent)
+        && let Some(first) = t.rows.first_mut()
+    {
+        for cell in &mut first.cells {
+            set(&patch.header_shading, &mut cell.props.shading, |v| Some(*v));
+        }
+    }
+    if !matches!(patch.stripe_shading, Field::Absent) {
+        for (idx, row) in t.rows.iter_mut().enumerate().skip(1) {
+            if idx % 2 == 0 {
+                for cell in &mut row.cells {
+                    set(&patch.stripe_shading, &mut cell.props.shading, |v| Some(*v));
+                }
+            }
+        }
+    }
+    if let Some(preset) = patch.borders {
+        let line = Border { style: BorderStyle::Single, width: 0.5, color: Some(Rgb(0xD0, 0xD7, 0xDE)), space: 0.0 };
+        let none = Border { style: BorderStyle::None, width: 0.0, color: None, space: 0.0 };
+        t.props.style = None;
+        t.props.borders = Some(match preset {
+            TableBorderPreset::All => Borders::all(line),
+            TableBorderPreset::Horizontal => {
+                Borders { top: Some(line), bottom: Some(line), between: Some(line), left: Some(none), right: Some(none), inside_v: Some(none) }
+            }
+            TableBorderPreset::None => Borders::all(none),
+        });
+    }
+    Ok(())
+}
+
+fn decode_base64(input: &str) -> Option<Vec<u8>> {
+    let mut vals = Vec::with_capacity(input.len());
+    for b in input.bytes() {
+        match b {
+            b'A'..=b'Z' => vals.push(b - b'A'),
+            b'a'..=b'z' => vals.push(b - b'a' + 26),
+            b'0'..=b'9' => vals.push(b - b'0' + 52),
+            b'+' => vals.push(62),
+            b'/' => vals.push(63),
+            b'=' => vals.push(64),
+            b' ' | b'\t' | b'\r' | b'\n' => {}
+            _ => return None,
+        }
+    }
+    if vals.len() % 4 != 0 {
+        return None;
+    }
+    let mut out = Vec::with_capacity(vals.len() / 4 * 3);
+    for (ci, chunk) in vals.chunks_exact(4).enumerate() {
+        let last = ci + 1 == vals.len() / 4;
+        if chunk[0] == 64 || chunk[1] == 64 {
+            return None;
+        }
+        if !last && (chunk[2] == 64 || chunk[3] == 64) {
+            return None;
+        }
+        out.push((chunk[0] << 2) | (chunk[1] >> 4));
+        if chunk[2] != 64 {
+            out.push((chunk[1] << 4) | (chunk[2] >> 2));
+            if chunk[3] != 64 {
+                out.push((chunk[2] << 6) | chunk[3]);
+            }
+        } else if chunk[3] != 64 {
+            return None;
+        }
+    }
+    Some(out)
 }

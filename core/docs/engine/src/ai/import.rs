@@ -6,9 +6,12 @@ use std::rc::Rc;
 
 use wordcraft_doc::para::{LINE_BREAK, OBJ, PAGE_BREAK};
 use wordcraft_doc::props::{Border, Borders, NumRef};
-use wordcraft_doc::{Block, CharProps, Paragraph, Table};
+use wordcraft_doc::{Align, Block, CharProps, Paragraph, Rgb, Table};
 
 pub const CODE_FONT: &str = "Courier New";
+pub const CODE_SHADING: Rgb = Rgb(0xF3, 0xF4, 0xF6);
+pub const CODE_BLOCK_SHADING: Rgb = Rgb(0xF5, 0xF5, 0xF5);
+pub const TABLE_HEADER_SHADING: Rgb = Rgb(0xF0, 0xF4, 0xF8);
 pub const MAX_TABLE_ROWS: usize = 200;
 pub const MAX_TABLE_COLUMNS: usize = 10;
 /// The text width tables get without a document: Letter with 1-inch margins (9360 twips).
@@ -46,9 +49,50 @@ pub enum ListKind {
     Number,
 }
 
+/// What a newly started list asks its allocator for.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct ListRequest {
+    pub kind: ListKind,
+    pub level: u8,
+    /// Explicit starting number for an ordered list (e.g. `3. ` -> `Some(3)`).
+    pub start: Option<u32>,
+}
+
 /// A new nine-level list of a kind: its `num` id, or `None` when no list can be made (the items
 /// then become plain paragraphs with written markers, E.5).
-pub type Allocate<'a> = dyn FnMut(ListKind) -> Option<u32> + 'a;
+pub type Allocate<'a> = dyn FnMut(ListRequest) -> Option<u32> + 'a;
+
+/// Allocates a WordCraft list in `numbering` for `req`, applying `start_overrides` when a numbered
+/// list explicitly starts above 1.
+pub fn allocate_in(numbering: &mut wordcraft_doc::numbering::Numbering, req: ListRequest) -> u32 {
+    use wordcraft_doc::numbering::ListKind as WordListKind;
+    let id = numbering.add_list(match req.kind {
+        ListKind::Bullet => WordListKind::Bullet,
+        ListKind::Number => WordListKind::Numbered,
+    });
+    if req.kind == ListKind::Number
+        && let Some(start) = req.start.filter(|s| *s > 1)
+        && let Some(num) = numbering.nums.iter_mut().find(|n| n.id == id)
+    {
+        num.start_overrides.push((req.level, start));
+    }
+    id
+}
+
+/// The kind of list the first non-blank line of `markdown` starts, if any (used by `edits::apply`
+/// to decide whether an edit continues an adjacent list).
+pub fn starts_with_list_kind(markdown: &str) -> Option<ListKind> {
+    let lines = lines(markdown);
+    let first = lines.iter().find(|l| !l.iter().all(|c| is_space(*c)))?;
+    if up_to_3_spaces(first).and_then(|s| fence_opener(s, first.len() - s.len())).is_some()
+        || up_to_3_spaces(first).and_then(heading_text).is_some()
+        || is_page_break(first)
+        || up_to_3_spaces(first).is_some_and(|s| s.first() == Some(&'>'))
+    {
+        return None;
+    }
+    list_item(first).map(|item| item.kind)
+}
 
 pub fn blocks(markdown: &str, target: &Target, allocate: &mut Allocate<'_>) -> Vec<Block> {
     let mut parser = BlockParser::new(target);
@@ -170,28 +214,50 @@ struct ListItem<'a> {
     indent: usize,
     /// The indent width of the item's text: continuation lines need at least this.
     content_indent: usize,
+    /// Explicit starting number when `kind == ListKind::Number`.
+    start: Option<u32>,
+    /// Task list checkbox (`- [ ]` / `- [x]`) when `kind == ListKind::Bullet`.
+    task: Option<bool>,
     text: &'a [char],
 }
 
-/// An indent, then `-`, `*` or `+` and a space, or 1–9 digits, `.` or `)` and a space.
+/// An indent, then a bullet (`-`, `*`, `+`, or Unicode bullet `•`, `◦`, `▪`, `‣`, `–`) and a space
+/// or tab, or 1–9 digits, `.` or `)` and a space or tab.
 fn list_item(line: &[char]) -> Option<ListItem<'_>> {
     let indent = indent_width(line);
     let s = trimmed_leading(line);
-    let (kind, marker) = match s.first() {
-        Some('-' | '*' | '+') => (ListKind::Bullet, 1),
+    let (kind, marker, start) = match s.first() {
+        Some('-' | '*' | '+' | '•' | '◦' | '▪' | '‣' | '–') => (ListKind::Bullet, 1, None),
         _ => {
             let digits = s.iter().take_while(|c| c.is_ascii_digit()).count();
             if !(1..=9).contains(&digits) || !matches!(s.get(digits), Some('.' | ')')) {
                 return None;
             }
-            (ListKind::Number, digits + 1)
+            let num_str: String = s[..digits].iter().collect();
+            let start = num_str.parse::<u32>().ok().filter(|n| *n > 0);
+            (ListKind::Number, digits + 1, start)
         }
     };
     let after = &s[marker..];
-    if after.first() != Some(&' ') {
+    if !after.first().is_some_and(|c| is_space(*c)) {
         return None;
     }
-    Some(ListItem { kind, indent, content_indent: indent + marker + indent_width(after), text: trimmed_leading(after) })
+    let mut text = trimmed_leading(after);
+    let mut task = None;
+    if kind == ListKind::Bullet && text.len() >= 4 && text[0] == '[' && text[2] == ']' && is_space(text[3]) {
+        match text[1] {
+            ' ' => {
+                task = Some(false);
+                text = trimmed_leading(&text[4..]);
+            }
+            'x' | 'X' => {
+                task = Some(true);
+                text = trimmed_leading(&text[4..]);
+            }
+            _ => {}
+        }
+    }
+    Some(ListItem { kind, indent, content_indent: indent + marker + indent_width(after), start, task, text })
 }
 
 fn is_page_break(line: &[char]) -> bool {
@@ -207,6 +273,23 @@ fn is_table_row(line: &[char]) -> bool {
 /// Only `|`, `-`, `:` and spaces, with at least one `|` and one `-`.
 fn is_table_separator(line: &[char]) -> bool {
     line.contains(&'|') && line.contains(&'-') && line.iter().all(|c| matches!(c, '|' | '-' | ':') || is_space(*c))
+}
+
+/// Column alignments parsed from a GFM separator row (`:---`, `:---:`, `---:`).
+fn table_alignments(line: &[char]) -> Vec<Option<Align>> {
+    table_cells(line)
+        .into_iter()
+        .map(|cell| {
+            let left = cell.first() == Some(&':');
+            let right = cell.last() == Some(&':');
+            match (left, right) {
+                (true, true) => Some(Align::Center),
+                (false, true) => Some(Align::Right),
+                (true, false) => Some(Align::Left),
+                (false, false) => None,
+            }
+        })
+        .collect()
 }
 
 /// Cells split on unescaped `|`, outer pipes dropped, each trimmed.
@@ -271,6 +354,9 @@ struct BlockParser<'t> {
     target: &'t Target,
     blocks: Vec<Block>,
     open: [Option<OpenList>; 9],
+    /// Indentation widths of the currently open nesting levels (so 2-space, 3-space, 4-space and
+    /// tab indents all step cleanly one level at a time without skipping levels).
+    indent_stack: Vec<usize>,
     /// The last list item's text indent while its lists are open (E.5 "Loose items").
     item_text_indent: Option<usize>,
     /// A blank line was seen since the last item or loose paragraph started.
@@ -279,7 +365,14 @@ struct BlockParser<'t> {
 
 impl<'t> BlockParser<'t> {
     fn new(target: &'t Target) -> Self {
-        BlockParser { target, blocks: Vec::new(), open: [None; 9], item_text_indent: None, blank_since_item: false }
+        BlockParser {
+            target,
+            blocks: Vec::new(),
+            open: [None; 9],
+            indent_stack: Vec::new(),
+            item_text_indent: None,
+            blank_since_item: false,
+        }
     }
 
     fn style(&self, id: &'static str) -> Option<&'static str> {
@@ -295,18 +388,25 @@ impl<'t> BlockParser<'t> {
                 self.flush(&mut pending, allocate);
                 self.close_lists();
                 i += 1;
+                let mut code_lines: Vec<&[char]> = Vec::new();
                 while i < lines.len() && !is_fence_close(&lines[i], &fence) {
                     let content = &lines[i][..];
                     let strip = fence.indent.min(content.iter().take_while(|c| **c == ' ').count());
-                    let content = &content[strip..];
-                    let p = if content.is_empty() {
+                    code_lines.push(&content[strip..]);
+                    i += 1;
+                }
+                let total = code_lines.len();
+                for (idx, content) in code_lines.into_iter().enumerate() {
+                    let mut p = if content.is_empty() {
                         Paragraph::new()
                     } else {
                         let code = CharProps { font: Some(CODE_FONT.into()), ..CharProps::default() };
                         paragraph(None, vec![(content.iter().collect(), code)])
                     };
+                    p.props.indent_left = Some(12.0);
+                    p.props.shading = Some(CODE_BLOCK_SHADING);
+                    p.props.space_after = Some(if idx + 1 == total { 6.0 } else { 0.0 });
                     self.append_block(Block::Para(p));
-                    i += 1;
                 }
                 i += 1;
                 continue;
@@ -357,13 +457,14 @@ impl<'t> BlockParser<'t> {
                 }
             } else if is_table_row(line) && lines.get(i + 1).is_some_and(|next| is_table_separator(next)) {
                 self.flush(&mut pending, allocate);
+                let alignments = table_alignments(&lines[i + 1]);
                 let mut rows = vec![table_cells(line)];
                 i += 2;
                 while i < lines.len() && is_table_row(&lines[i]) {
                     rows.push(table_cells(&lines[i]));
                     i += 1;
                 }
-                self.append_tables(&rows);
+                self.append_tables(&rows, &alignments);
                 continue;
             } else if line.iter().all(|c| is_space(*c)) {
                 self.flush(&mut pending, allocate);
@@ -410,9 +511,24 @@ impl<'t> BlockParser<'t> {
         }
     }
 
-    /// Rule 5: the item joins the list open at its level when that list is its kind.
+    /// Rule 5: nesting follows the observed indent stack (2-space, 3-space, 4-space or tab all
+    /// step one level at a time). Same-kind nested items share their ancestor's multilevel list id.
     fn append_item(&mut self, item: &ListItem<'_>, text: &[char], allocate: &mut Allocate<'_>) {
-        let level = (item.indent / 2).min(8);
+        let level = if self.indent_stack.is_empty() {
+            self.indent_stack.push(item.indent);
+            0
+        } else if item.indent > *self.indent_stack.last().unwrap() {
+            self.indent_stack.push(item.indent);
+            (self.indent_stack.len() - 1).min(8)
+        } else {
+            while self.indent_stack.len() > 1 && *self.indent_stack.last().unwrap() > item.indent {
+                self.indent_stack.pop();
+            }
+            if *self.indent_stack.last().unwrap() < item.indent {
+                self.indent_stack.push(item.indent);
+            }
+            (self.indent_stack.len() - 1).min(8)
+        };
         for deeper in self.open.iter_mut().skip(level + 1) {
             *deeper = None;
         }
@@ -421,25 +537,36 @@ impl<'t> BlockParser<'t> {
                 list.count += 1;
                 list
             }
-            _ => OpenList { kind: item.kind, num: allocate(item.kind), count: 1 },
+            _ => {
+                let inherited = (0..level).rev().find_map(|l| self.open[l].filter(|p| p.kind == item.kind).and_then(|p| p.num));
+                let num = inherited.or_else(|| allocate(ListRequest { kind: item.kind, level: level as u8, start: item.start }));
+                let start_count = item.start.filter(|_| item.kind == ListKind::Number && inherited.is_none()).unwrap_or(1) as usize;
+                OpenList { kind: item.kind, num, count: start_count }
+            }
         };
         self.open[level] = Some(list);
+        let body_chars: Vec<char> = match item.task {
+            Some(true) => ['\u{2611}', ' '].into_iter().chain(text.iter().copied()).collect(),
+            Some(false) => ['\u{2610}', ' '].into_iter().chain(text.iter().copied()).collect(),
+            None => text.to_vec(),
+        };
         let Some(num) = list.num else {
             let marker: Vec<char> = match item.kind {
                 ListKind::Bullet => "\u{2022} ".chars().collect(),
                 ListKind::Number => format!("{}. ", list.count).chars().collect(),
             };
-            let runs = inline_parse(&[marker, text.to_vec()].concat(), &CharProps::default(), self.target.hyperlink_style);
+            let runs = inline_parse(&[marker, body_chars].concat(), &CharProps::default(), self.target.hyperlink_style);
             self.blocks.push(Block::Para(paragraph(None, runs)));
             return;
         };
-        let mut p = paragraph(self.style("ListParagraph"), inline_parse(text, &CharProps::default(), self.target.hyperlink_style));
+        let mut p = paragraph(self.style("ListParagraph"), inline_parse(&body_chars, &CharProps::default(), self.target.hyperlink_style));
         p.props.numbering = Some(NumRef { num, level: level as u8 });
         self.blocks.push(Block::Para(p));
     }
 
     fn close_lists(&mut self) {
         self.open = [None; 9];
+        self.indent_stack.clear();
         self.item_text_indent = None;
     }
 
@@ -450,8 +577,8 @@ impl<'t> BlockParser<'t> {
     }
 
     /// The rows as tables of at most 200 rows each, an empty paragraph between two of them. Only
-    /// the first row of the first table is the (bold) header.
-    fn append_tables(&mut self, rows: &[Vec<Vec<char>>]) {
+    /// the first row of the first table is the (bold, shaded, repeating) header.
+    fn append_tables(&mut self, rows: &[Vec<Vec<char>>], alignments: &[Option<Align>]) {
         let columns = rows[0].len().clamp(1, MAX_TABLE_COLUMNS);
         let mut start = 0;
         while start < rows.len() {
@@ -459,14 +586,14 @@ impl<'t> BlockParser<'t> {
                 self.append_block(Block::Para(Paragraph::new()));
             }
             let end = (start + MAX_TABLE_ROWS).min(rows.len());
-            let table = self.table(&rows[start..end], columns, start == 0);
+            let table = self.table(&rows[start..end], columns, start == 0, alignments);
             self.append_block(Block::Table(table));
             start = end;
         }
     }
 
     /// Cells past `columns` are joined into the row's last cell with " | ", so no text is lost.
-    fn table(&self, rows: &[Vec<Vec<char>>], columns: usize, header: bool) -> Table {
+    fn table(&self, rows: &[Vec<Vec<char>>], columns: usize, header: bool, alignments: &[Option<Align>]) -> Table {
         let mut table = Table::new(1, columns, self.target.text_width);
         if !self.target.has_table_grid {
             table.props.style = None;
@@ -479,6 +606,10 @@ impl<'t> BlockParser<'t> {
             .enumerate()
             .map(|(r, cells)| {
                 let mut row = template.clone();
+                let is_header = header && r == 0;
+                if is_header {
+                    row.props.header = true;
+                }
                 for (c, cell) in row.cells.iter_mut().enumerate().take(columns) {
                     let text: Vec<char> = if c == columns - 1 && cells.len() > columns {
                         cells[c..].join(&[' ', '|', ' '][..])
@@ -486,10 +617,15 @@ impl<'t> BlockParser<'t> {
                         cells.get(c).cloned().unwrap_or_default()
                     };
                     let mut runs = inline_parse(&text, &CharProps::default(), self.target.hyperlink_style);
-                    if header && r == 0 {
+                    if is_header {
                         runs.iter_mut().for_each(|(_, props)| props.bold = Some(true));
+                        cell.props.shading = Some(TABLE_HEADER_SHADING);
                     }
-                    cell.blocks = vec![wordcraft_doc::para_block(paragraph(None, runs))];
+                    let mut p = paragraph(None, runs);
+                    if let Some(align) = alignments.get(c).copied().flatten() {
+                        p.props.align = Some(align);
+                    }
+                    cell.blocks = vec![wordcraft_doc::para_block(p)];
                 }
                 row
             })
@@ -532,22 +668,23 @@ struct Piece {
     bold: bool,
     italic: bool,
     strike: bool,
+    code: bool,
     /// The target of the link the piece is in.
     link: Option<Rc<str>>,
 }
 
-/// Runs for inline Markdown, each from `base` plus the emphasis and links (`[TEXT](URL)` is a
-/// hyperlink, in the `Hyperlink` character style when `hyperlink_style`). A literal U+2028 and
-/// `<br>` are WordCraft line breaks.
+/// Runs for inline Markdown, each from `base` plus the emphasis, inline code and links
+/// (`[TEXT](URL)` is a hyperlink, in the `Hyperlink` character style when `hyperlink_style`). A
+/// literal U+2028 and `<br>` are WordCraft line breaks.
 fn inline_parse(s: &[char], base: &CharProps, hyperlink_style: bool) -> Vec<(String, CharProps)> {
     let mut pieces = tokenize(s);
     match_delimiters(&mut pieces);
     let mut runs: Vec<(String, CharProps)> = Vec::new();
     let mut text = String::new();
-    type Flags = (bool, bool, bool, Option<Rc<str>>);
+    type Flags = (bool, bool, bool, bool, Option<Rc<str>>);
     let mut flags: Option<Flags> = None;
     let flush = |runs: &mut Vec<(String, CharProps)>, text: &mut String, flags: &Option<Flags>| {
-        if let Some((b, i, k, link)) = flags
+        if let Some((b, i, k, code, link)) = flags
             && !text.is_empty()
         {
             let mut props = base.clone();
@@ -557,7 +694,7 @@ fn inline_parse(s: &[char], base: &CharProps, hyperlink_style: bool) -> Vec<(Str
                     props.style = Some("Hyperlink".into());
                 }
             }
-            let (b, i, k) = (*b, *i, *k);
+            let (b, i, k, code) = (*b, *i, *k, *code);
             if b {
                 props.bold = Some(true);
             }
@@ -567,11 +704,15 @@ fn inline_parse(s: &[char], base: &CharProps, hyperlink_style: bool) -> Vec<(Str
             if k {
                 props.strike = Some(true);
             }
+            if code {
+                props.font = Some(CODE_FONT.into());
+                props.shading = Some(CODE_SHADING);
+            }
             runs.push((std::mem::take(text), props));
         }
     };
     for piece in pieces.iter().filter(|p| !p.matched && !p.text.is_empty()) {
-        let piece_flags = (piece.bold, piece.italic, piece.strike, piece.link.clone());
+        let piece_flags = (piece.bold, piece.italic, piece.strike, piece.code, piece.link.clone());
         if flags.as_ref().is_some_and(|f| *f != piece_flags) {
             flush(&mut runs, &mut text, &flags);
         }
@@ -692,7 +833,7 @@ fn tokenize(s: &[char]) -> Vec<Piece> {
             '`' => {
                 let len = s[i..].iter().take_while(|c| **c == '`').count();
                 if let Some(close) = closing_run(len, i + len) {
-                    literal(&mut pieces, &s[i + len..close]);
+                    pieces.push(Piece { text: s[i + len..close].to_vec(), code: true, ..Piece::default() });
                     i = close + len;
                 } else {
                     literal(&mut pieces, &s[i..i + len]);

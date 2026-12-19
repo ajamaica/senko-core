@@ -6,7 +6,6 @@ use std::sync::Arc;
 
 use serde::Deserialize;
 use serde_json::{Value, json};
-use wordcraft_doc::numbering::ListKind as WordListKind;
 use wordcraft_doc::{Block, Document, Paragraph, Pos, StoryRef};
 use wordcraft_engine::{EditSnapshot, Selection};
 
@@ -160,7 +159,7 @@ impl DocsDocument {
     /// to `caret`). Returns the state before, for a prepared edit, and whether anything changed.
     fn replace_document(&mut self, label: &str, doc: Document, caret: Option<Pos>) -> (EditSnapshot, bool) {
         let snapshot = self.session.edit_snapshot();
-        if doc.body == self.session.doc.body && doc.numbering == self.session.doc.numbering {
+        if doc.body == self.session.doc.body && doc.numbering == self.session.doc.numbering && doc.media == self.session.doc.media {
             return (snapshot, false);
         }
         let (old, new) = (&self.session.doc.body, &doc.body);
@@ -238,12 +237,7 @@ impl DocsDocument {
             guarded(|| {
                 let mut doc = self.session.doc.clone();
                 let target = import::Target::of(&doc);
-                let mut allocate = |kind: import::ListKind| {
-                    Some(doc.numbering.add_list(match kind {
-                        import::ListKind::Bullet => WordListKind::Bullet,
-                        import::ListKind::Number => WordListKind::Numbered,
-                    }))
-                };
+                let mut allocate = |req: import::ListRequest| Some(import::allocate_in(&mut doc.numbering, req));
                 let blocks = import::blocks(markdown, &target, &mut allocate);
                 doc.body = blocks.into_iter().map(Arc::new).collect();
                 if doc.body.is_empty() {

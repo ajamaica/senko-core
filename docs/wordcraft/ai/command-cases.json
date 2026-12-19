@@ -686,7 +686,7 @@
       "exit": 2,
       "files": {},
       "inputs": {},
-      "message": "Unknown command 'frob'. Valid commands: create, read, outline, edit, append, export, open. Use --help for details.",
+      "message": "Unknown command 'frob'. Valid commands: list, create, read, outline, edit, append, export, open. Use --help for details.",
       "name": "unknown command"
     },
     {

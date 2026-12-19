@@ -234,7 +234,7 @@ fn check_edit_allows_the_editing_table_and_reads_and_refuses_the_rest_with_a_rea
         json!({"op": "check_edit", "commands": [
             {"id": "cell.set", "params": {"cell": "A1", "input": "1"}},
             {"id": "file.open", "params": {}},
-            {"id": "insert.chart", "params": {"range": "A1:B2"}},
+            {"id": "insert.pivotTable", "params": {"source": "A1:B2"}},
             {"id": "cell.set", "params": {"cell": "A1", "path": "/etc/hosts"}},
             {"id": "no.such", "params": {}},
             {"id": "sheet.rename", "params": {"sheet": 0, "name": "a:b"}},
@@ -318,14 +318,19 @@ fn the_allowlist_is_the_editing_table() {
     for id in ["sheet.read", "document.inspect", "formulas.evaluate", "app.commands", "formulas.traceDependents", "pivot.fields"] {
         assert!(!agent::allowed(id), "{id} can answer with a whole sheet");
     }
-    // Charts and PivotTables are the editors' only.
-    for id in ["insert.chart", "chart.set", "chart.delete"] {
+    // Rich agent commands are all real GridCraft commands and not blocked.
+    for id in agent::RICH_COMMANDS {
+        assert!(agent::allowed(id), "{id}");
+        assert!(gridcraft_engine::find_command(id).is_some(), "{id} exists in GridCraft");
+    }
+    // PivotTables stay editors-only.
+    for id in ["insert.pivotTable", "pivot.addField", "pivot.delete"] {
         assert!(editors_only.contains(&format!("`{id}`")) && !agent::allowed(id), "{id}");
     }
     for (id, _, _) in agent::USER_STATE {
         assert!(listed.iter().any(|x| x == id) && !agent::allowed(id), "{id}");
     }
-    for id in ["file.saveBytes", "automate.allScripts", "review.spelling", "formulas.evaluateFormula", "insert.chart", "range.setValues"] {
+    for id in ["file.saveBytes", "automate.allScripts", "review.spelling", "formulas.evaluateFormula", "insert.pivotTable", "range.setValues"] {
         assert!(!agent::allowed(id), "{id}");
     }
 }
@@ -473,8 +478,13 @@ fn the_help_lists_the_allowlist() {
             }
         }
     }
-    let mut want: Vec<String> =
-        agent::EDITING_COMMANDS.iter().chain(agent::READ_COMMANDS).filter(|id| agent::allowed(id)).map(|s| s.to_string()).collect();
+    let mut want: Vec<String> = agent::EDITING_COMMANDS
+        .iter()
+        .chain(agent::RICH_COMMANDS)
+        .chain(agent::READ_COMMANDS)
+        .filter(|id| agent::allowed(id))
+        .map(|s| s.to_string())
+        .collect();
     ids.sort();
     ids.dedup();
     want.sort();
@@ -556,4 +566,31 @@ fn an_xls_workbook_is_edited_only_as_an_xlsx_copy() {
     let checked = ask(&copy, json!({"op": "check_edit", "commands": [{"id": "cell.set", "params": {"cell": "A1", "input": "1"}}]}));
     assert_eq!(checked["allowed"], true);
     copy.prepare_edit(1, &[cmd("cell.set", json!({"cell": "A1", "input": "1"}))]).expect("a copy is edited");
+}
+
+#[test]
+fn rich_agent_commands_run_through_check_edit_and_edit() {
+    let mut wb = SheetsWorkbook::create().expect("create");
+    let batch = [
+        cmd("edit.paste", json!({"at": "A1", "text": "Category\tSales\nFood\t120\nTravel\t340\nBooks\t85"})),
+        cmd("home.formatAsTable", json!({"range": "A1:B4", "name": "SalesTable", "style": "TableStyleMedium9"})),
+        cmd("table.totalRow", json!({"table": "SalesTable", "on": true})),
+        cmd("home.conditionalFormat", json!({"range": "B2:B4", "type": "cellIs", "operator": "greaterThan", "value": "200", "preset": "greenFill"})),
+        cmd("insert.chart", json!({"range": "A1:B4", "type": "column", "title": "Sales by Category", "at": "D2"})),
+        cmd("view.freezeTopRow", json!({})),
+        cmd("sheet.tabColor", json!({"color": "#0F4761"})),
+        cmd("formulas.defineName", json!({"name": "TotalSales", "refersTo": "=Sheet1!$B$2:$B$4"})),
+        cmd("review.newNote", json!({"cell": "B2", "text": "Verified"})),
+        cmd("home.increaseIndent", json!({"range": "A2:A4"})),
+    ];
+    let checked = ask(&wb, json!({"op": "check_edit", "commands": batch.iter().map(|c| json!({"id": c.id, "params": c.params})).collect::<Vec<_>>()}));
+    assert_eq!(checked["allowed"], json!(true), "{checked}");
+    let rev = wb.revision();
+    let edited = wb.edit(rev, &batch).expect("rich batch executes");
+    assert!(edited["revision"].as_u64().unwrap() > rev);
+    let outline = ask(&wb, json!({"op": "outline"}));
+    assert_eq!(outline["sheets"][0]["tables"], json!(1));
+    assert_eq!(outline["sheets"][0]["charts"], json!(1));
+    assert_eq!(outline["sheets"][0]["frozen"], json!({"rows": 1, "cols": 0}));
+    assert!(!outline["names"].as_array().unwrap().is_empty());
 }

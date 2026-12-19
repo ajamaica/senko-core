@@ -29,7 +29,7 @@ The calling convention is `senko-docs`':
   Export targets stay `xlsx`, `csv` and `pdf`.
 - **Permissions** follow Docs' model (the same prompts, scopes and remembered grants): `edit`,
   `create` and `export` are writes and ask for a dedicated "Sheets" permission under the tool id
-  `senko-sheets`, as Slides has "Slides"; `outline` and `read` never ask.
+  `senko-sheets`, as Slides has "Slides"; `list`, `outline`, `read` and `open` never ask.
 - **The batch** is `--commands '<json>'`, a JSON array of `{"id", "params"}` GridCraft commands,
   or `--commands-file <guest path>`, a UTF-8 file holding that array (Docs' guest input-file
   rules). At most 1 MiB either way. Hosts send the batch text to the engine as given (spliced
@@ -54,11 +54,13 @@ edit may run.
 senko-sheets - Read and edit spreadsheets in /var/senko/shared/Documents
 
 USAGE:
+  senko-sheets list
   senko-sheets outline <file>
   senko-sheets read    <file> [--sheet NAME] [--range A1:H50] [--formulas]
   senko-sheets edit    <file> (--commands '<json>' | --commands-file <path>) [--revision N] [--copy]
   senko-sheets create  <file> [--sheet-name NAME] [--commands '<json>' | --commands-file <path>] [--replace]
   senko-sheets export  <file> --to xlsx|csv|pdf [--sheet NAME] [--out <file>]
+  senko-sheets open    <file>
   common: --help, -h, --compact, -q/--quiet
 
 <file> is NAME, NAME.xlsx, /var/senko/shared/Documents/NAME.xlsx or
@@ -77,17 +79,26 @@ nothing as one undo step. Ranges are A1 ("B2", "A1:C9"); sheet is a name or 0-ba
   edit.fillDown|fillRight {range}  edit.autoFill {source, target}  edit.fillSeries {range, step?}
   edit.clearContents|clearFormats|clearAll {range}
   home.insertRows|deleteRows {rows: "2:3"}  home.insertColumns|deleteColumns {cols: "B:C"}
+  home.hideRows|unhideRows {rows: "2:3"}  home.hideColumns|unhideColumns {cols: "B:C"}
   home.insertSheet {name?}  sheet.rename {sheet, name}  home.deleteSheet {sheet}
-  sheet.move {sheet, to, copy?}  sheet.hide|unhide|activate {sheet}
+  sheet.move {sheet, to, copy?}  sheet.hide|unhide|activate {sheet}  sheet.tabColor {sheet?, color}
   home.numberFormat {range, format: "Number", "Currency", "Percentage", "Short Date" or "Text"}
   home.numberFormat {range, code: "0.00"}  home.percent {range}
   home.bold|italic|underline|strikethrough {range, on?}  home.fontSize {range, size}
   home.fontName {range, name}  home.fontColor|fillColor {range, color: "#RRGGBB"}
   home.borders {range, preset: "all", "outside" or "none", style?}
   home.alignLeft|alignCenter|alignRight|alignTop|alignMiddle|alignBottom {range}
+  home.increaseIndent|decreaseIndent {range}
   home.wrapText {range, on?}  home.mergeCenter|mergeCells|mergeAcross|unmergeCells {range}
+  home.formatAsTable {range, name?, style?}  table.style {table, style}  table.totalRow {table, on?}
+  home.conditionalFormat {range, type, operator?, value?, preset?}  home.clearRules {range?|sheet}
+  insert.chart {range, type?, subtype?, title?, at?, width?, height?}
+  chart.set {chart, type?, title?, legend?, dataLabels?}  chart.switchRowColumn|delete {chart}
+  view.freezeTopRow|freezeFirstColumn|freezePanes|unfreezePanes {}
   data.sortAscending|sortDescending {range, column?}  data.sort {range, header?, keys}
-  data.filter {range}  data.clearFilter {}
+  data.filter {range}  data.clearFilter {}  data.validation {range, type, ...}
+  formulas.defineName {name, refersTo, scope?}  formulas.deleteName {name, scope?}
+  review.newComment|newNote {cell, text, author?}
   home.rowHeight {rows, height}  home.columnWidth {cols, width}  (sizes in points times 4/3)
   home.autofitRowHeight {rows}  home.autofitColumnWidth {cols}
   selection.set {range}  cell.get {cell}  selection.stats {}  history.list {}
@@ -116,11 +127,13 @@ OUTPUT: edit, create and export print a card field: paste it into your reply, as
 
 | Action | Engine calls | `data` |
 |---|---|---|
+| `list` | none | `spreadsheets`: array of `{name, title, path, link, open}` for spreadsheets directly in Documents |
 | `outline` | `SS_AGENT {"op":"outline","open"?}` | `path`, `link`, then the outline reply as it is |
 | `read` | `SS_AGENT {"op":"read","sheet","range","formulas","open"?}` | `path`, then the read reply as it is |
 | `edit` | `check_edit`, then the edit (see "How an edit runs"), then `summarize` | `path`, `open`, `revision` (open files only), `results`, `changes`, `summary`, `card`, `link`, `copy`? |
 | `create` | `SS_CREATE`, `check_edit`, `SS_EDIT`, `SS_SAVE_AS xlsx`, `summarize` | `path`, `results`, `changes`, `summary`, `card`, `link` (no `open`, no `revision`) |
 | `export` | `SS_SAVE_AS` (see below) | `path` (the source), `out`, `format`, `warnings`, `link` (of `out`), `card` |
+| `open` | none | `path`, `link`, `opened: true` |
 
 - **`read`**: `--sheet` is a sheet name as the outline shows it (sent as a JSON string). Without
   `--range` the read covers the sheet's used range. `--range` may carry a sheet
@@ -210,7 +223,7 @@ refused as `stale`. Nothing is written.
 
 | Code | When | `message` |
 |---|---|---|
-| `invalid` | an unknown action | `Unknown command 'X'. Valid commands: outline, read, edit, create, export. Use --help for details.` |
+| `invalid` | an unknown action | `Unknown command 'X'. Valid commands: list, outline, read, edit, create, export, open. Use --help for details.` |
 | `invalid` | an unknown option | `Unknown option '--x' for edit. Use --help for details.` |
 | `invalid` | an option without its value | `--range needs a value.` |
 | `invalid` | an option given twice | `--sheet is given more than once.` |
@@ -364,9 +377,16 @@ then the engine.
   `data.validate` and `review.workbookStatistics`. GridCraft's other read commands
   (`sheet.read`, `document.inspect`, `formulas.evaluate`, the lists and catalogs) can answer
   with a whole sheet and are refused (`not_allowed`); the agent reads with `read`.
-- Charts and PivotTables are the editors' only: `insert.chart`, `chart.*`, `insert.pivotTable`,
-  `pivot.*` and the rest of that part are refused (`not_allowed`). `outline` gives each sheet's
-  charts and PivotTables (counts), so the agent can mention them and point the user to the editor.
+- Plus rich authoring commands (`RICH_COMMANDS`): charts (`insert.chart`, `chart.set`,
+  `chart.delete`, `chart.switchRowColumn`), Excel tables (`home.formatAsTable`, `table.style`,
+  `table.totalRow`), conditional formatting (`home.conditionalFormat`, `home.clearRules`), freeze
+  panes (`view.freezeTopRow`, `view.freezeFirstColumn`, `view.freezePanes`, `view.unfreezePanes`),
+  data validation (`data.validation`), defined names (`formulas.defineName`, `formulas.deleteName`),
+  comments/notes (`review.newComment`, `review.newNote`), tab color (`sheet.tabColor`),
+  hide/unhide rows/columns (`home.hideRows`, `home.unhideRows`, `home.hideColumns`,
+  `home.unhideColumns`), and indent (`home.increaseIndent`, `home.decreaseIndent`).
+- PivotTables are the editors' only: `insert.pivotTable`, `pivot.*` and other unlisted commands are
+  refused (`not_allowed`). `outline` gives each sheet's charts and PivotTables (counts).
 - Refused as `blocked`: any other command (`not_allowed`), a command Senko blocks (`blocked`,
   spec §5.3), and any command with a `path` parameter (`path`).
 - An edit is all or nothing, one undo step labelled "Senko Edit", 1 to 256 commands. Its
@@ -461,7 +481,7 @@ Kotlin: `SheetsEngine.agent(request: String): Output`.
 {"allowed": false, "code": "blocked",
  "message": "Command 2: `file.open` can't run in Senko: Senko opens files through the bridge, which checks them first. 1 other command was refused too; see refused.",
  "refused": [{"index": 1, "id": "file.open", "code": "blocked", "reason": "blocked", "message": "`file.open` can't run in Senko: …"},
-             {"index": 2, "id": "insert.chart", "code": "blocked", "reason": "not_allowed", "message": "…"}]}
+             {"index": 2, "id": "insert.pivotTable", "code": "blocked", "reason": "not_allowed", "message": "…"}]}
 ```
 
 - Each command is checked alone, in order, and every refusal is listed (`index` is 0-based; the

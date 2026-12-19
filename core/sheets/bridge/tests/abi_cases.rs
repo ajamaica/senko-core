@@ -603,7 +603,7 @@ const AGENTS: [Script; 13] = [
         None,
         &[
             r##"agent {"op":"check_edit","commands":[{"id":"cell.set","params":{"cell":"A1","input":"1"}},{"id":"home.bold","params":{"range":"A1"}},{"id":"cell.get","params":{"cell":"A1"}},{"id":"history.list"}]}"##,
-            r##"agent {"op":"check_edit","commands":[{"id":"cell.set","params":{"cell":"A1","input":"1"}},{"id":"file.open","params":{}},{"id":"insert.chart","params":{"range":"A1:B2"}},{"id":"cell.set","params":{"cell":"A1","path":"/etc/hosts"}},{"id":"no.such","params":{}},{"id":"sheet.rename","params":{"sheet":0,"name":"a:b"}},{"id":"cell.set","params":{"cell":"A1","input":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["x"]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}}]}"##,
+            r##"agent {"op":"check_edit","commands":[{"id":"cell.set","params":{"cell":"A1","input":"1"}},{"id":"file.open","params":{}},{"id":"insert.pivotTable","params":{"source":"A1:B2"}},{"id":"cell.set","params":{"cell":"A1","path":"/etc/hosts"}},{"id":"no.such","params":{}},{"id":"sheet.rename","params":{"sheet":0,"name":"a:b"}},{"id":"cell.set","params":{"cell":"A1","input":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[["x"]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}}]}"##,
             r##"agent {"op":"check_edit","commands":[]}"##,
             r##"agent {"op":"check_edit","commands":[{"params":{}}]}"##,
         ],

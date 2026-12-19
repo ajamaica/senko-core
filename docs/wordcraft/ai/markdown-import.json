@@ -321,7 +321,18 @@
       {
         "inlines": [
           {
-            "text": "*not italic* and **code** and a_b \\q",
+            "text": "*not italic* and ",
+            "type": "run"
+          },
+          {
+            "props": {
+              "font": "Courier New"
+            },
+            "text": "**code**",
+            "type": "run"
+          },
+          {
+            "text": " and a_b \\q",
             "type": "run"
           }
         ],
@@ -560,7 +571,7 @@
         "list": {
           "kind": "bullet",
           "level": 1,
-          "numId": 101
+          "numId": 100
         },
         "style": "ListParagraph",
         "type": "paragraph"
@@ -666,7 +677,7 @@
         "list": {
           "kind": "number",
           "level": 2,
-          "numId": 102
+          "numId": 100
         },
         "style": "ListParagraph",
         "type": "paragraph"
@@ -696,7 +707,7 @@
         "list": {
           "kind": "bullet",
           "level": 0,
-          "numId": 103
+          "numId": 102
         },
         "style": "ListParagraph",
         "type": "paragraph"
@@ -720,7 +731,7 @@
         "list": {
           "kind": "bullet",
           "level": 0,
-          "numId": 104
+          "numId": 103
         },
         "style": "ListParagraph",
         "type": "paragraph"
@@ -830,6 +841,7 @@
               {
                 "blocks": [
                   {
+                    "align": "left",
                     "inlines": [
                       {
                         "props": {
@@ -846,6 +858,7 @@
               {
                 "blocks": [
                   {
+                    "align": "right",
                     "inlines": [
                       {
                         "props": {
@@ -866,6 +879,7 @@
               {
                 "blocks": [
                   {
+                    "align": "left",
                     "inlines": [
                       {
                         "props": {
@@ -882,6 +896,7 @@
               {
                 "blocks": [
                   {
+                    "align": "right",
                     "inlines": [
                       {
                         "text": "2",
@@ -899,6 +914,7 @@
               {
                 "blocks": [
                   {
+                    "align": "left",
                     "inlines": [
                       {
                         "text": "Coffee | beans",
@@ -912,6 +928,7 @@
               {
                 "blocks": [
                   {
+                    "align": "right",
                     "inlines": [
                       {
                         "text": "3 | extra",
@@ -929,6 +946,7 @@
               {
                 "blocks": [
                   {
+                    "align": "left",
                     "inlines": [
                       {
                         "text": "Short",
@@ -942,6 +960,7 @@
               {
                 "blocks": [
                   {
+                    "align": "right",
                     "type": "paragraph"
                   }
                 ]
@@ -4912,8 +4931,8 @@
         ],
         "list": {
           "kind": "bullet",
-          "level": 8,
-          "numId": 101
+          "level": 1,
+          "numId": 100
         },
         "style": "ListParagraph",
         "type": "paragraph"
@@ -4927,8 +4946,8 @@
         ],
         "list": {
           "kind": "bullet",
-          "level": 8,
-          "numId": 101
+          "level": 2,
+          "numId": 100
         },
         "style": "ListParagraph",
         "type": "paragraph"
@@ -4942,8 +4961,8 @@
         ],
         "list": {
           "kind": "bullet",
-          "level": 8,
-          "numId": 101
+          "level": 2,
+          "numId": 100
         },
         "style": "ListParagraph",
         "type": "paragraph"
@@ -4974,6 +4993,7 @@
         "type": "paragraph"
       },
       {
+        "indent": 12.0,
         "inlines": [
           {
             "props": {
@@ -4986,9 +5006,11 @@
         "type": "paragraph"
       },
       {
+        "indent": 12.0,
         "type": "paragraph"
       },
       {
+        "indent": 12.0,
         "inlines": [
           {
             "props": {
@@ -5010,6 +5032,7 @@
         "type": "paragraph"
       },
       {
+        "indent": 12.0,
         "inlines": [
           {
             "props": {
@@ -5022,6 +5045,7 @@
         "type": "paragraph"
       },
       {
+        "indent": 12.0,
         "inlines": [
           {
             "props": {
@@ -5050,6 +5074,7 @@
   {
     "expected": [
       {
+        "indent": 12.0,
         "inlines": [
           {
             "props": {
@@ -5062,9 +5087,11 @@
         "type": "paragraph"
       },
       {
+        "indent": 12.0,
         "type": "paragraph"
       },
       {
+        "indent": 12.0,
         "inlines": [
           {
             "props": {
@@ -7627,7 +7654,7 @@
         "list": {
           "kind": "bullet",
           "level": 1,
-          "numId": 101
+          "numId": 100
         },
         "style": "ListParagraph",
         "type": "paragraph"

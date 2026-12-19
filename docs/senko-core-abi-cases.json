@@ -3453,7 +3453,7 @@
             "json": {
               "blocks": 5,
               "changed": [
-                "3-c2c24b",
+                "3-9156f3",
                 "4-8b47c0"
               ],
               "plainText": "Hello, world. Second paragraph  A B 1 2",
@@ -3467,13 +3467,13 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-2d16af -->\nHello, world.\n\n<!-- b:1-2c0fa8 -->\nSecond paragraph \n\n<!-- b:2-8b47c0 -->\n(empty)\n\n<!-- b:3-c2c24b -->\n| **A** | **B** |\n| --- | --- |\n| 1 | **2** |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
+              "content": "<!-- b:0-2d16af -->\nHello, world.\n\n<!-- b:1-2c0fa8 -->\nSecond paragraph \n\n<!-- b:2-8b47c0 -->\n(empty)\n\n<!-- b:3-9156f3 -->\n| **A** | **B** |\n| --- | --- |\n| 1 | **2** |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
               "format": "markdown",
               "ids": [
                 "0-2d16af",
                 "1-2c0fa8",
                 "2-8b47c0",
-                "3-c2c24b",
+                "3-9156f3",
                 "4-8b47c0"
               ]
             },
@@ -3492,13 +3492,13 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-2d16af -->\nHello, world.\n\n<!-- b:1-2c0fa8 -->\nSecond paragraph \n\n<!-- b:2-8b47c0 -->\n(empty)\n\n<!-- b:3-c2c24b -->\n| **A** | **B** |\n| --- | --- |\n| 1 | **2** |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
+              "content": "<!-- b:0-2d16af -->\nHello, world.\n\n<!-- b:1-2c0fa8 -->\nSecond paragraph \n\n<!-- b:2-8b47c0 -->\n(empty)\n\n<!-- b:3-9156f3 -->\n| **A** | **B** |\n| --- | --- |\n| 1 | **2** |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
               "format": "markdown",
               "ids": [
                 "0-2d16af",
                 "1-2c0fa8",
                 "2-8b47c0",
-                "3-c2c24b",
+                "3-9156f3",
                 "4-8b47c0"
               ]
             },
@@ -3643,7 +3643,7 @@
               "blocks": 5,
               "changed": [
                 "2-8b47c0",
-                "3-69252a"
+                "3-80a392"
               ],
               "plainText": "Shops Shop Since Victrola 2000 empty left X y",
               "revision": 2
@@ -3656,13 +3656,13 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-912705 -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-8b47c0 -->\n(empty)\n\n<!-- b:3-69252a -->\n| **X** |\n| --- |\n| y |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
+              "content": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-912705 -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-8b47c0 -->\n(empty)\n\n<!-- b:3-80a392 -->\n| **X** |\n| --- |\n| y |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
               "format": "markdown",
               "ids": [
                 "0-f80220",
                 "1-912705",
                 "2-8b47c0",
-                "3-69252a",
+                "3-80a392",
                 "4-8b47c0"
               ]
             },
@@ -3681,13 +3681,13 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-912705 -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-8b47c0 -->\n(empty)\n\n<!-- b:3-69252a -->\n| **X** |\n| --- |\n| y |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
+              "content": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-912705 -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-8b47c0 -->\n(empty)\n\n<!-- b:3-80a392 -->\n| **X** |\n| --- |\n| y |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
               "format": "markdown",
               "ids": [
                 "0-f80220",
                 "1-912705",
                 "2-8b47c0",
-                "3-69252a",
+                "3-80a392",
                 "4-8b47c0"
               ]
             },
@@ -3705,7 +3705,7 @@
           "action": "WD_AGENT_EDIT",
           "expect": {
             "error": "invalid_ops",
-            "message": "op 1: \"start\" is only for insert_after",
+            "message": "op 1: \"start\" is only for insert_after and insert_image",
             "status": 1
           },
           "input": "[{\"id\":\"start\",\"markdown\":\"x\",\"op\":\"replace\"}]"
@@ -5242,7 +5242,7 @@
               "blocks": 5,
               "changed": [
                 "2-a0b97a",
-                "3-45c3f0",
+                "3-a1f89b",
                 "4-8b47c0"
               ],
               "plainText": "Hello, world. Second paragraph  one Site two",
@@ -5256,13 +5256,13 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-2d16af -->\nHello, world.\n\n<!-- b:1-2c0fa8 -->\nSecond paragraph \n\n<!-- b:2-a0b97a -->\n- [one](https://one.example)\n\n<!-- b:3-45c3f0 -->\n| **Site** |\n| --- |\n| [two](https://two.example) |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
+              "content": "<!-- b:0-2d16af -->\nHello, world.\n\n<!-- b:1-2c0fa8 -->\nSecond paragraph \n\n<!-- b:2-a0b97a -->\n- [one](https://one.example)\n\n<!-- b:3-a1f89b -->\n| **Site** |\n| --- |\n| [two](https://two.example) |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
               "format": "markdown",
               "ids": [
                 "0-2d16af",
                 "1-2c0fa8",
                 "2-a0b97a",
-                "3-45c3f0",
+                "3-a1f89b",
                 "4-8b47c0"
               ]
             },
@@ -5281,13 +5281,13 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-2d16af -->\nHello, world.\n\n<!-- b:1-2c0fa8 -->\nSecond paragraph \n\n<!-- b:2-a0b97a -->\n- [one](https://one.example)\n\n<!-- b:3-45c3f0 -->\n| **Site** |\n| --- |\n| [two](https://two.example) |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
+              "content": "<!-- b:0-2d16af -->\nHello, world.\n\n<!-- b:1-2c0fa8 -->\nSecond paragraph \n\n<!-- b:2-a0b97a -->\n- [one](https://one.example)\n\n<!-- b:3-a1f89b -->\n| **Site** |\n| --- |\n| [two](https://two.example) |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
               "format": "markdown",
               "ids": [
                 "0-2d16af",
                 "1-2c0fa8",
                 "2-a0b97a",
-                "3-45c3f0",
+                "3-a1f89b",
                 "4-8b47c0"
               ]
             },
@@ -5638,7 +5638,18 @@
                 {
                   "inlines": [
                     {
-                      "text": "*not italic* and **code** and a_b \\q",
+                      "text": "*not italic* and ",
+                      "type": "run"
+                    },
+                    {
+                      "props": {
+                        "font": "Courier New"
+                      },
+                      "text": "**code**",
+                      "type": "run"
+                    },
+                    {
+                      "text": " and a_b \\q",
                       "type": "run"
                     }
                   ],
@@ -5882,7 +5893,7 @@
                   "list": {
                     "kind": "bullet",
                     "level": 1,
-                    "numId": 101
+                    "numId": 100
                   },
                   "style": "ListParagraph",
                   "type": "paragraph"
@@ -5989,7 +6000,7 @@
                   "list": {
                     "kind": "number",
                     "level": 2,
-                    "numId": 102
+                    "numId": 100
                   },
                   "style": "ListParagraph",
                   "type": "paragraph"
@@ -6019,7 +6030,7 @@
                   "list": {
                     "kind": "bullet",
                     "level": 0,
-                    "numId": 103
+                    "numId": 102
                   },
                   "style": "ListParagraph",
                   "type": "paragraph"
@@ -6043,7 +6054,7 @@
                   "list": {
                     "kind": "bullet",
                     "level": 0,
-                    "numId": 104
+                    "numId": 103
                   },
                   "style": "ListParagraph",
                   "type": "paragraph"
@@ -6154,6 +6165,7 @@
                         {
                           "blocks": [
                             {
+                              "align": "left",
                               "inlines": [
                                 {
                                   "props": {
@@ -6170,6 +6182,7 @@
                         {
                           "blocks": [
                             {
+                              "align": "right",
                               "inlines": [
                                 {
                                   "props": {
@@ -6190,6 +6203,7 @@
                         {
                           "blocks": [
                             {
+                              "align": "left",
                               "inlines": [
                                 {
                                   "props": {
@@ -6206,6 +6220,7 @@
                         {
                           "blocks": [
                             {
+                              "align": "right",
                               "inlines": [
                                 {
                                   "text": "2",
@@ -6223,6 +6238,7 @@
                         {
                           "blocks": [
                             {
+                              "align": "left",
                               "inlines": [
                                 {
                                   "text": "Coffee | beans",
@@ -6236,6 +6252,7 @@
                         {
                           "blocks": [
                             {
+                              "align": "right",
                               "inlines": [
                                 {
                                   "text": "3 | extra",
@@ -6253,6 +6270,7 @@
                         {
                           "blocks": [
                             {
+                              "align": "left",
                               "inlines": [
                                 {
                                   "text": "Short",
@@ -6266,6 +6284,7 @@
                         {
                           "blocks": [
                             {
+                              "align": "right",
                               "type": "paragraph"
                             }
                           ]
@@ -10240,8 +10259,8 @@
                   ],
                   "list": {
                     "kind": "bullet",
-                    "level": 8,
-                    "numId": 101
+                    "level": 1,
+                    "numId": 100
                   },
                   "style": "ListParagraph",
                   "type": "paragraph"
@@ -10255,8 +10274,8 @@
                   ],
                   "list": {
                     "kind": "bullet",
-                    "level": 8,
-                    "numId": 101
+                    "level": 2,
+                    "numId": 100
                   },
                   "style": "ListParagraph",
                   "type": "paragraph"
@@ -10270,8 +10289,8 @@
                   ],
                   "list": {
                     "kind": "bullet",
-                    "level": 8,
-                    "numId": 101
+                    "level": 2,
+                    "numId": 100
                   },
                   "style": "ListParagraph",
                   "type": "paragraph"
@@ -10303,6 +10322,7 @@
                   "type": "paragraph"
                 },
                 {
+                  "indent": 12.0,
                   "inlines": [
                     {
                       "props": {
@@ -10315,9 +10335,11 @@
                   "type": "paragraph"
                 },
                 {
+                  "indent": 12.0,
                   "type": "paragraph"
                 },
                 {
+                  "indent": 12.0,
                   "inlines": [
                     {
                       "props": {
@@ -10339,6 +10361,7 @@
                   "type": "paragraph"
                 },
                 {
+                  "indent": 12.0,
                   "inlines": [
                     {
                       "props": {
@@ -10351,6 +10374,7 @@
                   "type": "paragraph"
                 },
                 {
+                  "indent": 12.0,
                   "inlines": [
                     {
                       "props": {
@@ -10380,6 +10404,7 @@
             "json": {
               "blocks": [
                 {
+                  "indent": 12.0,
                   "inlines": [
                     {
                       "props": {
@@ -10392,9 +10417,11 @@
                   "type": "paragraph"
                 },
                 {
+                  "indent": 12.0,
                   "type": "paragraph"
                 },
                 {
+                  "indent": 12.0,
                   "inlines": [
                     {
                       "props": {
@@ -12967,7 +12994,7 @@
                   "list": {
                     "kind": "bullet",
                     "level": 1,
-                    "numId": 101
+                    "numId": 100
                   },
                   "style": "ListParagraph",
                   "type": "paragraph"
@@ -15764,7 +15791,7 @@
                   "type": "paragraph"
                 },
                 {
-                  "id": "3-a856ef",
+                  "id": "3-b4ac69",
                   "list": {
                     "kind": "bullet",
                     "level": 1
@@ -15774,7 +15801,7 @@
                   "type": "paragraph"
                 },
                 {
-                  "id": "4-dba381",
+                  "id": "4-fc4159",
                   "list": {
                     "kind": "number",
                     "level": 0
@@ -15784,7 +15811,7 @@
                   "type": "paragraph"
                 },
                 {
-                  "id": "5-f0955f",
+                  "id": "5-b270f2",
                   "text": "Item Cost Tea 3",
                   "type": "table"
                 },
@@ -15834,7 +15861,7 @@
                   "type": "paragraph"
                 },
                 {
-                  "id": "3-a856ef",
+                  "id": "3-b4ac69",
                   "list": {
                     "kind": "bullet",
                     "level": 1
@@ -15844,7 +15871,7 @@
                   "type": "paragraph"
                 },
                 {
-                  "id": "4-dba381",
+                  "id": "4-fc4159",
                   "list": {
                     "kind": "number",
                     "level": 0
@@ -15854,7 +15881,7 @@
                   "type": "paragraph"
                 },
                 {
-                  "id": "5-f0955f",
+                  "id": "5-b270f2",
                   "text": "Item Cost Tea 3",
                   "type": "table"
                 },
