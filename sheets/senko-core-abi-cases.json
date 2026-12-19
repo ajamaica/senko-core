@@ -4328,9 +4328,9 @@
                 },
                 {
                   "code": "blocked",
-                  "id": "insert.chart",
+                  "id": "insert.pivotTable",
                   "index": 2,
-                  "message": "`insert.chart` isn't a command senko-sheets edits may run; see the list in senko-sheets --help.",
+                  "message": "`insert.pivotTable` isn't a command senko-sheets edits may run; see the list in senko-sheets --help.",
                   "reason": "not_allowed"
                 },
                 {
@@ -4378,7 +4378,7 @@
       "name": "agent/check_edit",
       "steps": [
         "agent {\"op\":\"check_edit\",\"commands\":[{\"id\":\"cell.set\",\"params\":{\"cell\":\"A1\",\"input\":\"1\"}},{\"id\":\"home.bold\",\"params\":{\"range\":\"A1\"}},{\"id\":\"cell.get\",\"params\":{\"cell\":\"A1\"}},{\"id\":\"history.list\"}]}",
-        "agent {\"op\":\"check_edit\",\"commands\":[{\"id\":\"cell.set\",\"params\":{\"cell\":\"A1\",\"input\":\"1\"}},{\"id\":\"file.open\",\"params\":{}},{\"id\":\"insert.chart\",\"params\":{\"range\":\"A1:B2\"}},{\"id\":\"cell.set\",\"params\":{\"cell\":\"A1\",\"path\":\"/etc/hosts\"}},{\"id\":\"no.such\",\"params\":{}},{\"id\":\"sheet.rename\",\"params\":{\"sheet\":0,\"name\":\"a:b\"}},{\"id\":\"cell.set\",\"params\":{\"cell\":\"A1\",\"input\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[\"x\"]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}}]}",
+        "agent {\"op\":\"check_edit\",\"commands\":[{\"id\":\"cell.set\",\"params\":{\"cell\":\"A1\",\"input\":\"1\"}},{\"id\":\"file.open\",\"params\":{}},{\"id\":\"insert.pivotTable\",\"params\":{\"source\":\"A1:B2\"}},{\"id\":\"cell.set\",\"params\":{\"cell\":\"A1\",\"path\":\"/etc/hosts\"}},{\"id\":\"no.such\",\"params\":{}},{\"id\":\"sheet.rename\",\"params\":{\"sheet\":0,\"name\":\"a:b\"}},{\"id\":\"cell.set\",\"params\":{\"cell\":\"A1\",\"input\":[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[[\"x\"]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]]}}]}",
         "agent {\"op\":\"check_edit\",\"commands\":[]}",
         "agent {\"op\":\"check_edit\",\"commands\":[{\"params\":{}}]}"
       ]

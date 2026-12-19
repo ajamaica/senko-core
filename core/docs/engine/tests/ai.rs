@@ -46,6 +46,95 @@ fn an_agent_edit_is_one_undo_step_and_moves_the_caret_with_its_block() {
 }
 
 #[test]
+fn nested_lists_preserve_levels_and_share_multilevel_num_id() {
+    let mut document = DocsDocument::create().expect("create");
+    let md = "- Top A\n    - Child A1\n        - Grandchild A1a\n    - Child A2\n- Top B\n\t- Child B1\n\n• Unicode bullet\n-\tTab bullet\n- [ ] Todo\n- [x] Done\n\n3. Third\n    1. Sub-first\n4. Fourth\n";
+    document.set_markdown(1, md).expect("markdown");
+    let read = document.read_blocks(&ReadRequest { format: Some("json".into()), ..Default::default() }).expect("json read");
+    let blocks = read["content"]["blocks"].as_array().expect("blocks");
+
+    // 4-space and tab nested bullets step 0 -> 1 -> 2 -> 1 -> 0 -> 1 and all share one numId.
+    let top_num = blocks[0]["block"]["list"]["numId"].as_u64().expect("numId");
+    let expected = [(0, "Top A"), (1, "Child A1"), (2, "Grandchild A1a"), (1, "Child A2"), (0, "Top B"), (1, "Child B1")];
+    for (idx, (level, text)) in expected.iter().enumerate() {
+        let b = &blocks[idx]["block"];
+        assert_eq!(b["list"]["kind"], json!("bullet"), "idx {idx}");
+        assert_eq!(b["list"]["level"], json!(*level), "idx {idx} ({text})");
+        assert_eq!(b["list"]["numId"].as_u64(), Some(top_num), "idx {idx} shares multilevel numId");
+        assert_eq!(b["inlines"][0]["text"], json!(*text));
+    }
+    // Unicode bullets, tab-after-marker, and task checkboxes parse as list items.
+    assert_eq!(blocks[6]["block"]["list"]["kind"], json!("bullet"));
+    assert_eq!(blocks[6]["block"]["inlines"][0]["text"], json!("Unicode bullet"));
+    assert_eq!(blocks[7]["block"]["list"]["kind"], json!("bullet"));
+    assert_eq!(blocks[7]["block"]["inlines"][0]["text"], json!("Tab bullet"));
+    assert_eq!(blocks[8]["block"]["inlines"][0]["text"], json!("☐ Todo"));
+    assert_eq!(blocks[9]["block"]["inlines"][0]["text"], json!("☑ Done"));
+    // Ordered list starts at 3, nested 4-space item is level 1 sharing the same numId.
+    let ord_num = blocks[10]["block"]["list"]["numId"].as_u64().expect("ord numId");
+    assert_eq!(blocks[10]["block"]["list"]["kind"], json!("number"));
+    assert_eq!(blocks[10]["block"]["list"]["level"], json!(0));
+    assert_eq!(blocks[11]["block"]["list"]["level"], json!(1));
+    assert_eq!(blocks[11]["block"]["list"]["numId"].as_u64(), Some(ord_num));
+    assert_eq!(blocks[12]["block"]["list"]["level"], json!(0));
+    assert_eq!(blocks[12]["block"]["list"]["numId"].as_u64(), Some(ord_num));
+    let num_entry = document.document().numbering.num(ord_num as u32).expect("num");
+    assert_eq!(num_entry.start_overrides, vec![(0, 3)]);
+}
+
+#[test]
+fn editing_a_list_continues_the_existing_list_and_new_ops_format_blocks() {
+    let mut document = DocsDocument::create().expect("create");
+    document.set_markdown(1, "1. First\n2. Second\n\n| Col A | Col B |\n|:---|---:|\n| a | 1 |\n| b | 2 |\n").expect("markdown");
+    let before = ids(&mut document);
+    let rev = document.revision();
+    let orig_num = document.document().body[0].as_para().and_then(|p| p.props.numbering).expect("num").num;
+
+    // Tiny valid 1x1 PNG (base64).
+    let png_b64 = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+    let ops = json!([
+        {"op": "insert_after", "id": before[1], "markdown": "3. Third"},
+        {"op": "replace", "id": before[0], "markdown": "1. First updated"},
+        {"op": "set_para_props", "id": before[1], "props": {"align": "center", "space_before": 6, "space_after": 12, "border_bottom": "0F4761", "shading": "F5F5F5"}},
+        {"op": "set_list", "id": before[1], "kind": "number", "level": 1},
+        {"op": "set_table_props", "id": before[2], "props": {"columns": [200, 268], "header_row": true, "header_shading": "1B365D", "stripe_shading": "F8FAFC", "borders": "horizontal"}},
+        {"op": "insert_image", "id": before[2], "data": png_b64, "width": 144, "alt": "Pixel", "align": "center"}
+    ])
+    .to_string();
+    let edited = document.agent_edit(rev, ops.as_bytes()).expect("agent_edit");
+    assert!(edited["changed"].as_array().is_some_and(|c| c.len() >= 5));
+
+    let body = &document.document().body;
+    // Replaced item 0, modified item 1, and inserted item 2 all stayed on the original numId!
+    assert_eq!(body[0].as_para().and_then(|p| p.props.numbering).map(|n| n.num), Some(orig_num));
+    assert_eq!(body[1].as_para().and_then(|p| p.props.numbering).map(|n| (n.num, n.level)), Some((orig_num, 1)));
+    assert_eq!(body[2].as_para().and_then(|p| p.props.numbering).map(|n| n.num), Some(orig_num));
+    let p1 = body[1].as_para().expect("p1");
+    assert_eq!(p1.props.align, Some(wordcraft_doc::Align::Center));
+    assert_eq!(p1.props.space_before, Some(6.0));
+    assert_eq!(p1.props.space_after, Some(12.0));
+    assert!(p1.props.borders.as_ref().and_then(|b| b.bottom).is_some());
+    assert_eq!(p1.props.shading, Some(wordcraft_doc::Rgb(0xF5, 0xF5, 0xF5)));
+
+    let table = match &*body[3] {
+        wordcraft_doc::Block::Table(t) => t,
+        _ => panic!("expected table at 3"),
+    };
+    assert_eq!(table.grid, vec![200.0, 268.0]);
+    assert!(table.rows[0].props.header);
+    assert_eq!(table.rows[0].cells[0].props.shading, Some(wordcraft_doc::Rgb(0x1B, 0x36, 0x5D)));
+    assert_eq!(table.rows[2].cells[0].props.shading, Some(wordcraft_doc::Rgb(0xF8, 0xFA, 0xFC)));
+
+    let img_para = body[4].as_para().expect("image paragraph");
+    assert_eq!(img_para.props.align, Some(wordcraft_doc::Align::Center));
+    assert!(matches!(img_para.objects.first(), Some(wordcraft_doc::InlineObject::Image { w, h, alt, .. }) if (*w - 144.0).abs() < 0.1 && (*h - 144.0).abs() < 0.1 && alt == "Pixel"));
+
+    // Round-trip save as docx succeeds cleanly.
+    let saved = document.save_as("docx").expect("save docx");
+    assert!(saved.bytes.starts_with(b"PK"));
+}
+
+#[test]
 fn an_edit_that_changes_nothing_keeps_the_revision() {
     let mut document = DocsDocument::create().expect("create");
     document.set_markdown(1, "Plain").expect("markdown");

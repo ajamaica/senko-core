@@ -125,14 +125,47 @@ pub const USER_STATE: &[(&str, &str, &str)] = &[
     ("edit.redo", "history", "it would redo the user's own steps"),
 ];
 
+/// Rich spreadsheet commands exposed to the agent beyond the basic editing table: charts,
+/// Excel tables, conditional formatting, freeze panes, data validation, defined names, comments
+/// and notes, tab colors, hide/unhide rows/columns, and cell indentation.
+pub const RICH_COMMANDS: &[&str] = &[
+    "insert.chart",
+    "chart.set",
+    "chart.delete",
+    "chart.switchRowColumn",
+    "home.formatAsTable",
+    "table.style",
+    "table.totalRow",
+    "home.conditionalFormat",
+    "home.clearRules",
+    "view.freezeTopRow",
+    "view.freezeFirstColumn",
+    "view.freezePanes",
+    "view.unfreezePanes",
+    "data.validation",
+    "formulas.defineName",
+    "formulas.deleteName",
+    "review.newComment",
+    "review.newNote",
+    "sheet.tabColor",
+    "home.hideRows",
+    "home.unhideRows",
+    "home.hideColumns",
+    "home.unhideColumns",
+    "home.increaseIndent",
+    "home.decreaseIndent",
+];
+
 /// Whether an agent edit may run `id`: a command of the editing table that leaves the user's
-/// clipboard and history alone ([`USER_STATE`]), or one of the bounded [`READ_COMMANDS`], unless
-/// Senko blocks it. `edit.paste` must carry `text` as well (see [`check_edit`]).
+/// clipboard and history alone ([`USER_STATE`]), one of [`RICH_COMMANDS`], or one of the bounded
+/// [`READ_COMMANDS`], unless Senko blocks it. `edit.paste` must carry `text` as well (see [`check_edit`]).
 pub fn allowed(id: &str) -> bool {
     if commands::blocked_reason(id).is_some() {
         return false;
     }
-    (EDITING_COMMANDS.contains(&id) && !USER_STATE.iter().any(|(u, _, _)| *u == id)) || READ_COMMANDS.contains(&id)
+    (EDITING_COMMANDS.contains(&id) && !USER_STATE.iter().any(|(u, _, _)| *u == id))
+        || RICH_COMMANDS.contains(&id)
+        || READ_COMMANDS.contains(&id)
 }
 
 /// Most bytes of JSON an edit's per-command results return together. A result that doesn't fit

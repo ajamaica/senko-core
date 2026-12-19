@@ -66,17 +66,23 @@ pub fn parse_markdown(request: &ParseRequest) -> Result<Value> {
     let mut scratch = Document::new();
     let mut next = 0u32;
     let numbering = request.numbering;
-    let mut allocate = |kind: ListKind| {
+    let mut allocate = |req: import::ListRequest| {
         if !numbering {
             return None;
         }
-        let kind = match kind {
+        let kind = match req.kind {
             ListKind::Bullet => WordListKind::Bullet,
             ListKind::Number => WordListKind::Numbered,
         };
         let id = PREVIEW_FIRST_LIST + next;
         scratch.numbering.abstracts.push(AbstractNum { id: next, name: None, levels: levels_for(kind) });
-        scratch.numbering.nums.push(Num { id, abstract_id: next, ..Num::default() });
+        let mut num = Num { id, abstract_id: next, ..Num::default() };
+        if req.kind == ListKind::Number
+            && let Some(start) = req.start.filter(|s| *s > 1)
+        {
+            num.start_overrides.push((req.level, start));
+        }
+        scratch.numbering.nums.push(num);
         next += 1;
         Some(id)
     };

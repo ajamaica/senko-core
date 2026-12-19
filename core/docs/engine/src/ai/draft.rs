@@ -6,11 +6,10 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
-use wordcraft_doc::numbering::ListKind as WordListKind;
 use wordcraft_doc::para::OBJ;
 use wordcraft_doc::{Block, Document, InlineObject, Paragraph, Pos, StoryRef};
 
-use super::import::{self, ListKind};
+use super::import;
 use super::markdown::Objects;
 use super::{carry, cut, cut_end, ids, is_table, labels, markdown};
 use crate::{Error, ErrorCode, Result};
@@ -423,12 +422,7 @@ pub fn keep(doc: &Document, target: &Target, answer: &str) -> Result<(Document, 
         edited.body[*block] = Arc::new(Block::Para(p));
         return Ok((edited, Pos::body(*block, caret)));
     }
-    let mut allocate = |kind: ListKind| {
-        Some(edited.numbering.add_list(match kind {
-            ListKind::Bullet => WordListKind::Bullet,
-            ListKind::Number => WordListKind::Numbered,
-        }))
-    };
+    let mut allocate = |req: import::ListRequest| Some(import::allocate_in(&mut edited.numbering, req));
     let mut new: Vec<Arc<Block>> = import::blocks(&cleaned, &target_styles, &mut allocate).into_iter().map(Arc::new).collect();
     let replaced = match target {
         Target::Insert { block, replacing_empty: true, .. } => *block..block + 1,

@@ -190,6 +190,7 @@ These rulings settle what the sections below leave open.
 ### B. The `senko-docs` command
 
 ```
+senko-docs list
 senko-docs create  <path> [--template blank|letter|resume|report] [--from-markdown <file>]
 senko-docs read    <path> [--format markdown|json] [--blocks <id,…>] [--from <id>]
 senko-docs outline <path>
@@ -247,7 +248,7 @@ common: --help, -h, --compact, -q/--quiet
 10. **`card`** is the exact fence of `src/shared/blocks/document/README.md`, built by `DocsCard.fence`. **`words`** is the number of whitespace-separated tokens in the body's plain text, the text that `DocsCard` uses for the preview (both defined in that README). `DocsCard.parse` is the shared parser of the README's rules.
 11. **Permission:**
     - `create`, `edit`, `append` and `export` are **writes**. Before running one, the platform checks the permission "Documents": iOS command `senko-docs`, Android tool `documents`. The default is Ask Once, and the user can change it in Settings › Permissions.
-    - `read`, `outline` and `open` never check.
+    - `list`, `read`, `outline` and `open` never check.
     - A denial is `permission_denied`, using the platform's usual message and exit code.
 12. **Output shape:**
     - The `data` object is the same on both platforms.
@@ -315,14 +316,21 @@ Pinned by `wordcraft/ai/read/<fixture>.md` for every fixture.
    - `{"op":"delete","id":ID}`
    - `{"op":"set_style","id":ID,"style":S|null}`
    - `{"op":"set_run_props","id":ID,"props":{…}}`
+   - `{"op":"set_para_props","id":ID,"props":{…}}`
+   - `{"op":"set_list","id":ID,"kind":"bullet"|"number"|"none","level"?:0..8,"restart"?:bool}`
+   - `{"op":"set_table_props","id":ID,"props":{…}}`
+   - `{"op":"insert_image","id":ID|"start","data":BASE64,"width"?:PT,"height"?:PT,"alt"?:S,"align"?:ALIGN}` (the CLI host also accepts `"path"` to a guest image up to 20 MiB and expands it to base64 `"data"` before passing ops to the core)
 
-   Each key present in `props` sets that property; `null` clears it (the run falls back to its style). Accepted values:
+   Each key present in `props` sets that property; `null` clears it (the run or paragraph falls back to its style). Accepted `set_run_props` values:
    - `bold`, `italic` and `strike` are booleans.
    - `underline` is `single`, `double` or `none`.
    - `size` is an integer number of half-points, from 2 to 3276.
    - `font` is a non-empty string of up to 64 code points.
    - `color` is 6 hex digits (written uppercase) or `auto`.
    - `highlight` is one of `yellow green cyan magenta blue red darkBlue darkCyan darkGreen darkMagenta darkRed darkYellow darkGray lightGray black white none`.
+
+   Accepted `set_para_props` values (paragraphs only): `align` (`left|center|right|justify`), `space_before`, `space_after`, `indent_left`, `indent_right`, `indent_first` (points), `line_spacing` (multiplier > 0), `shading`, `border_bottom`, `border_left` (6 hex digits), `keep_next`, `page_break_before` (booleans).
+   Accepted `set_table_props` values (tables only): `columns` (array of positive widths in pt), `header_row` (boolean), `header_shading` and `stripe_shading` (6 hex digits or `null`), `borders` (`all|horizontal|none`).
 
    Any other value is `invalid_ops`.
 3. **Atomic.** Every op is validated and applied to a copy. Any failure leaves the document, and the file, unchanged.
@@ -344,7 +352,7 @@ Pinned by `wordcraft/ai/read/<fixture>.md` for every fixture.
    - A list paragraph keeps its list.
 9. **`set_run_props`** applies to every run of the paragraph, or of every cell paragraph of a table (nested tables included).
 10. **New blocks:**
-    - Inserted and replacement blocks get new lists from the document's numbering (one new list per list the Markdown starts).
+    - When `insert_after` anchors on a list paragraph or `replace` replaces a list paragraph, and the new Markdown starts with a list of the same kind (bullet or numbered), the new list continues the anchor's list (`numId`) instead of allocating a fresh list. Otherwise inserted and replacement blocks get new lists from the document's numbering (one new multilevel list per list the Markdown starts).
     - New paragraphs have no properties but those the Markdown gives.
 11. **No trailing table, no touching tables.**
     - If the body would end with a table, an empty paragraph with no properties is appended ("Table editing" rule 7).
@@ -364,31 +372,31 @@ Pinned by `wordcraft/ai/edit-cases.json` (the shared cases with the new ids) and
 
 1. **Normalizing.** A leading BOM is dropped, characters XML 1.0 forbids are dropped (anything but U+0009, U+000A, U+000D, U+0020–U+D7FF, U+E000–U+FFFD and U+10000–U+10FFFF, so U+000C too), CRLF and CR become LF, and trailing spaces are trimmed from each line. U+FFFC (which marks objects in WordCraft's text) is dropped from text. Indent width: a space counts 1 and a tab counts 4.
 2. **Line kinds**, in priority order:
-   - **Fence.** ```` ``` ```` or `~~~` (3 or more, after up to 3 spaces, with optional info) starts a fence, which runs to the matching close or to the end. The close is a line of only the same character, at least as many, after up to 3 spaces. Each line inside, less up to as many leading spaces as the opener had, is one paragraph whose single run has `font = "Courier New"` and literal text; an empty line is an empty paragraph.
+   - **Fence.** ```` ``` ```` or `~~~` (3 or more, after up to 3 spaces, with optional info) starts a fence, which runs to the matching close or to the end. The close is a line of only the same character, at least as many, after up to 3 spaces. Each line inside, less up to as many leading spaces as the opener had, is one paragraph with `indent_left = 12pt`, `#F5F5F5` shading, `space_after = 0pt` (6pt on the last line), and a single run with `font = "Courier New"` and literal text; an empty line is an empty paragraph.
    - **Heading.** `#{1,6}` + space + text, after up to 3 spaces. Trailing `#`s are dropped when a space precedes them (so `C#` stays). Levels 1, 2 and 3+ map to the styles `Heading1`, `Heading2` and `Heading3`.
    - **Page break.** A line that is only 3 or more of the same `-`, `*` or `_` (after up to 3 spaces; spaces allowed between them) becomes a page-break paragraph: one run with text U+000C.
    - **Quote.** `>` (after up to 3 spaces) + optional space + text gives style `Quote`. Consecutive quote lines join into one paragraph; a `>` line with no text ends it.
-   - **List item.** An indent, then `-`, `*` or `+` and a space (bullet), or 1–9 digits, then `.` or `)`, and a space (number).
-     - The level is `min(8, indent / 2)`.
+   - **List item.** An indent, then `-`, `*`, `+`, or a Unicode bullet (`•`, `◦`, `▪`, `‣`, `–`) and a space/tab (bullet), or 1–9 digits, then `.` or `)`, and a space/tab (number; an explicit starting number other than 1 sets `start_overrides` for that level). Leading `[ ] ` / `[x] ` / `[X] ` after a bullet marker becomes `☐ ` / `☑ `.
+     - Nesting level is tracked with an indent stack (capped at 8), so 2-space, 3-space, 4-space, and tab indents each step one level without skipping levels.
      - A following line that isn't blank or a list item, and is indented at least as far as the item's text (the indent, the marker and the spaces after it), continues the item, joined with a space.
-   - **Table.** A line starting with `|` (after up to 3 spaces), followed by a separator line made of `|`, `-`, `:` and spaces that has at least one `|` and one `-`.
+   - **Table.** A line starting with `|` (after up to 3 spaces), followed by a separator line made of `|`, `-`, `:` and spaces that has at least one `|` and one `-`. Separator markers (`:---`, `:---:`, `---:`) set column paragraph alignment.
      - The table runs until a line that doesn't start with `|`. Cells are split on unescaped `|`; the outer pipes are dropped and each cell is trimmed.
      - The column count is the header's (at most 10). Short rows are padded with empty cells. No text is lost: in a row with more cells than columns, the cells from the last column on are joined into the last cell with ` | `.
      - A table holds at most 200 rows, the header included. Further rows continue in another table with the same column count, every 200 rows, with an empty paragraph between two tables. The table spans the target's text width (its last section's; 468 pt without a document) in equal columns, in the `TableGrid` style when the document defines it, else with single borders on every edge. Each cell gets one paragraph of inline text.
-     - Runs in the header row (the first row of the first table) are bold.
+     - Runs in the header row (the first row of the first table) are bold, `row.props.header` is set, and header cells get `#F0F4F8` shading.
    - **Blank.** Ends the current paragraph.
    - **Anything else** is paragraph text. Consecutive lines join with one space.
 3. **Inline text:**
    - **Emphasis:** `**x**` and `__x__` are bold, `*x*` and `_x_` italic, and `~~x~~` strike. A delimiter opens when followed by a non-space and closes when preceded by a non-space (a space is U+0020 or a tab). `_` counts only when not between two letters or digits (general categories L and Nd). An unmatched delimiter is literal text.
      - A run of `*` or `_` is read as `**` pairs and then one single; a run of `~` as `~~` pairs, a single `~` being literal.
      - Each closer takes the nearest unmatched opener of the same delimiter, and the text between gets that formatting. Openers between them stay open, so `***x***` is bold and italic.
-   - **Literal text:** `` `x` `` is literal text (a code span closes at the next run of exactly as many backticks; unclosed backticks are literal). `\` before ASCII punctuation is an escape.
+   - **Literal text:** `` `x` `` is literal text rendered in `Courier New` with `#F3F4F6` shading (a code span closes at the next run of exactly as many backticks; unclosed backticks are literal). `\` before ASCII punctuation is an escape.
    - **Breaks:** `<br>`, `<br/>`, `<br />` and a literal U+2028 become WordCraft's line break, U+000A.
    - **Links:** `[TEXT](URL)` is a hyperlink: TEXT's runs get `link = URL` (with backslash escapes removed), in the `Hyperlink` character style when the document defines it. TEXT runs to the first unescaped `]`, which `(` must follow at once; URL runs to the first unescaped `)`. A link to a bookmark is `#NAME`. `![alt](url)` is dropped.
    - **HTML:** the entities `&amp;`, `&lt;` and `&gt;` are decoded. Any other HTML stays as literal text.
 4. **Styles.** Paragraph styles are set only when the document defines them. `ListParagraph` goes on list items. Without `Heading1`–`Heading3`, a heading is a plain paragraph whose runs are bold.
 5. **Lists:**
-   - **Which list an item joins.** Walk the items in order and keep, for each level, the list that is open at that level. An item at level L of kind K joins the list open at L when that list's kind is K. Otherwise it gets a new nine-level list of K (`allocate`), and that becomes the list open at L.
+   - **Which list an item joins.** Walk the items in order and keep, for each level, the list that is open at that level. An item at level L of kind K joins the list open at L when that list's kind is K; otherwise, if an ancestor level already has an open list of kind K (and no explicit custom start number is requested), it shares that multilevel `numId` at level L. Otherwise it gets a new nine-level list of K (`allocate`), and that becomes the list open at L.
    - **Closing open lists.** An item closes every open list deeper than its level. A non-list block closes them all.
    - **Loose items.** After a blank line that follows a list item (or follows such a paragraph), a line that is indented at least as far as the last list item's text and is not itself a list item, fence, heading, quote, table or page break starts a paragraph that continues that item. It has no numbering and the style `ListParagraph` when the document defines it (otherwise no style). Its following lines join it as usual. It does not close any open list.
    - **No numbering.** When `allocate` gives no list (`WD_PARSE_MARKDOWN` with `"numbering": false`), the item becomes a plain paragraph whose text starts with `• ` or `N. `, where N is its 1-based position among the consecutive items at that level.
