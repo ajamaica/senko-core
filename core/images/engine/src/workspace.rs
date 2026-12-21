@@ -6,6 +6,8 @@ use photocraft_ops::LayerTarget;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 
+#[path = "border.rs"]
+mod border;
 #[path = "bounds.rs"]
 mod bounds;
 #[path = "policy.rs"]
@@ -38,6 +40,10 @@ pub const HISTORY_SQUASH: &str = "senko.history.squash";
 /// state it holds is freed. Always succeeds (also with no mark) and never changes the revision.
 /// Not listed by `commands()` and refused inside staged batches.
 pub const HISTORY_UNMARK: &str = "senko.history.unmark";
+
+/// Upstream's Trim, with Senko's own `"basedOn": "border"` (`Workspace::trim_border`).
+const TRIM: &str = "image.trim";
+const TRIM_PARAMS: &str = r#"{"basedOn":"transparent|topLeft|bottomRight|border"="transparent","top":bool=true,"bottom":bool=true,"left":bool=true,"right":bool=true} (border: finds the plain white or black paper around a scanned photo by itself, allowing for scanner noise, and crops it off → {x,y,width,height}; the others need edges of exactly one colour)"#;
 
 #[derive(Clone, Debug, Deserialize, Serialize)]
 #[serde(deny_unknown_fields)]
@@ -587,8 +593,9 @@ impl Workspace {
                         .err()
                         .map(|e| e.to_string());
                     let reason = native.or_else(|| self.session.disabled_reason(c.id));
+                    let params = if c.id == TRIM { TRIM_PARAMS } else { c.params };
                     json!({"id":c.id,"label":c.label,"menu":c.menu,"shortcut":c.shortcut,
-                "params":c.params,"enabled":reason.is_none(),"disabledReason":reason,
+                "params":params,"enabled":reason.is_none(),"disabledReason":reason,
                 "journal":c.journal})
                 })
                 .collect(),
@@ -608,6 +615,9 @@ impl Workspace {
     fn execute(session: &mut Session, id: &str, params: Value) -> Result<Value> {
         if id == HISTORY_JUMP {
             return Self::history_jump(session, &params);
+        }
+        if id == TRIM && params.get("basedOn").and_then(Value::as_str) == Some("border") {
+            return Self::trim_border(session, &params);
         }
         if id != "senko.closeContents" {
             return session.execute(id, params).map_err(upstream);
@@ -633,6 +643,31 @@ impl Workspace {
             .ok_or_else(|| invalid("missing containing image"))?;
         session.set_active(parent);
         Ok(json!({"closedContents":true}))
+    }
+
+    /// `image.trim` with `"basedOn": "border"`: crops to the photo inside a scan's paper (see
+    /// `border`), as the composite shows it. Refused when no side has a plain border.
+    fn trim_border(session: &mut Session, params: &Value) -> Result<Value> {
+        let doc = &session
+            .active()
+            .ok_or_else(|| invalid("closed document"))?
+            .doc;
+        let raster = photocraft_compose::render(doc, doc.bounds()).to_rgba8();
+        let side = |key: &str| params.get(key).and_then(Value::as_bool).unwrap_or(true);
+        let sides = border::Sides {
+            left: side("left"),
+            top: side("top"),
+            right: side("right"),
+            bottom: side("bottom"),
+        };
+        let found = border::content(&raster.pixels, doc.size.width, doc.size.height, sides)
+            .ok_or_else(|| invalid("no plain light or dark border to trim"))?;
+        session
+            .execute(
+                "image.crop",
+                json!({"x":found.x0,"y":found.y0,"width":found.width(),"height":found.height()}),
+            )
+            .map_err(upstream)
     }
 
     /// Undo or redo the active document to History entry `index` (see `HISTORY_JUMP`).

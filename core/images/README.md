@@ -25,6 +25,10 @@ unchanged. Failed manual saves retain dirty work for retry. Forms and gestures
 capture their opening identity and reject concurrent stale edits. Permission
 requests expire, queue without replacing an active prompt, and ignore late grants.
 
+`image.trim` takes Senko's own `"basedOn": "border"` (`border.rs`): it crops to the
+photo inside a scan's plain white or black paper, allowing for noise, tint and dust.
+Upstream's modes need edges of exactly one colour.
+
 Import preflight bounds decoded pixels, native tile data and nesting, SVG data
 URLs/compression, ORA layers, RAW previews, PDN serialization and Affinity metadata.
 These limits constrain accepted inputs; they do not guarantee peak process RSS.
