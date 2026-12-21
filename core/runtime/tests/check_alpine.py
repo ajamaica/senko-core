@@ -27,6 +27,7 @@ CASES = [
     ("append", 'printf one > /tmp/result; printf two >> /tmp/result; cat /tmp/result', 0, b"onetwo"),
     ("shared-offset", "printf abc > /tmp/result; exec 3</tmp/result; (cat <&3); cat <&3", 0, b"abc"),
     ("dev-null", 'printf ignored >/dev/null; cat /dev/null; printf "ok\\n"', 0, b"ok\n"),
+    ("dev-zero-large-blocks", "dd if=/dev/zero of=/tmp/zeros bs=1M count=20 2>/dev/null && stat -c %s /tmp/zeros", 0, b"20971520\n"),
     ("absolute-symlink", 'test -s /etc/alpine-release && /usr/bin/printf "ok\\n"', 0, b"ok\n"),
     ("cwd", 'cd /tmp; pwd; cd ../..; pwd', 0, b"/tmp\n/\n"),
     ("guest-exit", 'exit 42', 42, b""),

@@ -2329,18 +2329,29 @@ impl Machine {
         if !matches!(device, 0x105 | 0x107 | 0x108 | 0x109) {
             return Ok(-6);
         }
-        // Linux permits short device reads. Bound host allocations independently
-        // of the guest's request, including for /dev/zero and /dev/random.
-        let count = count.min(65536) as usize;
+        const CHUNK: u64 = 64 * 1024;
         if matches!(device, 0x108 | 0x109) {
+            // Random devices need a host buffer and may return a short read.
+            let count = count.min(CHUNK) as usize;
             self.memory.check(address, count, Access::Write)?;
             let mut bytes = vec![0; count];
             fill_random(&mut bytes)?;
             self.memory.write_bytes(address, &bytes)?;
-        } else {
-            self.memory.zero_bytes(address, count)?;
+            return Ok(count as i64);
         }
-        Ok(count as i64)
+        // Fill /dev/zero and /dev/full reads directly in guest memory. Continue
+        // across chunks so dd gets full records, retaining progress on a later fault.
+        let count = count.min(self.limits.memory_bytes as u64);
+        let mut done = 0;
+        while done < count {
+            let len = (count - done).min(CHUNK);
+            match self.memory.zero_bytes(address + done, len as usize) {
+                Ok(()) => done += len,
+                Err(Error::MemoryFault { .. }) if done > 0 => break,
+                Err(error) => return Err(error),
+            }
+        }
+        Ok(done as i64)
     }
     /// pread64/pwrite64 on a regular file or virtual device; the file offset is unchanged.
     #[allow(clippy::too_many_arguments)]
@@ -3543,6 +3554,20 @@ mod tests {
             assert_eq!(call(&mut m, 62, &[fd, 123, 0]), 0);
             assert_eq!(call(&mut m, 63, &[fd, 0x5000, u64::MAX]), if device == 0x103 { 0 } else { 65536 });
             assert_eq!(call(&mut m, 57, &[fd]), 0);
+        }
+    }
+    #[test]
+    fn zero_devices_fill_large_unaligned_buffers_without_overwriting_the_edges() {
+        let mut m = machine();
+        let start = 0x4001;
+        let len = 65536 + 17;
+        for device in [0x105, 0x107] {
+            m.memory.write_bytes(start - 1, &vec![0xaa; len + 2]).unwrap();
+            assert_eq!(m.read_device(device, start, len as u64), Ok(len as i64));
+            let bytes = m.memory.bytes(start - 1, len + 2).unwrap();
+            assert_eq!(bytes[0], 0xaa);
+            assert!(bytes[1..=len].iter().all(|&b| b == 0));
+            assert_eq!(bytes[len + 1], 0xaa);
         }
     }
     #[test]
