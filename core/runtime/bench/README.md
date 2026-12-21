@@ -12,7 +12,8 @@ job here is to say how much, where, and whether a change moved it.
 `cases.json` holds one `/bin/sh -c` command per case, grouped:
 
 - **shell** — pure interpreter work and process creation (ash loop, 100 fork+exec,
-  a sort pipeline, `grep -r`, `find`). No installed packages needed.
+  a sort pipeline, `grep -r`, `find`). The arithmetic cases sum 0 through 19,999
+  in BusyBox awk and, when installed, Bash. Both should print 199990000.
 - **io** — bytes through the file store and busybox codecs (16 MiB write+read,
   SHA-256 over 8 MiB, gzip, tar).
 - **python** / **node** — startup and a few representative library workloads.

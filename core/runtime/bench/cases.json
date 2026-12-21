@@ -4,6 +4,8 @@
   "cases": [
     {"id": "baseline-true", "group": "shell", "command": "true", "about": "Process start, shell start and (for the CLI) store open; subtract from the others."},
     {"id": "sh-loop-20k", "group": "shell", "command": "i=0; while [ $i -lt 20000 ]; do i=$((i+1)); done; echo $i", "about": "Pure interpreter work in busybox ash: arithmetic, tests, no syscalls."},
+    {"id": "bash-sum-20k", "group": "shell", "requires": "bash", "command": "bash -c 's=0; for ((i=0; i<20000; i++)); do ((s+=i)); done; echo \"$s\"'", "about": "Bash arithmetic and variable updates without spawning processes in the loop."},
+    {"id": "awk-sum-20k", "group": "shell", "command": "awk 'BEGIN {s=0; for (i=0; i<20000; i++) s+=i; print s}'", "about": "The same sum in BusyBox awk."},
     {"id": "fork-exec-100", "group": "shell", "command": "i=0; while [ $i -lt 100 ]; do /bin/true; i=$((i+1)); done; echo $i", "about": "100 fork+exec of busybox: process creation cost."},
     {"id": "pipeline-sort-50k", "group": "shell", "command": "seq 1 50000 | sort -n | tail -1", "about": "Three processes, 64 KiB pipes and sort's qsort over 50k lines."},
     {"id": "grep-r-etc", "group": "shell", "command": "grep -r . /etc | wc -l", "about": "Many small file opens and reads through the guest filesystem."},

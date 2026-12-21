@@ -381,12 +381,13 @@ impl<'a> ConstPool<'a> {
 struct CodeTable {
     itlb: [ItlbEntry; ITLB_SIZE],
     pages: Vec<Rc<DecodedPage>>,
+    slots: std::collections::HashMap<u64, usize>,
     generation: u64,
     next_evict: usize,
 }
 impl Default for CodeTable {
     fn default() -> Self {
-        Self { itlb: [ITLB_EMPTY; ITLB_SIZE], pages: Vec::new(), generation: 0, next_evict: 0 }
+        Self { itlb: [ITLB_EMPTY; ITLB_SIZE], pages: Vec::new(), slots: Default::default(), generation: 0, next_evict: 0 }
     }
 }
 
@@ -414,8 +415,7 @@ impl CodeTable {
             return Some(entry.slot as usize);
         }
         let bytes = memory.code_page(key)?;
-        // Search existing pages for `key`.
-        if let Some(slot) = self.pages.iter().position(|p| p.key == key) {
+        if let Some(&slot) = self.slots.get(&key) {
             if !Rc::ptr_eq(&self.pages[slot].bytes, &bytes) {
                 let cidx = decode_cache_idx(&bytes, key);
                 let page = DECODE_CACHE
@@ -438,6 +438,7 @@ impl CodeTable {
             let slot = self.next_evict % MAX_PAGES;
             self.next_evict = self.next_evict.wrapping_add(1);
             let old_key = self.pages[slot].key;
+            self.slots.remove(&old_key);
             let old_itlb = ((old_key >> 12) as usize) & (ITLB_SIZE - 1);
             if self.itlb[old_itlb].key == old_key {
                 self.itlb[old_itlb] = ITLB_EMPTY;
@@ -445,6 +446,7 @@ impl CodeTable {
             self.pages[slot] = page;
             slot
         };
+        self.slots.insert(key, slot);
         self.itlb[itlb_idx] = ItlbEntry { key, slot: slot as u32 };
         Some(slot)
     }
@@ -510,18 +512,21 @@ impl CodeTable {
             single_ops = fused_ops;
             pool.added
         };
-        let page = Rc::make_mut(&mut self.pages[slot]);
-        page.consts.extend(added_consts);
-        for k in 0..count {
-            let idx = start_idx + k;
-            page.ops[idx] = single_ops[k];
-            page.classes[idx] = raw_fields[k].class;
-            page.mark_decoded(idx);
-        }
         let cidx = decode_cache_idx(&self.pages[slot].bytes, base);
-        let updated = self.pages[slot].clone();
         DECODE_CACHE.with(|c| {
-            c.borrow_mut()[cidx] = Some(updated);
+            let mut cache = c.borrow_mut();
+            // Release the cache's own reference before extending this page. Only
+            // another live code table should force a copy of the decoded ops.
+            cache[cidx] = None;
+            let page = Rc::make_mut(&mut self.pages[slot]);
+            page.consts.extend(added_consts);
+            for k in 0..count {
+                let idx = start_idx + k;
+                page.ops[idx] = single_ops[k];
+                page.classes[idx] = raw_fields[k].class;
+                page.mark_decoded(idx);
+            }
+            cache[cidx] = Some(self.pages[slot].clone());
         });
     }
 }
@@ -7585,6 +7590,40 @@ mod tests {
             assert_eq!(memory.read(DATA, 8, Access::Read), Ok(42));
             assert_eq!(FALLBACKS.with(Cell::get) - before, 0, "pass {pass}");
         }
+    }
+
+    #[test]
+    fn decoding_extends_an_unshared_page_in_place_but_isolates_a_fork() {
+        let mut memory = Memory::new(4096);
+        memory.map(CODE, 4096, 5, &0xd503201fu32.to_le_bytes()).unwrap();
+        let mut table = CodeTable::default();
+        let slot = table.find_or_load(&memory, CODE, memory.code_generation()).unwrap();
+        table.decode_block(slot, 0, CODE);
+        let first = Rc::as_ptr(&table.pages[slot]);
+        table.decode_block(slot, 128, CODE);
+        assert_eq!(first, Rc::as_ptr(&table.pages[slot]));
+        let child = table.clone();
+        table.decode_block(slot, 256, CODE);
+        assert!(table.pages[slot].is_decoded(256));
+        assert!(!child.pages[slot].is_decoded(256));
+        assert!(child.pages[slot].is_decoded(128));
+    }
+
+    #[test]
+    fn evicted_code_pages_are_removed_from_the_slot_index() {
+        let len = (MAX_PAGES + 1) * 4096;
+        let mut memory = Memory::new(len);
+        memory.map(CODE, len as u64, 5, &vec![0; len]).unwrap();
+        let mut table = CodeTable::default();
+        for i in 0..=MAX_PAGES {
+            let key = CODE + i as u64 * 4096;
+            table.find_or_load(&memory, key, memory.code_generation()).unwrap();
+        }
+        assert_eq!(table.slots.len(), MAX_PAGES);
+        assert!(!table.slots.contains_key(&CODE));
+        let slot = table.find_or_load(&memory, CODE, memory.code_generation()).unwrap();
+        assert_eq!(table.pages[slot].key, CODE);
+        assert_eq!(table.slots[&CODE], slot);
     }
 
     #[test]
