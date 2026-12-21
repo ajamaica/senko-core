@@ -358,14 +358,10 @@ impl AddressSpace {
             return None;
         }
         let offset = (address & (PAGE - 1)) as usize;
-        if offset > PAGE as usize - N {
-            return None;
-        }
         let slot = (entry & TLB_SLOT_MASK) as usize;
         let page = self.unique.get(slot)?;
-        let mut out = [0u8; N];
-        out.copy_from_slice(&page[offset..offset + N]);
-        Some(out)
+        // Keep the transfer fixed-width so the interpreter can inline a single host load.
+        page[offset..].first_chunk::<N>().copied()
     }
     /// Returns the armed unique page containing `address` for hoisted-TLB micro-loops.
     #[inline(always)]
@@ -418,14 +414,11 @@ impl AddressSpace {
             return false;
         }
         let offset = (address & (PAGE - 1)) as usize;
-        if offset > PAGE as usize - N {
-            return false;
-        }
         let u_slot = (entry & TLB_SLOT_MASK) as usize;
-        let Some(page) = self.unique.get_mut(u_slot) else {
+        let Some(dst) = self.unique.get_mut(u_slot).and_then(|page| page[offset..].first_chunk_mut::<N>()) else {
             return false;
         };
-        page[offset..offset + N].copy_from_slice(&bytes);
+        *dst = bytes;
         if self.has_reservation {
             self.local_epoch = self.local_epoch.wrapping_add(1);
             self.has_reservation = false;
@@ -1381,6 +1374,17 @@ impl Memory {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn fast_transfers_stop_at_the_page_boundary() {
+        let mut m = Memory::new(PAGE as usize);
+        m.map(0x1000, PAGE, READ | WRITE, &[]).unwrap();
+        m.write(0x1ff8, 8, 0).unwrap();
+        let mut space = m.space();
+        assert!(space.store(0x1ff8, [7; 8]));
+        assert_eq!(space.load::<8>(0x1ff9), None);
+        assert!(!space.store(0x1ff9, [9; 8]));
+        assert_eq!(space.load::<8>(0x1ff8), Some([7; 8]));
+    }
     #[test]
     fn pages_permissions_and_fork_are_independent() {
         let mut m = Memory::new(3 * PAGE as usize);
