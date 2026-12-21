@@ -2411,3 +2411,101 @@ fn history_delete_and_purge_below_the_mark_clear_it() {
         );
     }
 }
+
+/// A scan as a PNG: `photo` (x, y, width, height) of busy colours on tinted, noisy, unevenly lit
+/// paper with a few dust specks. `sky` rows at the photo's top are one pale colour.
+fn scan(size: (u32, u32), photo: (u32, u32, u32, u32), sky: u32) -> Vec<u8> {
+    let (w, h) = size;
+    let mut seed = 7u32;
+    let mut noise = move |span: u32| {
+        seed = seed.wrapping_mul(1_664_525).wrapping_add(1_013_904_223);
+        (seed >> 16) % span
+    };
+    let mut rgb = Vec::with_capacity((w * h * 3) as usize);
+    for y in 0..h {
+        for x in 0..w {
+            let inside =
+                x >= photo.0 && y >= photo.1 && x < photo.0 + photo.2 && y < photo.1 + photo.3;
+            let shade = noise(7) + 14 * (w - x) / w;
+            let pixel = if inside && y < photo.1 + sky {
+                [205, 222, 236]
+            } else if inside {
+                [60 + noise(150), 20 + (x * 3 + y) % 120, 20 + (y * 5) % 140]
+            } else if noise(900) == 0 {
+                [90, 90, 90]
+            } else {
+                [234 - shade, 254 - shade, 253 - shade]
+            };
+            rgb.extend(pixel.map(|v| v as u8));
+        }
+    }
+    let mut out = Vec::new();
+    let mut encoder = png::Encoder::new(&mut out, w, h);
+    encoder.set_color(png::ColorType::Rgb);
+    encoder.set_depth(png::BitDepth::Eight);
+    let mut writer = encoder.write_header().unwrap();
+    writer.write_image_data(&rgb).unwrap();
+    writer.finish().unwrap();
+    out
+}
+
+fn trim_scan(bytes: &[u8]) -> (Workspace, u32, u32) {
+    let mut w = Workspace::import_png(bytes).unwrap();
+    let step = step("image.trim", json!({"basedOn":"border"}));
+    w.batch(w.revision(), &[step]).unwrap();
+    let preview = w.preview().unwrap();
+    (w, preview.width, preview.height)
+}
+
+#[test]
+fn trimming_a_scan_border_finds_a_photo_in_the_corner_or_the_middle() {
+    let bytes = scan((394, 512), (0, 0, 368, 279), 0);
+    let mut plain = Workspace::import_png(&bytes).unwrap();
+    plain
+        .run(
+            plain.revision(),
+            "image.trim",
+            json!({"basedOn":"bottomRight"}),
+        )
+        .unwrap();
+    let kept = plain.preview().unwrap();
+    assert!(kept.height > 500, "the exact Trim leaves scanned paper");
+
+    let (mut w, width, height) = trim_scan(&bytes);
+    assert!((364..=368).contains(&width), "{width}");
+    assert!((275..=279).contains(&height), "{height}");
+    w.run(w.revision(), "edit.undo", json!({})).unwrap();
+    assert_eq!(w.preview().unwrap().height, 512, "one Undo step");
+
+    let (_, width, height) = trim_scan(&scan((400, 300), (50, 40, 240, 180), 0));
+    assert!((236..=240).contains(&width), "{width}");
+    assert!((176..=180).contains(&height), "{height}");
+}
+
+#[test]
+fn trimming_a_scan_border_keeps_a_pale_sky_and_refuses_without_a_border() {
+    let (_, _, height) = trim_scan(&scan((400, 300), (50, 40, 240, 180), 40));
+    assert!((174..=180).contains(&height), "the sky stays: {height}");
+
+    for bytes in [
+        scan((200, 150), (0, 0, 200, 150), 0),
+        scan((200, 150), (0, 0, 0, 0), 0),
+    ] {
+        let mut w = Workspace::import_png(&bytes).unwrap();
+        let before = w.revision();
+        let error = w
+            .run(before, "image.trim", json!({"basedOn":"border"}))
+            .unwrap_err();
+        assert!(error.to_string().contains("border"), "{error}");
+        assert_eq!(w.revision(), before);
+        assert_eq!(w.preview().unwrap().width, 200);
+    }
+    let commands = blank().commands().unwrap();
+    let trim = commands
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|c| c["id"] == "image.trim")
+        .unwrap();
+    assert!(trim["params"].as_str().unwrap().contains("border"));
+}
