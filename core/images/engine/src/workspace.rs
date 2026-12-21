@@ -1,7 +1,11 @@
 //! Full PhotoCraft document/session API shared by touch controls and agent tools.
 //! Native file contents remain PhotoCraft data, including layers, masks and text.
 use crate::{Error, Preview, Result, guarded, invalid, upstream};
-use photocraft_engine::{DocState, Session, command_specs, doc::Document, float_cmds};
+use photocraft_engine::{
+    DocState, Session, command_specs,
+    doc::{Document, Layer},
+    float_cmds,
+};
 use photocraft_ops::LayerTarget;
 use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
@@ -69,6 +73,25 @@ pub fn reads_only(id: &str, params: &Value) -> bool {
     READ_ONLY_COMMANDS.contains(&id)
         || (id == "layer.pickAt" && params.get("select") == Some(&Value::Bool(false)))
 }
+
+/// Session-state commands: `Workspace::run` takes them, a batch refuses them.
+fn runs_alone(id: &str) -> bool {
+    ["tools.", "prefs.", "actions.", "history."]
+        .iter()
+        .any(|prefix| id.starts_with(prefix))
+        || matches!(
+            id,
+            HISTORY_JUMP
+                | HISTORY_MARK
+                | HISTORY_SQUASH
+                | HISTORY_UNMARK
+                | "edit.undo"
+                | "edit.redo"
+        )
+}
+
+/// Commands that make another document, which a batch refuses.
+const SEPARATE_IMAGE_COMMANDS: &[&str] = &["image.duplicate", "channel.split"];
 
 pub struct Workspace {
     session: Session,
@@ -596,6 +619,7 @@ impl Workspace {
                     let params = if c.id == TRIM { TRIM_PARAMS } else { c.params };
                     json!({"id":c.id,"label":c.label,"menu":c.menu,"shortcut":c.shortcut,
                 "params":params,"enabled":reason.is_none(),"disabledReason":reason,
+                "batch":!runs_alone(c.id) && !SEPARATE_IMAGE_COMMANDS.contains(&c.id),
                 "journal":c.journal})
                 })
                 .collect(),
@@ -608,8 +632,41 @@ impl Workspace {
         });
         commands.as_array_mut().unwrap().push(json!({"id":"senko.closeContents",
             "label":"Back to image","menu":["Layer","Smart Objects"],"params":"{}",
-            "enabled":enabled,"disabledReason":if enabled { Value::Null } else { json!("not editing Smart Object contents") },"journal":false}));
+            "enabled":enabled,"disabledReason":if enabled { Value::Null } else { json!("not editing Smart Object contents") },"batch":true,"journal":false}));
         Ok(commands)
+    }
+
+    /// A command refused because the active layer has no pixels (an adjustment on top of a photo)
+    /// says which layer does, so an agent can select it and go on.
+    fn name_pixel_layer(session: &Session, error: Error) -> Error {
+        let text = error.to_string();
+        if !text.contains("is not available right now") || !text.contains("pixel") {
+            return error;
+        }
+        let Some(state) = session.active() else {
+            return error;
+        };
+        // Bottom to top: the nearest one below the active layer, else the lowest.
+        let rows = state.doc.walk();
+        let active = rows
+            .iter()
+            .position(|(_, _, layer)| Some(layer.id) == state.active_layer)
+            .unwrap_or(0);
+        let has_pixels = |layer: &&Layer| layer.visible && layer.content.kind_name() == "Pixel";
+        let mut layers = rows.iter().map(|(_, _, layer)| *layer);
+        let pixels = rows[..active]
+            .iter()
+            .rev()
+            .map(|(_, _, layer)| *layer)
+            .find(has_pixels)
+            .or_else(|| layers.find(has_pixels));
+        match pixels {
+            Some(layer) if Some(layer.id) != state.active_layer => invalid(format!(
+                "{text}. Layer {} ({}) has pixels: run layer.select with {{\"layer\":{}}} first",
+                layer.id.0, layer.name, layer.id.0
+            )),
+            _ => error,
+        }
     }
 
     fn execute(session: &mut Session, id: &str, params: Value) -> Result<Value> {
@@ -1078,26 +1135,20 @@ impl Workspace {
             let targeted = step.params.get("layerPath").is_some();
             let params = Self::resolve_params(&staged, step.params.clone())?;
             Self::check_command(&staged, &step.id, &params)?;
-            if step.id.starts_with("tools.")
-                || step.id.starts_with("prefs.")
-                || step.id.starts_with("actions.")
-                || step.id.starts_with("history.")
-                || matches!(
-                    step.id.as_str(),
-                    HISTORY_JUMP | HISTORY_MARK | HISTORY_SQUASH | HISTORY_UNMARK
-                )
-                || matches!(step.id.as_str(), "edit.undo" | "edit.redo")
-            {
+            if runs_alone(&step.id) {
                 return Err(invalid("session-state commands run individually"));
             }
-            outputs.push(guarded(|| {
-                if targeted {
-                    staged
-                        .execute("layer.select", json!({"layer":params["layer"]}))
-                        .map_err(upstream)?;
-                }
-                Self::execute(&mut staged, &step.id, params)
-            })?);
+            outputs.push(
+                guarded(|| {
+                    if targeted {
+                        staged
+                            .execute("layer.select", json!({"layer":params["layer"]}))
+                            .map_err(upstream)?;
+                    }
+                    Self::execute(&mut staged, &step.id, params)
+                })
+                .map_err(|error| Self::name_pixel_layer(&staged, error))?,
+            );
             check_project(&staged)?;
         }
         // Save nested Edit Contents children from the deepest one outward.
