@@ -266,7 +266,8 @@ impl Import<'_> {
         }
         self.seen.insert(guest.into());
         if kind == 0o40000 && !mount_placeholder {
-            let mut entries = std::fs::read_dir(host).map_err(io)?.take(MAX_ENTRIES + 1).collect::<std::io::Result<Vec<_>>>().map_err(io)?;
+            let mut entries =
+                std::fs::read_dir(host).map_err(io)?.take(MAX_ENTRIES + 1).collect::<std::io::Result<Vec<_>>>().map_err(io)?;
             if entries.len() > MAX_ENTRIES {
                 return Err(invalid("directory entry bounds"));
             }

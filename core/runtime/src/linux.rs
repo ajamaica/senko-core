@@ -159,6 +159,8 @@ pub(crate) struct Linux {
     connecting: Option<u64>,
     /// The task name (comm) of prctl(PR_SET_NAME/PR_GET_NAME), inherited across fork and clone.
     name: [u8; 16],
+    /// The running program's absolute path, which /proc/self/exe links to.
+    exe: String,
     /// flock(2) holders per inode, shared by every process of this machine. A lock
     /// belongs to its open file description and ends when the last fd closes.
     flocks: Rc<RefCell<BTreeMap<usize, Vec<Flock>>>>,
@@ -175,6 +177,10 @@ impl Linux {
     #[cfg(test)]
     pub fn new(fs: Rootfs, brk: u64, input: Rc<RefCell<crate::Input>>) -> Self {
         Self::new_shared(crate::SharedRootfs::new(fs), brk, input)
+    }
+    pub(crate) fn with_exe(mut self, exe: String) -> Self {
+        self.exe = exe;
+        self
     }
     pub fn new_shared(fs: crate::SharedRootfs, brk: u64, input: Rc<RefCell<crate::Input>>) -> Self {
         let mut fds = BTreeMap::new();
@@ -220,6 +226,7 @@ impl Linux {
             deadline: None,
             connecting: None,
             name: *b"senko-guest\0\0\0\0\0",
+            exe: String::new(),
             flocks: Rc::new(RefCell::new(BTreeMap::new())),
             ptys: Rc::new(RefCell::new(Vec::new())),
             ctty: None,
@@ -251,6 +258,8 @@ impl Linux {
 const O_PATH: u64 = 0x200000;
 /// Linux's limits on a path and on one execve argument or environment string, with their NUL.
 const PATH_MAX: u64 = 4096;
+/// Writable mappings at least this large are granted against the whole memory limit, not what is free.
+const ARENA_MIN: u64 = 64 << 20;
 const ARG_MAX: u64 = 128 * 1024;
 /// Whether a path syscall acts on what a final symlink points to, not on the link: readlink, lstat,
 /// unlink and rename, among others, must see the /proc/self/fd/N link itself.
@@ -265,7 +274,11 @@ fn follows_last_link(n: u64, a: &[u64; 6]) -> bool {
     }
 }
 /// /proc/self/fd/N is a live link to whatever the descriptor holds: follow it to that file's path.
+/// /proc/self/exe links to the running program.
 fn through_descriptor(l: &Linux, fs: &Rootfs, follow_last: bool, path: String) -> String {
+    if path == "/proc/self/exe" && follow_last && !l.exe.is_empty() {
+        return l.exe.clone();
+    }
     let Some(rest) = path.strip_prefix("/proc/self/fd/") else {
         return path;
     };
@@ -1341,6 +1354,14 @@ impl Machine {
             }
             78 => {
                 let path = string!(a[1]);
+                if path == "/proc/self/exe" && !l.exe.is_empty() {
+                    if fs.ensure_visible(&l.exe).is_err() {
+                        return Ok(-13);
+                    }
+                    let count = l.exe.len().min(a[3] as usize);
+                    self.memory.write_bytes(a[2], &l.exe.as_bytes()[..count])?;
+                    return Ok(count as i64);
+                }
                 if let Some(fd) = path.strip_prefix("/proc/self/fd/").and_then(|s| s.parse::<u64>().ok())
                     && let Ok(fd) = l.fd(fd)
                 {
@@ -2018,7 +2039,7 @@ impl Machine {
                 }
                 // A program written through a spool loads whole: seal it into an object first.
                 fs.seal_spools()?;
-                let (program, args) = errno!(fs.program(&l.cwd, &path, &args));
+                let (program, args, exe) = errno!(fs.program(&l.cwd, &path, &args));
                 let interpreter = match crate::elf::interpreter(&program) {
                     Ok(v) => v,
                     Err(_) => return Ok(-8),
@@ -2039,6 +2060,7 @@ impl Machine {
                 self.memory = memory;
                 self.cpu = crate::cpu::Cpu::new(entry, sp);
                 l.name = name;
+                l.exe = exe;
                 l.brk = brk;
                 l.brk_start = brk;
                 l.mmap_next = 0x20000000;
@@ -2185,6 +2207,18 @@ impl Machine {
                     if shared_file {
                         file_pages = Some(errno!(fs.map_readonly_file(id, a[5] as usize, len as usize)));
                         Vec::new()
+                    } else if let Some(data) = (len >= crate::fs::DEMAND_PAGE_MIN as u64).then(|| fs.snapshot(id)).flatten() {
+                        // A large private mapping loads its pages as they are touched, like a large
+                        // program's segments, so mapping a file never costs its size up front.
+                        let mut first = [0; 1];
+                        errno!(data.read_at(a[5] as usize, &mut first));
+                        if self.memory.map_file(address, len, prot(a[2]), Rc::new(data), a[5], fixed).is_err() {
+                            return Ok(-12);
+                        }
+                        if !fixed {
+                            l.mmap_next = address + len;
+                        }
+                        return Ok(address as i64);
                     } else {
                         // Copy only the mapped range; a stored object is read by range.
                         let size = errno!(fs.file_len(id));
@@ -2198,7 +2232,11 @@ impl Machine {
                 let anonymous = a[3] & 0x20 != 0;
                 // File contents are written through a temporarily writable mapping.
                 let initial_flags = if anonymous { prot(a[2]) } else { prot(a[2]) | WRITE };
-                if self.memory.map_pages(address, len, initial_flags, fixed, a[3] & 0x4000 == 0).is_err() {
+                // A mapping this large is an arena its program fills sparsely (Bun maps 256 MiB at
+                // start): like Linux, grant it when it fits the whole limit, even with less free now.
+                // A smaller one that doesn't fit what is free is refused, so an allocator sees ENOMEM.
+                let charge = a[3] & 0x4000 == 0 && len < ARENA_MIN;
+                if self.memory.map_pages(address, len, initial_flags, fixed, charge).is_err() {
                     return Ok(-12);
                 }
                 let filled = if let Some(pages) = file_pages {
@@ -3684,6 +3722,71 @@ mod tests {
         assert!(reserved > 0);
         m.memory.write(reserved as u64 + (100 << 20), 8, 1).unwrap();
         assert_eq!(m.memory_bytes(), used + 4096);
+    }
+    #[test]
+    fn a_large_private_file_mapping_loads_its_pages_on_touch() {
+        let mut m = machine();
+        let size = crate::fs::DEMAND_PAGE_MIN + 3 * 4096;
+        let data: Vec<u8> = (0..size).map(|i| (i / 4096) as u8).collect();
+        {
+            let l = m.linux.as_ref().unwrap();
+            let mut fs = l.fs.borrow_mut();
+            fs.set_budget(2 * size);
+            let (id, _) = fs.open("/", "/tmp/big", 0x41, 0o644).unwrap();
+            fs.write(id, 0, &data).unwrap();
+        }
+        string(&mut m, 0x1000, "/tmp/big");
+        let fd = call(&mut m, 56, &[(-100i64) as u64, 0x1000, 0, 0]) as u64;
+        let used = m.memory_bytes();
+        // Read-only, private, one page into the file: nothing is charged until a page is read.
+        let length = crate::fs::DEMAND_PAGE_MIN as u64 + 4096;
+        let at = call(&mut m, 222, &[0, length, 1, 2, fd, 4096]) as u64;
+        assert!((at as i64) > 0);
+        assert_eq!(m.memory_bytes(), used);
+        assert_eq!(m.memory.read(at + 5 * 4096, 1, Access::Read), Ok(6));
+        assert_eq!(m.memory_bytes(), used + 4096);
+        // The same range mapped again over it, as MAP_FIXED, replaces the first mapping.
+        assert_eq!(call(&mut m, 222, &[at, length, 5, 0x12, fd, 4096]) as u64, at);
+        assert_eq!(m.memory_bytes(), used);
+        assert_eq!(m.memory.read(at + 7 * 4096, 1, Access::Execute), Ok(8));
+        assert!(m.memory.write(at, 1, 1).is_err());
+        assert_eq!(call(&mut m, 215, &[at, length]), 0);
+        assert_eq!(m.memory_bytes(), used);
+    }
+    #[test]
+    fn an_arena_within_the_whole_limit_is_granted_when_less_is_free() {
+        let mut m = machine();
+        m.memory.write(0x1000, 8, 1).unwrap();
+        let used = m.memory_bytes();
+        assert_eq!(used, 4096);
+        m.set_memory_limit(96 << 20).unwrap();
+        // The whole limit, with a page already in use: granted, and charged only when written.
+        let at = call(&mut m, 222, &[0, 96 << 20, 3, 0x22, u64::MAX, 0]);
+        assert!(at > 0);
+        assert_eq!(m.memory_bytes(), used);
+        m.memory.write(at as u64 + (50 << 20), 8, 1).unwrap();
+        assert_eq!(m.memory_bytes(), used + 4096);
+        // Beyond the whole limit it is refused, and so is a small mapping that doesn't fit what is free.
+        assert_eq!(call(&mut m, 222, &[0, (96 << 20) + 4096, 3, 0x22, u64::MAX, 0]), -12);
+        m.set_memory_limit(used + 4096 + 64 * 4096).unwrap();
+        assert_eq!(call(&mut m, 222, &[0, 65 * 4096, 3, 0x22, u64::MAX, 0]), -12);
+        assert!(call(&mut m, 222, &[0, 64 * 4096, 3, 0x22, u64::MAX, 0]) > 0);
+    }
+    #[test]
+    fn proc_self_exe_links_to_the_running_program() {
+        let mut m = machine();
+        string(&mut m, 0x1000, "/proc/self/exe");
+        assert_eq!(call(&mut m, 78, &[(-100i64) as u64, 0x1000, 0x2000, 64]), -2);
+        m.linux.as_mut().unwrap().exe = "/etc/value".into();
+        assert_eq!(call(&mut m, 78, &[(-100i64) as u64, 0x1000, 0x2000, 64]), 10);
+        assert_eq!(m.memory.bytes(0x2000, 10).unwrap(), b"/etc/value");
+        let fd = call(&mut m, 56, &[(-100i64) as u64, 0x1000, 0, 0]);
+        assert!(fd >= 0);
+        string(&mut m, 0x3000, "/etc/value");
+        let direct = call(&mut m, 56, &[(-100i64) as u64, 0x3000, 0, 0]);
+        assert_eq!(call(&mut m, 80, &[fd as u64, 0x4000]), 0);
+        assert_eq!(call(&mut m, 80, &[direct as u64, 0x5000]), 0);
+        assert_eq!(m.memory.bytes(0x4000, 16).unwrap(), m.memory.bytes(0x5000, 16).unwrap());
     }
     #[test]
     fn madvise_dontneed_restores_mapped_contents_and_keeps_shared_and_forked_pages() {

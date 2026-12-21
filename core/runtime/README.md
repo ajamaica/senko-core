@@ -38,8 +38,12 @@ below; replacing the backend does not imply full Linux compatibility.
   a page becomes resident when written or when it must hold contents, and only
   resident pages count against the memory budget. Like Linux's heuristic
   overcommit, mmap refuses a writable mapping larger than the whole budget, while
-  PROT_NONE, read-only and MAP_NORESERVE reservations are charged when touched;
-  loaded ELF images must fit outright. Accounting counts a thread group's space once
+  PROT_NONE, read-only and MAP_NORESERVE reservations are charged when touched.
+  A writable mapping smaller than 64 MiB is also refused when it exceeds what is
+  free; a larger one is treated as an arena and charged as it is written (Bun maps
+  256 MiB at start). A private file mapping of 16 MiB or more is demand paged like a
+  large ELF segment, from the file as it was when mapped; a file still being written
+  through a spool is sealed first. Loaded ELF images must fit outright. Accounting counts a thread group's space once
   and conservatively counts shared fork pages in each process. MADV_DONTFORK/DOFORK
   control page inheritance; MADV_DONTNEED/MADV_FREE return private anonymous pages
   to a reserve and private file pages to their mapped contents, keeping shared
@@ -174,7 +178,7 @@ signal queues, robust/cross-process futex semantics, exec from a live
 thread group, writable file-backed shared mappings, mremap, inotify, full metadata
 and exclusive epoll wakeups need further work.
 O_PATH descriptors support stat, `*at` lookups and paths through `/proc/self/fd/N`, which
-resolve to the file the descriptor holds.
+resolve to the file the descriptor holds. `/proc/self/exe` links to the running program.
 
 ## Shared mobile interface
 
