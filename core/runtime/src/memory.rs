@@ -1247,9 +1247,18 @@ impl Memory {
     }
     /// Maps whole pages of `data`, from `offset`, to be loaded as they are touched. They are private,
     /// and the file must not change: a store object or in-memory snapshot, never a spool.
-    pub fn map_file(&mut self, address: u64, size: u64, flags: u32, data: Rc<crate::fs::Data>, offset: u64) -> Result<(), Error> {
+    /// `replace` maps over whatever is there, as MAP_FIXED does.
+    pub fn map_file(
+        &mut self,
+        address: u64,
+        size: u64,
+        flags: u32,
+        data: Rc<crate::fs::Data>,
+        offset: u64,
+        replace: bool,
+    ) -> Result<(), Error> {
         let mut space = self.0.borrow_mut();
-        space.map_pages(address, size, flags, false, false)?;
+        space.map_pages(address, size, flags, replace, false)?;
         let (start, end) = AddressSpace::range(address, size)?;
         let file = FileBacking { data, start: start.wrapping_sub(offset) };
         space.cut_reserves(start, end);
@@ -1403,7 +1412,7 @@ mod tests {
         let data = Rc::new(crate::fs::Data::from(bytes));
         let mut m = Memory::new(2 * PAGE as usize);
         // Skip the first file page: larger than the budget, and nothing is charged yet.
-        m.map_file(0x10000, 3 * PAGE, READ | WRITE | EXEC, data, PAGE).unwrap();
+        m.map_file(0x10000, 3 * PAGE, READ | WRITE | EXEC, data, PAGE, false).unwrap();
         assert_eq!(m.allocated(), 0);
         assert_eq!(m.read(0x10000, 1, Access::Read), Ok(7));
         assert_eq!(m.allocated(), PAGE as usize);
@@ -1425,7 +1434,7 @@ mod tests {
     fn demand_paged_files_copy_on_write_across_fork_and_honor_protection() {
         let data = Rc::new(crate::fs::Data::from(vec![5u8; 2 * PAGE as usize]));
         let mut m = Memory::new(8 * PAGE as usize);
-        m.map_file(0x10000, 2 * PAGE, READ | WRITE, data, 0).unwrap();
+        m.map_file(0x10000, 2 * PAGE, READ | WRITE, data, 0, false).unwrap();
         assert_eq!(m.read(0x10000, 1, Access::Read), Ok(5));
         let mut child = m.fork();
         child.write(0x10000, 1, 6).unwrap();

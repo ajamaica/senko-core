@@ -115,7 +115,7 @@ fn map_large_segment(
     // Without .bss the last page can come from the file too.
     let paged_end = if memsz == filesz { file_end.next_multiple_of(page) } else { file_end & !(page - 1) };
     let shared = Rc::new(data.clone());
-    memory.map_file(start, paged_end - start, flags, shared, offset - (address - start))?;
+    memory.map_file(start, paged_end - start, flags, shared, offset - (address - start), false)?;
     if end > paged_end {
         let contents = read_range(data, offset + (paged_end - address), file_end.saturating_sub(paged_end))?;
         memory.map(paged_end, end - paged_end, flags, &contents)?;

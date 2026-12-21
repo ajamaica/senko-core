@@ -226,7 +226,7 @@ impl Machine {
         limits: Limits,
     ) -> Result<Self, Error> {
         let rootfs = filesystem.borrow();
-        let (program, args) =
+        let (program, args, exe) =
             rootfs.program("/", path, args).map_err(|_| Error::UnsupportedElf("guest executable not found or not executable"))?;
         let interpreter = elf::interpreter(&program)?;
         let linker = interpreter
@@ -252,7 +252,7 @@ impl Machine {
             exited: None,
             children: Vec::new(),
             next_pid: 2,
-            linux: Some(linux::Linux::new_shared(filesystem, brk, input)),
+            linux: Some(linux::Linux::new_shared(filesystem, brk, input).with_exe(exe)),
         };
         machine.register_builtins()?;
         Ok(machine)

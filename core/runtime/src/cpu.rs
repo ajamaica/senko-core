@@ -211,13 +211,15 @@ pub(crate) fn classify(ins: u32) -> u8 {
     if ins & 0xbf3ffc00 == 0x0e31b800 {
         return 37;
     }
-    if matches!(ins & 0xbf3ffc00, 0x0e209800 | 0x0e208800 | 0x2e208800 | 0x2e209800 | 0x0e20a800) {
+    if matches!(ins & 0xbf3ffc00, 0x0e209800 | 0x0e208800 | 0x2e208800 | 0x2e209800 | 0x0e20a800)
+        || matches!(ins & 0xfffffc00, 0x5ee09800 | 0x5ee08800 | 0x7ee08800 | 0x7ee09800 | 0x5ee0a800)
+    {
         return 38;
     }
     if ins & 0x9f3ffc00 == 0x0e20b800 {
         return 39;
     }
-    if ins & 0xbffffc00 == 0x2e205800 {
+    if ins & 0xbfbffc00 == 0x2e205800 {
         return 40;
     }
     if ins & 0xbffffc00 == 0x0e205800 {
@@ -1185,8 +1187,10 @@ impl Cpu {
             }
             38 => {
                 let bits = 8 << ((ins >> 22) & 3);
-                let total = if ins & (1 << 30) != 0 { 128 } else { 64 };
-                if bits == 64 && total == 64 {
+                // The scalar forms compare one 64-bit element.
+                let scalar = ins & (1 << 28) != 0;
+                let total = if ins & (1 << 30) != 0 && !scalar { 128 } else { 64 };
+                if bits == 64 && total == 64 && !scalar {
                     return Err(unsupported());
                 }
                 let mut result = 0u128;
@@ -1220,7 +1224,13 @@ impl Cpu {
                 self.vectors[rd] = result;
             }
             40 => {
-                self.vectors[rd] = !self.vectors[rn] & if ins & (1 << 30) != 0 { u128::MAX } else { u128::from(u64::MAX) };
+                // NOT, or RBIT: each byte's bits reversed.
+                let value = if ins & (1 << 22) != 0 {
+                    u128::from_le_bytes(self.vectors[rn].to_le_bytes().map(u8::reverse_bits))
+                } else {
+                    !self.vectors[rn]
+                };
+                self.vectors[rd] = value & if ins & (1 << 30) != 0 { u128::MAX } else { u128::from(u64::MAX) };
             }
             41 => {
                 let lanes = if ins & (1 << 30) != 0 { 16 } else { 8 };
@@ -2069,6 +2079,38 @@ impl Cpu {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn vector_rbit_and_scalar_compares_with_zero() {
+        let mut memory = Memory::new(4096);
+        let mut run = |ins: u32, input: u128| {
+            let mut cpu = Cpu::new(0x1000, 0x1800);
+            cpu.vectors[1] = input;
+            cpu.vectors[0] = u128::MAX;
+            cpu.execute(&mut memory, 0x1000, ins, classify(ins)).unwrap();
+            cpu.vectors[0]
+        };
+        let bytes = u128::from_le_bytes([1, 2, 0x80, 0xf0, 0, 0xff, 0x55, 3, 1, 2, 0x80, 0xf0, 0, 0xff, 0x55, 4]);
+        let reversed = u128::from_le_bytes([0x80, 0x40, 1, 0x0f, 0, 0xff, 0xaa, 0xc0, 0x80, 0x40, 1, 0x0f, 0, 0xff, 0xaa, 0x20]);
+        // rbit v0.16b, v1.16b / rbit v0.8b, v1.8b
+        assert_eq!(run(0x6e605820, bytes), reversed);
+        assert_eq!(run(0x2e605820, bytes), reversed & u128::from(u64::MAX));
+        // mvn v0.16b, v1.16b still inverts.
+        assert_eq!(run(0x6e205820, bytes), !bytes);
+        let all = u128::from(u64::MAX);
+        let negative = (7u128 << 64) | u128::from(-5i64 as u64);
+        let positive = (7u128 << 64) | 5;
+        let zero = 7u128 << 64;
+        // cmgt, cmge, cmeq, cmle, cmlt d0, d1, #0: the upper half of the result is cleared.
+        for (ins, expected) in [
+            (0x5ee08820u32, [0, 0, all]),
+            (0x7ee08820, [0, all, all]),
+            (0x5ee09820, [0, all, 0]),
+            (0x7ee09820, [all, all, 0]),
+            (0x5ee0a820, [all, 0, 0]),
+        ] {
+            assert_eq!([run(ins, negative), run(ins, zero), run(ins, positive)], expected, "{ins:#x}");
+        }
+    }
     #[test]
     fn arbitrary_instruction_words_do_not_panic() {
         let mut memory = Memory::new(4096);

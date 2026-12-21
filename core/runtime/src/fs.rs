@@ -478,6 +478,18 @@ impl Rootfs {
             _ => Err(-40),
         }
     }
+    /// A file's bytes as they are now, which a later write can't change: in memory or a store
+    /// object. A file still being spooled is sealed first, as it is before it executes.
+    pub(crate) fn snapshot(&mut self, id: usize) -> Option<Data> {
+        if let Contents::File(Data::Spool(spool)) = &self.nodes[id].contents {
+            let stored = spool.seal(&self.store.as_ref()?.objects_directory()).ok()?;
+            self.nodes[id].contents = Contents::File(Data::Stored(Arc::new(stored)));
+        }
+        match &self.nodes[id].contents {
+            Contents::File(data) => Some(data.clone()),
+            _ => None,
+        }
+    }
     /// Copy file bytes at `offset` into `buf`, reading a stored object by range.
     pub(crate) fn read_at(&self, id: usize, offset: usize, buf: &mut [u8]) -> Result<usize> {
         match &self.nodes[id].contents {
@@ -501,7 +513,8 @@ impl Rootfs {
         Ok(data.clone())
     }
     /// Resolve Linux script interpreters entirely inside this guest filesystem.
-    pub(crate) fn program(&self, cwd: &str, path: &str, args: &[String]) -> Result<(Data, Vec<String>)> {
+    /// The program `path` runs, following `#!` lines, with its arguments and its own absolute path.
+    pub(crate) fn program(&self, cwd: &str, path: &str, args: &[String]) -> Result<(Data, Vec<String>, String)> {
         let mut path = path.to_owned();
         let mut args = args.to_vec();
         for depth in 0..=4 {
@@ -510,7 +523,8 @@ impl Rootfs {
             let read = program.read_at(0, &mut start)?;
             let prefix = &start[..read];
             if !prefix.starts_with(b"#!") {
-                return Ok((program, args));
+                let exe = self.lookup(cwd, &path, true).and_then(|id| self.path(id)).unwrap_or(path);
+                return Ok((program, args, exe));
             }
             if depth == 4 {
                 return Err(-40);
@@ -1031,6 +1045,9 @@ impl Rootfs {
 
 #[cfg(test)]
 impl Rootfs {
+    pub(crate) fn set_budget(&mut self, budget: usize) {
+        self.budget = budget;
+    }
     pub(crate) fn fixture() -> Self {
         let mut fs = Self {
             names: BTreeMap::new(),
@@ -1071,7 +1088,7 @@ mod tests {
         }
         let id = fs.lookup("/", "/etc/value", true).unwrap();
         fs.nodes[id].mode |= 0o111;
-        let (bytes, args) = fs.program("/", "/tmp/script", &["ignored-argv0".into(), "hello".into()]).unwrap();
+        let (bytes, args, _) = fs.program("/", "/tmp/script", &["ignored-argv0".into(), "hello".into()]).unwrap();
         assert_eq!(bytes.bytes(), Ok(b"abc".as_slice()));
         assert_eq!(args, ["/etc/value", "single argument", "/tmp/script", "hello"]);
         assert!(matches!(fs.program("/", "/tmp/loop-script", &[]), Err(-40)));
