@@ -2509,3 +2509,58 @@ fn trimming_a_scan_border_keeps_a_pale_sky_and_refuses_without_a_border() {
         .unwrap();
     assert!(trim["params"].as_str().unwrap().contains("border"));
 }
+
+#[test]
+fn commands_say_whether_a_batch_takes_them() {
+    let w = blank();
+    let commands = w.commands().unwrap();
+    let batch = |id: &str| {
+        commands
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|c| c["id"] == id)
+            .unwrap()["batch"]
+            .as_bool()
+            .unwrap()
+    };
+    for id in [
+        "tools.setColors",
+        "prefs.set",
+        "actions.play",
+        "image.duplicate",
+        "channel.split",
+    ] {
+        assert!(!batch(id), "{id}");
+    }
+    for id in ["image.crop", "select.subject", "document.sampleColor"] {
+        assert!(batch(id), "{id}");
+    }
+}
+
+#[test]
+fn a_filter_on_an_adjustment_layer_names_the_layer_with_pixels() {
+    let mut w = Workspace::import_png(&scan((64, 48), (0, 0, 64, 48), 0)).unwrap();
+    let photo = w.inspect().unwrap()["activeLayer"].as_u64().unwrap();
+    let adjustment = step("layer.newAdjustmentLayer.colorBalance", json!({}));
+    w.batch(w.revision(), &[adjustment]).unwrap();
+    for (id, params) in [
+        ("filter.blur.gaussianBlur", json!({"radius":3})),
+        ("image.autoTone", json!({})),
+        ("layer.removeBackground", json!({})),
+    ] {
+        let error = w
+            .batch(w.revision(), &[step(id, params.clone())])
+            .unwrap_err()
+            .to_string();
+        assert!(
+            error.contains(&format!("layer.select with {{\"layer\":{photo}}}")),
+            "{id}: {error}"
+        );
+    }
+    let blur = [
+        step("layer.select", json!({"layer":photo})),
+        step("filter.blur.gaussianBlur", json!({"radius":3})),
+    ];
+    w.batch(w.revision(), &blur).unwrap();
+}
