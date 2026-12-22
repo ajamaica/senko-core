@@ -43,7 +43,9 @@ below; replacing the backend does not imply full Linux compatibility.
   free; a larger one is treated as an arena and charged as it is written (Bun maps
   256 MiB at start). A private file mapping of 16 MiB or more is demand paged like a
   large ELF segment, from the file as it was when mapped; a file still being written
-  through a spool is sealed first. Loaded ELF images must fit outright. Accounting counts a thread group's space once
+  through a spool is sealed first. When the budget is full, demand-paged pages that were never writable are dropped, oldest
+  first, and read from the file again when touched; a lower limit, fork and the other processes
+  of a session take room from them too. Loaded ELF images must fit outright. Accounting counts a thread group's space once
   and conservatively counts shared fork pages in each process. MADV_DONTFORK/DOFORK
   control page inheritance; MADV_DONTNEED/MADV_FREE return private anonymous pages
   to a reserve and private file pages to their mapped contents, keeping shared

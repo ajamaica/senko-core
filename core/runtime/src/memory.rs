@@ -1,7 +1,7 @@
 use crate::{Access, Error};
 use std::{
     cell::{Cell, RefCell},
-    collections::BTreeMap,
+    collections::{BTreeMap, VecDeque},
     rc::Rc,
     sync::atomic::{AtomicU64, Ordering},
 };
@@ -33,6 +33,9 @@ struct Page {
     origin: Option<Origin>,
     /// For a page loaded from a demand-paged file, where MADV_DONTNEED returns it to.
     lazy: Option<FileBacking>,
+    /// When a demand-paged page that still equals its file was loaded (`AddressSpace::loads`); None
+    /// once it may have been written. Such a page can be dropped and read from the file again.
+    clean: Option<u64>,
 }
 /// Where a private file page came from. The lease keeps the inode's identity alive.
 #[derive(Clone)]
@@ -59,6 +62,7 @@ impl Page {
             inherit,
             origin: None,
             lazy: None,
+            clean: None,
         }
     }
     fn clone_shared(&self) -> Self {
@@ -72,6 +76,7 @@ impl Page {
             inherit: self.inherit,
             origin: self.origin.clone(),
             lazy: self.lazy.clone(),
+            clean: self.clean,
         }
     }
 }
@@ -174,6 +179,13 @@ pub(crate) struct AddressSpace {
     slot_tlb: Box<[Cell<(u64, u32)>; SLOT_TLB_SIZE]>,
     /// Keyed by start address; never overlaps `index` or another reserve.
     reserved: BTreeMap<u64, Reserve>,
+    /// Counts demand-paged pages loaded, to order and identify them.
+    loads: u64,
+    /// Loaded pages that may still be clean, oldest first, as (address, load). An entry whose page is
+    /// gone, was loaded again or is no longer clean is stale and skipped.
+    clean: VecDeque<(u64, u64)>,
+    /// Pages loaded from this count on stay: the access that is loading them still needs them.
+    keep: u64,
     /// A zero page per permission, standing in for reserved pages on reads.
     templates: Rc<[Page; 8]>,
     budget: usize,
@@ -201,6 +213,9 @@ impl AddressSpace {
             unique_free: Vec::new(),
             slot_tlb: Box::new(std::array::from_fn(|_| Cell::new(SLOT_TLB_EMPTY))),
             reserved: BTreeMap::new(),
+            loads: 0,
+            clean: VecDeque::new(),
+            keep: u64::MAX,
             templates: Rc::new(std::array::from_fn(|flags| Page::new(flags as u32, true))),
             budget,
             shared_epoch: Rc::new(Cell::new(0)),
@@ -472,24 +487,77 @@ impl AddressSpace {
             .sum();
         self.index.range(start..end).count() as u64 + reserved
     }
+    fn is_clean(&self, key: u64, load: u64) -> bool {
+        self.index.get(&key).is_some_and(|&slot| {
+            let page = &self.slots[slot as usize];
+            page.clean == Some(load) && page.shared.is_none()
+        })
+    }
+    /// Whether `bytes` more fit the budget, counting the clean file pages that could make room.
+    fn fits(&self, bytes: usize) -> bool {
+        let wanted = self.allocated().saturating_add(bytes);
+        if wanted <= self.budget {
+            return true;
+        }
+        let pages = (wanted - self.budget).div_ceil(PAGE as usize);
+        self.clean.iter().filter(|(key, load)| *load < self.keep && self.is_clean(*key, *load)).take(pages).count() == pages
+    }
+    /// Returns up to `bytes` of clean demand-paged pages to their reserves, oldest first, as Linux
+    /// drops page cache under pressure. Returns the bytes released.
+    fn reclaim(&mut self, bytes: usize) -> usize {
+        let mut released = 0;
+        while released < bytes {
+            let Some(&(key, load)) = self.clean.front().filter(|(_, load)| *load < self.keep) else {
+                break;
+            };
+            self.clean.pop_front();
+            if !self.is_clean(key, load) {
+                continue;
+            }
+            let page = &self.slots[self.index[&key] as usize];
+            let reserve = Reserve { end: key + PAGE, flags: page.flags, inherit: page.inherit, file: page.lazy.clone() };
+            // The page reads the same when it returns, so cached code and reservations stay valid.
+            self.remove_page(key);
+            self.slot_tlb[((key >> 12) as usize) & (SLOT_TLB_SIZE - 1)].set(SLOT_TLB_EMPTY);
+            self.reserved.insert(key, reserve);
+            released += PAGE as usize;
+        }
+        released
+    }
+    /// Makes `bytes` fit the budget, reclaiming clean file pages if it must.
+    fn make_room(&mut self, bytes: usize) -> Result<(), Error> {
+        let excess = self.allocated().saturating_add(bytes).saturating_sub(self.budget);
+        if excess > self.reclaim(excess) {
+            return Err(Error::Limit("memory budget"));
+        }
+        Ok(())
+    }
     /// Gives a reserved page its own (zero) contents, charging it to the budget.
     fn materialize(&mut self, key: u64) -> Result<(), Error> {
         if self.index.contains_key(&key) {
             return Ok(());
         }
+        if self.reserve_at(key).is_none() {
+            return Ok(());
+        }
+        self.make_room(PAGE as usize)?;
         let Some((_, reserve)) = self.reserve_at(key) else {
             return Ok(());
         };
-        if self.allocated() + PAGE as usize > self.budget {
-            return Err(Error::Limit("memory budget"));
-        }
         let mut page = Page::new(reserve.flags, reserve.inherit);
         let bytes = if let Some(file) = &reserve.file {
             page.lazy = Some(file.clone());
+            page.clean = (reserve.flags & WRITE == 0).then_some(self.loads);
             file.page(key, Access::Read)?
         } else {
             zero_page()
         };
+        if let Some(load) = page.clean {
+            self.clean.push_back((key, load));
+        }
+        if page.lazy.is_some() {
+            self.loads += 1;
+        }
         self.cut_reserves(key, key + PAGE);
         self.insert_page(key, page, bytes);
         Ok(())
@@ -504,17 +572,21 @@ impl AddressSpace {
         Ok(true)
     }
     fn materialize_range(&mut self, start: u64, end: u64) -> Result<(), Error> {
-        let pieces: Vec<(u64, u64)> = self
-            .reserved
-            .range(..end)
-            .rev()
-            .take_while(|(_, reserve)| reserve.end > start)
-            .map(|(at, reserve)| ((*at).max(start), reserve.end.min(end)))
-            .collect();
-        let count: u64 = pieces.iter().map(|(from, to)| (to - from) / PAGE).sum();
-        if self.allocated() + (count * PAGE) as usize > self.budget {
-            return Err(Error::Limit("memory budget"));
-        }
+        let pieces = loop {
+            let pieces: Vec<(u64, u64)> = self
+                .reserved
+                .range(..end)
+                .rev()
+                .take_while(|(_, reserve)| reserve.end > start)
+                .map(|(at, reserve)| ((*at).max(start), reserve.end.min(end)))
+                .collect();
+            let bytes: u64 = pieces.iter().map(|(from, to)| to - from).sum();
+            if self.allocated() + bytes as usize <= self.budget {
+                break pieces;
+            }
+            // Making room can drop pages of this very range: look again at what is missing.
+            self.make_room(bytes as usize)?;
+        };
         for (from, to) in pieces {
             for key in (from..to).step_by(PAGE as usize) {
                 self.materialize(key)?;
@@ -607,7 +679,7 @@ impl AddressSpace {
             return Err(Error::InvalidElf("segment file size exceeds memory size"));
         }
         // Loaded images must fit the budget outright, whatever their permissions.
-        if size > self.budget.saturating_sub(self.allocated()) as u64 {
+        if !usize::try_from(size).is_ok_and(|size| self.fits(size)) {
             return Err(Error::Limit("memory budget"));
         }
         self.map_pages(address, size, flags, false, true)?;
@@ -625,7 +697,7 @@ impl AddressSpace {
             return Err(Error::InvalidElf("overlapping memory regions"));
         }
         let replaced = self.index.range(start..end).count() * PAGE as usize;
-        if charge && flags & WRITE != 0 && (end - start) as usize > self.budget.saturating_sub(self.allocated() - replaced) {
+        if charge && flags & WRITE != 0 && !self.fits(((end - start) as usize).saturating_sub(replaced)) {
             return Err(Error::Limit("memory budget"));
         }
         self.bump_local_epoch();
@@ -674,6 +746,9 @@ impl AddressSpace {
         for slot in slots {
             let page = &mut self.slots[slot];
             page.flags = flags;
+            if flags & WRITE != 0 {
+                page.clean = None;
+            }
             if flags & WRITE != 0 && page.unique_slot.is_some() && page.shared_valid {
                 page.shared_valid = false;
                 self.shared_bytes[slot] = zero_page();
@@ -1093,6 +1168,8 @@ impl Memory {
         space.shared_epoch = parent.shared_epoch.clone();
         space.reserved =
             parent.reserved.iter().filter(|(_, reserve)| reserve.inherit).map(|(at, reserve)| (*at, reserve.clone())).collect();
+        space.loads = parent.loads;
+        space.clean = parent.clean.clone();
         let keys: Vec<(u64, usize)> = parent.index.iter().map(|(&key, &slot)| (key, slot as usize)).collect();
         for (key, slot) in keys {
             if parent.slots[slot].inherit {
@@ -1229,6 +1306,10 @@ impl Memory {
     pub fn allocated(&self) -> usize {
         self.0.borrow().allocated()
     }
+    /// See `AddressSpace::reclaim`.
+    pub fn reclaim(&self, bytes: usize) -> usize {
+        self.0.borrow_mut().reclaim(bytes)
+    }
     pub fn set_budget(&mut self, budget: usize) {
         self.0.borrow_mut().set_budget(budget);
     }
@@ -1264,12 +1345,20 @@ impl Memory {
     #[inline(never)]
     fn paged<T>(&self, mut access: impl FnMut(&mut AddressSpace) -> Result<T, Error>) -> Result<T, Error> {
         let mut space = self.0.borrow_mut();
-        loop {
+        // Every page this access loads stays until it is done, or two could keep evicting each other.
+        space.keep = space.loads;
+        let result = loop {
             match access(&mut space) {
-                Err(Error::MemoryFault { address, .. }) if space.fault_in(address)? => {}
-                result => return result,
+                Err(Error::MemoryFault { address, access }) => match space.fault_in(address) {
+                    Ok(true) => {}
+                    Ok(false) => break Err(Error::MemoryFault { address, access }),
+                    Err(error) => break Err(error),
+                },
+                result => break result,
             }
-        }
+        };
+        space.keep = u64::MAX;
+        result
     }
     pub fn unmap(&mut self, address: u64, size: u64) -> Result<(), Error> {
         self.0.borrow_mut().unmap(address, size)
@@ -1451,6 +1540,75 @@ mod tests {
         m.protect(0x11000, PAGE, READ).unwrap();
         assert!(m.write(0x11000, 1, 1).is_err());
         assert_eq!(m.read(0x11000, 1, Access::Read), Ok(5));
+    }
+    fn numbered_file(pages: u64) -> Rc<crate::fs::Data> {
+        let bytes: Vec<u8> = (0..pages * PAGE).map(|i| (i / PAGE) as u8 + 1).collect();
+        Rc::new(crate::fs::Data::from(bytes))
+    }
+    #[test]
+    fn unmodified_file_pages_make_room_when_the_budget_is_full() {
+        let mut m = Memory::new(3 * PAGE as usize);
+        m.map_file(0x10000, 8 * PAGE, READ | EXEC, numbered_file(8), 0, false).unwrap();
+        m.map_pages(0x80000, 2 * PAGE, READ | WRITE, false, false).unwrap();
+        // Twice, so a page that made room is read from the file again.
+        for _ in 0..2 {
+            for page in 0..8 {
+                assert_eq!(m.read(0x10000 + page * PAGE, 8, Access::Read), Ok(0x0101_0101_0101_0101 * (page + 1)));
+                assert!(m.allocated() <= 3 * PAGE as usize);
+            }
+        }
+        // Written memory takes the room too, and is never dropped.
+        m.write(0x80000, 8, 42).unwrap();
+        m.write(0x80000 + PAGE, 8, 43).unwrap();
+        for page in 0..8 {
+            assert!(m.code_page(0x10000 + page * PAGE).is_some_and(|bytes| bytes[0] == page as u8 + 1));
+        }
+        assert_eq!(m.read(0x80000, 8, Access::Read), Ok(42));
+        assert_eq!(m.read(0x80000 + PAGE, 8, Access::Read), Ok(43));
+        assert!(m.write(0x10000, 1, 1).is_err());
+    }
+    #[test]
+    fn file_pages_that_may_have_changed_are_never_dropped() {
+        let mut m = Memory::new(2 * PAGE as usize);
+        m.map_file(0x10000, 4 * PAGE, READ | WRITE, numbered_file(4), 0, false).unwrap();
+        m.write(0x10000, 1, 99).unwrap();
+        // Read-only again, as a linker leaves relocated data.
+        m.protect(0x10000, PAGE, READ).unwrap();
+        m.protect(0x10000 + PAGE, 3 * PAGE, READ).unwrap();
+        for page in 1..4 {
+            assert_eq!(m.read(0x10000 + page * PAGE, 1, Access::Read), Ok(page + 1));
+        }
+        assert_eq!(m.read(0x10000, 1, Access::Read), Ok(99));
+        // Made writable after loading: from then on it stays.
+        m.protect(0x10000 + 3 * PAGE, PAGE, READ | WRITE).unwrap();
+        m.write(0x10000 + 3 * PAGE, 1, 77).unwrap();
+        m.protect(0x10000 + 3 * PAGE, PAGE, READ).unwrap();
+        assert_eq!(m.read(0x10000 + PAGE, 1, Access::Read), Err(Error::Limit("memory budget")));
+        assert_eq!(m.read(0x10000 + 3 * PAGE, 1, Access::Read), Ok(77));
+    }
+    #[test]
+    fn an_access_larger_than_the_budget_ends_instead_of_reloading_its_pages_forever() {
+        let mut m = Memory::new(2 * PAGE as usize);
+        m.map_file(0x10000, 4 * PAGE, READ, numbered_file(4), 0, false).unwrap();
+        assert_eq!(m.read(0x10000 + PAGE - 4, 8, Access::Read), Ok(0x0202_0202_0101_0101));
+        assert_eq!(m.read(0x10000 + 3 * PAGE - 4, 8, Access::Read), Ok(0x0404_0404_0303_0303));
+        let mut out = Vec::new();
+        assert_eq!(m.append(0x10000, 3 * PAGE as usize, &mut out), Err(Error::Limit("memory budget")));
+    }
+    #[test]
+    fn unmodified_file_pages_count_as_free_for_new_mappings_and_after_fork() {
+        let mut m = Memory::new(4 * PAGE as usize);
+        m.map_file(0x10000, 4 * PAGE, READ, numbered_file(4), 0, false).unwrap();
+        for page in 0..4 {
+            m.read(0x10000 + page * PAGE, 1, Access::Read).unwrap();
+        }
+        let mut child = m.fork();
+        for m in [&mut m, &mut child] {
+            m.map(0x80000, 3 * PAGE, READ | WRITE, &[5; 3 * PAGE as usize]).unwrap();
+            assert_eq!(m.read(0x80000 + 2 * PAGE, 1, Access::Read), Ok(5));
+            assert_eq!(m.read(0x10000 + 2 * PAGE, 1, Access::Read), Ok(3));
+            assert!(m.map_pages(0x90000, 2 * PAGE, READ | WRITE, false, true).is_err());
+        }
     }
     #[test]
     fn reservations_cost_nothing_until_pages_are_written() {
