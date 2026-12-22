@@ -390,6 +390,8 @@ impl Machine {
             self.steps += ran;
             let step = match step {
                 Err(error) if self.raise_fault(&error) => continue,
+                // The instruction changed nothing: run it again with room from other processes.
+                Err(Error::Limit("memory budget")) if self.reclaim_elsewhere() => continue,
                 step => step,
             };
             if step.inspect_err(|_| {

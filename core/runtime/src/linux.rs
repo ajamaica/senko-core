@@ -261,6 +261,8 @@ const PATH_MAX: u64 = 4096;
 /// Writable mappings at least this large are granted against the whole memory limit, not what is free.
 const ARENA_MIN: u64 = 64 << 20;
 const ARG_MAX: u64 = 128 * 1024;
+/// How much a process short of memory takes back at a time from other processes' unmodified file pages.
+const RECLAIM_STEP: usize = 1 << 20;
 /// Whether a path syscall acts on what a final symlink points to, not on the link: readlink, lstat,
 /// unlink and rename, among others, must see the /proc/self/fd/N link itself.
 fn follows_last_link(n: u64, a: &[u64; 6]) -> bool {
@@ -552,14 +554,40 @@ impl Machine {
         self.memory.allocated() + self.other_memory_bytes()
     }
     /// The mobile owner divides an aggregate budget between process trees.
-    /// Existing mappings remain valid; a lower limit only affects future maps.
+    /// Existing mappings remain valid; a lower limit only drops unmodified file pages, which load again
+    /// when touched, and affects future maps.
     pub fn set_memory_limit(&mut self, bytes: usize) -> Result<(), Error> {
+        let excess = self.memory_bytes().saturating_sub(bytes);
+        if excess > 0 {
+            let released = self.memory.reclaim(excess);
+            self.reclaim_children(excess - released.min(excess));
+        }
         if bytes < self.memory_bytes() {
             return Err(Error::Limit("memory limit below existing mappings"));
         }
         self.limits.memory_bytes = bytes;
         self.memory.set_budget(bytes.saturating_sub(self.other_memory_bytes()));
         Ok(())
+    }
+
+    fn reclaim_children(&self, bytes: usize) -> usize {
+        let mut released = 0;
+        for guest in self.children.iter().filter(|guest| !guest.memory.same_space(&self.memory)) {
+            if released >= bytes {
+                break;
+            }
+            released += guest.memory.reclaim(bytes - released);
+        }
+        released
+    }
+    /// Lets the running process use room held by other processes' unmodified file pages; false when
+    /// there is none.
+    pub(crate) fn reclaim_elsewhere(&mut self) -> bool {
+        if self.reclaim_children(RECLAIM_STEP) == 0 {
+            return false;
+        }
+        self.memory.set_budget(self.limits.memory_bytes.saturating_sub(self.other_memory_bytes()));
+        true
     }
 
     fn other_memory_bytes(&self) -> usize {
@@ -584,6 +612,10 @@ impl Machine {
         if !self.children.is_empty() {
             let available = self.limits.memory_bytes.saturating_sub(self.other_memory_bytes());
             self.memory.set_budget(available);
+            // A system call can't be restarted midway, so find it room before it runs.
+            if available < self.memory.allocated().saturating_add(RECLAIM_STEP) {
+                self.reclaim_elsewhere();
+            }
         }
         let number = self.cpu.x[8];
         let a: [u64; 6] = [self.cpu.x[0], self.cpu.x[1], self.cpu.x[2], self.cpu.x[3], self.cpu.x[4], self.cpu.x[5]];
@@ -1955,9 +1987,15 @@ impl Machine {
                 if self.children.len() >= 31 {
                     return Ok(-11);
                 }
-                let used = self.other_memory_bytes();
-                if !thread && !vfork && used + self.memory.allocated() + self.memory.fork_allocated() > self.limits.memory_bytes {
-                    return Ok(-12);
+                if !thread && !vfork {
+                    let limit = self.limits.memory_bytes;
+                    let excess = |m: &Machine| (m.memory_bytes() + m.memory.fork_allocated()).saturating_sub(limit);
+                    // A dropped page saves its copy in the child too; one that isn't inherited needs a second pass.
+                    while excess(self) > 0 && self.memory.reclaim(excess(self).div_ceil(2)) > 0 {}
+                    self.reclaim_children(excess(self));
+                    if excess(self) > 0 {
+                        return Ok(-12);
+                    }
                 }
                 let pid = self.next_pid;
                 self.next_pid += 1;
@@ -3777,6 +3815,45 @@ mod tests {
         assert!(m.memory.write(at, 1, 1).is_err());
         assert_eq!(call(&mut m, 215, &[at, length]), 0);
         assert_eq!(m.memory_bytes(), used);
+    }
+    fn map_test_file(m: &mut Machine, pages: u64) {
+        let data = Rc::new(crate::fs::Data::from(vec![7u8; (pages * 4096) as usize]));
+        m.memory.map_file(0x4000_0000, pages * 4096, READ, data, 0, false).unwrap();
+        for page in 0..pages {
+            assert_eq!(m.memory.read(0x4000_0000 + page * 4096, 1, Access::Read), Ok(7));
+        }
+    }
+    #[test]
+    fn a_lower_memory_limit_drops_unmodified_file_pages_first() {
+        let mut m = machine();
+        m.memory.write(0x1000, 8, 1).unwrap();
+        map_test_file(&mut m, 64);
+        assert_eq!(m.memory_bytes(), 65 * 4096);
+        // Another session took part of the shared pool: this one shrinks and keeps working.
+        m.set_memory_limit(8 * 4096).unwrap();
+        assert!(m.memory_bytes() <= 8 * 4096);
+        for page in 0..64 {
+            assert_eq!(m.memory.read(0x4000_0000 + page * 4096, 1, Access::Read), Ok(7));
+        }
+        assert_eq!(m.memory.read(0x1000, 8, Access::Read), Ok(1));
+        assert!(m.set_memory_limit(0).is_err());
+    }
+    #[test]
+    fn fork_and_the_other_process_use_the_room_of_unmodified_file_pages() {
+        let mut m = machine();
+        m.memory.write(0x1000, 8, 1).unwrap();
+        map_test_file(&mut m, 64);
+        m.set_memory_limit(66 * 4096).unwrap();
+        assert!(call(&mut m, 220, &[17, 0, 0, 0, 0]) > 0);
+        assert!(m.memory_bytes() <= 66 * 4096);
+        for page in 0..64 {
+            call(&mut m, 172, &[]); // Any system call shares the limit out again.
+            m.memory.read(0x4000_0000 + page * 4096, 1, Access::Read).unwrap_or_else(|_| {
+                assert!(m.reclaim_elsewhere());
+                m.memory.read(0x4000_0000 + page * 4096, 1, Access::Read).unwrap()
+            });
+            assert!(m.memory_bytes() <= 66 * 4096);
+        }
     }
     #[test]
     fn an_arena_within_the_whole_limit_is_granted_when_less_is_free() {
