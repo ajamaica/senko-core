@@ -233,6 +233,7 @@ impl Workspace {
                     .unwrap_or("Senko Edit"),
             ),
             "batch" => self.batch(input),
+            "askInspect" => self.ask_inspect(input),
             // Device tests only, never used by a UI: lowers the undo history's step limit
             // (1-50; the apps use 50) and trims History to it now, so a test reaches the
             // limit's trim in a few steps. No revision, no save, no `serial` change.
@@ -496,6 +497,10 @@ impl Workspace {
             self.session.revision,
             self.session.saved_revision,
         );
+        // Ask Senko's batches (`ask`) take times in frames or seconds, refuse unknown parameters
+        // and run with the request's own selection (see `crate::ask`).
+        let ask = input["ask"] == true;
+        let parked = ask.then(|| self.park_selection(&input["selection"]));
         let mut outputs = Vec::with_capacity(commands.len());
         let mut failure = None;
         for (index, command) in commands.iter().enumerate() {
@@ -508,7 +513,13 @@ impl Workspace {
             } else if id == "project.rename" && params.is_object() {
                 self.rename_step(&params)
             } else {
-                Self::command_params(id, params)
+                let params = if ask {
+                    crate::ask::params(id, params, self.session.sequence_rate())
+                } else {
+                    Ok(params)
+                };
+                params
+                    .and_then(|params| Self::command_params(id, params))
                     .and_then(|params| self.session.execute(id, params).map_err(|e| e.to_string()))
             };
             match result {
@@ -522,6 +533,9 @@ impl Workspace {
                     break;
                 }
             }
+        }
+        if let (Some(parked), None) = (parked, &failure) {
+            self.unpark_selection(parked);
         }
         // The 5-tuple is what `execute` restores too: Session fields outside it (recorders,
         // events, the journal) are not rolled back, which the offered commands do not touch.
