@@ -12,7 +12,7 @@ pub const MAX_JSON: usize = 16 << 20;
 /// Senko's ember: the color of a new color matte when none is chosen (the apps' default too).
 pub const EMBER: &str = "#AF451F";
 
-fn plain_param(value: &filmcraft_engine::project::ParamValue) -> Value {
+pub(crate) fn plain_param(value: &filmcraft_engine::project::ParamValue) -> Value {
     use filmcraft_engine::project::ParamValue as P;
     match value {
         P::Float(v) => json!(v),

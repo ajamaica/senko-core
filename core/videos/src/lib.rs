@@ -1,6 +1,7 @@
 //! Senko Videos C ABI. Native callers own input memory; returned buffers must be
 //! copied then released by handle. Calls are serial and input is capped at 16 MiB.
 mod agent;
+mod ask;
 pub mod bundle;
 mod export_media;
 pub mod fields;
