@@ -405,6 +405,9 @@ pub(crate) fn classify(ins: u32) -> u8 {
     if ins & 0xbfe0fc00 == 0x0e002c00 {
         return 100;
     }
+    if crate::crypto::decodes(ins) {
+        return 103;
+    }
     101
 }
 
@@ -1953,8 +1956,13 @@ impl Cpu {
                     return Err(unsupported());
                 }
             }
+            103 => {
+                if !crate::crypto::execute(ins, &mut self.vectors) {
+                    return Err(unsupported());
+                }
+            }
             102 => {
-                // CRC32{B,H,W,X} and the CRC32C forms. Guests may use these without checking HWCAP.
+                // CRC32{B,H,W,X} and the CRC32C forms.
                 let poly: u32 = if ins & (1 << 12) != 0 { 0x82f6_3b78 } else { 0xedb8_8320 };
                 let value = self.reg(rm);
                 let mut crc = self.reg(rn) as u32;

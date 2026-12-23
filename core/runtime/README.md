@@ -63,8 +63,11 @@ below; replacing the backend does not imply full Linux compatibility.
   half/single/double conversions and the 8-bit reciprocal estimates, using integer
   calculations rather than host FP state; only FPCR.RMode is supported. CTR_EL0
   reports IDC/DIC because fetch stays coherent with writes, so guest JITs (V8) run
-  and DC/IC maintenance is a no-op. Optional extensions (crypto, CRC32, FP16, LSE
-  atomics, MTE, dot product, PAC/BTI beyond NOP hints) are not advertised in HWCAP.
+  and DC/IC maintenance is a no-op. HWCAP advertises FP, AdvSIMD, CRC32 and the
+  cryptographic extension (AES, PMULL, SHA-1 and SHA-256, `src/crypto.rs`), which
+  is what moves OpenSSL off its slower software ciphers and hashes. Other optional
+  extensions (FP16, LSE atomics, SHA-512, MTE, dot product, PAC/BTI beyond NOP
+  hints) are not advertised.
   An unsupported or unallocated instruction raises SIGILL when the guest handles it
   (OpenSSL probes CPU features this way); otherwise execution stops reporting the
   exact PC and instruction word.
@@ -163,7 +166,8 @@ executable, as App Store rules require. Each guest thread caches up to 512
 recently executed code pages together with the decoded form of each word: what
 the instruction does and its operands, worked out once (`src/cpu/decoded.rs`).
 A page of them runs in one loop that makes no calls. The common integer,
-branch, load/store and atomic instructions have a decoded form; the rest, and
+branch, load/store and atomic instructions have a decoded form, as do the vector
+instructions ciphers and hashes spend their time in (`src/cpu/vector.rs`); the rest, and
 any memory access that is not to plain private memory already in use, run
 through the one-instruction reference interpreter (`Cpu::execute`), and tests
 compare the two instruction by instruction. A cached page is used while the

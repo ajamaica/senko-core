@@ -197,6 +197,9 @@ fn image(data: &Data, memory: &mut Memory, bias: u64, dynamic: bool) -> Result<I
     memory.check(image.entry, 4, Access::Execute)?;
     Ok(image)
 }
+/// Processor features the interpreter runs: FP, AdvSIMD, AES, PMULL, SHA1, SHA2 and CRC32. OpenSSL,
+/// Node and others choose their fast ciphers and hashes from these bits.
+const HWCAP: u64 = 1 | 1 << 1 | 1 << 3 | 1 << 4 | 1 << 5 | 1 << 6 | 1 << 7;
 fn stack(
     memory: &mut Memory,
     args: &[String],
@@ -257,7 +260,7 @@ fn stack(
         14,
         0,
         16,
-        0,
+        HWCAP,
         17,
         100,
         23,
