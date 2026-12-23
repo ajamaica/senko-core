@@ -962,6 +962,17 @@ impl Machine {
                 }
                 Ok(0)
             }
+            45 => {
+                let path = string!(a[0]);
+                let base = errno!(l.base(&fs, (-100i64) as u64, &path));
+                let id = errno!(fs.lookup(&base, &path, true));
+                if (a[1] as i64) < 0 {
+                    return Ok(-22);
+                }
+                errno!(fs.file_len(id)); // A directory is EISDIR, before its mount is asked.
+                errno!(fs.truncate(id, a[1] as usize));
+                Ok(0)
+            }
             46 => {
                 let fd = errno!(l.fd(a[0]));
                 let open = fd.open.borrow();
@@ -3320,6 +3331,24 @@ mod tests {
         }
         assert_eq!(sent as u64, LEN);
         assert_eq!(m.linux.as_ref().unwrap().partial_send, 0);
+    }
+    #[test]
+    fn truncate_changes_a_file_named_by_path() {
+        let mut m = machine();
+        string(&mut m, 0x2000, "/etc/value");
+        let fd = call(&mut m, 56, &[(-100i64) as u64, 0x2000, 0x242, 0o644]) as u64;
+        string(&mut m, 0x2100, "abcdef");
+        assert_eq!(call(&mut m, 64, &[fd, 0x2100, 6]), 6);
+        assert_eq!(call(&mut m, 45, &[0x2000, 3]), 0);
+        // Growing fills with zeros, and an open descriptor sees both changes.
+        assert_eq!(call(&mut m, 45, &[0x2000, 5]), 0);
+        assert_eq!(call(&mut m, 67, &[fd, 0x3000, 16, 0]), 5);
+        assert_eq!(m.memory.bytes(0x3000, 5).unwrap(), b"abc\0\0");
+        assert_eq!(call(&mut m, 45, &[0x2000, u64::MAX]), -22);
+        string(&mut m, 0x2200, "/etc");
+        assert_eq!(call(&mut m, 45, &[0x2200, 0]), -21);
+        string(&mut m, 0x2300, "/etc/missing");
+        assert_eq!(call(&mut m, 45, &[0x2300, 0]), -2);
     }
     #[test]
     fn o_path_descriptors_name_files_without_opening_them() {
