@@ -233,7 +233,7 @@ impl Spool {
     /// Turn the spool into the object it now holds. The spool file is flushed, hashed
     /// and renamed into `objects`; an identical existing object is reused.
     pub(crate) fn seal(&self, objects: &Path) -> io::Result<Stored> {
-        self.file.sync_all()?;
+        flush_to_device(&self.file)?;
         let len = self.len();
         let mut digest = Sha256::new();
         let mut input = File::open(&self.path)?.take(len as u64);
@@ -247,11 +247,7 @@ impl Spool {
         }
         let hash: [u8; 32] = digest.finalize().into();
         let destination = objects.join(object_name(&hash));
-        if std::fs::symlink_metadata(&destination).is_ok_and(|m| m.is_file() && m.len() == len as u64) {
-            std::fs::remove_file(&self.path)?;
-        } else {
-            std::fs::rename(&self.path, &destination)?;
-        }
+        publish(&self.path, &destination, len, &hash)?;
         Ok(Stored::new(destination, hash, len))
     }
 }
@@ -261,6 +257,40 @@ impl Drop for Spool {
         // A sealed spool was renamed away; an abandoned one (unlinked, replaced) goes.
         let _ = std::fs::remove_file(&self.path);
     }
+}
+
+/// Hand a file's data to the storage device. On Apple systems this leaves it in the
+/// device's own cache, where it can be lost or reordered by a power failure until some
+/// later `sync_all` on the same volume empties that cache; a save ends with one before it
+/// refers to the file. `sync_all` on every file would empty the whole cache each time.
+pub(super) fn flush_to_device(file: &File) -> io::Result<()> {
+    Ok(rustix::fs::fsync(file)?)
+}
+
+/// Whether an object has the contents its name promises. A save cut short by a power
+/// failure can leave one that does not, which no index refers to.
+pub(super) fn holds(object: &Path, len: usize, hash: &[u8; 32]) -> io::Result<bool> {
+    let mut file = File::open(object)?;
+    if file.metadata()?.len() != len as u64 {
+        return Ok(false);
+    }
+    let mut digest = Sha256::new();
+    let mut chunk = vec![0; 1 << 16];
+    loop {
+        match file.read(&mut chunk)? {
+            0 => return Ok(digest.finalize()[..] == *hash),
+            count => digest.update(&chunk[..count]),
+        }
+    }
+}
+
+/// Give a finished temporary file its object name. An intact object is kept, not replaced:
+/// the committed index may refer to it, and it is durable while the new copy is not yet.
+fn publish(temporary: &Path, object: &Path, len: usize, hash: &[u8; 32]) -> io::Result<()> {
+    if std::fs::symlink_metadata(object).is_ok_and(|m| m.is_file()) && holds(object, len, hash)? {
+        return std::fs::remove_file(temporary);
+    }
+    std::fs::rename(temporary, object)
 }
 
 /// Lowercase hex name of an object.
@@ -274,8 +304,8 @@ pub(crate) fn object_name(hash: &[u8; 32]) -> String {
 }
 
 /// Stream `source` into `objects/<sha256>` without holding it in memory, and return a
-/// reference to the object. A matching object already present is reused. The copy is
-/// flushed before it gets its name, so a committed index never refers to a partial object.
+/// reference to the object. A matching object already present is reused. The copy is handed to the device before it gets its name, and
+/// the save that refers to it makes both durable first.
 pub(crate) fn store_file(objects: &Path, source: &Path, expected: u64) -> io::Result<Stored> {
     static NEXT: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
     let id = NEXT.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
@@ -298,14 +328,10 @@ pub(crate) fn store_file(objects: &Path, source: &Path, expected: u64) -> io::Re
         if total != expected {
             return Err(io::Error::new(io::ErrorKind::InvalidData, "Invalid runtime filesystem: source changed while importing"));
         }
-        output.sync_all()?;
+        flush_to_device(&output)?;
         let hash: [u8; 32] = digest.finalize().into();
         let destination = objects.join(object_name(&hash));
-        if std::fs::symlink_metadata(&destination).is_ok_and(|m| m.is_file() && m.len() == expected) {
-            std::fs::remove_file(&temporary)?;
-        } else {
-            std::fs::rename(&temporary, &destination)?;
-        }
+        publish(&temporary, &destination, expected as usize, &hash)?;
         Ok(Stored::new(destination, hash, expected as usize))
     })();
     if result.is_err() {

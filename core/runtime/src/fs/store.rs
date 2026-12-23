@@ -4,7 +4,7 @@
 use super::*;
 use sha2::{Digest, Sha256};
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeSet, HashSet},
     fs::{File, OpenOptions},
     io::{self, BufReader, BufWriter, Write},
     path::PathBuf,
@@ -20,6 +20,10 @@ pub(super) struct Store {
     directory: PathBuf,
     _lock: File,
     hashes: RefCell<BTreeMap<usize, CachedHash>>,
+    /// Every object that may exist on disk, so a save removes unused ones without
+    /// listing the directory. `None` until the first save, which does list it and
+    /// so also finds what an interrupted run left behind.
+    present: RefCell<Option<HashSet<[u8; 32]>>>,
 }
 fn invalid(reason: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, format!("Invalid runtime filesystem: {reason}"))
@@ -104,7 +108,7 @@ impl Rootfs {
                 }
             }
         }
-        fs.store = Some(Store { directory, _lock: lock, hashes: RefCell::new(BTreeMap::new()) });
+        fs.store = Some(Store { directory, _lock: lock, hashes: RefCell::new(BTreeMap::new()), present: RefCell::new(None) });
         fs.checkpoint().map_err(io::Error::other)?;
         Ok(fs)
     }
@@ -123,18 +127,23 @@ impl Rootfs {
         self.dirty = false;
         Ok(())
     }
-    fn encode(&self, output: impl Write, store: Option<&Store>) -> io::Result<BTreeSet<String>> {
-        let mut out = HashedWriter { inner: output, hash: Sha256::new() };
-        let mut objects = BTreeSet::new();
-        let names: BTreeMap<_, _> =
-            self.names.iter().filter(|(path, id)| !path.starts_with('\0') && !self.generated.contains_key(id)).collect();
-        let reachable: BTreeSet<_> = names.values().map(|id| **id).collect();
-        let ids: BTreeMap<_, _> = reachable.iter().enumerate().map(|(new, old)| (*old, new as u32)).collect();
+    fn encode(&self, output: impl Write, store: Option<&Store>) -> io::Result<HashSet<[u8; 32]>> {
+        // Buffer in front of the hash too: most fields are a few bytes.
+        let mut out = BufWriter::with_capacity(1 << 16, HashedWriter { inner: output, hash: Sha256::new() });
+        let mut objects = HashSet::new();
+        let names = || self.names.iter().filter(|(path, id)| !path.starts_with('\0') && !self.generated.contains_key(id));
+        // Saved nodes are numbered in id order, without the unreachable ones.
+        let mut ids = vec![None; self.nodes.len()];
+        names().for_each(|(_, &id)| ids[id] = Some(0u32));
+        let mut count = 0u32;
+        for new in ids.iter_mut().flatten() {
+            *new = count;
+            count += 1;
+        }
         out.write_all(if store.is_some() { OBJECT_MAGIC } else { MAGIC })?;
-        out.write_all(&(ids.len() as u32).to_le_bytes())?;
-        out.write_all(&(names.len() as u32).to_le_bytes())?;
-        for id in reachable {
-            let node = &self.nodes[id];
+        out.write_all(&count.to_le_bytes())?;
+        out.write_all(&(names().count() as u32).to_le_bytes())?;
+        for (id, node) in self.nodes.iter().enumerate().filter(|(id, _)| ids[*id].is_some()) {
             let special = if let Contents::Special(rdev) = node.contents { rdev.to_le_bytes() } else { [0; 4] };
             // Inline (store-less) snapshots need the bytes; object snapshots only the hash.
             let (kind, len, bytes): (u8, usize, &[u8]) = match &node.contents {
@@ -158,17 +167,18 @@ impl Rootfs {
                     super::Data::Stored(stored) => stored.hash,
                     super::Data::Spool(_) => return Err(invalid("unsealed large file")),
                 };
-                objects.insert(object_name(&hash));
+                objects.insert(hash);
                 out.write_all(&hash)?;
             } else {
                 out.write_all(bytes)?;
             }
         }
-        for (path, id) in names {
+        for (path, &id) in names() {
             out.write_all(&(path.len() as u32).to_le_bytes())?;
             out.write_all(path.as_bytes())?;
-            out.write_all(&ids[id].to_le_bytes())?;
+            out.write_all(&ids[id].unwrap_or_default().to_le_bytes())?;
         }
+        let mut out = out.into_inner().map_err(io::IntoInnerError::into_error)?;
         out.inner.write_all(&out.hash.finalize())?;
         out.inner.flush()?;
         Ok(objects)
@@ -324,6 +334,24 @@ pub(super) fn valid_path(path: &str) -> bool {
             && !path.contains('\0')
             && path[1..].split('/').all(|p| !p.is_empty() && p != "." && p != ".." && p.len() <= 255)
 }
+/// The objects in a store's directory; other files there are not objects.
+fn list_objects(directory: &Path) -> io::Result<HashSet<[u8; 32]>> {
+    let mut objects = HashSet::new();
+    for entry in std::fs::read_dir(directory)? {
+        if let Some(hash) = entry?.file_name().to_str().and_then(object_hash) {
+            objects.insert(hash);
+        }
+    }
+    Ok(objects)
+}
+/// The hash a name from `object_name` stands for.
+fn object_hash(name: &str) -> Option<[u8; 32]> {
+    let mut hash = [0; 32];
+    for (byte, digits) in hash.iter_mut().zip(name.as_bytes().chunks(2)) {
+        *byte = u8::from_str_radix(std::str::from_utf8(digits).ok()?, 16).ok()?;
+    }
+    (object_name(&hash) == name).then_some(hash)
+}
 impl Store {
     pub(super) fn directory(&self) -> &Path {
         &self.directory
@@ -347,38 +375,29 @@ impl Store {
         let hash: [u8; 32] = Sha256::digest(bytes.as_slice()).into();
         let directory = self.directory.join("objects");
         let destination = directory.join(object_name(&hash));
-        match std::fs::symlink_metadata(&destination) {
+        let reusable = match std::fs::symlink_metadata(&destination) {
             Ok(_) => {
                 regular(&destination)?;
-                // Validate an existing object before making a new index depend on it.
-                let file = File::open(&destination)?;
-                if file.metadata()?.len() != bytes.len() as u64 {
-                    return Err(invalid("existing object length"));
-                }
-                let mut input = BufReader::new(file);
-                let mut digest = Sha256::new();
-                let mut chunk = [0; 65536];
-                loop {
-                    let count = input.read(&mut chunk)?;
-                    if count == 0 {
-                        break;
-                    }
-                    digest.update(&chunk[..count]);
-                }
-                if digest.finalize()[..] != hash {
-                    return Err(invalid("existing object checksum"));
-                }
+                super::data::holds(&destination, bytes.len(), &hash)?
             }
-            Err(e) if e.kind() == io::ErrorKind::NotFound => {
-                let (temporary, mut file) = temporary(&directory)?;
-                file.write_all(bytes)?;
-                file.sync_all()?;
-                std::fs::rename(&temporary.0, &destination)?;
-            }
+            Err(e) if e.kind() == io::ErrorKind::NotFound => false,
             Err(e) => return Err(e),
+        };
+        if !reusable {
+            let (temporary, mut file) = temporary(&directory)?;
+            file.write_all(bytes)?;
+            super::data::flush_to_device(&file)?;
+            std::fs::rename(&temporary.0, &destination)?;
         }
+        self.remember(hash);
         self.hashes.borrow_mut().insert(id, (Arc::downgrade(bytes), hash));
         Ok(hash)
+    }
+    /// Note an object that a later save removes if nothing refers to it by then.
+    pub(super) fn remember(&self, hash: [u8; 32]) {
+        if let Some(present) = self.present.borrow_mut().as_mut() {
+            present.insert(hash);
+        }
     }
     fn commit(&self, fs: &Rootfs) -> io::Result<()> {
         let objects = self.directory.join("objects");
@@ -392,32 +411,31 @@ impl Store {
             Err(e) => return Err(e),
         }
         let (temporary, file) = temporary(&self.directory)?;
-        let mut referenced = fs.encode(BufWriter::new(&file), Some(self))?;
+        let mut referenced = fs.encode(&file, Some(self))?;
         // Unlinked files that are still open keep their objects until a later save.
         for node in &fs.nodes {
             if let Contents::File(super::Data::Stored(stored)) = &node.contents {
-                referenced.insert(object_name(&stored.hash));
+                referenced.insert(stored.hash);
             }
         }
-        // Make blob renames durable before publishing an index that refers to them.
-        File::open(&objects)?.sync_all()?;
+        // Two flushes of the device's own cache order the save. Objects and their names
+        // have been handed to the device; the first flush makes them durable together
+        // with the new index, before the rename publishes it. The second makes the
+        // rename durable.
+        super::data::flush_to_device(&File::open(&objects)?)?;
         file.sync_all()?;
         std::fs::rename(&temporary.0, self.directory.join("rootfs.bin"))?;
         File::open(&self.directory)?.sync_all()?;
         // Only the committed index determines reachability. Failure here leaves
         // harmless extra blobs; it must not turn a durable save into a failure.
-        if let Ok(entries) = std::fs::read_dir(&objects) {
-            for entry in entries.flatten() {
-                let name = entry.file_name();
-                if let Some(name) = name.to_str()
-                    && name.len() == 64
-                    && name.bytes().all(|c| c.is_ascii_hexdigit() && !c.is_ascii_uppercase())
-                    && !referenced.contains(name)
-                {
-                    let _ = std::fs::remove_file(entry.path());
-                }
+        let present = self.present.take().or_else(|| list_objects(&objects).ok());
+        *self.present.borrow_mut() = present.map(|mut present| {
+            for hash in present.difference(&referenced) {
+                let _ = std::fs::remove_file(objects.join(object_name(hash)));
             }
-        }
+            present.clone_from(&referenced);
+            present
+        });
         let reachable: BTreeSet<_> = fs.names.values().copied().collect();
         self.hashes.borrow_mut().retain(|id, _| reachable.contains(id));
         Ok(())
@@ -619,6 +637,70 @@ mod tests {
         assert_eq!(std::fs::read(store.join("rootfs.bin")).unwrap(), b"damaged");
     }
     #[cfg(unix)]
+    #[test]
+    fn a_damaged_leftover_object_is_replaced() {
+        let temp = Directory::new();
+        let (source, store) = (temp.0.join("source"), temp.0.join("store"));
+        std::fs::create_dir(&source).unwrap();
+        let objects = store.join("objects");
+        let large = vec![7u8; super::super::data::SPOOL_MIN + 1];
+        let name = |bytes: &[u8]| objects.join(object_name(&Sha256::digest(bytes).into()));
+        let mut fs = Rootfs::persistent(&source, &store, 64 << 20).unwrap();
+        // What a power failure can leave: the right names and lengths, the wrong bytes.
+        std::fs::write(name(b"small"), b"wrong").unwrap();
+        std::fs::write(name(&large), vec![0; large.len()]).unwrap();
+        let (small, _) = fs.open("/", "/small", 0x41, 0o644).unwrap();
+        fs.write(small, 0, b"small").unwrap();
+        let (big, _) = fs.open("/", "/large", 0x41, 0o644).unwrap();
+        fs.write(big, 0, &large).unwrap();
+        fs.checkpoint().unwrap();
+        drop(fs);
+        let fs = Rootfs::persistent(&source, &store, 64 << 20).unwrap();
+        assert_eq!(fs.file(fs.lookup("/", "/small", true).unwrap()).unwrap(), b"small");
+        assert!(fs.file(fs.lookup("/", "/large", true).unwrap()).unwrap() == large);
+    }
+    #[test]
+    fn saves_keep_exactly_the_objects_in_use() {
+        let temp = Directory::new();
+        let (source, store) = (temp.0.join("source"), temp.0.join("store"));
+        std::fs::create_dir(&source).unwrap();
+        let objects = store.join("objects");
+        let on_disk = || list_objects(&objects).unwrap();
+        let mut random = 1u64;
+        let mut next = |limit: u64| {
+            random = random.wrapping_mul(6364136223846793005).wrapping_add(1442695040888963407);
+            (random >> 33) % limit
+        };
+        let mut expected: BTreeMap<String, Vec<u8>> = BTreeMap::new();
+        for _ in 0..6 {
+            // An object from a run that ended before its save: the next run's first save finds it.
+            std::fs::create_dir_all(&objects).unwrap();
+            std::fs::write(objects.join(object_name(&[next(256) as u8; 32])), b"stray").unwrap();
+            let mut fs = Rootfs::persistent(&source, &store, 4 << 20).unwrap();
+            for _ in 0..25 {
+                for _ in 0..next(6) {
+                    let path = format!("/f{}", next(12));
+                    if next(3) == 0 {
+                        assert_eq!(fs.unlink("/", &path, false).is_ok(), expected.remove(&path).is_some());
+                    } else {
+                        let bytes = vec![next(9) as u8; 1 + next(4) as usize];
+                        let (id, _) = fs.open("/", &path, 0x241, 0o644).unwrap();
+                        fs.write(id, 0, &bytes).unwrap();
+                        expected.insert(path, bytes);
+                    }
+                }
+                fs.reclaim_unreferenced_nodes();
+                fs.dirty = true;
+                fs.checkpoint().unwrap();
+                let wanted: HashSet<[u8; 32]> = expected.values().map(|bytes| Sha256::digest(bytes).into()).collect();
+                assert_eq!(on_disk(), wanted);
+            }
+        }
+        let fs = Rootfs::persistent(&source, &store, 4 << 20).unwrap();
+        for (path, bytes) in expected {
+            assert_eq!(fs.file(fs.lookup("/", &path, true).unwrap()).unwrap(), bytes);
+        }
+    }
     #[test]
     fn incremental_saves_reuse_blobs_and_collect_only_after_commit() {
         use std::os::unix::fs::MetadataExt;

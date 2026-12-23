@@ -584,7 +584,9 @@ impl Rootfs {
     /// object. A file still being spooled is sealed first, as it is before it executes.
     pub(crate) fn snapshot(&mut self, id: usize) -> Option<Data> {
         if let Contents::File(Data::Spool(spool)) = &self.nodes[id].contents {
-            let stored = spool.seal(&self.store.as_ref()?.objects_directory()).ok()?;
+            let store = self.store.as_ref()?;
+            let stored = spool.seal(&store.objects_directory()).ok()?;
+            store.remember(stored.hash);
             self.nodes[id].contents = Contents::File(Data::Stored(Arc::new(stored)));
         }
         match &self.nodes[id].contents {
@@ -1056,6 +1058,7 @@ impl Rootfs {
         for node in &mut self.nodes {
             if let Contents::File(Data::Spool(spool)) = &node.contents {
                 let stored = spool.seal(&objects).map_err(|e| Error::Io(format!("Sealing a large file failed: {e}")))?;
+                store.remember(stored.hash);
                 node.contents = Contents::File(Data::Stored(Arc::new(stored)));
             }
         }

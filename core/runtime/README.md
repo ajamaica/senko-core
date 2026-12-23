@@ -214,8 +214,10 @@ CHECKPOINT flushes explicitly before app suspension. CLOSE also checkpoints.
 Without `storage`, sessions remain ephemeral. A forced termination can lose changes
 since the last successful checkpoint. Saves write changed file contents as SHA-256
 objects and atomically replace a small metadata index; unchanged objects are reused.
-Objects are flushed before the index and unreferenced objects are collected only
-after the index is durable. Existing SENKOFS1 snapshots upgrade on open without
+A save empties the device's cache twice: once to make new objects and the new index
+durable before the index gets its name, and once for the name. Unreferenced objects are
+collected only after that. The first save of a run lists the object directory to find
+them; later saves know what they wrote. Existing SENKOFS1 snapshots upgrade on open without
 reimporting the source. Missing, corrupt, or symlinked objects fail closed. File
 contents are still resident in memory and subject to the rootfs byte budget.
 
