@@ -3,6 +3,7 @@
 #![forbid(unsafe_code)]
 
 mod cpu;
+mod crypto;
 mod elf;
 mod files;
 mod float;

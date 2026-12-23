@@ -219,6 +219,8 @@ kinds! {
     MrsDczid,
     VecMovi,
     VecDupGp,
+    /// A vector instruction `vector::lower` has a handler for: `imm` is the word.
+    Vector,
 }
 
 #[derive(Clone, Copy, Default)]
@@ -539,7 +541,10 @@ fn offsets(address: u64, writeback: u64) -> u64 {
 /// Decode one instruction word to `Fields` (also exercised directly by tests).
 fn decode(ins: u32) -> Fields {
     let class = classify(ins);
-    decode_class(ins, class).unwrap_or(Fields { kind: k::Slow, class, ..Fields::default() })
+    decode_class(ins, class).unwrap_or_else(|| {
+        let kind = if vector::lower(ins).is_some() { k::Vector } else { k::Slow };
+        Fields { kind, class, imm: u64::from(ins), ..Fields::default() }
+    })
 }
 
 fn decode_class(ins: u32, class: u8) -> Option<Fields> {
@@ -1204,6 +1209,10 @@ macro_rules! loop_jump_pc {
         return rem;
     }};
 }
+
+// The macros above are in scope from here on.
+#[path = "vector.rs"]
+mod vector;
 
 // ================================================================================================
 // Single-instruction tail-call handlers
@@ -5734,6 +5743,7 @@ impl CodeTable {
         match f.kind {
             k::Undecoded => Op::UNDECODED,
             k::Slow => Op::SLOW,
+            k::Vector => vector::lower(f.imm as u32).unwrap_or(Op::SLOW),
             k::Nop => Op { handler: op_nop, packed: 0, imm: 0 },
             k::Svc => Op { handler: op_svc, packed: 0, imm: 0 },
             k::AddImm64 => Op { handler: op_add_imm64, packed: p, imm: f.imm as u32 },
@@ -6903,6 +6913,9 @@ impl CodeTable {
     }
 
     fn try_fuse2(_pool: &mut ConstPool<'_>, a: &Fields, b: &Fields, sa: &Op, _sb: &Op, idx: usize, _base: u64) -> Option<Op> {
+        if a.kind == k::Vector && b.kind == k::Vector {
+            return vector::fuse(a.imm as u32, b.imm as u32, sa);
+        }
         // 1. CMP / SUBS / ADDS / TST + B.cond (in-page)
         if b.kind == k::Bcond
             && let Some(target) = in_page_target(idx + 1, b.imm)
@@ -7515,6 +7528,111 @@ mod tests {
         assert!(fallbacks > accesses / 10 && fallbacks < accesses * 9 / 10, "{fallbacks} of {accesses} accesses took the reference path");
         for kind in Kind::ALL.iter().filter(|kind| **kind >= k::Nop && !matches!(**kind, k::VecMovi | k::VecDupGp)) {
             assert!(seen.get(kind).copied().unwrap_or(0) >= 20, "{kind:?} ran {:?} times", seen.get(kind));
+        }
+    }
+
+    #[test]
+    fn vector_handlers_match_the_reference_interpreter() {
+        // Fixed bits and the ones to vary, for each form `vector::lower` takes.
+        const FORMS: [(u32, u32); 45] = [
+            (0x4e284800, 0x3ff),                        // aese
+            (0x4e285800, 0x3ff),                        // aesd
+            (0x4e286800, 0x3ff),                        // aesmc
+            (0x4e287800, 0x3ff),                        // aesimc
+            (0x5e280800, 0x3ff),                        // sha1h
+            (0x5e281800, 0x3ff),                        // sha1su1
+            (0x5e282800, 0x3ff),                        // sha256su0
+            (0x5e000000, 0x1f03ff),                     // sha1c
+            (0x5e001000, 0x1f03ff),                     // sha1p
+            (0x5e002000, 0x1f03ff),                     // sha1m
+            (0x5e003000, 0x1f03ff),                     // sha1su0
+            (0x5e004000, 0x1f03ff),                     // sha256h
+            (0x5e005000, 0x1f03ff),                     // sha256h2
+            (0x5e006000, 0x1f03ff),                     // sha256su1
+            (0x0ee0e000, 0x1f03ff | 1 << 30),           // pmull, pmull2
+            (0x0e208400, 0x5f03ff | 1 << 30 | 1 << 29), // add, sub of 8 and 16 bits
+            (0x0ea08400, 0x1f03ff | 1 << 30 | 1 << 29), // add, sub of 32 bits
+            (0x4ee08400, 0x1f03ff | 1 << 29),           // add, sub of 64 bits
+            (0x2f200400, 0x1f03ff | 1 << 30),           // ushr of 32 bits
+            (0x6f400400, 0x3f03ff),                     // ushr of 64 bits
+            (0x0f205400, 0x1f03ff | 1 << 30 | 1 << 29), // shl, sli of 32 bits
+            (0x4f405400, 0x3f03ff | 1 << 29),           // shl, sli of 64 bits
+            (0x5f405400, 0x3f03ff),                     // shl (scalar)
+            (0x0f208400, 0x1f03ff),                     // shrn to 32 bits
+            (0x0ea12800, 0x3ff),                        // xtn to 32 bits
+            (0x2f802000, 0x3f0bff | 1 << 30),           // umlal by element
+            (0x2f80a000, 0x3f0bff | 1 << 30),           // umull by element
+            (0x6e000800, 0x1f73ff),                     // ext
+            (0x4e000000, 0x1f03ff),                     // tbl
+            (0x6e600800, 0x3ff),                        // rev32 of halfwords
+            (0x6e200800, 0x3ff),                        // rev32 of bytes
+            (0x4e200800, 0x3ff),                        // rev64 of bytes
+            (0x5e080400, 0x1003ff),                     // dup (scalar)
+            (0x6e080400, 0x1043ff),                     // ins of 64 bits
+            (0x4c407000, 0xfff),                        // ld1, one register
+            (0x4c40a000, 0xfff),                        // two
+            (0x4c406000, 0xfff),                        // three
+            (0x4c402000, 0xfff),                        // four
+            (0x4cc07000, 0x1f0fff),                     // post-indexed
+            (0x4cdf2000, 0xfff),                        // post-indexed by the size
+            (0x4c007000, 0xfff),                        // st1, one register
+            (0x4c002000, 0xfff),                        // four
+            (0x4c806000, 0x1f0fff),                     // post-indexed
+            (0x4c9fa000, 0xfff),                        // post-indexed by the size
+            (0x4c9f2000, 0xfff),
+        ];
+        let mut random = Random(0x6a09e667f3bcc908);
+        let base = memory(&mut random);
+        for (fixed, vary) in FORMS {
+            let before = FALLBACKS.with(Cell::get);
+            for _ in 0..600 {
+                let ins = fixed | random.next() as u32 & vary;
+                assert_eq!(decode(ins).kind, k::Vector, "{ins:#010x}");
+                compare(&mut random, &base, &Cpu::new(CODE, 0), ins);
+            }
+            let fallbacks = FALLBACKS.with(Cell::get) - before;
+            // Loads and stores may miss; everything else runs in place.
+            assert!(if fixed >> 24 == 0x4c { fallbacks < 580 } else { fallbacks == 0 }, "{fixed:#010x} fell back {fallbacks} times");
+        }
+    }
+
+    #[test]
+    fn fused_vector_pairs_match_single_steps() {
+        let mut random = Random(0xbb67ae8584caa73b);
+        // aese+aesmc, aesd+aesimc, sha256h+sha256h2.
+        for (first, second, vary) in
+            [(0x4e284800u32, 0x4e286800u32, 0x3ff), (0x4e285800, 0x4e287800, 0x3ff), (0x5e004000, 0x5e005000, 0x1f03ff)]
+        {
+            for round in 0..2_000 {
+                let mut words = [first | random.next() as u32 & vary, second | random.next() as u32 & vary, 0xd4000001];
+                if vary == 0x3ff {
+                    words[1] = words[1] & !0x3e0 | (words[0] & 31) << 5;
+                } else if round % 2 == 0 {
+                    // As compilers and OpenSSL write it: the old a..d copied, the same schedule words.
+                    words[1] = second | words[0] & 0x1f0000 | 9 << 5 | (words[0] >> 5) & 31;
+                }
+                let mut memory = Memory::new(8 * 4096);
+                memory.map(CODE, 4096, 5, &words.iter().flat_map(|word| word.to_le_bytes()).collect::<Vec<_>>()).unwrap();
+                let mut cpu = Cpu::new(CODE, 0);
+                registers(&mut random, &mut cpu);
+                cpu.pc = CODE;
+                cpu.vectors[9] = cpu.vectors[(words[0] & 31) as usize];
+                let mut reference = cpu.clone();
+                let mut reference_memory = memory.fork();
+                // A budget of one stops between the two; more runs the pair as one.
+                let start = cpu.clone();
+                for budget in [3, 1] {
+                    cpu = start.clone();
+                    assert_eq!(cpu.run(&mut memory, budget), (budget, Ok(budget == 3)), "{words:08x?}");
+                    if budget == 1 {
+                        assert_eq!(cpu.run(&mut memory, 2), (2, Ok(true)), "{words:08x?}");
+                    }
+                    if budget == 3 {
+                        while !reference.step(&mut reference_memory).unwrap() {}
+                    }
+                    assert_eq!(state(&cpu), state(&reference), "{words:08x?}");
+                }
+            }
         }
     }
 
