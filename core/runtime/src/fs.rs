@@ -14,7 +14,7 @@ pub use mounts::DirectoryMount;
 use std::{
     borrow::Cow,
     cell::{Cell, RefCell},
-    collections::{BTreeMap, HashMap, VecDeque},
+    collections::{BTreeMap, BTreeSet, HashMap, VecDeque},
     io::Read,
     path::Path,
     rc::{Rc, Weak},
@@ -67,12 +67,63 @@ type CachedFilePage = (Weak<RefCell<[u8; 4096]>>, Rc<Cell<bool>>);
 pub(crate) struct InodeLease {
     host: Option<host::PinnedFile>,
 }
-/// Lazily built directory/link index over `Rootfs::names`, invalidated on any name mutation.
+/// Directory and link index over `Rootfs::names`. Built on first use, then kept in step by
+/// `index_add` and `index_remove`, so a create or delete costs the entry it touches rather than a
+/// rebuild over every name. Bulk changes drop it instead (`invalidate_index`).
+#[derive(Default, Debug, PartialEq, Eq)]
 struct FsIndex {
     names_len: usize,
-    nlinks: Vec<u32>,
+    /// Names of each inode, sorted.
     paths: Vec<Vec<String>>,
-    children: HashMap<String, Vec<String>>,
+    children: HashMap<String, Children>,
+}
+#[derive(Default, Debug, PartialEq, Eq)]
+struct Children {
+    names: BTreeSet<String>,
+    /// How many of `names` are directories; each one links back to its parent.
+    directories: u32,
+}
+impl FsIndex {
+    /// The directory holding `name`; the root and a mount's own root have none.
+    fn parent(name: &str) -> Option<&str> {
+        let (parent, _) = name.rsplit_once('/').filter(|_| name != "/")?;
+        Some(if parent.is_empty() { "/" } else { parent })
+    }
+    fn add(&mut self, name: &str, id: usize, directory: bool) {
+        if self.paths.len() <= id {
+            self.paths.resize_with(id + 1, Vec::new);
+        }
+        let paths = &mut self.paths[id];
+        if let Err(at) = paths.binary_search_by(|path| path.as_str().cmp(name)) {
+            paths.insert(at, name.to_owned());
+        }
+        if let Some(parent) = Self::parent(name) {
+            if !self.children.contains_key(parent) {
+                self.children.insert(parent.to_owned(), Children::default());
+            }
+            let children = self.children.get_mut(parent).unwrap();
+            if children.names.insert(name.to_owned()) {
+                children.directories += u32::from(directory);
+            }
+        }
+    }
+    fn remove(&mut self, name: &str, id: usize, directory: bool) {
+        if let Some(paths) = self.paths.get_mut(id)
+            && let Ok(at) = paths.binary_search_by(|path| path.as_str().cmp(name))
+        {
+            paths.remove(at);
+        }
+        if let Some(parent) = Self::parent(name)
+            && let Some(children) = self.children.get_mut(parent)
+        {
+            if children.names.remove(name) {
+                children.directories -= u32::from(directory);
+            }
+            if children.names.is_empty() {
+                self.children.remove(parent);
+            }
+        }
+    }
 }
 
 pub struct Rootfs {
@@ -220,8 +271,8 @@ impl Rootfs {
         self.dirty = true;
         self.cookies.insert(path.clone(), self.next_cookie);
         self.next_cookie += 1;
+        self.index_add(&path, id);
         self.names.insert(path, id);
-        self.invalidate_index();
         Ok(id)
     }
     fn import_dir(
@@ -262,10 +313,10 @@ impl Rootfs {
                 if self.names.len() >= MAX_ENTRIES {
                     return Err(Error::Limit("rootfs entries"));
                 }
+                self.index_add(&path, id);
                 self.names.insert(path.clone(), id);
                 self.cookies.insert(path, self.next_cookie);
                 self.next_cookie += 1;
-                self.invalidate_index();
                 continue;
             }
             let contents = if metadata.file_type().is_symlink() {
@@ -334,38 +385,36 @@ impl Rootfs {
     pub(super) fn invalidate_index(&self) {
         *self.index.borrow_mut() = None;
     }
+    fn build_index(&self) -> FsIndex {
+        let mut index = FsIndex { names_len: self.names.len(), ..Default::default() };
+        index.paths.resize_with(self.nodes.len(), Vec::new);
+        for (name, &id) in &self.names {
+            index.add(name, id, matches!(self.nodes[id].contents, Contents::Dir));
+        }
+        index
+    }
     fn ensure_index(&self) -> std::cell::Ref<'_, FsIndex> {
         {
             let mut slot = self.index.borrow_mut();
-            let rebuild = slot.as_ref().is_none_or(|idx| idx.names_len != self.names.len());
-            if rebuild {
-                let mut nlinks = vec![0u32; self.nodes.len()];
-                let mut paths: Vec<Vec<String>> = vec![Vec::new(); self.nodes.len()];
-                let mut children: HashMap<String, Vec<String>> = HashMap::new();
-                for (name, &id) in &self.names {
-                    nlinks[id] += 1;
-                    paths[id].push(name.clone());
-                    if name != "/"
-                        && let Some((parent, _)) = name.rsplit_once('/')
-                    {
-                        let parent_key = if parent.is_empty() { "/" } else { parent };
-                        children.entry(parent_key.to_owned()).or_default().push(name.clone());
-                    }
-                }
-                for (id, node) in self.nodes.iter().enumerate() {
-                    if matches!(node.contents, Contents::Dir) && nlinks[id] > 0 {
-                        let subdir_count = paths[id].first().and_then(|p| children.get(p)).map_or(0, |kids| {
-                            kids.iter()
-                                .filter(|k| self.names.get(*k).is_some_and(|cid| matches!(self.nodes[*cid].contents, Contents::Dir)))
-                                .count() as u32
-                        });
-                        nlinks[id] = 2 + subdir_count;
-                    }
-                }
-                *slot = Some(FsIndex { names_len: self.names.len(), nlinks, paths, children });
+            if slot.as_ref().is_none_or(|index| index.names_len != self.names.len()) {
+                *slot = Some(self.build_index());
             }
         }
         std::cell::Ref::map(self.index.borrow(), |slot| slot.as_ref().unwrap())
+    }
+    /// Record `name`, just added to `names` for inode `id`, in an index that is already built.
+    fn index_add(&mut self, name: &str, id: usize) {
+        if let Some(index) = self.index.get_mut() {
+            index.add(name, id, matches!(self.nodes[id].contents, Contents::Dir));
+            index.names_len += 1;
+        }
+    }
+    /// Drop `name`, just removed from `names`, from an index that is already built.
+    fn index_remove(&mut self, name: &str, id: usize) {
+        if let Some(index) = self.index.get_mut() {
+            index.remove(name, id, matches!(self.nodes[id].contents, Contents::Dir));
+            index.names_len -= 1;
+        }
     }
     pub(crate) fn resolve(&self, cwd: &str, path: &str, follow: bool, missing: bool) -> Result<String> {
         if path.is_empty() {
@@ -672,8 +721,8 @@ impl Rootfs {
         self.host_hardlink(&old_phys, &path)?;
         self.cookies.insert(path.clone(), self.next_cookie);
         self.next_cookie += 1;
+        self.index_add(&path, id);
         self.names.insert(path, id);
-        self.invalidate_index();
         self.dirty = true;
         Ok(())
     }
@@ -704,7 +753,7 @@ impl Rootfs {
         self.host_unlink(&path, directory)?;
         self.cookies.remove(&path);
         self.names.remove(&path);
-        self.invalidate_index();
+        self.index_remove(&path, id);
         self.dirty = true;
         Ok(())
     }
@@ -781,14 +830,17 @@ impl Rootfs {
         }
         self.host_rename(&old, &new, no_replace)?;
         self.cookies.remove(&new);
-        self.names.remove(&new);
+        if let Some(replaced) = self.names.remove(&new) {
+            self.index_remove(&new, replaced);
+        }
         for (from, to, id) in moved {
             let cookie = self.cookies.remove(&from).unwrap();
             self.names.remove(&from);
+            self.index_remove(&from, id);
             self.cookies.insert(to.clone(), cookie);
+            self.index_add(&to, id);
             self.names.insert(to, id);
         }
-        self.invalidate_index();
         self.dirty = true;
         Ok(logical)
     }
@@ -798,7 +850,14 @@ impl Rootfs {
     }
     pub(crate) fn nlink(&self, id: usize) -> u32 {
         let index = self.ensure_index();
-        index.nlinks.get(id).copied().unwrap_or(0)
+        let Some(path) = index.paths.get(id).and_then(|paths| paths.first()) else {
+            return 0;
+        };
+        if matches!(self.nodes[id].contents, Contents::Dir) {
+            2 + index.children.get(path).map_or(0, |children| children.directories)
+        } else {
+            index.paths[id].len() as u32
+        }
     }
     pub(crate) fn entries(&self, id: usize) -> Result<Vec<(u64, u64, String, u8)>> {
         if !matches!(self.nodes[id].contents, Contents::Dir) {
@@ -811,10 +870,10 @@ impl Rootfs {
         let mut entries = vec![(1, id as u64 + 1, ".".into(), 4), (2, self.lookup("/", parent, true)? as u64 + 1, "..".into(), 4)];
         let index = self.ensure_index();
         if let Some(kids) = index.children.get(physical.as_ref()) {
-            entries.reserve(kids.len());
+            entries.reserve(kids.names.len());
             let trimmed = path.trim_end_matches('/');
             let mut logical = String::new();
-            for name in kids {
+            for name in &kids.names {
                 let Some((_, leaf)) = name.rsplit_once('/') else {
                     continue;
                 };
@@ -1168,6 +1227,47 @@ mod tests {
         fs.truncate(id, 0).unwrap();
         fs.write(id, 3, b"z").unwrap();
         assert_eq!(fs.file(id).unwrap(), b"\0\0\0z");
+    }
+    #[test]
+    fn index_kept_in_step_matches_a_rebuild() {
+        let mut fs = Rootfs::fixture();
+        fs.set_budget(1 << 20);
+        fs.ensure_index();
+        // A fixed xorshift sequence over a small set of names, so operations collide often.
+        let mut state = 0x9e37_79b9_7f4a_7c15u64;
+        let mut next = |bound: u64| {
+            state ^= state << 13;
+            state ^= state >> 7;
+            state ^= state << 17;
+            (state % bound) as usize
+        };
+        let names = ["/a", "/b", "/a/c", "/a/d", "/b/c", "/a/c/e", "/a/c/f", "/tmp/a", "/tmp/a/g"];
+        let mut succeeded = [0; 7];
+        for step in 0..20_000 {
+            let (kind, one, two) = (next(7), names[next(9)], names[next(9)]);
+            let done = match kind {
+                0 => fs.open("/", one, 0x41, 0o644).is_ok(),
+                1 => fs.mkdir("/", one, 0o755).is_ok(),
+                2 => fs.symlink("/", "/etc/value", one).is_ok(),
+                3 => fs.hardlink("/", one, "/", two, false).is_ok(),
+                4 => fs.unlink("/", one, false).is_ok(),
+                5 => fs.unlink("/", one, true).is_ok(),
+                _ => fs.rename("/", one, "/", two).is_ok(),
+            };
+            succeeded[kind] += usize::from(done);
+            if step % 997 == 0 {
+                fs.reclaim_unreferenced_nodes();
+            }
+            let mut kept = fs.index.take().expect("single operations keep the index");
+            let mut rebuilt = fs.build_index();
+            // Trailing inodes without names may or may not have a slot yet.
+            let slots = kept.paths.len().max(rebuilt.paths.len());
+            kept.paths.resize_with(slots, Vec::new);
+            rebuilt.paths.resize_with(slots, Vec::new);
+            assert_eq!(kept, rebuilt, "step {step}: {kind} {one} {two}");
+            fs.index.replace(Some(kept));
+        }
+        assert!(succeeded.iter().all(|count| *count > 20), "{succeeded:?}");
     }
     #[test]
     fn unlinked_nodes_are_reclaimed_while_pinned_nodes_stay_alive() {

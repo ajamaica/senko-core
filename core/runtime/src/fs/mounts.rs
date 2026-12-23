@@ -460,6 +460,7 @@ impl Rootfs {
             let directory = self.mounts.directories.remove(&mount).unwrap();
             self.names.retain(|path, _| !contains(&directory.prefix, path));
             self.cookies.retain(|path, _| !contains(&directory.prefix, path));
+            self.invalidate_index();
             let nodes: Vec<_> = self.mounts.owners.iter().filter_map(|(node, owner)| (*owner == mount).then_some(*node)).collect();
             for id in nodes {
                 if let Contents::File(bytes) = &self.nodes[id].contents {
