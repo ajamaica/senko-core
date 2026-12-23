@@ -139,6 +139,8 @@ pub struct Rootfs {
     mounts: mounts::Mounts,
     leases: BTreeMap<usize, Weak<InodeLease>>,
     index: RefCell<Option<FsIndex>>,
+    /// Files whose contents the runtime writes at each open, such as /proc/meminfo, by inode.
+    generated: BTreeMap<usize, &'static str>,
 }
 impl Rootfs {
     pub(crate) fn native_stub(&mut self, path: &str) -> Result<String> {
@@ -184,6 +186,7 @@ impl Rootfs {
             mounts: mounts::Mounts::default(),
             leases: BTreeMap::new(),
             index: RefCell::new(None),
+            generated: BTreeMap::new(),
         };
         fs.insert("/".into(), Node::new(Contents::Dir, 0o40755)).map_err(|_| Error::Limit("rootfs entries"))?;
         if !std::fs::symlink_metadata(path).map_err(|e| Error::Io(e.to_string()))?.is_dir() {
@@ -241,6 +244,7 @@ impl Rootfs {
             self.used = self.used.saturating_sub(self.nodes[id].contents_len());
             self.nodes[id] = Node::new(Contents::File(Data::empty()), 0o100600);
             self.leases.remove(&id);
+            self.generated.remove(&id);
             self.file_pages.retain(|(node, _), _| *node != id);
             self.mounts.free.push(id);
         }
@@ -274,6 +278,55 @@ impl Rootfs {
         self.index_add(&path, id);
         self.names.insert(path, id);
         Ok(id)
+    }
+    /// Add read-only files whose contents `set_generated` supplies when they are opened. A name the
+    /// guest already uses stays as it is, and so does a rootfs without the directory.
+    pub(crate) fn add_generated(&mut self, paths: &[&'static str]) {
+        // They are not saved, so adding them is not a change to save either.
+        let dirty = self.dirty;
+        for path in paths {
+            let parent = path.rsplit_once('/').map_or("/", |(parent, _)| parent);
+            let usable = self.lookup("/", parent, false).is_ok_and(|id| matches!(self.nodes[id].contents, Contents::Dir));
+            if usable
+                && self.mount_for(path).is_none()
+                && !self.names.contains_key(*path)
+                && let Ok(id) = self.insert((*path).into(), Node::new(Contents::File(Data::empty()), 0o100444))
+            {
+                self.generated.insert(id, path);
+            }
+        }
+        self.dirty = dirty;
+    }
+    pub(crate) fn generated(&self, id: usize) -> Option<&'static str> {
+        self.generated.get(&id).copied()
+    }
+    pub(crate) fn set_generated(&mut self, id: usize, contents: String) {
+        self.used = self.used - self.nodes[id].contents_len() + contents.len();
+        self.nodes[id].contents = Contents::File(contents.into_bytes().into());
+        self.nodes[id].mtime = now();
+        self.nodes[id].ctime = self.nodes[id].mtime;
+        self.refresh_file_pages(id);
+    }
+    /// Room on the volume behind inode `id`, as (total, free) bytes: the store's or mounted folder's
+    /// volume, or the byte budget of a filesystem held in memory.
+    pub(crate) fn space(&self, id: usize) -> Result<(u64, u64)> {
+        let directory = match self.mounts.owners.get(&id) {
+            Some(mount) => Some(self.mounts.source(*mount)),
+            None => self.store.as_ref().map(store::Store::directory),
+        };
+        let Some(directory) = directory else {
+            return Ok((self.budget as u64, self.budget.saturating_sub(self.used) as u64));
+        };
+        let volume = rustix::fs::statvfs(directory).map_err(|_| -5i64)?;
+        Ok((volume.f_blocks.saturating_mul(volume.f_frsize), volume.f_bavail.saturating_mul(volume.f_frsize)))
+    }
+    /// The mounted folders this view sees, as (target, read-only).
+    pub(crate) fn mounted(&self) -> Vec<(String, bool)> {
+        self.mounts.bindings().filter(|(target, _)| self.ensure_visible(target).is_ok()).map(|(t, r)| (t.to_owned(), r)).collect()
+    }
+    /// Names in use and the most there can be.
+    pub(crate) fn entries_used(&self) -> (u64, u64) {
+        (self.names.len() as u64, MAX_ENTRIES as u64)
     }
     fn import_dir(
         &mut self,
@@ -1121,6 +1174,7 @@ impl Rootfs {
             mounts: mounts::Mounts::default(),
             leases: BTreeMap::new(),
             index: RefCell::new(None),
+            generated: BTreeMap::new(),
         };
         for path in ["/", "/tmp", "/etc"] {
             fs.insert(path.into(), Node::new(Contents::Dir, 0o40755)).unwrap();

@@ -256,6 +256,7 @@ impl Machine {
             linux: Some(linux::Linux::new_shared(filesystem, brk, input).with_exe(exe)),
         };
         machine.register_builtins()?;
+        machine.register_proc_files();
         Ok(machine)
     }
     /// Commit prior filesystem changes, including after cancellation or failure.

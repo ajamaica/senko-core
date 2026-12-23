@@ -33,6 +33,11 @@ CASES = [
     ("guest-exit", 'exit 42', 42, b""),
     ("missing-file", 'cat /missing >/dev/null 2>&1; printf "%s\\n" "$?"', 0, b"1\n"),
     ("new-session", 'test ! -e /tmp/result && printf "clean\\n"', 0, b"clean\n"),
+    ("proc-meminfo", "free | awk '/^Mem:/ {print $2}'; awk '/^MemTotal:/ {print $2, $3}' /proc/meminfo", 0, b"65536\n65536 kB\n"),
+    ("proc-files", "grep -c '^processor' /proc/cpuinfo; grep -c ' aes ' /proc/cpuinfo; head -c 5 /proc/stat; echo; cut -d' ' -f1-3 /proc/mounts /proc/self/mounts; ls /proc", 0,
+     b"1\n1\ncpu  \nsenko / senko\nsenko / senko\ncpuinfo\nloadavg\nmeminfo\nmounts\nself\nstat\nuptime\nversion\n"),
+    ("proc-read-only", "echo x 2>/dev/null >/proc/meminfo; test \"$(wc -c </proc/meminfo)\" -gt 100 && echo ok", 0, b"ok\n"),
+    ("statfs", "df -P /tmp | awk 'NR==2 {print $1, $6, ($2 > 0 && $4 >= 0)}'", 0, b"senko / 1\n"),
     # The senko-hash built-in replaces the guest process with host Rust; its output
     # must match coreutils exactly, through a pipe and a file, for sha256 and sha512.
     ("builtin-hash-stdin", 'printf abc | senko-hash', 0, b"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad  -\n"),

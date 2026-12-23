@@ -185,6 +185,10 @@ thread group, writable file-backed shared mappings, mremap, inotify, full metada
 and exclusive epoll wakeups need further work.
 O_PATH descriptors support stat, `*at` lookups and paths through `/proc/self/fd/N`, which
 resolve to the file the descriptor holds. `/proc/self/exe` links to the running program.
+`/proc` otherwise holds only `cpuinfo`, `loadavg`, `meminfo`, `mounts`, `self/mounts`,
+`stat`, `uptime` and `version` (`src/procfs.rs`): read-only files written at each open and
+never saved. There are no per-process entries, so `ps` and `top` find nothing. statfs
+reports the volume holding the store or the mounted folder.
 
 ## Shared mobile interface
 
