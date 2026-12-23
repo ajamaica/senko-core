@@ -7,6 +7,8 @@ pub(crate) mod builtins;
 mod native;
 #[path = "poll.rs"]
 mod poll;
+#[path = "procfs.rs"]
+mod procfs;
 use crate::{
     Access, Error, Machine,
     fs::{Contents, Rootfs},
@@ -1019,6 +1021,36 @@ impl Machine {
                 }
                 Ok(0)
             }
+            43 | 44 => {
+                // statfs, fstatfs: what df and installers ask before writing.
+                let id = if n == 43 {
+                    let path = string!(a[0]);
+                    errno!(fs.lookup(&l.cwd, &path, true))
+                } else {
+                    let Kind::File(id) = errno!(l.fd(a[0])).open.borrow().kind else {
+                        return Ok(-38);
+                    };
+                    id
+                };
+                let (total, free) = errno!(fs.space(id));
+                let (names, most) = fs.entries_used();
+                let mut data = [0u8; 120];
+                for (at, value) in [
+                    (0, 0x0102_1994), // f_type: TMPFS_MAGIC, a filesystem without a device
+                    (8, 4096),
+                    (16, total / 4096),
+                    (24, free / 4096),
+                    (32, free / 4096),
+                    (40, most),
+                    (48, most.saturating_sub(names)),
+                    (64, 255), // f_namelen
+                    (72, 4096),
+                ] {
+                    data[at..at + 8].copy_from_slice(&u64::to_le_bytes(value));
+                }
+                self.memory.write_bytes(a[1], &data)?;
+                Ok(0)
+            }
             48 => {
                 let path = string!(a[1]);
                 let base = errno!(l.base(&fs, a[0], &path));
@@ -1206,6 +1238,10 @@ impl Machine {
                 } else {
                     errno!(fs.open(&base, &path, a[2], a[3] as u32 & !*l.umask.borrow())).0
                 };
+                if let Some(name) = fs.generated(id) {
+                    let contents = self.proc_file(l, &fs, name);
+                    fs.set_generated(id, contents);
+                }
                 l.fds.borrow_mut().insert(
                     new,
                     Fd {

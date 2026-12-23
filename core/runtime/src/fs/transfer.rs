@@ -343,6 +343,7 @@ impl Rootfs {
         self.dirty = true;
         for id in released {
             self.leases.remove(&id);
+            self.generated.remove(&id);
             self.file_pages.retain(|(node, _), _| *node != id);
         }
         for id in changed_ids {

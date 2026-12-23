@@ -126,7 +126,8 @@ impl Rootfs {
     fn encode(&self, output: impl Write, store: Option<&Store>) -> io::Result<BTreeSet<String>> {
         let mut out = HashedWriter { inner: output, hash: Sha256::new() };
         let mut objects = BTreeSet::new();
-        let names: BTreeMap<_, _> = self.names.iter().filter(|(path, _)| !path.starts_with('\0')).collect();
+        let names: BTreeMap<_, _> =
+            self.names.iter().filter(|(path, id)| !path.starts_with('\0') && !self.generated.contains_key(id)).collect();
         let reachable: BTreeSet<_> = names.values().map(|id| **id).collect();
         let ids: BTreeMap<_, _> = reachable.iter().enumerate().map(|(new, old)| (*old, new as u32)).collect();
         out.write_all(if store.is_some() { OBJECT_MAGIC } else { MAGIC })?;
@@ -203,6 +204,7 @@ impl Rootfs {
             mounts: mounts::Mounts::default(),
             leases: BTreeMap::new(),
             index: RefCell::new(None),
+            generated: BTreeMap::new(),
         };
         for _ in 0..count {
             let kind = input.array::<1>()?[0];
@@ -323,6 +325,9 @@ pub(super) fn valid_path(path: &str) -> bool {
             && path[1..].split('/').all(|p| !p.is_empty() && p != "." && p != ".." && p.len() <= 255)
 }
 impl Store {
+    pub(super) fn directory(&self) -> &Path {
+        &self.directory
+    }
     pub(super) fn objects_directory(&self) -> PathBuf {
         self.directory.join("objects")
     }
@@ -547,6 +552,39 @@ mod tests {
             fs.encode(&mut bytes, None).unwrap();
             assert!(Rootfs::decode(bytes.as_slice(), 4096, None).is_err(), "path {path}");
         }
+    }
+    #[test]
+    fn generated_files_are_read_only_and_never_saved() {
+        let temp = Directory::new();
+        let (source, store) = (temp.0.join("source"), temp.0.join("store"));
+        std::fs::create_dir_all(source.join("proc")).unwrap();
+        std::fs::write(source.join("proc/kept"), b"guest's own").unwrap();
+        let mut fs = Rootfs::persistent(&source, &store, 4096).unwrap();
+        fs.add_generated(&["/proc/one", "/proc/kept", "/missing/two"]);
+        assert!(!fs.dirty);
+        let id = fs.lookup("/", "/proc/one", true).unwrap();
+        fs.set_generated(id, "first".into());
+        fs.set_generated(id, "second".into());
+        assert_eq!((fs.file(id).unwrap(), fs.used, fs.dirty), (&b"second"[..], 6, false));
+        assert_eq!(fs.open("/", "/proc/one", 1, 0), Err(-13));
+        assert_eq!(fs.truncate(id, 0), Err(-13));
+        let kept = fs.lookup("/", "/proc/kept", true).unwrap();
+        assert_eq!((fs.generated(id), fs.generated(kept)), (Some("/proc/one"), None));
+        assert_eq!(fs.lookup("/", "/missing/two", true), Err(-2));
+        let (total, free) = fs.space(id).unwrap();
+        assert!(total >= free && free > 0);
+        fs.mkdir("/", "/proc/directory", 0o755).unwrap();
+        fs.checkpoint().unwrap();
+        drop(fs);
+        let mut fs = Rootfs::persistent(&source, &store, 4096).unwrap();
+        assert!(fs.lookup("/", "/proc/one", true).is_err() && fs.lookup("/", "/proc/directory", true).is_ok());
+        // A removed one is an ordinary name again, and its inode is not generated once reused.
+        fs.add_generated(&["/proc/one"]);
+        fs.unlink("/", "/proc/one", false).unwrap();
+        fs.reclaim_unreferenced_nodes();
+        let (id, _) = fs.open("/", "/proc/one", 0x41, 0o644).unwrap();
+        assert_eq!(fs.write(id, 0, b"mine"), Ok(4));
+        assert_eq!(fs.generated(id), None);
     }
     #[test]
     fn restart_lock_failure_retry_and_corruption_do_not_erase_data() {

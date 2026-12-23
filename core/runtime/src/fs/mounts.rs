@@ -35,6 +35,16 @@ pub(super) struct Mounts {
     /// Each confined view's policy, by namespace (`confine.rs`). Set once by the host.
     pub policies: BTreeMap<u64, Rc<super::confine::Confinement>>,
 }
+impl Mounts {
+    /// The host folder behind mount `mount`, which owns at least one inode.
+    pub(super) fn source(&self, mount: u64) -> &Path {
+        &self.directories[&mount].source
+    }
+    /// The active view's mounts, as (target, read-only).
+    pub(super) fn bindings(&self) -> impl Iterator<Item = (&str, bool)> {
+        self.namespaces.get(&self.active).into_iter().flatten().map(|binding| (binding.target.as_str(), binding.read_only))
+    }
+}
 fn contains(parent: &str, path: &str) -> bool {
     path == parent || path.strip_prefix(parent).is_some_and(|rest| rest.starts_with('/'))
 }
@@ -328,6 +338,9 @@ impl Rootfs {
         self.ensure_confined_inode_writable(id, true)
     }
     fn ensure_mount_writable(&self, id: usize) -> Result<()> {
+        if self.generated.contains_key(&id) {
+            return Err(-13);
+        }
         let Some(mount) = self.mounts.owners.get(&id) else {
             return Ok(());
         };
