@@ -10,6 +10,7 @@
     {"id": "pipeline-sort-50k", "group": "shell", "command": "seq 1 50000 | sort -n | tail -1", "about": "Three processes, 64 KiB pipes and sort's qsort over 50k lines."},
     {"id": "grep-r-etc", "group": "shell", "command": "grep -r . /etc | wc -l", "about": "Many small file opens and reads through the guest filesystem."},
     {"id": "find-usr", "group": "shell", "command": "find /usr -type f | wc -l", "about": "Directory enumeration and stat over the rootfs."},
+    {"id": "small-files-2k", "group": "io", "command": "mkdir /tmp/sf; i=0; while [ $i -lt 2000 ]; do echo x >/tmp/sf/$i; [ -s /tmp/sf/$i ]; i=$((i+1)); done; ls /tmp/sf | wc -l; rm -r /tmp/sf", "about": "Create, write and stat 2,000 small files, then delete them: per-file cost of the guest filesystem."},
     {"id": "write-read-16m", "group": "io", "command": "dd if=/dev/zero of=/tmp/bench.bin bs=1M count=16 2>/dev/null; wc -c < /tmp/bench.bin; rm -f /tmp/bench.bin", "about": "16 MiB written then read back through the file store."},
     {"id": "sha256-8m", "group": "io", "command": "head -c 8388608 /dev/zero | sha256sum | cut -c1-8", "about": "Busybox SHA-256 over 8 MiB: tight scalar integer code."},
     {"id": "gzip-4m", "group": "io", "command": "head -c 4194304 /dev/urandom | gzip -1 | wc -c | cut -c1-2", "about": "Deflate over 4 MiB of random bytes (output length is not stable, only its prefix)."},
