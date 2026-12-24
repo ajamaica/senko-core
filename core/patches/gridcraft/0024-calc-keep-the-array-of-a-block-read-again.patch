@@ -1,0 +1,251 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Wed, 23 Dec 2026 22:00:20 -0600
+Subject: [PATCH 24/24] calc: a pass keeps the array of a block that is read
+ again
+
+Every formula that reads a block as an array copied it out of the sheet:
+a column of 5,000 VLOOKUPs into a table of 50,000 rows by two columns made
+500 million copies of a value for one recalculation, and took 25 s at
+opt-level 1. The workbook does not change during a pass, so the pass keeps
+the array of a block the second time it is asked for and hands the same
+array to the lookups that follow. A block read once (each formula of a
+running total has its own) is not kept, at most 2,000,000 cells are, and
+nothing is kept after a circular reference was met or on a sheet with
+spilled cells, where a later array formula of the pass could change what
+the block holds. Calc::last_range_cells counts the cells copied, for the
+test.
+---
+ crates/calc/src/eval.rs    | 16 +++++++++-
+ crates/calc/src/recalc.rs  | 65 +++++++++++++++++++++++++++++++++++++-
+ crates/engine/src/tests.rs | 39 +++++++++++++++++++++++
+ 3 files changed, 118 insertions(+), 2 deletions(-)
+
+diff --git a/crates/calc/src/eval.rs b/crates/calc/src/eval.rs
+index ae2439c8..587a7a6c 100644
+--- a/crates/calc/src/eval.rs
++++ b/crates/calc/src/eval.rs
+@@ -71,6 +71,15 @@ pub trait Host {
+     fn used_range(&mut self, sheet: usize) -> Option<RangeRef> {
+         self.workbook().sheet(sheet).and_then(|s| s.used_range())
+     }
++    /// A block's array from an earlier read by this evaluation, when the host kept it
++    /// ([`keep_range_array`](Self::keep_range_array)) and it is still what a new read would give.
++    fn kept_range_array(&mut self, _sheet: usize, _range: RangeRef) -> Option<Value> {
++        None
++    }
++    /// Offers the host a block's array to keep for later reads of the same block. A host that
++    /// works many formulas out against an unchanging workbook can keep it, so that a column of
++    /// lookups into one table copies the table out of the sheet once, not once per lookup.
++    fn keep_range_array(&mut self, _sheet: usize, _range: RangeRef, _array: &Value) {}
+     /// Calls `f` on each stored value of a block, row-major (formula cells evaluated first),
+     /// until `f` returns false. `false` when this host can't (callers use `range_values`).
+     fn visit_range(&mut self, _sheet: usize, _range: RangeRef, _f: &mut dyn FnMut(&Value) -> bool) -> bool {
+@@ -155,8 +164,13 @@ impl<'h> Evaluator<'h> {
+         if (h as u64) * (w as u64) > MAX_CELLS {
+             return Value::Error(CellError::Num);
+         }
++        if let Some(kept) = self.host.kept_range_array(a.sheet, range) {
++            return kept;
++        }
+         let data = self.host.range_values(a.sheet, range);
+-        Array::new(h, w, data).map(Value::from).unwrap_or(Value::Error(CellError::Value))
++        let array = Array::new(h, w, data).map(Value::from).unwrap_or(Value::Error(CellError::Value));
++        self.host.keep_range_array(a.sheet, range, &array);
++        array
+     }
+ 
+     /// Trims the bottom/right of an area to the sheet's used range (keeps the top-left so
+diff --git a/crates/calc/src/recalc.rs b/crates/calc/src/recalc.rs
+index f8f3f7c1..5cfe7f84 100644
+--- a/crates/calc/src/recalc.rs
++++ b/crates/calc/src/recalc.rs
+@@ -365,14 +365,32 @@ pub struct Calc {
+     /// Cells whose formulas have errors from cycles.
+     pub circular: Vec<Key>,
+     pub last_recalc_cells: usize,
++    /// How many cells the last recalculation copied out of sheets to make the arrays its
++    /// formulas read (a lookup's table, an array argument).
++    pub last_range_cells: u64,
+ }
+ 
+ impl Default for Calc {
+     fn default() -> Self {
+-        Calc { graph: Graph::default(), rng: 0x9E37_79B9_7F4A_7C15, fixed_now: None, circular: vec![], last_recalc_cells: 0 }
++        Calc { graph: Graph::default(), rng: 0x9E37_79B9_7F4A_7C15, fixed_now: None, circular: vec![], last_recalc_cells: 0, last_range_cells: 0 }
+     }
+ }
+ 
++/// The smallest block worth keeping: below it, copying is as cheap as looking it up.
++const KEPT_MIN_CELLS: usize = 256;
++/// Most cells kept in one pass, so a pass that reads many large blocks stays within memory.
++const KEPT_MAX_CELLS: usize = 2_000_000;
++
++/// The arrays of the blocks a pass read more than once. A block asked for a second time is
++/// kept, so a column of lookups into one table copies it twice and then shares it, while a
++/// column of formulas that each read their own block (`A$1:A1`, `A$1:A2`, ...) keeps nothing.
++#[derive(Default)]
++struct KeptRanges {
++    asked: HashSet<(usize, RangeRef)>,
++    arrays: HashMap<(usize, RangeRef), Value>,
++    cells: usize,
++}
++
+ struct PassHost<'a> {
+     wb: &'a Workbook,
+     exprs: &'a HashMap<Key, std::sync::Arc<Expr>>,
+@@ -384,6 +402,10 @@ struct PassHost<'a> {
+     /// Used range per sheet: the workbook doesn't change during a pass, and working it out walks
+     /// every row, so once per sheet rather than once per range read.
+     used: HashMap<usize, Option<RangeRef>>,
++    /// Cells copied out of sheets by `range_values`.
++    range_cells: u64,
++    /// Arrays of blocks read more than once in this pass (see `keep_range_array`).
++    kept: KeptRanges,
+     rng: &'a mut u64,
+     now: f64,
+     cycle: bool,
+@@ -541,6 +563,7 @@ impl Host for PassHost<'_> {
+     fn range_values(&mut self, sheet: usize, range: RangeRef) -> Vec<Value> {
+         let (h, w) = (range.height() as usize, range.width() as usize);
+         let mut out = vec![Value::Empty; h * w];
++        self.range_cells += out.len() as u64;
+         let Some(sh) = self.wb.sheet(sheet) else { return out };
+         // Sparse walk: only stored cells; formula cells that are (or were) dirty go through
+         // `compute`, constants are copied straight from the store.
+@@ -622,6 +645,37 @@ impl Host for PassHost<'_> {
+         }
+         true
+     }
++    /// A kept array is what a new read would give for as long as no array formula of this pass
++    /// has spilled on its sheet: constants don't change during a pass, every formula in the block
++    /// was worked out when it was first read and has one result per pass, and
++    /// [`keep_range_array`](Host::keep_range_array) keeps nothing on a sheet with spilled cells.
++    fn kept_range_array(&mut self, sheet: usize, range: RangeRef) -> Option<Value> {
++        if self.kept.arrays.is_empty() || self.spills.keys().any(|k| k.0 == sheet) {
++            return None;
++        }
++        self.kept.arrays.get(&(sheet, range)).cloned()
++    }
++    fn keep_range_array(&mut self, sheet: usize, range: RangeRef, array: &Value) {
++        let Value::Array(a) = array else { return };
++        let cells = a.data.len();
++        if cells < KEPT_MIN_CELLS || self.kept.cells + cells > KEPT_MAX_CELLS {
++            return;
++        }
++        // Kept from the second request on.
++        if self.kept.asked.insert((sheet, range)) {
++            return;
++        }
++        // Not while a circular reference was met (a cell of the block may hold a stand-in
++        // result), and not on a sheet with spilled cells, old or new: an array formula still to
++        // be worked out in this pass may spill other values into the block.
++        let spills =
++            self.wb.sheet(sheet).is_none_or(|sh| !sh.spill.is_empty() || !sh.spill_ranges.is_empty()) || self.spills.keys().any(|k| k.0 == sheet);
++        if self.cycle || spills {
++            return;
++        }
++        self.kept.cells += cells;
++        self.kept.arrays.insert((sheet, range), array.clone());
++    }
+     fn used_range(&mut self, sheet: usize) -> Option<RangeRef> {
+         let wb = self.wb;
+         *self.used.entry(sheet).or_insert_with(|| wb.sheet(sheet).and_then(|s| s.used_range()))
+@@ -833,6 +887,7 @@ impl Calc {
+             let now = self.now();
+             let mut rng = self.rng;
+             let tp = prof_now();
++            let range_cells;
+             let (results, spills, cycles) = {
+                 let mut host = PassHost {
+                     wb,
+@@ -842,6 +897,8 @@ impl Calc {
+                     in_progress: HashSet::default(),
+                     spills: HashMap::default(),
+                     used: HashMap::default(),
++                    range_cells: 0,
++                    kept: Default::default(),
+                     rng: &mut rng,
+                     now,
+                     cycle: false,
+@@ -851,6 +908,7 @@ impl Calc {
+                 for k in &dirty {
+                     host.compute(*k);
+                 }
++                range_cells = host.range_cells;
+                 (host.results, host.spills, host.cycles)
+             };
+             self.rng = rng;
+@@ -859,6 +917,7 @@ impl Calc {
+             }
+             let tw = prof_now();
+             self.last_recalc_cells = results.len();
++            self.last_range_cells = range_cells;
+             self.circular = cycles;
+             // Write back.
+             let mut spill_changes: Vec<Key> = Vec::new();
+@@ -978,6 +1037,8 @@ pub fn evaluate_expr(wb: &Workbook, sheet: usize, at: CellRef, expr: &Expr) -> V
+         in_progress: HashSet::default(),
+         spills: HashMap::default(),
+         used: HashMap::default(),
++        range_cells: 0,
++        kept: Default::default(),
+         rng: &mut rng,
+         now: now_serial(),
+         cycle: false,
+@@ -1231,6 +1292,8 @@ pub(crate) mod tests {
+             in_progress: HashSet::default(),
+             spills: HashMap::default(),
+             used: HashMap::default(),
++            range_cells: 0,
++            kept: Default::default(),
+             rng: &mut rng,
+             now: 0.0,
+             cycle: false,
+diff --git a/crates/engine/src/tests.rs b/crates/engine/src/tests.rs
+index 155fc01a..2dfdc5f7 100644
+--- a/crates/engine/src/tests.rs
++++ b/crates/engine/src/tests.rs
+@@ -2849,3 +2849,42 @@ fn pasted_text_that_does_not_fit_on_the_sheet_is_refused() {
+     assert_eq!(s.execute("edit.paste", json!({"at": "XFC1048575", "text": "a\tb\nc\td"})).unwrap(), json!({"rows": 2, "cols": 2}));
+     assert_eq!((v(&s, "XFC1048575"), v(&s, "XFD1048576")), (Value::text("a"), Value::text("d")));
+ }
++
++#[test]
++fn lookups_into_one_table_read_it_once_per_recalculation() {
++    let mut s = s();
++    let rows: String = (1..=3000).map(|i| format!("{i}\tv{i}\t{}\n", i * 2)).collect();
++    s.execute("edit.paste", json!({"at": "A1", "text": rows})).unwrap();
++    s.execute("cell.set", json!({"cell": "E1", "input": "=VLOOKUP(A1,A:C,3,FALSE)"})).unwrap();
++    s.execute("edit.fillDown", json!({"range": "E1:E300"})).unwrap();
++    s.execute("cell.set", json!({"cell": "F1", "input": "=INDEX(B$1:B$3000,MATCH(A1,A$1:A$3000,0))"})).unwrap();
++    s.execute("edit.fillDown", json!({"range": "F1:F300"})).unwrap();
++    assert_eq!((v(&s, "E300"), v(&s, "F300")), (Value::Number(600.0), Value::text("v300")));
++    // One value of the table changes: all 600 lookups are worked out again. Each used to copy
++    // its whole table out of the sheet (300 × 9,000 cells + 300 × 3,000); now a table is copied
++    // twice at most (the second request keeps it), whatever the number of lookups.
++    s.execute("cell.set", json!({"cell": "C300", "input": "7"})).unwrap();
++    s.execute("cell.set", json!({"cell": "A2", "input": "2"})).unwrap();
++    assert_eq!(v(&s, "E300"), Value::Number(7.0));
++    let d = s.doc().unwrap();
++    assert!(d.calc.last_recalc_cells >= 600, "{}", d.calc.last_recalc_cells);
++    assert!(d.calc.last_range_cells <= 2 * (9000 + 3000), "{} cells copied", d.calc.last_range_cells);
++    // The kept copy is of this recalculation only: the next one reads the new values.
++    s.execute("cell.set", json!({"cell": "C300", "input": "8"})).unwrap();
++    s.execute("cell.set", json!({"cell": "B300", "input": "new"})).unwrap();
++    assert_eq!((v(&s, "E300"), v(&s, "F300")), (Value::Number(8.0), Value::text("new")));
++    // A table with formulas in it gives their new results, and one that reads itself is a
++    // circular reference as before.
++    s.execute("cell.set", json!({"cell": "C10", "input": "=C300*2"})).unwrap();
++    assert_eq!(v(&s, "E10"), Value::Number(16.0));
++    s.execute("cell.set", json!({"cell": "C300", "input": "9"})).unwrap();
++    assert_eq!((v(&s, "E10"), v(&s, "E300")), (Value::Number(18.0), Value::Number(9.0)));
++    s.execute("cell.set", json!({"cell": "C11", "input": "=VLOOKUP(11,A:C,3,FALSE)"})).unwrap();
++    assert_eq!(v(&s, "C11"), Value::Error(gridcraft_core::CellError::Circ));
++    // A dynamic array on the sheet: lookups read what it spills now.
++    s.execute("cell.set", json!({"cell": "H1", "input": "=SEQUENCE(3)"})).unwrap();
++    s.execute("cell.set", json!({"cell": "I1", "input": "=VLOOKUP(3,H1:H3,1,FALSE)+VLOOKUP(2,H1:H3,1,FALSE)+VLOOKUP(1,H1:H3,1,FALSE)"})).unwrap();
++    assert_eq!(v(&s, "I1"), Value::Number(6.0));
++    s.execute("cell.set", json!({"cell": "H1", "input": "=SEQUENCE(3,1,10)"})).unwrap();
++    assert_eq!(v(&s, "I1"), Value::Error(gridcraft_core::CellError::NA));
++}
