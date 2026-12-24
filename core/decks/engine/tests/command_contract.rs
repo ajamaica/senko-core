@@ -374,3 +374,17 @@ fn an_animation_starts_from_an_object_that_exists() {
     run(&mut deck, "animation.timing", json!({"index":0,"trigger":second}));
     assert_eq!(slide(&deck)["animations"][0]["trigger"], second);
 }
+
+#[test]
+fn an_edit_that_would_change_nothing_is_refused() {
+    let (mut deck, first, _) = two_boxes();
+    let table = first;
+    for (id, params, error) in [
+        ("shape.insert", json!({"preset":"rect","rect":[10, 10, 100]}), "`rect` is `[x, y, width, height]` in points."),
+        ("insert.textBox", json!({"text":"x","rect":"10,10,100,50"}), "`rect` is `[x, y, width, height]` in points."),
+        ("comment.add", json!({"text":"  "}), "Write the comment in `text`."),
+        ("arrange.ungroup", json!({"id":table}), "None of these objects is a group."),
+    ] {
+        assert_eq!(refused(&mut deck, id, params.clone()), error, "{id} {params}");
+    }
+}

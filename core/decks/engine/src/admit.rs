@@ -109,6 +109,14 @@ impl Deck {
         if id == "insert.table" && (count("rows") == Some(0) || count("cols") == Some(0)) {
             return Err("A table needs at least one row and one column.".into());
         }
+        if let Some(rect) = params.get("rect").filter(|rect| !rect.is_null())
+            && !rect.as_array().is_some_and(|sides| sides.len() == 4 && sides.iter().all(|side| side.as_f64().is_some_and(f64::is_finite)))
+        {
+            return Err("`rect` is `[x, y, width, height]` in points.".into());
+        }
+        if ["comment.add", "comment.reply"].contains(&id) && params.get("text").and_then(Value::as_str).is_none_or(|text| text.trim().is_empty()) {
+            return Err("Write the comment in `text`.".into());
+        }
         if let Some(trigger) = params.get("trigger").and_then(Value::as_u64).filter(|_| id.starts_with("animation."))
             && u32::try_from(trigger).ok().and_then(|trigger| state.shape(model::ShapeId(trigger))).is_none()
         {
@@ -135,6 +143,9 @@ impl Deck {
             targets = named("id").map_or_else(|| state.selection.shapes.clone(), |one| vec![one]);
         }
         let targets: Vec<&model::Shape> = targets.into_iter().filter_map(|target| state.shape(target)).collect();
+        if id == "arrange.ungroup" && !targets.iter().any(|shape| matches!(shape.kind, model::ShapeKind::Group { .. })) {
+            return Err("None of these objects is a group.".into());
+        }
         if id == "shape.adjust"
             && let Some(index) = count("index")
         {
