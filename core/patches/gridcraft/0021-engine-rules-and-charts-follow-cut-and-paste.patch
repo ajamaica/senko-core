@@ -1,0 +1,100 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Wed, 23 Dec 2026 21:54:37 -0600
+Subject: [PATCH 21/21] engine: rules and charts follow cells moved by cut and
+ paste
+
+A cut and paste rewrote the cell formulas and names that read the moved
+cells, and nothing else: a conditional format or a data validation whose
+formula read them kept the old address and now read empty cells, and a
+chart drawn from them went blank. The paste now runs the same rewrite as
+an inserted or deleted row, which also covers chart series, sparklines and
+the formulas of rules.
+---
+ crates/engine/src/cmd/edit.rs  |  2 +-
+ crates/engine/src/cmd/sheet.rs |  6 +++--
+ crates/engine/src/tests.rs     | 44 ++++++++++++++++++++++++++++++++++
+ 3 files changed, 49 insertions(+), 3 deletions(-)
+
+diff --git a/crates/engine/src/cmd/edit.rs b/crates/engine/src/cmd/edit.rs
+index d3674db6..246bd7cd 100644
+--- a/crates/engine/src/cmd/edit.rs
++++ b/crates/engine/src/cmd/edit.rs
+@@ -1128,7 +1128,7 @@ fn paste_special(s: &mut Session, p: &Json) -> Result<Json> {
+             } else {
+                 gridcraft_formula::adjust::Edit::MoveToSheet { from: src, to_sheet: dest_name, to_row: at.row, to_col: at.col }
+             };
+-            rewrite_all_formulas(&mut cx.wb, &src_sheet_name, &e);
++            super::sheet::rewrite(&mut cx.wb, &src_sheet_name, &e);
+             cx.structural = true;
+         }
+         let end = at.offset_clamped((tiles_r * h) as i64 - 1, (tiles_c * w) as i64 - 1);
+diff --git a/crates/engine/src/cmd/sheet.rs b/crates/engine/src/cmd/sheet.rs
+index cc52563c..af0616e6 100644
+--- a/crates/engine/src/cmd/sheet.rs
++++ b/crates/engine/src/cmd/sheet.rs
+@@ -232,8 +232,10 @@ fn shift_sheet_features(sh: &mut Sheet, axis: Axis, at: u32, count: u32, insert:
+     }
+ }
+ 
+-/// Rewrites every formula reference (and chart series) for a structural edit on `target`.
+-fn rewrite(wb: &mut gridcraft_model::Workbook, target: &str, e: &Edit) {
++/// Rewrites every formula reference (cell formulas, names, chart series, sparklines, and the
++/// formulas of conditional formats and data validations) for a structural edit on `target`, or
++/// for cells moved by a cut and paste.
++pub(crate) fn rewrite(wb: &mut gridcraft_model::Workbook, target: &str, e: &Edit) {
+     super::edit::rewrite_all_formulas(wb, target, e);
+     for si in 0..wb.sheets.len() {
+         let host = wb.sheets.get(si).map(|s| s.name.clone()).unwrap_or_default();
+diff --git a/crates/engine/src/tests.rs b/crates/engine/src/tests.rs
+index ef598223..b5bda350 100644
+--- a/crates/engine/src/tests.rs
++++ b/crates/engine/src/tests.rs
+@@ -2753,3 +2753,47 @@ fn comments_and_links_travel_with_their_rows_in_a_sort() {
+     assert_eq!(got, [("A2", "about pears"), ("B3", "about figs"), ("D2", "beside")].map(|(c, t)| (c.to_string(), t.to_string())));
+     assert_eq!(links(&s), [("A4".to_string(), "https://example.com/apple".to_string())]);
+ }
++
++#[test]
++fn rule_formulas_follow_cells_moved_by_cut_and_paste() {
++    use gridcraft_model::CfRule;
++    let mut s = s();
++    s.execute("range.setValues", json!({"range": "C2", "values": [[10], [60], [70], [20]]})).unwrap();
++    s.execute("range.setValues", json!({"range": "A2", "values": [[1], [2], [3], [4]]})).unwrap();
++    s.execute("home.conditionalFormat", json!({"range": "A2:A5", "rule": {"type": "expression", "formula": "=$C2>50", "preset": "redText"}}))
++        .unwrap();
++    s.execute("data.validation", json!({"range": "E2:E5", "type": "list", "formula1": "=$C$2:$C$5"})).unwrap();
++    s.execute("data.validation", json!({"range": "F2", "type": "list", "formula1": "C2,C3"})).unwrap();
++    s.execute("home.insertSheet", json!({"name": "Other"})).unwrap();
++    s.execute("data.validation", json!({"range": "B1", "type": "custom", "formula1": "=B1<=Sheet1!$C$3"})).unwrap();
++    s.execute("sheet.activate", json!({"sheet": "Sheet1"})).unwrap();
++    s.execute("insert.chart", json!({"range": "C2:C5", "type": "column"})).unwrap();
++    let rules = |s: &Session| -> Vec<String> {
++        let mut out = Vec::new();
++        for sh in s.doc().unwrap().wb.sheets.iter() {
++            out.extend(sh.charts.iter().flat_map(|chart| chart.series.iter().map(|series| format!("chart {}", series.values))));
++            for cf in &sh.cond_formats {
++                if let CfRule::Expression { formula, .. } = &cf.rule {
++                    out.push(format!("{} {formula}", cf.ranges[0].a1()));
++                }
++            }
++            out.extend(sh.validations.iter().map(|dv| format!("{} {}", dv.ranges[0].a1(), dv.f1)));
++        }
++        out
++    };
++    let start = rules(&s);
++    assert_eq!(start, ["chart Sheet1!$C$2:$C$5", "A2:A5 $C2>50", "E2:E5 $C$2:$C$5", "F2 \"C2,C3\"", "B1 B1<=Sheet1!$C$3"]);
++    // The cells the rules and the chart read move three columns right and one row down: so do
++    // their references, as a cell formula's would. The typed list is text and stays as it is.
++    s.execute("edit.cut", json!({"range": "C2:C5"})).unwrap();
++    s.execute("edit.paste", json!({"at": "F3"})).unwrap();
++    assert_eq!(v(&s, "F4"), Value::Number(60.0));
++    assert_eq!(rules(&s), ["chart Sheet1!$F$3:$F$6", "A2:A5 $F3>50", "E2:E5 $F$3:$F$6", "F2 \"C2,C3\"", "B1 B1<=Sheet1!$F$4"]);
++    // The rule still colours the rows whose value, now in column F, is over 50.
++    let d = s.doc().unwrap();
++    let mut cache = crate::cf::CfCache::default();
++    let lit = |cache: &mut crate::cf::CfCache, a: &str| cache.look(&d.wb, 0, CellRef::parse(a).unwrap()).is_some_and(|l| l.style.is_some());
++    assert_eq!([lit(&mut cache, "A2"), lit(&mut cache, "A3"), lit(&mut cache, "A4"), lit(&mut cache, "A5")], [false, true, true, false]);
++    s.execute("edit.undo", json!({})).unwrap();
++    assert_eq!(rules(&s), start);
++}
