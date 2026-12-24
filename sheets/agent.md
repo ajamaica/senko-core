@@ -398,6 +398,11 @@ then the engine.
   spec §5.3), and any command with a `path` parameter (`path`).
 - An edit is all or nothing, one undo step labelled "Senko Edit", 1 to 256 commands. Its
   results are capped at 32 KiB in all (see `edit`).
+  A command that stops it is named by its place in the batch, counted from 1, and its id,
+  before the reason: ``Command 3 of 12 (`cell.set`) failed, so nothing was changed: …`` when it
+  ran and failed, ``Command 3 of 12 (`file.open`) was refused, so nothing was changed: …``
+  when `SS_EDIT` or `SS_PREPARE_EDIT` refused it before any command ran. (`check_edit` says
+  `Command 3: …` and lists every refusal with its 0-based `index`.)
 - Numbers and dates in `cell.set` inputs are typed as in en-US (`1234.5`, `3/15/2023`), even
   though reads show the device's locale. Bulk values go in one `edit.paste {at, text}`.
 

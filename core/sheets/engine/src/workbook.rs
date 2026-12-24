@@ -99,6 +99,17 @@ fn needs_parameters(id: &str) -> Error {
     .because(Reason::Parameters)
 }
 
+/// A batch's command by its place, counted from 1, and its id: "Command 3 of 12 (`cell.set`)".
+fn nth(index: usize, commands: &[Command]) -> String {
+    let id = commands.get(index).map_or("", |c| c.id.as_str());
+    format!("Command {} of {} (`{id}`)", index + 1, commands.len())
+}
+
+/// A refusal of one command of a batch, before any ran, saying which one it was.
+fn at(index: usize, commands: &[Command], error: Error) -> Error {
+    Error { message: format!("{} was refused, so nothing was changed: {}", nth(index, commands), error.message), ..error }
+}
+
 fn guarded<T>(f: impl FnOnce() -> Result<T>) -> Result<T> {
     catch_unwind(AssertUnwindSafe(f)).unwrap_or_else(|_| Err(Error::engine("GridCraft stopped unexpectedly; nothing was changed.")))
 }
@@ -356,7 +367,7 @@ impl SheetsWorkbook {
     fn apply_batch(&mut self, commands: &[Command]) -> Result<(Snapshot, Vec<Value>)> {
         let before = self.snapshot()?;
         let mut results = Vec::with_capacity(commands.len());
-        for c in commands {
+        for (index, c) in commands.iter().enumerate() {
             // A paste of text in a batch is always a text paste: GridCraft's clipboard (in a live
             // editor, the user's copy or cut) is set aside while it runs, so equal text never
             // pastes it, or moves the user's cut cells.
@@ -385,7 +396,7 @@ impl SheetsWorkbook {
                 Ok(value) => results.push(value),
                 Err(error) => {
                     self.restore(before)?;
-                    let message = format!("`{}` failed, so nothing was changed: {}", c.id, error.message);
+                    let message = format!("{} failed, so nothing was changed: {}", nth(index, commands), error.message);
                     return Err(Error { message, ..error });
                 }
             }
@@ -411,7 +422,7 @@ impl SheetsWorkbook {
         if commands.is_empty() || commands.len() > MAX_BATCH {
             return Err(Error::invalid(format!("Send 1 to {MAX_BATCH} commands.")));
         }
-        commands.iter().try_for_each(|c| commands::authorize(&c.id, &c.params))
+        commands.iter().enumerate().try_for_each(|(index, c)| commands::authorize(&c.id, &c.params).map_err(|e| at(index, commands, e)))
     }
 
     /// All commands or none, as one undo step labelled "Senko Edit".
@@ -461,7 +472,9 @@ impl SheetsWorkbook {
         Self::authorize_batch(commands)?;
         let format = self.source_format();
         // A .csv or .tsv keeps its one sheet (agent.md): the prepared bytes hold the active one.
-        if let Some(error) = self.text_format().and_then(|text| commands.iter().find_map(|c| agent::one_sheet_refusal(c, text))) {
+        if let Some(error) = self.text_format().and_then(|text| {
+            commands.iter().enumerate().find_map(|(index, c)| agent::one_sheet_refusal(c, text).map(|e| at(index, commands, e)))
+        }) {
             return Err(error);
         }
         worker::run(|| {

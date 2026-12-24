@@ -53,6 +53,11 @@ fn refused(wb: &mut SheetsWorkbook, batch: Value, reason: &str, needle: &str) {
         let batch: Vec<Command> = serde_json::from_value(batch).expect("a batch");
         let error = wb.edit(revision, &batch).expect_err("the edit ran");
         assert!(error.message.contains(needle), "{commands}: `{}` doesn't say `{needle}`", error.message);
+        assert!(
+            error.message.starts_with("Command ") && error.message.contains(" was refused, so nothing was changed: "),
+            "{commands}: `{}` doesn't say which command",
+            error.message
+        );
     }
     assert_eq!(wb.revision(), revision, "{commands} changed the workbook");
 }
@@ -500,7 +505,7 @@ fn typed_values_become_what_excel_would_make_of_them() {
         ("=1+)", "unexpected `)`"),
     ] {
         let error = edit(&mut wb, json!([set("D6", input)])).expect_err(input);
-        assert!(error.contains("`cell.set` failed") && error.contains(says), "{input}: {error}");
+        assert!(error.contains("Command 1 of 1 (`cell.set`) failed") && error.contains(says), "{input}: {error}");
     }
     assert_eq!(value(&wb, "Sheet1", "D6"), Cell::Empty);
 
@@ -1482,14 +1487,14 @@ fn a_batch_is_all_or_nothing_and_says_which_command_failed() {
     fails(
         &mut wb,
         json!([set("A1", "1"), set("A2", "2"), c("home.fontSize", json!({"range": "A1", "size": -1})), set("A3", "3")]),
-        "`home.fontSize` failed, so nothing was changed",
+        "Command 3 of 4 (`home.fontSize`) failed, so nothing was changed",
     );
     fails(
         &mut wb,
         json!([c("sheet.rename", json!({"sheet": "Calc", "name": "X"})), c("home.insertSheet", json!({"name": "x"}))]),
-        "`home.insertSheet` failed, so nothing was changed",
+        "Command 2 of 2 (`home.insertSheet`) failed, so nothing was changed",
     );
-    fails(&mut wb, json!([set("A1", "1"), set("A2", "=1+")]), "`cell.set` failed, so nothing was changed");
+    fails(&mut wb, json!([set("A1", "1"), set("A2", "=1+")]), "Command 2 of 2 (`cell.set`) failed, so nothing was changed");
     assert_same_workbook(&before, &fingerprint(&wb), "a failed batch");
     // One refused command refuses the batch, and the check lists every refusal with its place.
     let mixed = json!([
