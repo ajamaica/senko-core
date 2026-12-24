@@ -237,3 +237,26 @@ fn ids_survive_a_save_whatever_lengths_the_ops_give() {
     let mut again = DocsDocument::open("again.docx", &saved.bytes, None).expect("reopen");
     assert_eq!(ids(&mut again), edited);
 }
+
+/// E.2: a fence is a fence at any indent. One indented as far as a list item's text (4 spaces
+/// under "1.  ", or under a nested item) belongs to the item: its lines keep their own indent, and
+/// the list goes on after it.
+#[test]
+fn a_fence_in_a_list_item_is_code_and_the_list_goes_on() {
+    let mut document = DocsDocument::create().expect("create");
+    let md = "1. Install:\n\n    ```python\n    def f(x):\n        return x * 2\n    ```\n2. Run it\n   ```\n   f(2)\n   ```\n3. Done\n\n```\nplain\n```\n\n1. New list\n";
+    document.set_markdown(1, md).expect("markdown");
+    let body = &document.document().body;
+    let text = |i: usize| body[i].as_para().expect("paragraph").text.clone();
+    let texts: Vec<String> = (0..body.len()).map(text).collect();
+    assert_eq!(texts, ["Install:", "def f(x):", "    return x * 2", "Run it", "f(2)", "Done", "plain", "New list"]);
+    let list = |i: usize| body[i].as_para().and_then(|p| p.props.numbering).map(|n| n.num);
+    let code = |i: usize| {
+        let p = body[i].as_para().expect("paragraph");
+        p.props.shading == Some(senko_docs_engine::ai::import::CODE_BLOCK_SHADING)
+            && p.runs.iter().all(|r| r.props.font.as_deref() == Some(senko_docs_engine::ai::import::CODE_FONT))
+    };
+    assert!([1, 2, 4, 6].into_iter().all(code) && ![0, 3, 5, 7].into_iter().any(code));
+    assert!(list(0).is_some() && list(0) == list(3) && list(3) == list(5), "one list through the code");
+    assert!(list(7).is_some() && list(7) != list(0), "a fence at the margin closes the list");
+}

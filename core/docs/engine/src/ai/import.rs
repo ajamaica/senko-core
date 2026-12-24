@@ -84,7 +84,7 @@ pub fn allocate_in(numbering: &mut wordcraft_doc::numbering::Numbering, req: Lis
 pub fn starts_with_list_kind(markdown: &str) -> Option<ListKind> {
     let lines = lines(markdown);
     let first = lines.iter().find(|l| !l.iter().all(|c| is_space(*c)))?;
-    if up_to_3_spaces(first).and_then(|s| fence_opener(s, first.len() - s.len())).is_some()
+    if fence_at(first).is_some()
         || up_to_3_spaces(first).and_then(heading_text).is_some()
         || is_page_break(first)
         || up_to_3_spaces(first).is_some_and(|s| s.first() == Some(&'>'))
@@ -384,14 +384,19 @@ impl<'t> BlockParser<'t> {
         let mut i = 0;
         while i < lines.len() {
             let line = &lines[i][..];
-            if let Some(fence) = up_to_3_spaces(line).and_then(|s| fence_opener(s, line.len() - s.len())) {
+            if let Some(fence) = fence_at(line) {
                 self.flush(&mut pending, allocate);
-                self.close_lists();
+                // A fence indented as far as the last item's text is that item's: its lists stay
+                // open, so the next item goes on with its number.
+                let in_item = self.item_text_indent.is_some_and(|indent| indent_width(line) >= indent);
+                if !in_item {
+                    self.close_lists();
+                }
                 i += 1;
                 let mut code_lines: Vec<&[char]> = Vec::new();
                 while i < lines.len() && !is_fence_close(&lines[i], &fence) {
                     let content = &lines[i][..];
-                    let strip = fence.indent.min(content.iter().take_while(|c| **c == ' ').count());
+                    let strip = fence.indent.min(content.iter().take_while(|c| is_space(**c)).count());
                     code_lines.push(&content[strip..]);
                     i += 1;
                 }
@@ -406,7 +411,7 @@ impl<'t> BlockParser<'t> {
                     p.props.indent_left = Some(12.0);
                     p.props.shading = Some(CODE_BLOCK_SHADING);
                     p.props.space_after = Some(if idx + 1 == total { 6.0 } else { 0.0 });
-                    self.append_block(Block::Para(p));
+                    self.blocks.push(Block::Para(p));
                 }
                 i += 1;
                 continue;
@@ -648,8 +653,16 @@ fn fence_opener(s: &[char], indent: usize) -> Option<Fence> {
     (count >= 3).then_some(Fence { mark, count, indent })
 }
 
+/// The fence a line opens, after any indent: in a list item a fence is indented as far as the
+/// item's text, which is often 4 spaces or more.
+fn fence_at(line: &[char]) -> Option<Fence> {
+    let s = trimmed_leading(line);
+    fence_opener(s, line.len() - s.len())
+}
+
 fn is_fence_close(line: &[char], fence: &Fence) -> bool {
-    up_to_3_spaces(line).is_some_and(|s| s.len() >= fence.count && s.iter().all(|c| *c == fence.mark))
+    let s = trimmed_leading(line);
+    s.len() >= fence.count && s.iter().all(|c| *c == fence.mark)
 }
 
 // MARK: Inline text (rule 3)
