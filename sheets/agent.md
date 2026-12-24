@@ -565,6 +565,14 @@ edit included):
 - `preview` is the top-left 5 rows by 4 columns of the first range of the first changed sheet
   (display texts in the session locale, each at most 40 characters: a longer one keeps 39 and
   ends in `…`), for the card; absent when no cell changed.
+- **A `.csv` or `.tsv` file** holds one sheet's values as text. When the changes include
+  something it won't hold, `notSaved` lists what, once each, and `summary` ends with the same
+  list: `This is a .csv file, which holds one sheet's values as text. Not kept when it is saved:
+  formulas (saved as their values), cell formats.` The entries are `formulas (saved as their
+  values)`, `cell formats`, the `also` names (but `visibility`), `comments and notes`, `links`
+  and `defined names`. The edit still runs and its values are saved; hosts pass `summary` to
+  the model as it is, so the agent learns it from the edit's result. `notSaved` is absent for
+  every other file, and when only values changed.
 - `before` equal to now's revision, with nothing pending, is `"changed": false` and `"summary":
   "Nothing changed."`.
 - **Stale.** Senko keeps the last 32 revisions of a session. `before` older than that, 0, or

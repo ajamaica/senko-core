@@ -1447,6 +1447,43 @@ fn csv_and_tsv_hold_one_sheet_and_say_what_they_drop() {
     assert!(text.starts_with("Region,Product,Units,Price,Revenue,2") && text.contains("\nNorthwest,Tea,10,$2.50,$25.00"), "{text}");
     file.commit_edit(revision).expect("commit");
     assert_eq!(show(&value(&file, "Data", "A2")), "\"Northwest\"");
+    // The edit's summary says what of it the text file won't hold.
+    let summary = ask(&file, json!({"op": "summarize", "before": revision}));
+    assert_eq!(summary["notSaved"], json!(["formulas (saved as their values)"]), "{summary}");
+    assert!(
+        summary["summary"].as_str().is_some_and(|text| text.ends_with(
+            " This is a .csv file, which holds one sheet's values as text. Not kept when it is saved: formulas (saved as their values)."
+        )),
+        "{summary}"
+    );
+    let revision = file.revision();
+    must(
+        &mut file,
+        json!([
+            set("A3", "Southeast"),
+            c("home.bold", json!({"range": "A1:E1", "on": true})),
+            c("home.columnWidth", json!({"cols": "A", "width": 200})),
+            c("insert.chart", json!({"range": "B1:C11", "type": "column"})),
+            c("home.conditionalFormat", json!({"range": "C2:C11", "type": "colorScale"})),
+            c("review.newNote", json!({"cell": "B1", "text": "Kept?"})),
+            c("insert.link", json!({"cell": "A2", "target": "https://example.com"})),
+            c("formulas.defineName", json!({"name": "Units", "refersTo": "=Data!$C$2:$C$11"})),
+        ]),
+    );
+    let summary = ask(&file, json!({"op": "summarize", "before": revision}));
+    assert_eq!(
+        summary["notSaved"],
+        json!(["cell formats", "column widths", "charts", "conditional formats", "comments and notes", "links", "defined names"]),
+        "{summary}"
+    );
+    // Values alone are all kept, and a workbook file keeps everything: nothing to say.
+    let revision = file.revision();
+    must(&mut file, json!([set("A4", "Far East"), set("C4", "31")]));
+    let summary = ask(&file, json!({"op": "summarize", "before": revision}));
+    assert!(summary.get("notSaved").is_none() && !summary["summary"].as_str().unwrap_or_default().contains("csv"), "{summary}");
+    let revision = wb.revision();
+    must(&mut wb, json!([c("home.bold", json!({"range": "A1:E1", "on": false})), set("F1", "=1+1")]));
+    assert!(ask(&wb, json!({"op": "summarize", "before": revision})).get("notSaved").is_none());
 }
 
 // ------------------------------------------------------------------------------------- history

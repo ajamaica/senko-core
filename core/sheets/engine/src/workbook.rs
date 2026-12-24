@@ -616,7 +616,7 @@ impl SheetsWorkbook {
                     agent::Request::Summarize(before) => {
                         let chain = self.since(*before)?;
                         let chain: Vec<&Workbook> = chain.iter().map(|wb| &**wb).collect();
-                        Ok(agent::summarize(&chain, *before, self.revision, self.is_pending(), &self.locale))
+                        Ok(agent::summarize(&chain, *before, self.revision, self.is_pending(), &self.locale, self.text_format()))
                     }
                 }
             })

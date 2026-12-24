@@ -870,6 +870,36 @@ fn also(before: &Sheet, after: &Sheet) -> Vec<&'static str> {
     out
 }
 
+/// What of a sheet's changes a `.csv` or `.tsv` file won't hold, added to `lost` once each: the
+/// file is the sheet's values as text, so a formula is saved as its value and everything that is
+/// not a value is left out. A number keeps the text its format shows (a date, a price) where
+/// that reads back as the same number, so number formats are not counted apart from the others.
+fn not_saved(before: &Sheet, after: &Sheet, differing: &[CellRef], also: &[&'static str], lost: &mut Vec<&'static str>) {
+    let mut add = |what: &'static str| {
+        if !lost.contains(&what) {
+            lost.push(what);
+        }
+    };
+    if differing.iter().any(|at| after.cell(*at).is_some_and(|c| c.formula.is_some())) {
+        add("formulas (saved as their values)");
+    }
+    if differing.iter().any(|at| after.style_id(*at) != before.style_id(*at)) {
+        add("cell formats");
+    }
+    for what in also {
+        // Whether a sheet is shown is the app's to keep, and a text file's one sheet always is.
+        if *what != "visibility" {
+            add(what);
+        }
+    }
+    if before.comments != after.comments {
+        add("comments and notes");
+    }
+    if before.hyperlinks != after.hyperlinks {
+        add("links");
+    }
+}
+
 /// One changed sheet, for the reply and the sentence.
 struct Change<'a> {
     index: Option<usize>,
@@ -946,12 +976,14 @@ fn origins(chain: &[&Workbook]) -> Vec<Option<usize>> {
 /// `summarize`: what changed between the first workbook of `chain` (revision `from`) and the last
 /// (now), through every kept revision between them: sheets added, removed, renamed or edited,
 /// with their changed cells as ranges; other sheet and workbook changes by name; one sentence;
-/// and the card's preview.
-pub fn summarize(chain: &[&Workbook], from: u64, revision: u64, pending: bool, locale: &SheetLocale) -> Json {
+/// and the card's preview. For a workbook saved back as a text file (`text_format`: `csv` or
+/// `tsv`), also what of those changes the file won't hold ([`not_saved`]).
+pub fn summarize(chain: &[&Workbook], from: u64, revision: u64, pending: bool, locale: &SheetLocale, text_format: Option<&str>) -> Json {
     let (before, after) = (chain[0], chain[chain.len() - 1]);
     let origin = origins(chain);
     let empty = CellStore::new();
     let mut changes: Vec<Change> = Vec::new();
+    let mut lost: Vec<&'static str> = Vec::new();
     for (index, (sheet, old)) in after.sheets.iter().zip(&origin).enumerate() {
         let old = old.map(|i| &*before.sheets[i]);
         if old.is_some_and(|o| std::ptr::eq(o, &**sheet)) {
@@ -963,8 +995,12 @@ pub fn summarize(chain: &[&Workbook], from: u64, revision: u64, pending: bool, l
                 Change { index: Some(index), name: &sheet.name, was: None, kind: "added", ranges, cells, also: Vec::new() }
             }
             Some(old) => {
-                let (ranges, cells) = rectangles(sheet.cells.diff(&old.cells));
+                let differing = sheet.cells.diff(&old.cells);
                 let also = also(old, sheet);
+                if text_format.is_some() {
+                    not_saved(old, sheet, &differing, &also, &mut lost);
+                }
+                let (ranges, cells) = rectangles(differing);
                 let was = (old.name != sheet.name).then_some(old.name.as_str());
                 if ranges.is_empty() && also.is_empty() && was.is_none() {
                     continue;
@@ -1006,7 +1042,16 @@ pub fn summarize(chain: &[&Workbook], from: u64, revision: u64, pending: bool, l
         });
     }
     let changed = !sentences.is_empty();
-    let summary = if changed { format!("{}.", sentences.join(". ")) } else { "Nothing changed.".to_string() };
+    let mut summary = if changed { format!("{}.", sentences.join(". ")) } else { "Nothing changed.".to_string() };
+    if text_format.is_some() && workbook.contains(&"defined names") {
+        lost.push("defined names");
+    }
+    if let Some(format) = text_format.filter(|_| !lost.is_empty()) {
+        summary.push_str(&format!(
+            " This is a .{format} file, which holds one sheet's values as text. Not kept when it is saved: {}.",
+            lost.join(", ")
+        ));
+    }
 
     let mut out = json!({
         "before": from,
@@ -1018,6 +1063,9 @@ pub fn summarize(chain: &[&Workbook], from: u64, revision: u64, pending: bool, l
         "workbook": workbook,
         "summary": summary,
     });
+    if !lost.is_empty() {
+        out["notSaved"] = json!(lost);
+    }
     if let Some((index, first)) = changes.iter().find_map(|c| c.index.zip(c.ranges.first())) {
         let sheet = &after.sheets[index];
         let end =
