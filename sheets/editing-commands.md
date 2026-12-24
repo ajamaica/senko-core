@@ -376,6 +376,7 @@ The commands take GridCraft's model unit for sizes and offsets: 1/96 inch, point
 | One series' colour | `chart.formatSelection` | `{chart, series: index, color: "#RRGGBB"}` | `{"chart"}` |
 | A series' fill | `chart.shapeFill` | `{chart, series?, color: "#RRGGBB"}` (or `{kind: "shape", id?, color}` for a drawn shape) | `{"chart"}` |
 | A drawn shape's outline | `chart.shapeOutline` | `{kind: "shape", id?, color: "#RRGGBB"}` (shapes only; no chart form) | — |
+| Resize the values block | `chart.setValuesRange` | `{chart, range: "B2:C9"}`: the block every series' values come from, one column or row per series, on the data's sheet | `{"chart", "values": "Sheet1!B2:C9"}`. Series names and category labels that line up follow the block, and series keep their formatting. Refused (`engine`) for text that is no range, a range on another sheet, and a chart whose series are not one block of cells. Golden case: `edit/chart values range`. |
 | Move to another sheet or cell | `chart.move` | `{chart, sheet?: name, at?: "B2"}`, with the chart's sheet active (GridCraft looks for `chart` there) | — |
 | Delete | `chart.delete` | `{chart}` | — |
 
@@ -441,6 +442,8 @@ their codes and have none.
 | `empty_filter` | a filter that selects no item | |
 | `cannot_group` | grouping a field that isn't numbers or dates | |
 | `bad_formula` | a calculated field's formula doesn't work | show the message under the field |
+| `no_value_cell` | `pivot.showDetails` on a cell that is no value, subtotal or grand total of a report | say so; nothing to list |
+| `details_off` | `pivot.showDetails` while the PivotTable's Enable show details option is off | offer to turn it on (`pivot.options`) |
 | `protected` | the sheet or workbook is protected | |
 | `bad_param` | an unknown function, order, layout, `showAs` or other parameter value | |
 | `other` | anything else GridCraft refuses | show the message |
@@ -476,9 +479,74 @@ sheet) emptied: a field named `protected` that isn't in the source is `bad_field
 | Refresh one | `pivot.refresh` | `{pivot, replace?}` | `{"records", "range"}`. A PivotTable is not refreshed by edits to its source: refresh after them, as in Excel. |
 | Refresh all | `data.refreshAll` | `{replace?}` | `{"refreshed": n, "errors": [messages]}` |
 | Change the source | `pivot.changeSource` | `{pivot, source, replace?}` | `{"source", "dropped": [every row, column, value and filter entry whose field the new source lacks], "range"}`. A calculated field's value entry is dropped too, whatever its formula uses, but its definition stays (`pivot.fields` still lists it in `calculatedFields`); delete it with `pivot.calculatedField`. |
+| Show Details | `pivot.showDetails` | `{cell: "B5"}`: a value, subtotal or grand total cell of a PivotTable on the active sheet | `{"sheet", "records"}`: the source records behind that value, under the source's headers, on a new sheet inserted **before** the active one (which stays active in the engine; show the new sheet). Golden case: `edit/pivot tables: show details`. |
+| Options | `pivot.options` | `{pivot, enableShowDetails?: bool}` | `{"enableShowDetails"}`; without the option, a read. `pivot.list` gives each PivotTable's `enableShowDetails` too. |
 | PivotChart | `insert.pivotChart` | `{pivot, type?: column\|bar\|line\|pie\|area\|…, subtype?, title?, at?: "H2", width?, height?}` | `{"chart", "pivot", "series"}`. The chart list shows it with `"pivot": "Sheet1!Sales"`; it follows refreshes and layout changes. |
 | Remove | `pivot.delete` | `{pivot}` | `{}`. The report's cells are cleared. |
 
 PivotTables in a file GridCraft reads keep their layout, and their reports show the cached
 values until a refresh. Senko's save check counts a PivotTable's cells but not its calculated
 fields' formulas (spec §5.2).
+
+# Analysis, auditing, outlines and Solver (GridCraft v0.20.0, the editors only)
+
+These commands came with GridCraft v0.20.0. Like the charts and PivotTables above they are for
+the editors' own UI and are **not** in the agent's allowlist. `edit/every command of the table
+is enabled` covers these tables too.
+
+**Refusals the editors act on** carry a `reason` beside `code` (`engine`) and `message`
+(engine `tools.rs` has the mapping from GridCraft's messages at the pin). Every other refusal
+of these commands has GridCraft's English message and no reason.
+
+| `reason` | When | The UI |
+|---|---|---|
+| `would_overwrite` | `range.move`, `analysis.addTotal`, `analysis.addSparklines` or `data.solverSaveModel` would write over cells that hold data | ask "Replace the data?", then send the same command with `overwrite: true` |
+| `no_numbers` | `analysis.addTotal` or `analysis.addSparklines` on a selection without numbers (or without data) | say so |
+| `no_list` | `data.validationList` on a cell without a list validation | the cell has no list to pick from |
+| `no_cells` | `formulas.selectPrecedents` or `formulas.selectDependents` on a cell that has none | say so |
+
+## Analysis and auditing
+
+Golden case: `edit/analysis, auditing and moving`.
+
+| Action | Command | Params | Result |
+|---|---|---|---|
+| Quick Analysis › Totals | `analysis.addTotal` | `{range, function?: sum\|average\|count\|min\|max\|percentTotal\|runningTotal, direction?: columns\|rows, overwrite?}` | `{"function", "direction", "output": "B4:C4", "cells"}`. `columns` (the default) writes one formula per column in the row under the block, `rows` one per row in the column right of it; `percentTotal` and `runningTotal` write a block of the same shape, right of the data (`columns`) or under it (`rows`). A header row (or label column) of text is skipped, and so is a column without numbers. One undo step. |
+| Quick Analysis › Sparklines | `analysis.addSparklines` | `{range, type?: line\|column\|winLoss, direction?: rows\|columns, markers?, overwrite?}` | `{"output", "sparklines"}`. The sparklines are kept and saved, but `SS_VIEWPORT` carries none, so no Senko grid draws them yet: the editors don't offer this one. |
+| Text to numbers | `formulas.convertToNumber` | `{range}` | `{"converted": n}`: the cells whose text is a number (`'12`) become numbers. With nothing to convert it still makes an (empty) undo step. |
+| Trace an error | `formulas.traceError` | `{cell}` | `{"sheet", "cell", "error", "source": {sheet, cell} \| null, "arrows": [{from: {sheet, range}, to: {sheet, cell}, kind: "error" \| "precedent"}], "truncated"}`: from the cell back to the cell the error starts in. A cell without an error gives `error` and `source` null and no arrows. A read. |
+| Trace precedents | `formulas.tracePrecedents` | `{cell}` | `[{"sheet", "range"}]`: what the cell's formula reads (a read) |
+| Trace dependents | `formulas.traceDependents` | `{cell}` | `[{"sheet", "cell"}]`: the cells whose formulas read it (a read) |
+| Select precedents | `formulas.selectPrecedents` | `{cell, all?: true}` | `{"active", "selection": "B2,E1,E2"}`: GridCraft's selection moves to the cells on the active sheet (`all`: every level). Revision unchanged. |
+| Select dependents | `formulas.selectDependents` | `{cell, all?: true}` | as `formulas.selectPrecedents` |
+| Remove arrows | `formulas.removeArrows` | `{}` | —. The arrows are the editor's own drawing; the command keeps nothing. |
+| A list validation's entries | `data.validationList` | `{cell, search?}` | `{"items": [text], "truncated"}`: the cell's list, or with `search` the entries with a word that starts with it (case and Latin accents ignored). At most 10,000 entries. A read. Enter the picked one with `cell.set`. |
+| Move cells (drag and drop) | `range.move` | `{range, to: "C3", overwrite?}` | `{"pasted": "C3:D4"}`: a cut and paste in one undo step ("Drag and Drop"); formulas that read the cells follow them. |
+| The selection's next corner | `selection.nextCorner` | `{}` | `{"active", "selection"}`: the active cell moves clockwise to the next corner of GridCraft's selection. The editors keep their own selection and don't use it. |
+
+## Outlines
+
+Golden case: `edit/outlines`. A sheet's layout has `outline` when rows or columns are grouped:
+`{"rows": 0…7, "cols": 0…7, "summaryBelow", "summaryRight"}`, the deepest group level on each
+axis and where the summary lines sit. The level buttons go from 1 to the deepest level plus one
+(which shows everything). Collapsed lines are `hidden` runs of the layout, as any hidden line.
+
+| Action | Command | Params | Result |
+|---|---|---|---|
+| Group | `data.group` | `{rows: "2:5"}` or `{cols: "B:C"}` | —. One level deeper, up to 7. |
+| Ungroup | `data.ungroup` | `{rows}` or `{cols}` | —. One level less. |
+| Hide or show a group's detail | `data.hideDetail`, `data.showDetail` | `{rows}` or `{cols}`, `level?` | — |
+| Show a level | `data.showLevels` | `{rows?: 1…8, cols?: 1…8}` | —. 1 shows only the top-level summaries. |
+| Summary position | `data.outlineSettings` | `{summaryBelow?: bool, summaryRight?: bool}` | `{"summaryBelow", "summaryRight"}`; without either, a read |
+
+## Solver
+
+Golden case: `edit/solver models`. A solve keeps its model on the sheet (hidden names, as Excel).
+
+| Action | Command | Params | Result |
+|---|---|---|---|
+| Solve, or read the sheet's model | `data.solver` | `{objective: "B10", goal?: max\|min\|value, value?, variables: "B2:B4", constraints?: ["B5 <= 10", "B2 int"], method?: grg\|simplex\|evolutionary, keep?, saved?: true}`; `{}` reads | `{"status": optimal\|converged\|cannotImprove\|iterationLimit\|infeasible\|unbounded\|notLinear, "message", "objective", "values": {cell: number}, "original", "model", "evaluations", "changed"}`. `{}` answers `{"model": the saved model \| null}` and asks for GridCraft's dialog in `requests`, which the editors ignore. `saved: true` solves the sheet's model. |
+| Save the model to cells | `data.solverSaveModel` | `{to: "H1", overwrite?}` | `{"range": "H1:H5"}`: the model down a column as formulas, its options last |
+| Load a model from cells | `data.solverLoadModel` | `{from: "H1"}` | `{"model"}`, which becomes the sheet's model |
+| Reset | `data.solverReset` | `{}` | `{"removed", "masked"}`: the sheet's model is gone |
+| Reports | `data.solverReport` | `{reports: [answer\|sensitivity\|limits]}` | `{"sheets": [names]}`: each report on a new sheet before the model's |

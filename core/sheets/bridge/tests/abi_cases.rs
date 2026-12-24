@@ -15,7 +15,7 @@ use std::path::PathBuf;
 /// workbooks opened, 6 layouts, 3 sheet lists, 2 viewports of their own, 8 saves, 2 saves opened
 /// again, 7 PDF exports, 23 editing scripts, 13 agent scripts and 7 chart scripts. The Swift and Kotlin replays
 /// assert the same count.
-const CASES: usize = 197;
+const CASES: usize = 202;
 
 /// Workbooks opened like the folders' files (their viewport and warnings pinned): the viewer's,
 /// a reader file with a chart (the `charts` warning), and one with every chart kind and two
@@ -110,7 +110,7 @@ fn with_application(package: &[u8], application: &str) -> Vec<u8> {
 
 /// An editing script: steps run in order at the current revision (`SS_RUN`, or `SS_EDIT` for a
 /// step that is a JSON array, or `SS_LAYOUT` of the active sheet for the step `layout`, as a grid
-/// reads one between edits), then the probes. Each is a row of editing-commands.md. Agent
+/// reads one between edits; `charts` and `outline` read its chart list and its outline), then the probes. Each is a row of editing-commands.md. Agent
 /// scripts (agent.md) add four kinds of step: `agent {…}` (`SS_AGENT`), `prepare […]`
 /// (`SS_PREPARE_EDIT`), `commit` (`SS_COMMIT_EDIT`) and `locale {…}` (`SS_SET_LOCALE`).
 struct Script {
@@ -129,7 +129,7 @@ const fn script(name: &'static str, steps: &'static [&'static str], view: &'stat
     Script { name, file: None, steps, view: Some(view), inspect: false, commands: false }
 }
 
-const SCRIPTS: [Script; 23] = [
+const SCRIPTS: [Script; 28] = [
     script(
         "selection",
         &[
@@ -517,6 +517,115 @@ const SCRIPTS: [Script; 23] = [
             r##"{"id":"edit.fillSeries","params":{"range":"A1:A12","type":"growth","step":1e20,"stop":1e100}}"##,
         ],
         r##"{"row":0,"col":0,"rows":12,"cols":4}"##,
+    ),
+    // GridCraft v0.20.0: Quick Analysis totals, text to numbers, the auditing reads, a list
+    // validation's entries and a moved range (editing-commands.md, "Analysis and auditing").
+    script(
+        "analysis, auditing and moving",
+        &[
+            r##"{"id":"range.setValues","params":{"range":"A1","values":[["Item","Q1","Q2"],["Tea",10,20],["Milk",30,40]]}}"##,
+            r##"{"id":"analysis.addTotal","params":{"range":"A1:C3","function":"sum"}}"##,
+            r##"{"id":"analysis.addTotal","params":{"range":"A1:C3","function":"sum"}}"##,
+            r##"{"id":"analysis.addTotal","params":{"range":"A1:C3","function":"average","overwrite":true}}"##,
+            r##"{"id":"analysis.addTotal","params":{"range":"A1:C3","function":"percentTotal","direction":"rows"}}"##,
+            r##"{"id":"analysis.addTotal","params":{"range":"A1:A3"}}"##,
+            r##"{"id":"analysis.addSparklines","params":{"range":"A1:C3","type":"column"}}"##,
+            r##"{"id":"range.setValues","params":{"range":"F1","values":[["'12"],["'3.5"],["'tea"]]}}"##,
+            r##"{"id":"formulas.convertToNumber","params":{"range":"F1:F3"}}"##,
+            r##"[{"id":"cell.set","params":{"cell":"H1","input":"0"}},{"id":"cell.set","params":{"cell":"H2","input":"=1/H1"}},{"id":"cell.set","params":{"cell":"H3","input":"=H2+B2"}}]"##,
+            r##"{"id":"formulas.traceError","params":{"cell":"H3"}}"##,
+            r##"{"id":"formulas.tracePrecedents","params":{"cell":"H3"}}"##,
+            r##"{"id":"formulas.traceDependents","params":{"cell":"H1"}}"##,
+            r##"{"id":"formulas.selectPrecedents","params":{"cell":"H3","all":true}}"##,
+            r##"{"id":"formulas.selectDependents","params":{"cell":"H1"}}"##,
+            r##"{"id":"formulas.selectDependents","params":{"cell":"A1"}}"##,
+            r##"{"id":"formulas.removeArrows","params":{}}"##,
+            r##"{"id":"selection.set","params":{"range":"A1:C3"}}"##,
+            r##"{"id":"selection.nextCorner","params":{}}"##,
+            r##"{"id":"data.validation","params":{"range":"J1","type":"list","formula1":"Red,Green,Dark Red"}}"##,
+            r##"{"id":"data.validationList","params":{"cell":"J1","search":"re"}}"##,
+            r##"{"id":"data.validationList","params":{"cell":"J2"}}"##,
+            r##"{"id":"range.move","params":{"range":"F1:F3","to":"L1"}}"##,
+            r##"{"id":"range.move","params":{"range":"L1:L3","to":"A1"}}"##,
+            r##"{"id":"range.move","params":{"range":"L1:L3","to":"F2","overwrite":true}}"##,
+        ],
+        r##"{"row":0,"col":0,"rows":6,"cols":12}"##,
+    ),
+    // Outlines: grouping, the level buttons, where the summary lines sit, and the layout's
+    // `outline` after each (editing-commands.md, "Outlines").
+    script(
+        "outlines",
+        &[
+            r##"{"id":"range.setValues","params":{"range":"A1","values":[[1,2,3],[4,5,6],[7,8,9],[12,15,18]]}}"##,
+            "outline",
+            r##"{"id":"data.group","params":{"rows":"1:3"}}"##,
+            r##"{"id":"data.group","params":{"rows":"1:2"}}"##,
+            r##"{"id":"data.group","params":{"cols":"A:B"}}"##,
+            "outline",
+            r##"{"id":"data.showLevels","params":{"rows":1}}"##,
+            "outline",
+            r##"{"id":"data.showLevels","params":{"rows":3,"cols":1}}"##,
+            "outline",
+            r##"{"id":"data.outlineSettings","params":{}}"##,
+            r##"{"id":"data.outlineSettings","params":{"summaryBelow":false,"summaryRight":false}}"##,
+            r##"{"id":"data.hideDetail","params":{"rows":"1:2"}}"##,
+            r##"{"id":"data.showDetail","params":{"rows":"1:2"}}"##,
+            r##"{"id":"data.showLevels","params":{"rows":8,"cols":8}}"##,
+            r##"{"id":"data.ungroup","params":{"rows":"1:3"}}"##,
+            r##"{"id":"data.ungroup","params":{"rows":"1:3"}}"##,
+            r##"{"id":"data.ungroup","params":{"cols":"A:B"}}"##,
+            "outline",
+        ],
+        r##"{"row":0,"col":0,"rows":4,"cols":3}"##,
+    ),
+    // Solver: a solve keeps its model on the sheet; Save Model writes it to cells, Reset All
+    // removes it and Load Model reads it back (editing-commands.md, "Solver").
+    script(
+        "solver models",
+        &[
+            r##"{"id":"range.setValues","params":{"range":"A1","values":[[1],[1]]}}"##,
+            r##"[{"id":"cell.set","params":{"cell":"A3","input":"=3*A1+2*A2"}},{"id":"cell.set","params":{"cell":"A4","input":"=A1+A2"}}]"##,
+            r##"{"id":"data.solver","params":{"objective":"A3","goal":"max","variables":"A1:A2","constraints":["A4 <= 10","A1 <= 6"],"method":"simplex"}}"##,
+            r##"{"id":"data.solverSaveModel","params":{"to":"C1"}}"##,
+            r##"{"id":"data.solverSaveModel","params":{"to":"C1"}}"##,
+            r##"{"id":"data.solverSaveModel","params":{"to":"C1","overwrite":true}}"##,
+            r##"{"id":"data.solverReset","params":{}}"##,
+            r##"{"id":"data.solver","params":{"saved":true}}"##,
+            r##"{"id":"data.solverLoadModel","params":{"from":"C1"}}"##,
+            r##"{"id":"range.setValues","params":{"range":"A1","values":[[0],[0]]}}"##,
+            r##"{"id":"data.solver","params":{"saved":true,"keep":false}}"##,
+        ],
+        r##"{"row":0,"col":0,"rows":4,"cols":1}"##,
+    ),
+    // PivotTables: Show Details behind a value cell, and the option that turns it off.
+    Script {
+        name: "pivot tables: show details",
+        file: None,
+        steps: &[
+            r##"{"id":"range.setValues","params":{"range":"A1","values":[["Region","Sales"],["North",10],["South",20],["North",5]]}}"##,
+            r##"{"id":"insert.pivotTable","params":{"source":"A1:B4","destination":"Sheet1!D1","name":"Sales","rows":["Region"],"values":["Sales"]}}"##,
+            r##"{"id":"pivot.options","params":{"pivot":"Sales"}}"##,
+            r##"{"id":"pivot.options","params":{"pivot":"Sales","enableShowDetails":false}}"##,
+            r##"{"id":"pivot.showDetails","params":{"cell":"E2"}}"##,
+            r##"{"id":"pivot.options","params":{"pivot":"Sales","enableShowDetails":true}}"##,
+            r##"{"id":"pivot.showDetails","params":{"cell":"A1"}}"##,
+            r##"{"id":"pivot.showDetails","params":{"cell":"E2"}}"##,
+        ],
+        view: Some(r##"{"row":0,"col":0,"rows":3,"cols":2}"##),
+        inspect: true,
+        commands: false,
+    },
+    // A chart's values block resized on the sheet (the handles of its data outline).
+    script(
+        "chart values range",
+        &[
+            r##"{"id":"range.setValues","params":{"range":"A1","values":[["Item","Qty","Price"],["Tea",3,4.5],["Rice",5,2],["Milk",2,1.25]]}}"##,
+            r##"{"id":"insert.chart","params":{"range":"A1:C4","type":"column","at":"E2"}}"##,
+            r##"{"id":"chart.setValuesRange","params":{"chart":1,"range":"B2:B3"}}"##,
+            r##"{"id":"chart.setValuesRange","params":{"chart":1,"range":"nowhere"}}"##,
+            "charts",
+        ],
+        r##"{"row":0,"col":0,"rows":1,"cols":1}"##,
     ),
     Script {
         name: "every command of the table is enabled",
@@ -906,11 +1015,11 @@ fn open(case: &Value) -> Result<(u64, Value), Value> {
 }
 
 /// Runs a case's steps from revision 1: `SS_EDIT` for a step that is a JSON array, `SS_LAYOUT`
-/// for the step `layout` or `charts`, `SS_AGENT`, `SS_PREPARE_EDIT`, `SS_COMMIT_EDIT`,
+/// for the step `layout`, `charts` or `outline`, `SS_AGENT`, `SS_PREPARE_EDIT`, `SS_COMMIT_EDIT`,
 /// `SS_SET_LOCALE` or `SS_CHART_RENDER` for a step `agent {…}`, `prepare […]`, `commit`,
 /// `locale {…}`, `chart {…}` or `chart-summary {…}`, else `SS_RUN`. Each answer is
 /// `{status, body}`, `{status, truncated, capped, items}` for a chart summary,
-/// `{status, rowHeights}` or `{status, charts}` for a layout, `{status, xlsx}` for a prepared edit
+/// `{status, rowHeights}`, `{status, charts}` or `{status, outline}` for a layout, `{status, xlsx}` for a prepared edit
 /// (whether its bytes are a package), `{status}` for a locale, or `{status, error, reason?}` (the
 /// code, and a sheet-name refusal's rule) when it failed.
 fn steps(session: u64, case: &Value) -> Value {
@@ -959,10 +1068,11 @@ fn steps(session: u64, case: &Value) -> Value {
             }
             continue;
         }
-        if step == "layout" || step == "charts" {
+        if step == "layout" || step == "charts" || step == "outline" {
             let answer = call(SS_LAYOUT, session, 0, &[]);
             assert_eq!(answer.status, SS_OK, "layout");
-            let key = if step == "layout" { "rowHeights" } else { "charts" };
+            // `outline` is null for a sheet without grouped rows or columns (the layout has no such key).
+            let key = if step == "layout" { "rowHeights" } else { step };
             out.push(json!({"status": answer.status, key: body(&answer)[key]}));
             continue;
         }
@@ -1306,10 +1416,32 @@ fn check_editing(cases: &[Value]) {
                 let refused = [4, 6, 12, 13, 14, 15, 16, 17, 18];
                 (0..s.steps.len()).map(|i| if refused.contains(&i) { u64::from(SS_ENGINE) } else { 0 }).collect()
             }
+            "analysis, auditing and moving" => {
+                let refused = [2, 5, 15, 21, 23];
+                (0..s.steps.len()).map(|i| if refused.contains(&i) { u64::from(SS_ENGINE) } else { 0 }).collect()
+            }
+            "solver models" => (0..s.steps.len()).map(|i| if i == 4 || i == 7 { u64::from(SS_ENGINE) } else { 0 }).collect(),
+            "pivot tables: show details" => (0..s.steps.len()).map(|i| if i == 4 || i == 6 { u64::from(SS_ENGINE) } else { 0 }).collect(),
+            "chart values range" => vec![0, 0, 0, u64::from(SS_ENGINE), 0],
             _ => vec![0; s.steps.len()],
         };
         assert_eq!(statuses(&name), want, "{name}");
     }
+    // GridCraft v0.20.0's editor tools: each refusal the editors act on names its reason.
+    let refusals = |name: &str| -> Vec<Value> {
+        case(name)["expect"]["steps"].as_array().expect("steps").iter().filter(|s| s["status"] != 0).map(|s| s["reason"].clone()).collect()
+    };
+    assert_eq!(
+        refusals("edit/analysis, auditing and moving"),
+        json!(["would_overwrite", "no_numbers", "no_cells", "no_list", "would_overwrite"]).as_array().expect("reasons").clone()
+    );
+    assert_eq!(refusals("edit/solver models"), [json!("would_overwrite"), Value::Null]);
+    assert_eq!(refusals("edit/pivot tables: show details"), [json!("details_off"), json!("no_value_cell")]);
+    let outlines: Vec<Value> =
+        case("edit/outlines")["expect"]["steps"].as_array().expect("steps").iter().filter_map(|s| s.get("outline").cloned()).collect();
+    assert_eq!(outlines.first(), Some(&Value::Null), "a sheet without groups has no outline");
+    assert_eq!(outlines[1], json!({"rows": 2, "cols": 1, "summaryBelow": true, "summaryRight": true}));
+    assert_eq!(outlines.last(), Some(&Value::Null), "every group was removed");
     let reasons: Vec<Value> = case("edit/sheet names")["expect"]["steps"]
         .as_array()
         .expect("steps")

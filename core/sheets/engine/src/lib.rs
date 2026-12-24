@@ -19,6 +19,7 @@ pub mod policy;
 pub mod series;
 mod stored;
 pub mod style;
+pub mod tools;
 pub mod viewport;
 pub mod warnings;
 pub mod workbook;

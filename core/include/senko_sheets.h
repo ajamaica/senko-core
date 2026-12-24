@@ -14,7 +14,9 @@ enum { SS_CREATE = 1, SS_OPEN = 2, SS_RUN = 3, SS_EDIT = 4, SS_PREPARE_EDIT = 5,
 /* Statuses. On any status but SS_OK with a buffer, the buffer holds {"code","message","reason"?}
  * JSON; "reason" comes with a refused sheet name (see SS_RUN), a PivotTable command's refusal
  * (editing-commands.md, "Pivot tables"), a refused number-format code ("Checked codes") and a
- * refused edit.fillSeries ("Bounded series": series_too_long, series_out_of_range). */
+ * refused edit.fillSeries ("Bounded series": series_too_long, series_out_of_range), and the
+ * refusals the editors' analysis, auditing, moving and Solver commands act on ("Analysis,
+ * auditing, outlines and Solver": would_overwrite, no_numbers, no_list, no_cells). */
 enum { SS_OK = 0, SS_INVALID = 1, SS_HANDLE = 2, SS_STALE = 3, SS_LIMIT = 4,
        SS_ENGINE = 5, SS_PANIC = 6, SS_BLOCKED = 7 };
 typedef struct {
@@ -92,7 +94,7 @@ typedef struct {
  * SS_LAYOUT   {"sheet"?} or no input (the active sheet) -> {"sheet","name","defaultRowHeight",
  *             "defaultColWidth","font":{"family","size"},"used":{"row","col","rows","cols"}|null,
  *             "frozen":{"rows","cols"}|null,"showGridlines","zoom","rightToLeft","rowHeights",
- *             "colWidths","truncated","charts"}. Sizes in points; runs as in SS_VIEWPORT, at most
+ *             "colWidths","truncated","charts","outline"?}. Sizes in points; runs as in SS_VIEWPORT, at most
  *             65536 per axis: past that "truncated" is true and unlisted lines take the default.
  *             Rows are measured as in SS_VIEWPORT; the cells are read once per sheet version.
  *             charts: the sheet's charts in drawing order, each {"id","kind","title"?,
@@ -114,6 +116,9 @@ typedef struct {
  *             Skipped charts follow row and column inserts, sheet renames and undo, and leave
  *             the list once an xlsx or xlsm save (or a kept prepared edit) wrote the workbook
  *             without them.
+ *             outline: only when rows or columns are grouped, {"rows","cols","summaryBelow",
+ *             "summaryRight"}: the deepest group level on each axis (0..7) and where the summary
+ *             lines sit (editing-commands.md, "Outlines").
  * SS_CHART_RENDER {"sheet"?,"chart","width","height","scale"?,"appearance"?} (an id from the
  *             charts list; width and height 1..4096 points; scale 1..16 device pixels per point,
  *             which sets the thinnest stroke to one device pixel; appearance light|dark) ->

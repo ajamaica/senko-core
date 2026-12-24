@@ -31282,6 +31282,1318 @@
     },
     {
       "action": "edit",
+      "expect": {
+        "steps": [
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "cells": 9,
+                "converted": [],
+                "convertedCount": 0
+              },
+              "revision": 2
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "cells": 2,
+                "direction": "columns",
+                "function": "sum",
+                "output": "B4:C4"
+              },
+              "revision": 3
+            },
+            "status": 0
+          },
+          {
+            "error": "engine",
+            "reason": "would_overwrite",
+            "status": 5
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "cells": 2,
+                "direction": "columns",
+                "function": "average",
+                "output": "B4:C4"
+              },
+              "revision": 4
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "cells": 4,
+                "direction": "rows",
+                "function": "percentTotal",
+                "output": "B5:C6"
+              },
+              "revision": 5
+            },
+            "status": 0
+          },
+          {
+            "error": "engine",
+            "reason": "no_numbers",
+            "status": 5
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "output": "D2:D3",
+                "sparklines": 2
+              },
+              "revision": 6
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "cells": 3,
+                "converted": [],
+                "convertedCount": 0
+              },
+              "revision": 7
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "converted": 2
+              },
+              "revision": 8
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "results": [
+                {
+                  "cell": "H1",
+                  "value": "0"
+                },
+                {
+                  "cell": "H2",
+                  "value": "#DIV/0!"
+                },
+                {
+                  "cell": "H3",
+                  "value": "#DIV/0!"
+                }
+              ],
+              "revision": 9
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "arrows": [
+                  {
+                    "from": {
+                      "range": "H1",
+                      "sheet": "Sheet1"
+                    },
+                    "kind": "precedent",
+                    "to": {
+                      "cell": "H2",
+                      "sheet": "Sheet1"
+                    }
+                  },
+                  {
+                    "from": {
+                      "range": "H2",
+                      "sheet": "Sheet1"
+                    },
+                    "kind": "error",
+                    "to": {
+                      "cell": "H3",
+                      "sheet": "Sheet1"
+                    }
+                  }
+                ],
+                "cell": "H3",
+                "error": "#DIV/0!",
+                "sheet": "Sheet1",
+                "source": {
+                  "cell": "H2",
+                  "sheet": "Sheet1"
+                },
+                "truncated": false
+              },
+              "revision": 9
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": [
+                {
+                  "range": "H2",
+                  "sheet": "Sheet1"
+                },
+                {
+                  "range": "B2",
+                  "sheet": "Sheet1"
+                }
+              ],
+              "revision": 9
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": [
+                {
+                  "cell": "H2",
+                  "sheet": "Sheet1"
+                }
+              ],
+              "revision": 9
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "active": "H2",
+                "selection": "B2,H1,H2"
+              },
+              "revision": 9
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "active": "H2",
+                "selection": "H2"
+              },
+              "revision": 9
+            },
+            "status": 0
+          },
+          {
+            "error": "engine",
+            "reason": "no_cells",
+            "status": 5
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": null,
+              "revision": 9
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "active": "A1",
+                "selection": "A1:C3"
+              },
+              "revision": 9
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "active": "C1",
+                "selection": "A1:C3"
+              },
+              "revision": 9
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": null,
+              "revision": 10
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "items": [
+                  "Red",
+                  "Dark Red"
+                ],
+                "truncated": false
+              },
+              "revision": 10
+            },
+            "status": 0
+          },
+          {
+            "error": "engine",
+            "reason": "no_list",
+            "status": 5
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "pasted": "L1:L3"
+              },
+              "revision": 11
+            },
+            "status": 0
+          },
+          {
+            "error": "engine",
+            "reason": "would_overwrite",
+            "status": 5
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "pasted": "F2:F4"
+              },
+              "revision": 12
+            },
+            "status": 0
+          }
+        ],
+        "viewport": {
+          "cells": [
+            {
+              "c": 0,
+              "kind": "text",
+              "r": 0,
+              "text": "Item"
+            },
+            {
+              "c": 1,
+              "kind": "text",
+              "r": 0,
+              "text": "Q1"
+            },
+            {
+              "c": 2,
+              "kind": "text",
+              "r": 0,
+              "text": "Q2"
+            },
+            {
+              "c": 7,
+              "kind": "number",
+              "r": 0,
+              "style": 0,
+              "text": "0"
+            },
+            {
+              "c": 0,
+              "kind": "text",
+              "r": 1,
+              "text": "Tea"
+            },
+            {
+              "c": 1,
+              "kind": "number",
+              "r": 1,
+              "style": 0,
+              "text": "10"
+            },
+            {
+              "c": 2,
+              "kind": "number",
+              "r": 1,
+              "style": 0,
+              "text": "20"
+            },
+            {
+              "c": 5,
+              "kind": "number",
+              "r": 1,
+              "style": 0,
+              "text": "12"
+            },
+            {
+              "c": 7,
+              "formula": true,
+              "kind": "error",
+              "r": 1,
+              "style": 1,
+              "text": "#DIV/0!"
+            },
+            {
+              "c": 0,
+              "kind": "text",
+              "r": 2,
+              "text": "Milk"
+            },
+            {
+              "c": 1,
+              "kind": "number",
+              "r": 2,
+              "style": 0,
+              "text": "30"
+            },
+            {
+              "c": 2,
+              "kind": "number",
+              "r": 2,
+              "style": 0,
+              "text": "40"
+            },
+            {
+              "c": 5,
+              "kind": "number",
+              "r": 2,
+              "style": 0,
+              "text": "3.5"
+            },
+            {
+              "c": 7,
+              "formula": true,
+              "kind": "error",
+              "r": 2,
+              "style": 1,
+              "text": "#DIV/0!"
+            },
+            {
+              "c": 1,
+              "formula": true,
+              "kind": "number",
+              "r": 3,
+              "style": 0,
+              "text": "20"
+            },
+            {
+              "c": 2,
+              "formula": true,
+              "kind": "number",
+              "r": 3,
+              "style": 0,
+              "text": "30"
+            },
+            {
+              "c": 5,
+              "kind": "text",
+              "r": 3,
+              "text": "tea"
+            },
+            {
+              "c": 1,
+              "formula": true,
+              "kind": "number",
+              "r": 4,
+              "style": 0,
+              "text": "33.3%"
+            },
+            {
+              "c": 2,
+              "formula": true,
+              "kind": "number",
+              "r": 4,
+              "style": 0,
+              "text": "66.7%"
+            },
+            {
+              "c": 1,
+              "formula": true,
+              "kind": "number",
+              "r": 5,
+              "style": 0,
+              "text": "42.9%"
+            },
+            {
+              "c": 2,
+              "formula": true,
+              "kind": "number",
+              "r": 5,
+              "style": 0,
+              "text": "57.1%"
+            }
+          ],
+          "colWidths": [],
+          "frozen": null,
+          "merges": [],
+          "name": "Sheet1",
+          "rowHeights": [],
+          "sheet": 0,
+          "styles": [
+            {
+              "align": {
+                "h": "right"
+              }
+            },
+            {
+              "align": {
+                "h": "center"
+              }
+            }
+          ]
+        }
+      },
+      "name": "edit/analysis, auditing and moving",
+      "steps": [
+        "{\"id\":\"range.setValues\",\"params\":{\"range\":\"A1\",\"values\":[[\"Item\",\"Q1\",\"Q2\"],[\"Tea\",10,20],[\"Milk\",30,40]]}}",
+        "{\"id\":\"analysis.addTotal\",\"params\":{\"range\":\"A1:C3\",\"function\":\"sum\"}}",
+        "{\"id\":\"analysis.addTotal\",\"params\":{\"range\":\"A1:C3\",\"function\":\"sum\"}}",
+        "{\"id\":\"analysis.addTotal\",\"params\":{\"range\":\"A1:C3\",\"function\":\"average\",\"overwrite\":true}}",
+        "{\"id\":\"analysis.addTotal\",\"params\":{\"range\":\"A1:C3\",\"function\":\"percentTotal\",\"direction\":\"rows\"}}",
+        "{\"id\":\"analysis.addTotal\",\"params\":{\"range\":\"A1:A3\"}}",
+        "{\"id\":\"analysis.addSparklines\",\"params\":{\"range\":\"A1:C3\",\"type\":\"column\"}}",
+        "{\"id\":\"range.setValues\",\"params\":{\"range\":\"F1\",\"values\":[[\"'12\"],[\"'3.5\"],[\"'tea\"]]}}",
+        "{\"id\":\"formulas.convertToNumber\",\"params\":{\"range\":\"F1:F3\"}}",
+        "[{\"id\":\"cell.set\",\"params\":{\"cell\":\"H1\",\"input\":\"0\"}},{\"id\":\"cell.set\",\"params\":{\"cell\":\"H2\",\"input\":\"=1/H1\"}},{\"id\":\"cell.set\",\"params\":{\"cell\":\"H3\",\"input\":\"=H2+B2\"}}]",
+        "{\"id\":\"formulas.traceError\",\"params\":{\"cell\":\"H3\"}}",
+        "{\"id\":\"formulas.tracePrecedents\",\"params\":{\"cell\":\"H3\"}}",
+        "{\"id\":\"formulas.traceDependents\",\"params\":{\"cell\":\"H1\"}}",
+        "{\"id\":\"formulas.selectPrecedents\",\"params\":{\"cell\":\"H3\",\"all\":true}}",
+        "{\"id\":\"formulas.selectDependents\",\"params\":{\"cell\":\"H1\"}}",
+        "{\"id\":\"formulas.selectDependents\",\"params\":{\"cell\":\"A1\"}}",
+        "{\"id\":\"formulas.removeArrows\",\"params\":{}}",
+        "{\"id\":\"selection.set\",\"params\":{\"range\":\"A1:C3\"}}",
+        "{\"id\":\"selection.nextCorner\",\"params\":{}}",
+        "{\"id\":\"data.validation\",\"params\":{\"range\":\"J1\",\"type\":\"list\",\"formula1\":\"Red,Green,Dark Red\"}}",
+        "{\"id\":\"data.validationList\",\"params\":{\"cell\":\"J1\",\"search\":\"re\"}}",
+        "{\"id\":\"data.validationList\",\"params\":{\"cell\":\"J2\"}}",
+        "{\"id\":\"range.move\",\"params\":{\"range\":\"F1:F3\",\"to\":\"L1\"}}",
+        "{\"id\":\"range.move\",\"params\":{\"range\":\"L1:L3\",\"to\":\"A1\"}}",
+        "{\"id\":\"range.move\",\"params\":{\"range\":\"L1:L3\",\"to\":\"F2\",\"overwrite\":true}}"
+      ],
+      "view": "{\"row\":0,\"col\":0,\"rows\":6,\"cols\":12}"
+    },
+    {
+      "action": "edit",
+      "expect": {
+        "steps": [
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "cells": 12,
+                "converted": [],
+                "convertedCount": 0
+              },
+              "revision": 2
+            },
+            "status": 0
+          },
+          {
+            "outline": null,
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": null,
+              "revision": 3
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": null,
+              "revision": 4
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": null,
+              "revision": 5
+            },
+            "status": 0
+          },
+          {
+            "outline": {
+              "cols": 1,
+              "rows": 2,
+              "summaryBelow": true,
+              "summaryRight": true
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": null,
+              "revision": 6
+            },
+            "status": 0
+          },
+          {
+            "outline": {
+              "cols": 1,
+              "rows": 2,
+              "summaryBelow": true,
+              "summaryRight": true
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": null,
+              "revision": 7
+            },
+            "status": 0
+          },
+          {
+            "outline": {
+              "cols": 1,
+              "rows": 2,
+              "summaryBelow": true,
+              "summaryRight": true
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "summaryBelow": true,
+                "summaryRight": true
+              },
+              "revision": 8
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "summaryBelow": false,
+                "summaryRight": false
+              },
+              "revision": 9
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": null,
+              "revision": 10
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": null,
+              "revision": 11
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": null,
+              "revision": 12
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": null,
+              "revision": 13
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": null,
+              "revision": 14
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": null,
+              "revision": 15
+            },
+            "status": 0
+          },
+          {
+            "outline": null,
+            "status": 0
+          }
+        ],
+        "viewport": {
+          "cells": [
+            {
+              "c": 0,
+              "kind": "number",
+              "r": 0,
+              "style": 0,
+              "text": "1"
+            },
+            {
+              "c": 1,
+              "kind": "number",
+              "r": 0,
+              "style": 0,
+              "text": "2"
+            },
+            {
+              "c": 2,
+              "kind": "number",
+              "r": 0,
+              "style": 0,
+              "text": "3"
+            },
+            {
+              "c": 0,
+              "kind": "number",
+              "r": 1,
+              "style": 0,
+              "text": "4"
+            },
+            {
+              "c": 1,
+              "kind": "number",
+              "r": 1,
+              "style": 0,
+              "text": "5"
+            },
+            {
+              "c": 2,
+              "kind": "number",
+              "r": 1,
+              "style": 0,
+              "text": "6"
+            },
+            {
+              "c": 0,
+              "kind": "number",
+              "r": 2,
+              "style": 0,
+              "text": "7"
+            },
+            {
+              "c": 1,
+              "kind": "number",
+              "r": 2,
+              "style": 0,
+              "text": "8"
+            },
+            {
+              "c": 2,
+              "kind": "number",
+              "r": 2,
+              "style": 0,
+              "text": "9"
+            },
+            {
+              "c": 0,
+              "kind": "number",
+              "r": 3,
+              "style": 0,
+              "text": "12"
+            },
+            {
+              "c": 1,
+              "kind": "number",
+              "r": 3,
+              "style": 0,
+              "text": "15"
+            },
+            {
+              "c": 2,
+              "kind": "number",
+              "r": 3,
+              "style": 0,
+              "text": "18"
+            }
+          ],
+          "colWidths": [],
+          "frozen": null,
+          "merges": [],
+          "name": "Sheet1",
+          "rowHeights": [],
+          "sheet": 0,
+          "styles": [
+            {
+              "align": {
+                "h": "right"
+              }
+            }
+          ]
+        }
+      },
+      "name": "edit/outlines",
+      "steps": [
+        "{\"id\":\"range.setValues\",\"params\":{\"range\":\"A1\",\"values\":[[1,2,3],[4,5,6],[7,8,9],[12,15,18]]}}",
+        "outline",
+        "{\"id\":\"data.group\",\"params\":{\"rows\":\"1:3\"}}",
+        "{\"id\":\"data.group\",\"params\":{\"rows\":\"1:2\"}}",
+        "{\"id\":\"data.group\",\"params\":{\"cols\":\"A:B\"}}",
+        "outline",
+        "{\"id\":\"data.showLevels\",\"params\":{\"rows\":1}}",
+        "outline",
+        "{\"id\":\"data.showLevels\",\"params\":{\"rows\":3,\"cols\":1}}",
+        "outline",
+        "{\"id\":\"data.outlineSettings\",\"params\":{}}",
+        "{\"id\":\"data.outlineSettings\",\"params\":{\"summaryBelow\":false,\"summaryRight\":false}}",
+        "{\"id\":\"data.hideDetail\",\"params\":{\"rows\":\"1:2\"}}",
+        "{\"id\":\"data.showDetail\",\"params\":{\"rows\":\"1:2\"}}",
+        "{\"id\":\"data.showLevels\",\"params\":{\"rows\":8,\"cols\":8}}",
+        "{\"id\":\"data.ungroup\",\"params\":{\"rows\":\"1:3\"}}",
+        "{\"id\":\"data.ungroup\",\"params\":{\"rows\":\"1:3\"}}",
+        "{\"id\":\"data.ungroup\",\"params\":{\"cols\":\"A:B\"}}",
+        "outline"
+      ],
+      "view": "{\"row\":0,\"col\":0,\"rows\":4,\"cols\":3}"
+    },
+    {
+      "action": "edit",
+      "expect": {
+        "steps": [
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "cells": 2,
+                "converted": [],
+                "convertedCount": 0
+              },
+              "revision": 2
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "results": [
+                {
+                  "cell": "A3",
+                  "value": "5"
+                },
+                {
+                  "cell": "A4",
+                  "value": "2"
+                }
+              ],
+              "revision": 3
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "changed": true,
+                "evaluations": 4,
+                "message": "Solver found an optimal solution. All constraints are satisfied.",
+                "model": {
+                  "constraints": [
+                    "A4 <= 10",
+                    "A1 <= 6"
+                  ],
+                  "convergence": 0.0001,
+                  "generationsWithoutImprovement": 50,
+                  "goal": "max",
+                  "integerOptimality": 0,
+                  "maxEvaluations": 20000,
+                  "method": "simplex",
+                  "mutationRate": 0.075,
+                  "nonNegative": true,
+                  "objective": "Sheet1!A3",
+                  "populationSize": 100,
+                  "randomSeed": 0,
+                  "requireBounds": true,
+                  "value": 0.0,
+                  "variables": "A1:A2"
+                },
+                "objective": 26.0,
+                "original": {
+                  "A1": 1.0,
+                  "A2": 1.0
+                },
+                "status": "optimal",
+                "values": {
+                  "A1": 6.0,
+                  "A2": 4.0
+                }
+              },
+              "revision": 4
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "range": "C1:C5"
+              },
+              "revision": 5
+            },
+            "status": 0
+          },
+          {
+            "error": "engine",
+            "reason": "would_overwrite",
+            "status": 5
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "range": "C1:C5"
+              },
+              "revision": 6
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "masked": false,
+                "removed": 22
+              },
+              "revision": 7
+            },
+            "status": 0
+          },
+          {
+            "error": "engine",
+            "status": 5
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "model": {
+                  "constraints": [
+                    "A4 <= 10",
+                    "A1 <= 6"
+                  ],
+                  "convergence": 0.0001,
+                  "generationsWithoutImprovement": 50,
+                  "goal": "max",
+                  "integerOptimality": 0,
+                  "maxEvaluations": 20000,
+                  "method": "simplex",
+                  "mutationRate": 0.075,
+                  "nonNegative": true,
+                  "objective": "A3",
+                  "populationSize": 100,
+                  "randomSeed": 0,
+                  "requireBounds": true,
+                  "value": 0.0,
+                  "variables": "A1:A2"
+                }
+              },
+              "revision": 8
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "cells": 2,
+                "converted": [],
+                "convertedCount": 0
+              },
+              "revision": 9
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "changed": false,
+                "evaluations": 4,
+                "message": "Solver found an optimal solution. All constraints are satisfied.",
+                "model": {
+                  "constraints": [
+                    "A4 <= 10",
+                    "A1 <= 6"
+                  ],
+                  "convergence": 0.0001,
+                  "generationsWithoutImprovement": 50,
+                  "goal": "max",
+                  "integerOptimality": 0,
+                  "maxEvaluations": 20000,
+                  "method": "simplex",
+                  "mutationRate": 0.075,
+                  "nonNegative": true,
+                  "objective": "Sheet1!A3",
+                  "populationSize": 100,
+                  "randomSeed": 0,
+                  "requireBounds": true,
+                  "value": 0.0,
+                  "variables": "A1:A2"
+                },
+                "objective": 26.0,
+                "original": {
+                  "A1": 0.0,
+                  "A2": 0.0
+                },
+                "status": "optimal",
+                "values": {
+                  "A1": 6.0,
+                  "A2": 4.0
+                }
+              },
+              "revision": 10
+            },
+            "status": 0
+          }
+        ],
+        "viewport": {
+          "cells": [
+            {
+              "c": 0,
+              "kind": "number",
+              "r": 0,
+              "style": 0,
+              "text": "0"
+            },
+            {
+              "c": 0,
+              "kind": "number",
+              "r": 1,
+              "style": 0,
+              "text": "0"
+            },
+            {
+              "c": 0,
+              "formula": true,
+              "kind": "number",
+              "r": 2,
+              "style": 0,
+              "text": "0"
+            },
+            {
+              "c": 0,
+              "formula": true,
+              "kind": "number",
+              "r": 3,
+              "style": 0,
+              "text": "0"
+            }
+          ],
+          "colWidths": [],
+          "frozen": null,
+          "merges": [],
+          "name": "Sheet1",
+          "rowHeights": [],
+          "sheet": 0,
+          "styles": [
+            {
+              "align": {
+                "h": "right"
+              }
+            }
+          ]
+        }
+      },
+      "name": "edit/solver models",
+      "steps": [
+        "{\"id\":\"range.setValues\",\"params\":{\"range\":\"A1\",\"values\":[[1],[1]]}}",
+        "[{\"id\":\"cell.set\",\"params\":{\"cell\":\"A3\",\"input\":\"=3*A1+2*A2\"}},{\"id\":\"cell.set\",\"params\":{\"cell\":\"A4\",\"input\":\"=A1+A2\"}}]",
+        "{\"id\":\"data.solver\",\"params\":{\"objective\":\"A3\",\"goal\":\"max\",\"variables\":\"A1:A2\",\"constraints\":[\"A4 <= 10\",\"A1 <= 6\"],\"method\":\"simplex\"}}",
+        "{\"id\":\"data.solverSaveModel\",\"params\":{\"to\":\"C1\"}}",
+        "{\"id\":\"data.solverSaveModel\",\"params\":{\"to\":\"C1\"}}",
+        "{\"id\":\"data.solverSaveModel\",\"params\":{\"to\":\"C1\",\"overwrite\":true}}",
+        "{\"id\":\"data.solverReset\",\"params\":{}}",
+        "{\"id\":\"data.solver\",\"params\":{\"saved\":true}}",
+        "{\"id\":\"data.solverLoadModel\",\"params\":{\"from\":\"C1\"}}",
+        "{\"id\":\"range.setValues\",\"params\":{\"range\":\"A1\",\"values\":[[0],[0]]}}",
+        "{\"id\":\"data.solver\",\"params\":{\"saved\":true,\"keep\":false}}"
+      ],
+      "view": "{\"row\":0,\"col\":0,\"rows\":4,\"cols\":1}"
+    },
+    {
+      "action": "edit",
+      "expect": {
+        "active": 0,
+        "sheets": [
+          {
+            "kind": "worksheet",
+            "name": "Sheet2",
+            "visibility": "visible"
+          },
+          {
+            "kind": "worksheet",
+            "name": "Sheet1",
+            "visibility": "visible"
+          }
+        ],
+        "steps": [
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "cells": 8,
+                "converted": [],
+                "convertedCount": 0
+              },
+              "revision": 2
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "anchor": "D1",
+                "fields": [
+                  "Region",
+                  "Sales"
+                ],
+                "id": 1,
+                "name": "Sales",
+                "range": "D1:E4",
+                "sheet": "Sheet1",
+                "source": "Sheet1!$A$1:$B$4"
+              },
+              "revision": 3
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "enableShowDetails": true
+              },
+              "revision": 3
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "enableShowDetails": false
+              },
+              "revision": 4
+            },
+            "status": 0
+          },
+          {
+            "error": "engine",
+            "reason": "details_off",
+            "status": 5
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "enableShowDetails": true
+              },
+              "revision": 5
+            },
+            "status": 0
+          },
+          {
+            "error": "engine",
+            "reason": "no_value_cell",
+            "status": 5
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "records": 2,
+                "sheet": "Sheet2"
+              },
+              "revision": 6
+            },
+            "status": 0
+          }
+        ],
+        "viewport": {
+          "cells": [
+            {
+              "c": 0,
+              "kind": "text",
+              "r": 0,
+              "text": "Region"
+            },
+            {
+              "c": 1,
+              "kind": "text",
+              "r": 0,
+              "text": "Sales"
+            },
+            {
+              "c": 0,
+              "kind": "text",
+              "r": 1,
+              "text": "North"
+            },
+            {
+              "c": 1,
+              "kind": "number",
+              "r": 1,
+              "style": 0,
+              "text": "10"
+            },
+            {
+              "c": 0,
+              "kind": "text",
+              "r": 2,
+              "text": "North"
+            },
+            {
+              "c": 1,
+              "kind": "number",
+              "r": 2,
+              "style": 0,
+              "text": "5"
+            }
+          ],
+          "colWidths": [],
+          "frozen": null,
+          "merges": [],
+          "name": "Sheet2",
+          "rowHeights": [],
+          "sheet": 0,
+          "styles": [
+            {
+              "align": {
+                "h": "right"
+              }
+            }
+          ]
+        }
+      },
+      "inspect": true,
+      "name": "edit/pivot tables: show details",
+      "steps": [
+        "{\"id\":\"range.setValues\",\"params\":{\"range\":\"A1\",\"values\":[[\"Region\",\"Sales\"],[\"North\",10],[\"South\",20],[\"North\",5]]}}",
+        "{\"id\":\"insert.pivotTable\",\"params\":{\"source\":\"A1:B4\",\"destination\":\"Sheet1!D1\",\"name\":\"Sales\",\"rows\":[\"Region\"],\"values\":[\"Sales\"]}}",
+        "{\"id\":\"pivot.options\",\"params\":{\"pivot\":\"Sales\"}}",
+        "{\"id\":\"pivot.options\",\"params\":{\"pivot\":\"Sales\",\"enableShowDetails\":false}}",
+        "{\"id\":\"pivot.showDetails\",\"params\":{\"cell\":\"E2\"}}",
+        "{\"id\":\"pivot.options\",\"params\":{\"pivot\":\"Sales\",\"enableShowDetails\":true}}",
+        "{\"id\":\"pivot.showDetails\",\"params\":{\"cell\":\"A1\"}}",
+        "{\"id\":\"pivot.showDetails\",\"params\":{\"cell\":\"E2\"}}"
+      ],
+      "view": "{\"row\":0,\"col\":0,\"rows\":3,\"cols\":2}"
+    },
+    {
+      "action": "edit",
+      "expect": {
+        "steps": [
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "cells": 12,
+                "converted": [],
+                "convertedCount": 0
+              },
+              "revision": 2
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "chart": 1
+              },
+              "revision": 3
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": {
+                "chart": 1,
+                "values": "Sheet1!B2:B3"
+              },
+              "revision": 4
+            },
+            "status": 0
+          },
+          {
+            "error": "engine",
+            "status": 5
+          },
+          {
+            "charts": [
+              {
+                "anchor": {
+                  "col": 4,
+                  "dx": 0.0,
+                  "dy": 0.0,
+                  "height": 216.0,
+                  "mode": "moveAndSize",
+                  "range": "E2:L16",
+                  "row": 1,
+                  "width": 360.0
+                },
+                "id": 1,
+                "kind": "columnClustered",
+                "series": 1,
+                "title": "Chart Title"
+              }
+            ],
+            "status": 0
+          }
+        ],
+        "viewport": {
+          "cells": [
+            {
+              "c": 0,
+              "kind": "text",
+              "r": 0,
+              "text": "Item"
+            }
+          ],
+          "colWidths": [],
+          "frozen": null,
+          "merges": [],
+          "name": "Sheet1",
+          "rowHeights": [],
+          "sheet": 0,
+          "styles": []
+        }
+      },
+      "name": "edit/chart values range",
+      "steps": [
+        "{\"id\":\"range.setValues\",\"params\":{\"range\":\"A1\",\"values\":[[\"Item\",\"Qty\",\"Price\"],[\"Tea\",3,4.5],[\"Rice\",5,2],[\"Milk\",2,1.25]]}}",
+        "{\"id\":\"insert.chart\",\"params\":{\"range\":\"A1:C4\",\"type\":\"column\",\"at\":\"E2\"}}",
+        "{\"id\":\"chart.setValuesRange\",\"params\":{\"chart\":1,\"range\":\"B2:B3\"}}",
+        "{\"id\":\"chart.setValuesRange\",\"params\":{\"chart\":1,\"range\":\"nowhere\"}}",
+        "charts"
+      ],
+      "view": "{\"row\":0,\"col\":0,\"rows\":1,\"cols\":1}"
+    },
+    {
+      "action": "edit",
       "commands": [
         "selection.set",
         "cell.get",
@@ -31356,11 +32668,14 @@
         "chart.formatSelection",
         "chart.shapeFill",
         "chart.shapeOutline",
+        "chart.setValuesRange",
         "chart.move",
         "chart.delete",
         "table.summarizePivot",
         "pivot.list",
         "pivot.fields",
+        "pivot.showDetails",
+        "pivot.options",
         "insert.pivotTable",
         "insert.recommendedPivotTables",
         "pivot.fieldList",
@@ -31382,10 +32697,35 @@
         "data.refreshAll",
         "pivot.changeSource",
         "insert.pivotChart",
-        "pivot.delete"
+        "pivot.delete",
+        "range.move",
+        "analysis.addTotal",
+        "analysis.addSparklines",
+        "data.solverSaveModel",
+        "data.validationList",
+        "formulas.selectPrecedents",
+        "formulas.selectDependents",
+        "formulas.convertToNumber",
+        "formulas.traceError",
+        "formulas.tracePrecedents",
+        "formulas.traceDependents",
+        "formulas.removeArrows",
+        "selection.nextCorner",
+        "data.group",
+        "data.ungroup",
+        "data.hideDetail",
+        "data.showDetail",
+        "data.showLevels",
+        "data.outlineSettings",
+        "data.solver",
+        "data.solverLoadModel",
+        "data.solverReset",
+        "data.solverReport"
       ],
       "expect": {
         "commands": {
+          "analysis.addSparklines": true,
+          "analysis.addTotal": true,
           "cell.get": true,
           "cell.set": true,
           "chart.addElement": true,
@@ -31397,15 +32737,28 @@
           "chart.quickLayout": true,
           "chart.selectData": true,
           "chart.set": true,
+          "chart.setValuesRange": true,
           "chart.shapeFill": true,
           "chart.shapeOutline": true,
           "chart.switchRowColumn": true,
           "data.clearFilter": true,
           "data.filter": true,
+          "data.group": true,
+          "data.hideDetail": true,
+          "data.outlineSettings": true,
           "data.refreshAll": true,
+          "data.showDetail": true,
+          "data.showLevels": true,
+          "data.solver": true,
+          "data.solverLoadModel": true,
+          "data.solverReport": true,
+          "data.solverReset": true,
+          "data.solverSaveModel": true,
           "data.sort": true,
           "data.sortAscending": true,
           "data.sortDescending": true,
+          "data.ungroup": true,
+          "data.validationList": true,
           "edit.autoFill": true,
           "edit.clearAll": true,
           "edit.clearClipboard": true,
@@ -31420,6 +32773,13 @@
           "edit.pasteSpecial": true,
           "edit.redo": true,
           "edit.undo": true,
+          "formulas.convertToNumber": true,
+          "formulas.removeArrows": true,
+          "formulas.selectDependents": true,
+          "formulas.selectPrecedents": true,
+          "formulas.traceDependents": true,
+          "formulas.traceError": true,
+          "formulas.tracePrecedents": true,
           "history.list": true,
           "home.alignBottom": true,
           "home.alignCenter": true,
@@ -31472,13 +32832,17 @@
           "pivot.layout": true,
           "pivot.list": true,
           "pivot.moveField": true,
+          "pivot.options": true,
           "pivot.refresh": true,
           "pivot.removeField": true,
           "pivot.reportLayout": true,
+          "pivot.showDetails": true,
           "pivot.sort": true,
           "pivot.style": true,
           "pivot.subtotals": true,
           "pivot.valueSettings": true,
+          "range.move": true,
+          "selection.nextCorner": true,
           "selection.set": true,
           "sheet.activate": true,
           "sheet.hide": true,
