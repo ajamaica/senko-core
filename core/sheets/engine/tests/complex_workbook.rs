@@ -209,6 +209,8 @@ fn rich(wb: &mut SheetsWorkbook) {
             ),
             c("review.newComment", json!({"cell": "A1", "text": "Check regions", "author": "Senko"})),
             c("review.newNote", json!({"cell": "B1", "text": "A note\nwith lines"})),
+            c("insert.link", json!({"cell": "A2", "target": "https://example.com/north?x=1#top", "tooltip": "North"})),
+            c("insert.link", json!({"cell": "Data!A3", "url": "Calc!A1"})),
             c("sheet.tabColor", json!({"sheet": "Data", "color": "#00B050"})),
             c("insert.chart", json!({"range": "B1:C11", "type": "column", "title": "Units", "at": "K2"})),
             c("insert.chart", json!({"range": "A1:E11", "type": "line", "subtype": "markers", "at": "K20"})),
@@ -935,6 +937,11 @@ fn formats_rules_comments_tables_and_charts_are_all_kept() {
     assert_eq!(data.cond_formats.len(), 4);
     assert_eq!(data.validations.len(), 2);
     assert_eq!(data.comments.len(), 2);
+    // Links keep the cell's text and go where they were told.
+    let links: Vec<(String, &str, Option<&str>)> =
+        data.hyperlinks.iter().map(|(cell, link)| (cell.a1(), link.target.as_str(), link.tooltip.as_deref())).collect();
+    assert_eq!(links, [("A2".to_string(), "https://example.com/north?x=1#top", Some("North")), ("A3".to_string(), "Calc!A1", None)]);
+    assert_eq!((show(&value(&wb, "Data", "A2")), show(&value(&wb, "Data", "A3"))), ("\"North\"".to_string(), "\"South\"".to_string()));
     let calc = &book.sheets[1];
     assert_eq!(calc.tables.iter().map(|t| (t.name.as_str(), t.range.a1())).collect::<Vec<_>>(), [("Tiny", "C1:D3".to_string())]);
     assert_eq!(calc.autofilter.as_ref().map(|a| a.range.a1()).as_deref(), Some("F1:G2"));
@@ -1075,6 +1082,15 @@ fn parameters_are_read_as_written_or_refused_in_words() {
     // A border preset GridCraft doesn't know is refused, not ignored.
     refused(&mut wb, json!([c("home.borders", json!({"range": "A1:D11", "preset": "everywhere"}))]), "parameters", "preset");
     must(&mut wb, json!([c("home.borders", json!({"range": "A1:D11", "preset": "thickOutside"}))]));
+    // A link goes to the web, a mailbox or a cell: not to a file, a share or a script.
+    for target in ["file:///etc/hosts", "\\\\server\\share\\book.xlsx", "javascript:alert(1)"] {
+        refused(&mut wb, json!([c("insert.link", json!({"cell": "A2", "target": target}))]), "parameters", "can't link to");
+    }
+    fails(&mut wb, json!([c("insert.link", json!({"cell": "A2"}))]), "needs more parameters");
+    must(&mut wb, json!([c("insert.link", json!({"cell": "A2", "target": "mailto:ann@example.com", "text": "Write to Ann"}))]));
+    assert_eq!(show(&value(&wb, "Data", "A2")), "\"Write to Ann\"");
+    must(&mut wb, json!([c("insert.link", json!({"cell": "A2", "remove": true})), set_on("Data", "A2", "North")]));
+    assert!(wb.workbook().expect("a workbook").sheets[0].hyperlinks.is_empty());
     // A line style, a colour or a sort order GridCraft would read as another one is refused.
     refused(&mut wb, json!([c("home.borders", json!({"range": "A1:D11", "preset": "all", "style": "bold"}))]), "parameters", "no style");
     refused(&mut wb, json!([c("home.borders", json!({"range": "A1:D11", "preset": "all", "color": "red"}))]), "parameters", "#RRGGBB");
@@ -1303,6 +1319,12 @@ fn a_saved_workbook_reopens_the_same() {
         let reopened = SheetsWorkbook::open(&format!("Book1.{format}"), &saved.bytes).expect("reopen");
         assert!(reopened.warnings().is_empty(), "{format}: {:?}", reopened.warnings().iter().map(|w| w.code).collect::<Vec<_>>());
         assert_same_workbook(&before, &fingerprint(&reopened), format);
+        let links = |wb: &SheetsWorkbook| -> Vec<(String, String, Option<String>)> {
+            let sheet = &wb.workbook().expect("a workbook").sheets[0];
+            sheet.hyperlinks.iter().map(|(cell, link)| (cell.a1(), link.target.clone(), link.tooltip.clone())).collect()
+        };
+        assert_eq!(links(&reopened), links(&wb), "{format}");
+        assert_eq!(links(&reopened).len(), 2, "{format}");
         // The charts still draw from the reopened file.
         let layout = reopened.layout(&LayoutRequest { sheet: Some(0) }).expect("layout");
         for chart in layout["charts"].as_array().expect("charts") {

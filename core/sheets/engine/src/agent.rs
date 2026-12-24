@@ -127,7 +127,7 @@ pub const USER_STATE: &[(&str, &str, &str)] = &[
 
 /// Rich spreadsheet commands exposed to the agent beyond the basic editing table: charts,
 /// Excel tables, conditional formatting, freeze panes, data validation, defined names, comments
-/// and notes, tab colors, hide/unhide rows/columns, and cell indentation.
+/// and notes, links, tab colors, hide/unhide rows/columns, and cell indentation.
 pub const RICH_COMMANDS: &[&str] = &[
     "insert.chart",
     "chart.set",
@@ -147,6 +147,7 @@ pub const RICH_COMMANDS: &[&str] = &[
     "formulas.deleteName",
     "review.newComment",
     "review.newNote",
+    "insert.link",
     "sheet.tabColor",
     "home.hideRows",
     "home.unhideRows",

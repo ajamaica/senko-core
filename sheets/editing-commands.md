@@ -49,12 +49,17 @@ file's tables, after an edit, an undo and a copy, and finds each one present and
   - `home.conditionalFormat` with the rule's fields beside `range` instead of inside `rule`.
   - `data.validation` bounds: a number as `formula1` or `formula2` is its text, and for the
     `date` and `time` types a date or a time (`"1/31/2026"`, `"12:30"`) is its serial.
+  - `insert.link` with `url` instead of `target`.
+  - `data.sort` keys with `order` written `"ascending"` or `"descending"`, in any case.
 - **Parameters Senko refuses** (`invalid`, reason `parameters`, nothing changes): a
   `data.validation` whose `type` or `operator` GridCraft doesn't know (it would store a rule
   that allows anything, or `between`), or that lacks the `formula1` or `formula2` its operator
   needs; a `home.borders` preset GridCraft doesn't know (it would do nothing), a `style` it
   doesn't know (a thin line) or a `color` it can't read (the automatic one); a `sheet.tabColor`
-  without a `color` it can read (it would clear the tab's color; `"none"` clears it); and a
+  without a `color` it can read (it would clear the tab's color; `"none"` clears it); an
+  `insert.link` whose `target` is not a web address (`https://`, `http://`), a mailbox
+  (`mailto:`) or a cell or range of the workbook (GridCraft would write a link to a file, a
+  network share or a script into the saved file); and a
   `data.sort` whose key has an `order` other than `asc` or `desc` (it would sort ascending;
   `ascending` and `descending`, in any case, are read as those), a `column` it can't read (the
   key would be dropped), or a `by` or an `orientation` it doesn't know. The message lists the

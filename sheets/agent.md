@@ -106,6 +106,7 @@ nothing as one undo step. Ranges are A1 ("B2", "A1:C9"); sheet is a name or 0-ba
   data.filter {range}  data.clearFilter {}  data.validation {range, type, ...}
   formulas.defineName {name, refersTo, scope?}  formulas.deleteName {name, scope?}
   review.newComment|newNote {cell, text, author?}  (replaces the cell's comment or note)
+  insert.link {cell, target: "https://...", "mailto:..." or "Sheet2!A1", text?, remove?}
   home.rowHeight {rows, height}  home.columnWidth {cols, width}  (sizes in points times 4/3)
   home.autofitRowHeight {rows}  home.autofitColumnWidth {cols}
   selection.set {range}  cell.get {cell}  selection.stats {}  history.list {}
@@ -389,7 +390,8 @@ then the engine.
   `table.totalRow`), conditional formatting (`home.conditionalFormat`, `home.clearRules`), freeze
   panes (`view.freezeTopRow`, `view.freezeFirstColumn`, `view.freezePanes`, `view.unfreezePanes`),
   data validation (`data.validation`), defined names (`formulas.defineName`, `formulas.deleteName`),
-  comments/notes (`review.newComment`, `review.newNote`), tab color (`sheet.tabColor`),
+  comments/notes (`review.newComment`, `review.newNote`), links (`insert.link`), tab color
+  (`sheet.tabColor`),
   hide/unhide rows/columns (`home.hideRows`, `home.unhideRows`, `home.hideColumns`,
   `home.unhideColumns`), and indent (`home.increaseIndent`, `home.decreaseIndent`).
 - PivotTables are the editors' only: `insert.pivotTable`, `pivot.*` and other unlisted commands are
@@ -397,6 +399,11 @@ then the engine.
   - `review.newComment` and `review.newNote` on a cell that already has a comment or a note
     replace it, replies included: GridCraft keeps one per cell, and the commands that reply to
     or delete a comment are not in the agent's list. `cell.get` shows a cell's `comment` first.
+  - `insert.link {cell, target, text?, tooltip?}` links a cell to a web address (`https://`,
+    `http://`), a mailbox (`mailto:`) or a cell or range of the workbook (`Sheet2!A1`); any other
+    target (a file, a network share, another scheme) is refused (`parameters`). `text` replaces
+    the cell's value; without it the cell keeps its value, or shows the target when it is
+    empty. `{cell, remove: true}` takes the link off. The `HYPERLINK()` function works too.
 - Refused as `blocked`: any other command (`not_allowed`), a command Senko blocks (`blocked`,
   spec §5.3), and any command with a `path` parameter (`path`).
 - An edit is all or nothing, one undo step labelled "Senko Edit", 1 to 256 commands. Its

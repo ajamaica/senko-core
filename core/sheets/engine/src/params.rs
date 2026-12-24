@@ -171,6 +171,7 @@ pub fn other_sheet(wb: &gridcraft_model::Workbook, id: &str, params: &Value) -> 
 ///   moves under `rule`;
 /// - `data.validation`: numeric `formula1` and `formula2` become text, and a `date` or `time`
 ///   bound typed as a date or time becomes its serial number;
+/// - `insert.link`: `url` is read as `target`;
 /// - `data.sort`: a key's `order` written `"ascending"`, `"descending"` or in capitals becomes
 ///   `"asc"` or `"desc"`.
 pub fn normalized<'a>(id: &str, params: &'a Value, dates: DateSystem) -> Cow<'a, Value> {
@@ -191,6 +192,13 @@ pub fn normalized<'a>(id: &str, params: &'a Value, dates: DateSystem) -> Cow<'a,
                 .map(|(k, v)| (k.clone(), v.clone()))
                 .collect();
             changes.push(("rule", Value::Object(rule)));
+        }
+        "insert.link" => {
+            if !map.contains_key("target")
+                && let Some(url) = map.get("url").filter(|url| url.is_string())
+            {
+                changes.push(("target", url.clone()));
+            }
         }
         "data.sort" => {
             if let Some(keys) = map.get("keys").and_then(Value::as_array) {
@@ -269,6 +277,25 @@ fn sort_order(order: &str) -> Option<&'static str> {
     }
 }
 
+/// Whether a link's `target` is one an edit may write: a web address, a mailbox, or a cell or
+/// range of this workbook (`Sheet2!A1`, `'My Data'!B2:C3`, `B7`, with or without a leading `#`).
+/// GridCraft stores any text, and writes a `file:` address, a network share or any other scheme
+/// into the saved workbook as an external link.
+fn is_link_target(target: &str) -> bool {
+    let target = target.trim();
+    let lower = target.to_ascii_lowercase();
+    if ["https://", "http://", "mailto:"].iter().any(|scheme| lower.strip_prefix(scheme).is_some_and(|rest| !rest.is_empty())) {
+        return true;
+    }
+    let place = target.strip_prefix('#').unwrap_or(target);
+    let cells = match place.rsplit_once('!') {
+        Some((sheet, cells)) if !sheet.is_empty() && !sheet.contains(['/', '\\', '[', ']']) => cells,
+        Some(_) => return false,
+        None => place,
+    };
+    gridcraft_core::RangeRef::parse(cells).is_some()
+}
+
 /// `data.sort`'s checks, see [`check`].
 fn check_sort(params: &Value) -> Result<()> {
     if let Some(orientation) = params.get("orientation").filter(|o| !o.is_null())
@@ -320,6 +347,8 @@ fn check_sort(params: &Value) -> Result<()> {
 /// - `home.borders` with a `preset` it doesn't know (it would draw nothing), a `style` it
 ///   doesn't know (a thin line) or a `color` it can't read (the automatic one);
 /// - `sheet.tabColor` without a `color` it can read (it would clear the tab's colour);
+/// - `insert.link` with a `target` that is not a web address, a mailbox or a cell of the
+///   workbook (it would write a link to a file, a network share or a script into the file);
 /// - `data.sort` with an `order` that is neither `asc` nor `desc` (it would sort ascending), a
 ///   key whose `column` it can't read (it would sort by the other keys), or a `by` or an
 ///   `orientation` it doesn't know (by values, by rows).
@@ -392,6 +421,12 @@ pub fn check(id: &str, params: &Value) -> Result<()> {
             Some(_) => Ok(()),
         },
         "data.sort" => check_sort(params),
+        "insert.link" => match params.get("target").filter(|t| !t.is_null()) {
+            Some(target) if !target.as_str().is_some_and(is_link_target) => Err(refuse(format!(
+                "`insert.link` can't link to {target}. Use a web address (\"https://...\"), a mailbox (\"mailto:...\") or a cell of this workbook (\"Sheet2!A1\")."
+            ))),
+            _ => Ok(()),
+        },
         _ => Ok(()),
     }
 }
@@ -574,6 +609,42 @@ mod tests {
                 json!({"range": "A1:B9", "keys": [{"column": "B", "order": "Descending"}, {"column": "A", "order": "ASC"}]})
             ),
             json!({"range": "A1:B9", "keys": [{"column": "B", "order": "desc"}, {"column": "A", "order": "asc"}]})
+        );
+    }
+
+    #[test]
+    fn a_link_goes_to_the_web_a_mailbox_or_a_cell() {
+        let refused = |params: Value| {
+            let error = check("insert.link", &params).expect_err(&params.to_string());
+            assert_eq!((error.code, error.reason), (crate::ErrorCode::Invalid, Some(Reason::Parameters)), "{params}");
+            error.message
+        };
+        // A link to a file or a network share is written into the saved workbook as one, and
+        // opens it on whoever clicks; a name or a word is no place in the workbook.
+        for target in ["file:///etc/passwd", "\\\\server\\share\\x.xlsx", "javascript:alert(1)", "ftp://host/x", "C:\\x.xlsx", "Totals", ""]
+        {
+            let message = refused(json!({"cell": "A1", "target": target}));
+            assert!(message.contains("https://") && message.contains("mailto:") && message.contains("Sheet2!A1"), "{target}: {message}");
+        }
+        assert!(refused(json!({"cell": "A1", "target": 7})).contains("https://"));
+        for target in [
+            "https://example.com/a?b=1#c",
+            "HTTP://example.com",
+            "mailto:ann@example.com",
+            "Sheet2!A1",
+            "'My Data'!B2:C3",
+            "#Sheet2!A1",
+            "B7",
+        ] {
+            assert_eq!(check("insert.link", &json!({"cell": "A1", "target": target})), Ok(()), "{target}");
+        }
+        // Without a target GridCraft asks for its dialog; a removal has none.
+        assert_eq!(check("insert.link", &json!({"cell": "A1"})), Ok(()));
+        assert_eq!(check("insert.link", &json!({"cell": "A1", "remove": true})), Ok(()));
+        // `url` is read as `target`.
+        assert_eq!(
+            shaped("insert.link", json!({"cell": "A1", "url": "https://example.com", "text": "Site"})),
+            json!({"cell": "A1", "url": "https://example.com", "target": "https://example.com", "text": "Site"})
         );
     }
 }
