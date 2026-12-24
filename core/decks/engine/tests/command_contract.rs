@@ -388,3 +388,75 @@ fn an_edit_that_would_change_nothing_is_refused() {
         assert_eq!(refused(&mut deck, id, params.clone()), error, "{id} {params}");
     }
 }
+
+fn png(width: u32, height: u32) -> String {
+    let mut bytes = Vec::new();
+    image::DynamicImage::ImageRgba8(image::RgbaImage::from_pixel(width, height, image::Rgba([194, 103, 66, 255])))
+        .write_to(&mut std::io::Cursor::new(&mut bytes), image::ImageFormat::Png)
+        .unwrap();
+    base64(&bytes)
+}
+
+fn base64(data: &[u8]) -> String {
+    const ALPHABET: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+    let mut out = String::new();
+    for chunk in data.chunks(3) {
+        let n = chunk.iter().enumerate().fold(0u32, |n, (i, byte)| n | u32::from(*byte) << (16 - 8 * i));
+        for i in 0..4 {
+            out.push(if i <= chunk.len() { ALPHABET[(n >> (18 - 6 * i) & 63) as usize] as char } else { '=' });
+        }
+    }
+    out
+}
+
+#[test]
+fn only_a_picture_is_stored_as_a_picture() {
+    let (mut deck, first, _) = two_boxes();
+    let picture = run(&mut deck, "insert.picture", json!({"data":png(8, 6),"name":"a.png"}))["id"].clone();
+    let media = document(&deck)["media"].clone();
+    let text = base64(b"just some text, not a picture at all");
+    let broken = base64(b"\x89PNG\r\n\x1a\nthis only starts like a PNG");
+    for (id, params, key) in [
+        ("picture.change", json!({"id":picture,"data":text,"name":"a.png"}), "data"),
+        ("picture.change", json!({"id":picture,"data":broken,"name":"a.png"}), "data"),
+        ("insert.picture", json!({"data":broken,"name":"a.png"}), "data"),
+        ("shape.fill", json!({"id":first,"picture":text}), "picture"),
+        ("shape.fill", json!({"id":first,"picture":"/etc/hosts"}), "picture"),
+        ("design.background", json!({"picture":text}), "picture"),
+    ] {
+        let error = refused(&mut deck, id, params);
+        assert_eq!(error, format!("`{key}` is not a picture this presentation can show. Send a PNG, JPEG, GIF, WebP, BMP or TIFF file in base64."), "{id}");
+    }
+    for (id, params, key) in [
+        ("shape.fill", json!({"id":first,"picture":true}), "picture"),
+        ("design.background", json!({"picture":{"name":"a.png"}}), "picture"),
+        ("picture.change", json!({"id":picture,"data":"not base64 !!"}), "data"),
+    ] {
+        assert_eq!(refused(&mut deck, id, params), format!("`{key}` is the picture's bytes in base64."), "{id}");
+    }
+    assert_eq!(document(&deck)["media"], media);
+    run(&mut deck, "picture.change", json!({"id":picture,"data":png(4, 4),"name":"b.png"}));
+    run(&mut deck, "shape.fill", json!({"id":first,"picture":png(4, 4)}));
+    run(&mut deck, "design.background", json!({"picture":png(4, 4)}));
+    // The same bytes are stored once.
+    assert_eq!(document(&deck)["media"].as_array().unwrap().len(), 2, "{}", document(&deck)["media"]);
+    assert_ne!(slide(&deck)["background"], "#FFFFFF");
+}
+
+#[test]
+fn a_picture_command_needs_a_picture() {
+    let (mut deck, first, second) = two_boxes();
+    let picture = run(&mut deck, "insert.picture", json!({"data":png(8, 6),"name":"a.png"}))["id"].clone();
+    for (id, params) in [
+        ("picture.crop", json!({"id":first,"left":0.1})),
+        ("picture.crop", json!({"ids":[picture, first],"left":0.1})),
+        ("picture.adjust", json!({"id":first,"brightness":0.2})),
+        ("picture.change", json!({"id":first,"data":png(4, 4),"name":"b.png"})),
+    ] {
+        assert_eq!(refused(&mut deck, id, params), format!("Object {first} is not a picture."), "{id}");
+    }
+    run(&mut deck, "edit.select", json!({"ids":[second]}));
+    assert_eq!(refused(&mut deck, "picture.crop", json!({"left":0.1})), format!("Object {second} is not a picture."));
+    assert_eq!(refused(&mut deck, "media.options", json!({"id":picture,"autoplay":true})), format!("Object {picture} is not a video or a sound."));
+    run(&mut deck, "picture.crop", json!({"id":picture,"left":0.1}));
+}

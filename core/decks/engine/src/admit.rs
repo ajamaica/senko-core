@@ -5,6 +5,7 @@
 use crate::{Deck, Result};
 use deckcraft_engine::model;
 use serde_json::{Value, json};
+use std::io::Cursor;
 
 impl Deck {
     /// Runs on the draft, before the engine. Returns the parameters to hand the engine.
@@ -15,6 +16,7 @@ impl Deck {
         self.name_targets(id, &mut params)?;
         colors(id, &params)?;
         self.in_range(id, &params)?;
+        self.pictures(id, &params)?;
         Ok(params)
     }
 
@@ -57,6 +59,47 @@ impl Deck {
                 params["id"] = json!(named[0]);
             } else if ["text.set", "text.edit", "arrange.reorder", "comment.add", "animation.painter"].contains(&id) || id.starts_with("table.") {
                 return Err(format!("`{id}` changes one object at a time. Give `id`, not a list of `ids`."));
+            }
+        }
+        Ok(())
+    }
+
+    /// The engine stores any bytes it is handed as a picture, and its picture and media commands quietly do nothing
+    /// to an object of another kind.
+    fn pictures(&self, id: &str, params: &Value) -> Result<()> {
+        let key = match id {
+            "insert.picture" | "picture.change" => "data",
+            "shape.fill" | "design.background" => "picture",
+            _ => "",
+        };
+        if let Some(data) = params.get(key).filter(|data| !data.is_null()) {
+            let bytes = data.as_str().and_then(deckcraft_engine::cmd::base64_decode).ok_or(format!("`{key}` is the picture's bytes in base64."))?;
+            let kind = deckcraft_engine::cmd::insert::content_type(params.get("name").and_then(Value::as_str).unwrap_or("media"), &bytes);
+            let decoded = ["image/png", "image/jpeg", "image/gif", "image/webp", "image/bmp", "image/tiff"].contains(&kind);
+            let readable = || image::ImageReader::new(Cursor::new(&bytes)).with_guessed_format().is_ok_and(|reader| reader.into_dimensions().is_ok());
+            if !kind.starts_with("image/") || decoded && !readable() {
+                return Err(format!("`{key}` is not a picture this presentation can show. Send a PNG, JPEG, GIF, WebP, BMP or TIFF file in base64."));
+            }
+        }
+        let wanted = if id.starts_with("picture.") {
+            "picture"
+        } else if id == "media.options" || id == "media.posterFrame" {
+            "media"
+        } else {
+            return Ok(());
+        };
+        let state = self.session.doc().map_err(|e| e.to_string())?;
+        let named: Vec<u64> = match params.get("ids").and_then(Value::as_array).filter(|ids| !ids.is_empty()) {
+            Some(ids) => ids.iter().filter_map(Value::as_u64).collect(),
+            None => params.get("id").and_then(Value::as_u64).map_or_else(|| state.selection.shapes.iter().map(|shape| u64::from(shape.0)).collect(), |one| vec![one]),
+        };
+        for shape in named.into_iter().filter_map(|shape| state.shape(model::ShapeId(shape as u32))) {
+            let is = if wanted == "media" { matches!(shape.kind, model::ShapeKind::Media(_)) } else { shape.kind_name() == wanted };
+            if !is {
+                return Err(match wanted {
+                    "media" => format!("Object {} is not a video or a sound.", shape.id.0),
+                    _ => format!("Object {} is not a picture.", shape.id.0),
+                });
             }
         }
         Ok(())
