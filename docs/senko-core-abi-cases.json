@@ -13984,6 +13984,26 @@
                 "trackChanges": false,
                 "words": 9
               },
+              "editor": {
+                "control": null,
+                "object": null,
+                "story": "body",
+                "trackChanges": false,
+                "undoSteps": [
+                  "Draft with Senko",
+                  "Senko Edit"
+                ],
+                "view": {
+                  "mode": "print",
+                  "outline": null,
+                  "read": {
+                    "lineSpacing": null,
+                    "pageColor": "none",
+                    "textSize": 100.0
+                  },
+                  "readMode": false
+                }
+              },
               "encrypted": false,
               "name": "Document1.docx",
               "pages": 1,
@@ -14238,6 +14258,26 @@
                 },
                 "trackChanges": false,
                 "words": 8
+              },
+              "editor": {
+                "control": null,
+                "object": null,
+                "story": "body",
+                "trackChanges": false,
+                "undoSteps": [
+                  "Draft with Senko",
+                  "Senko Edit"
+                ],
+                "view": {
+                  "mode": "print",
+                  "outline": null,
+                  "read": {
+                    "lineSpacing": null,
+                    "pageColor": "none",
+                    "textSize": 100.0
+                  },
+                  "readMode": false
+                }
               },
               "encrypted": false,
               "name": "Document1.docx",
@@ -14514,6 +14554,26 @@
                 "trackChanges": false,
                 "words": 4
               },
+              "editor": {
+                "control": null,
+                "object": null,
+                "story": "body",
+                "trackChanges": false,
+                "undoSteps": [
+                  "Draft with Senko",
+                  "Senko Edit"
+                ],
+                "view": {
+                  "mode": "print",
+                  "outline": null,
+                  "read": {
+                    "lineSpacing": null,
+                    "pageColor": "none",
+                    "textSize": 100.0
+                  },
+                  "readMode": false
+                }
+              },
               "encrypted": false,
               "name": "Document1.docx",
               "pages": 1,
@@ -14764,6 +14824,26 @@
                 "trackChanges": false,
                 "words": 11
               },
+              "editor": {
+                "control": null,
+                "object": null,
+                "story": "body",
+                "trackChanges": false,
+                "undoSteps": [
+                  "Draft with Senko",
+                  "Senko Edit"
+                ],
+                "view": {
+                  "mode": "print",
+                  "outline": null,
+                  "read": {
+                    "lineSpacing": null,
+                    "pageColor": "none",
+                    "textSize": 100.0
+                  },
+                  "readMode": false
+                }
+              },
               "encrypted": false,
               "name": "Document1.docx",
               "pages": 1,
@@ -15013,6 +15093,26 @@
                 },
                 "trackChanges": false,
                 "words": 12
+              },
+              "editor": {
+                "control": null,
+                "object": null,
+                "story": "body",
+                "trackChanges": false,
+                "undoSteps": [
+                  "Draft with Senko",
+                  "Senko Edit"
+                ],
+                "view": {
+                  "mode": "print",
+                  "outline": null,
+                  "read": {
+                    "lineSpacing": null,
+                    "pageColor": "none",
+                    "textSize": 100.0
+                  },
+                  "readMode": false
+                }
               },
               "encrypted": false,
               "name": "Document1.docx",
@@ -15583,6 +15683,25 @@
                 },
                 "trackChanges": false,
                 "words": 5
+              },
+              "editor": {
+                "control": null,
+                "object": null,
+                "story": "body",
+                "trackChanges": false,
+                "undoSteps": [
+                  "Senko Edit"
+                ],
+                "view": {
+                  "mode": "print",
+                  "outline": null,
+                  "read": {
+                    "lineSpacing": null,
+                    "pageColor": "none",
+                    "textSize": 100.0
+                  },
+                  "readMode": false
+                }
               },
               "encrypted": false,
               "name": "01-plain.docx",
@@ -17371,6 +17490,26 @@
                 "trackChanges": false,
                 "words": 1
               },
+              "editor": {
+                "control": null,
+                "object": null,
+                "story": "body",
+                "trackChanges": false,
+                "undoSteps": [
+                  "Senko Edit",
+                  "Senko Edit"
+                ],
+                "view": {
+                  "mode": "print",
+                  "outline": null,
+                  "read": {
+                    "lineSpacing": null,
+                    "pageColor": "none",
+                    "textSize": 100.0
+                  },
+                  "readMode": false
+                }
+              },
               "encrypted": false,
               "name": "Document1.docx",
               "pages": 1,
@@ -17591,6 +17730,26 @@
                 },
                 "trackChanges": false,
                 "words": 1
+              },
+              "editor": {
+                "control": null,
+                "object": null,
+                "story": "body",
+                "trackChanges": false,
+                "undoSteps": [
+                  "Rewrite",
+                  "Senko Edit"
+                ],
+                "view": {
+                  "mode": "print",
+                  "outline": null,
+                  "read": {
+                    "lineSpacing": null,
+                    "pageColor": "none",
+                    "textSize": 100.0
+                  },
+                  "readMode": false
+                }
               },
               "encrypted": false,
               "name": "Document1.docx",
