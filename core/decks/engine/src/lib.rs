@@ -8,6 +8,7 @@ use std::{
     sync::Arc,
 };
 
+mod admit;
 mod forms;
 mod ink;
 mod playback;
@@ -441,7 +442,7 @@ impl Deck {
             return Err("Editing parameters exceed 16 MiB.".into());
         }
         let mut draft = self.fork()?;
-        let mut adapted = params.clone();
+        let mut adapted = draft.admit(id, params)?;
         if id == "insert.textBox" && params["_equation"] == true {
             adapted["text"] = json!(pretty_equation(params["text"].as_str().unwrap_or("")));
         }

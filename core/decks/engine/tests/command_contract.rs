@@ -42,3 +42,113 @@ fn no_command_reads_a_host_file() {
     std::fs::remove_file(&file).unwrap();
     assert_eq!(document(&deck)["media"], json!([]));
 }
+
+fn shape(deck: &Deck, id: &Value) -> Value {
+    deck.query("shape.inspect", &json!({"id":id})).unwrap()
+}
+
+/// A blank slide holding two text boxes; the second is the selection.
+fn two_boxes() -> (Deck, Value, Value) {
+    let mut deck = Deck::create(&json!({})).unwrap();
+    run(&mut deck, "slide.new", json!({"layout":"blank"}));
+    let first = run(&mut deck, "insert.textBox", json!({"text":"First box","rect":[40,40,300,80]}))["id"].clone();
+    run(&mut deck, "text.exit", json!({}));
+    let second = run(&mut deck, "insert.textBox", json!({"text":"Second box","rect":[40,200,300,80]}))["id"].clone();
+    run(&mut deck, "text.exit", json!({}));
+    assert_eq!(document(&deck)["selection"]["shapes"], json!([second]));
+    (deck, first, second)
+}
+
+#[test]
+fn formatting_reaches_the_named_object_not_the_selection() {
+    let cases = [
+        ("format.bold", json!({"on":true})),
+        ("format.italic", json!({"on":true})),
+        ("format.underline", json!({"on":true})),
+        ("format.strikethrough", json!({"on":true})),
+        ("format.font", json!({"family":"Liberation Serif"})),
+        ("format.size", json!({"size":44})),
+        ("format.color", json!({"color":"#FF0000"})),
+        ("format.highlight", json!({"color":"#FFFF00"})),
+        ("format.case", json!({"mode":"upper"})),
+        ("format.caps", json!({"caps":"all"})),
+        ("format.spacing", json!({"pt":3})),
+        ("format.align", json!({"align":"center"})),
+        ("format.alignRight", json!({})),
+        ("format.bullets", json!({"on":true})),
+        ("format.numbering", json!({"on":true})),
+        ("format.lineSpacing", json!({"lines":2.0})),
+        ("format.paragraph", json!({"spaceBefore":12})),
+        ("format.anchor", json!({"anchor":"bottom"})),
+        ("format.direction", json!({"dir":"rotate90"})),
+        ("format.columns", json!({"count":2})),
+        ("format.autofit", json!({"mode":"shrink"})),
+        ("format.margins", json!({"left":20})),
+        ("insert.hyperlink", json!({"url":"https://example.com"})),
+    ];
+    for (id, params) in cases {
+        for key in ["id", "ids"] {
+            let (mut deck, first, second) = two_boxes();
+            let (first_before, second_before) = (shape(&deck, &first), shape(&deck, &second));
+            let mut params = params.clone();
+            params[key] = if key == "id" { first.clone() } else { json!([first]) };
+            run(&mut deck, id, params);
+            assert_ne!(shape(&deck, &first), first_before, "{id} by {key} left the named object as it was");
+            assert_eq!(shape(&deck, &second), second_before, "{id} by {key} changed the selected object");
+        }
+    }
+}
+
+#[test]
+fn formatting_by_id_needs_no_selection() {
+    let (mut deck, first, second) = two_boxes();
+    run(&mut deck, "edit.select", json!({"ids":[]}));
+    run(&mut deck, "format.bold", json!({"ids":[first, second],"on":true}));
+    run(&mut deck, "insert.hyperlink", json!({"id":first,"url":"https://example.com"}));
+    for id in [&first, &second] {
+        assert!(shape(&deck, id).to_string().contains("\"bold\":true"), "{}", shape(&deck, id));
+    }
+    run(&mut deck, "edit.undo", json!({}));
+    run(&mut deck, "edit.undo", json!({}));
+    assert!(!shape(&deck, &first).to_string().contains("\"bold\":true"));
+}
+
+#[test]
+fn an_object_that_is_not_on_the_slide_is_refused() {
+    let (mut deck, first, second) = two_boxes();
+    for (id, params) in [
+        ("format.bold", json!({"id":999_999,"on":true})),
+        ("shape.fill", json!({"ids":[first, 999_999],"color":"#00FF00"})),
+        ("shape.fill", json!({"id":999_999,"color":"#00FF00"})),
+        ("animation.add", json!({"ids":[999_999],"effect":"fade"})),
+        ("edit.select", json!({"ids":[999_999]})),
+        ("edit.delete", json!({"ids":[first, 999_999]})),
+        ("text.set", json!({"id":999_999,"text":"x"})),
+        ("comment.add", json!({"id":999_999,"text":"x"})),
+    ] {
+        let error = refused(&mut deck, id, params);
+        assert_eq!(error, "There is no object 999999 on this slide. Inspect the slide for the ids of its objects.", "{id}");
+    }
+    for (id, params) in [
+        ("shape.fill", json!({"id":"12","color":"#00FF00"})),
+        ("shape.fill", json!({"id":-1,"color":"#00FF00"})),
+        ("shape.fill", json!({"ids":first,"color":"#00FF00"})),
+        ("shape.fill", json!({"ids":["a"],"color":"#00FF00"})),
+    ] {
+        assert!(refused(&mut deck, id, params).contains("object id"), "{id}");
+    }
+    // An object on another slide is not on this one.
+    run(&mut deck, "slide.new", json!({"layout":"blank"}));
+    assert!(refused(&mut deck, "shape.fill", json!({"id":second,"color":"#00FF00"})).contains("no object"));
+    assert_eq!(document(&deck)["slides"].as_array().unwrap().len(), 3);
+}
+
+#[test]
+fn a_list_of_one_names_the_object_for_single_object_commands() {
+    let (mut deck, first, second) = two_boxes();
+    run(&mut deck, "text.set", json!({"ids":[first],"text":"Renamed"}));
+    assert!(shape(&deck, &first).to_string().contains("Renamed"), "{}", shape(&deck, &first));
+    assert!(shape(&deck, &second).to_string().contains("Second box"));
+    let error = refused(&mut deck, "text.set", json!({"ids":[first, second],"text":"Both"}));
+    assert_eq!(error, "`text.set` changes one object at a time. Give `id`, not a list of `ids`.");
+}
