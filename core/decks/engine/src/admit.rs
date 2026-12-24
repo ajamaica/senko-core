@@ -109,6 +109,11 @@ impl Deck {
         if id == "insert.table" && (count("rows") == Some(0) || count("cols") == Some(0)) {
             return Err("A table needs at least one row and one column.".into());
         }
+        if let Some(trigger) = params.get("trigger").and_then(Value::as_u64).filter(|_| id.starts_with("animation."))
+            && u32::try_from(trigger).ok().and_then(|trigger| state.shape(model::ShapeId(trigger))).is_none()
+        {
+            return Err(format!("There is no object {trigger} on this slide to start the animation from."));
+        }
         if ["transition.set", "transition.options"].contains(&id)
             && let Some(option) = params.get("option").filter(|option| !option.is_null())
         {

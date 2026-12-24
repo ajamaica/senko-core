@@ -364,3 +364,13 @@ fn a_transition_option_must_belong_to_the_transition() {
     run(&mut deck, "transition.options", json!({"option":"smoothly"}));
     assert_eq!(slide(&deck)["transition"]["option"], "smoothly");
 }
+
+#[test]
+fn an_animation_starts_from_an_object_that_exists() {
+    let (mut deck, first, second) = two_boxes();
+    run(&mut deck, "animation.add", json!({"ids":[first],"effect":"fade"}));
+    let error = refused(&mut deck, "animation.timing", json!({"index":0,"trigger":999_999}));
+    assert_eq!(error, "There is no object 999999 on this slide to start the animation from.");
+    run(&mut deck, "animation.timing", json!({"index":0,"trigger":second}));
+    assert_eq!(slide(&deck)["animations"][0]["trigger"], second);
+}
