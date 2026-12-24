@@ -172,8 +172,8 @@ it is absent (`nil`/`null`) on every other error.
 Names compare as Excel does, per character, by each one's simple uppercase: `ÄBC` clashes
 with `äbc`, and `ΣΟΦΟΣ` with `σοφος` (final sigma), while `Straße` and `STRASSE` are different
 names. A rename may change only the case of the sheet's own name. A copy of a sheet whose name
-has 31 characters is refused as a clash: GridCraft cuts the copy's name back to the original
-(see `patches/gridcraft/UPSTREAM.md`).
+has 31 characters gets a name that fits: GridCraft shortens the original's name to make room for
+` (2)` (see `patches/gridcraft/UPSTREAM.md`).
 
 ## Number formats
 
