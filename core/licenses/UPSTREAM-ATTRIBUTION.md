@@ -5,13 +5,13 @@
 - Source: https://github.com/storytold/gridcraft at `fb3737aa0308114dc14afd1dc4960a939bc34eed`
   (2026-10-11), with Senko's patch set applied (below). `deps/prepare_gridcraft_patched.sh`
   checks the pin out and applies the patches; cargo builds the crates from that tree.
-- Modified: eighteen patches in `src/shared/core/patches/gridcraft/`. The first seven make the reader
+- Modified: twenty-four patches in `src/shared/core/patches/gridcraft/`. The first seven make the reader
   do less redundant work and keep the model, the values, the warnings and the saved bytes the same
   (one difference at GridCraft's 1 GB package total: a part read once counts once); 0008 and 0009
   change which formulas parse and how LET parameters read back, 0010 how a workbook's Normal
   font and column widths read, 0011 publishes the `.xls` reader's stream for Senko's
-  pre-scan without changing what the reader does, and 0012 to 0018 fix editing, formula and
-  CSV behaviour (below). They carry
+  pre-scan without changing what the reader does, and 0012 to 0024 fix editing, formula,
+  CSV and calculation behaviour (below). They carry
   GridCraft's license (MIT OR Apache-2.0)
   like the code they change, and the patched files keep their upstream form apart from the
   patched lines (GridCraft's files have no per-file license headers).
@@ -48,6 +48,18 @@
   - `0017-core-dotted-numbers-are-dates-only-with-a-full-year`: `1.2.3` stays text.
   - `0018-csv-write-dates-and-formatted-numbers-as-they-read`: CSV and TSV keep dates, times,
     currency and percentages as text that reads back as the same number.
+  - `0019-engine-a-refused-name-says-which-rule-it-broke`: a defined name or table name that is
+    refused says which rule it broke.
+  - `0020-engine-comments-notes-and-links-travel-in-a-sort`: comments, notes and hyperlinks move
+    with their cells when a range is sorted.
+  - `0021-engine-rules-and-charts-follow-cut-and-paste`: chart series, sparklines and the
+    formulas of conditional formats and validations follow cells moved by a cut and paste.
+  - `0022-engine-cell-get-gives-text-its-apostrophe`: `cell.get`'s `input` has a leading
+    apostrophe on text that would otherwise be read back as a number, a date or a formula.
+  - `0023-engine-refuse-pasted-text-past-the-sheet-edge`: a text paste that does not fit on the
+    sheet is refused instead of cut off.
+  - `0024-calc-keep-the-array-of-a-block-read-again`: one recalculation copies a block that
+    several formulas read as an array at most twice.
 - Crates linked: gridcraft-core, gridcraft-numfmt, gridcraft-formula, gridcraft-functions,
   gridcraft-model, gridcraft-calc, gridcraft-xlsx, gridcraft-chart, gridcraft-engine, and
   gridcraft-pdf through the engine. Not used: gridcraft-ui-egui, gridcraft-mcp and the apps.

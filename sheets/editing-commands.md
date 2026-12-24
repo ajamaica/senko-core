@@ -82,7 +82,7 @@ Golden case: `edit/selection`.
 | Action | Command | Params | Acts on | Result |
 |---|---|---|---|---|
 | Set the active cell and range | `selection.set` | `{range: "A1:B2" \| "A1:B2,D4", active?: "B2", sheet?}` | the selection itself | `{"active": "B2", "selection": "A1:B2"}`; revision unchanged |
-| Read the active cell | `cell.get` | `{cell?, sheet?}` (no `cell`: the active cell) | explicit cell or the active cell | `{cell, input, formula, style, comment, hyperlink, merge, picture, spill, spilledFrom}`: `input` is the raw entry for the formula bar |
+| Read the active cell | `cell.get` | `{cell?, sheet?}` (no `cell`: the active cell) | explicit cell or the active cell | `{cell, input, formula, style, comment, hyperlink, merge, picture, spill, spilledFrom}`: `input` is the raw entry for the formula bar: typed back, it gives the cell again, so text that would otherwise be read as a number, a date, a boolean or a formula has its leading apostrophe (`'007`) |
 | Enter a value or formula | `cell.set` | `{cell, input: "text, 12.5 or =A1*2", sheet?}` | explicit cell | `{"cell", "value"}` |
 
 ## Clipboard (bytes and text only; `path` is blocked)
@@ -93,7 +93,7 @@ Golden case: `edit/clipboard`.
 |---|---|---|---|---|
 | Copy | `edit.copy` | `{range, html?: true}` | explicit range | `{"range", "text", "html"?}`. `text` is tab-separated, one line per row, each ending in `\n`. `html` is a styled `<table>`, only when asked for and when the range is small enough. Put both on the system clipboard. Revision unchanged. |
 | Cut | `edit.cut` | `{range, html?}` | explicit range | Same as copy. Nothing moves until the paste, and the revision is unchanged. |
-| Paste | `edit.paste` | `{at: "D1", text?: "system clipboard text", html?: "system clipboard HTML"}` | the cell at `at` | Internal paste: `{"pasted": "D1:E2"}`. Text paste: `{"rows", "cols"}`. With no `text`, or with `text` equal to what GridCraft copied (line ends aside), GridCraft pastes its own clipboard: values, formulas (adjusted) and formats. A cut moves its cells and empties the clipboard. Other `text` is parsed as typed, one cell per tab-separated field, with `html` marking which fields were numbers. Nothing to paste fails as `engine`. |
+| Paste | `edit.paste` | `{at: "D1", text?: "system clipboard text", html?: "system clipboard HTML"}` | the cell at `at` | Internal paste: `{"pasted": "D1:E2"}`. Text paste: `{"rows", "cols"}`. With no `text`, or with `text` equal to what GridCraft copied (line ends aside), GridCraft pastes its own clipboard: values, formulas (adjusted) and formats. A cut moves its cells and empties the clipboard. Other `text` is parsed as typed, one cell per tab-separated field, with `html` marking which fields were numbers. Nothing to paste fails as `engine`. Text that would run past the last row or column is refused (`engine`), and nothing is pasted. |
 | Paste special | `edit.pasteSpecial` | `{what: all\|formulas\|values\|formats\|…, operation?, skipBlanks?, transpose?, at?}` | after a copy | — (enabled only while GridCraft holds a copy) |
 | Clear the clipboard | `edit.clearClipboard` | `{}` | — | — (the marching ants) |
 
@@ -272,7 +272,7 @@ Golden case: `edit/sort and filter`.
 |---|---|---|---|
 | Sort ascending | `data.sortAscending` | `{range, column?: "B"}` | `{"sorted": "A2:B4"}`. GridCraft detects a header row as Excel does, and leaves it in place. |
 | Sort descending | `data.sortDescending` | `{range, column?}` | `{"sorted"}` |
-| Sort with a forced header or several keys | `data.sort` | `{range, header?: bool, keys: [{column, order: asc\|desc}]}` | `{"sorted"}` |
+| Sort with a forced header or several keys | `data.sort` | `{range, header?: bool, keys: [{column, order: asc\|desc}]}` | `{"sorted"}` A sort moves each cell's comment, note and link with it. |
 | Filter on or off | `data.filter` | `{range}`, a toggle on the range's current region | `{"filter": true, "range": "A1:B4"}`, then `{"filter": false}` |
 | Clear the filter's criteria | `data.clearFilter` | `{}` | — |
 

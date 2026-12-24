@@ -399,6 +399,9 @@ then the engine.
   - `review.newComment` and `review.newNote` on a cell that already has a comment or a note
     replace it, replies included: GridCraft keeps one per cell, and the commands that reply to
     or delete a comment are not in the agent's list. `cell.get` shows a cell's `comment` first.
+  - `formulas.defineName` with a name Excel refuses fails with the rule it broke (`The name
+    "Total Sales" is not valid: a name can't contain a space (use an underscore or a
+    period).`). A name that already exists is replaced.
   - `insert.link {cell, target, text?, tooltip?}` links a cell to a web address (`https://`,
     `http://`), a mailbox (`mailto:`) or a cell or range of the workbook (`Sheet2!A1`); any other
     target (a file, a network share, another scheme) is refused (`parameters`). `text` replaces
