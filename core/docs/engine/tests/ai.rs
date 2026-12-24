@@ -464,3 +464,19 @@ fn a_picture_by_url_leaves_its_alt_text() {
         "See Q3 \\*revenue\\* \\[draft\\] for growth and nothing else.\n\nLeading.\n\nOnly a chart\n"
     );
 }
+
+/// E.2: a paragraph over a line of `=` is a level 1 heading; a line of `-` stays a page break.
+#[test]
+fn a_paragraph_underlined_with_equals_signs_is_a_heading() {
+    let mut document = DocsDocument::create().expect("create");
+    document
+        .set_markdown(
+            1,
+            "Annual *Report*\n==============\n\nIntro\nover two lines\n===\nBody text\n---\nAfter the break.\n\n===\n\na == b\n==\n",
+        )
+        .expect("markdown");
+    assert_eq!(
+        document.markdown().expect("export"),
+        "# Annual *Report*\n\n# Intro over two lines\n\nBody text\n\n---\n\nAfter the break.\n\n===\n\na == b ==\n"
+    );
+}

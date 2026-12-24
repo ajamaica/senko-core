@@ -303,6 +303,12 @@ fn is_page_break(line: &[char]) -> bool {
     marks.len() >= 3 && matches!(marks[0], '-' | '*' | '_') && marks.iter().all(|c| *c == marks[0])
 }
 
+/// The underline of a setext heading: three or more `=` and nothing else, after up to 3 spaces.
+/// (A line of `-` is a page break, never an underline.)
+fn is_heading_underline(line: &[char]) -> bool {
+    up_to_3_spaces(line).is_some_and(|s| s.len() >= 3 && s.iter().all(|c| *c == '='))
+}
+
 fn is_table_row(line: &[char]) -> bool {
     up_to_3_spaces(line).and_then(|s| s.first()) == Some(&'|')
 }
@@ -471,17 +477,12 @@ impl<'t> BlockParser<'t> {
             }
             if let Some((level, raw)) = up_to_3_spaces(line).and_then(heading_text) {
                 self.flush(&mut pending, allocate);
-                let style = match level {
-                    1 => "Heading1",
-                    2 => "Heading2",
-                    _ => "Heading3",
-                };
-                let mut runs = inline_parse(raw, &CharProps::default(), self.target.hyperlink_style);
-                let defined = self.style(style);
-                if defined.is_none() {
-                    runs.iter_mut().for_each(|(_, props)| props.bold = Some(true));
+                self.append_heading(level, raw);
+            } else if is_heading_underline(line) && matches!(pending, Pending::Paragraph(_)) {
+                // A setext heading: the paragraph above a line of `=` is a level 1 heading.
+                if let Pending::Paragraph(parts) = std::mem::replace(&mut pending, Pending::None) {
+                    self.append_heading(1, &parts.join(&' '));
                 }
-                self.append_block(Block::Para(paragraph(defined, runs)));
             } else if is_page_break(line) {
                 self.flush(&mut pending, allocate);
                 self.append_block(Block::Para(paragraph(None, vec![(PAGE_BREAK.to_string(), CharProps::default())])));
@@ -550,6 +551,20 @@ impl<'t> BlockParser<'t> {
             i += 1;
         }
         self.flush(&mut pending, allocate);
+    }
+
+    fn append_heading(&mut self, level: usize, text: &[char]) {
+        let style = match level {
+            1 => "Heading1",
+            2 => "Heading2",
+            _ => "Heading3",
+        };
+        let mut runs = inline_parse(text, &CharProps::default(), self.target.hyperlink_style);
+        let defined = self.style(style);
+        if defined.is_none() {
+            runs.iter_mut().for_each(|(_, props)| props.bold = Some(true));
+        }
+        self.append_block(Block::Para(paragraph(defined, runs)));
     }
 
     fn flush(&mut self, pending: &mut Pending<'_>, allocate: &mut Allocate<'_>) {
