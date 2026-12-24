@@ -120,7 +120,8 @@ Golden cases: `edit/sheets`, and `edit/sheet names` for Senko's name check (spec
 refuses a name with `invalid` when it is any of these, and nothing changes:
 
 - empty, or more than 31 UTF-16 units;
-- holds any of `[ ] : * ? / \`;
+- holds any of `[ ] : * ? / \`, or a line break, a tab or another control character (a saved
+  file can't hold one in a sheet name);
 - starts or ends with `'`;
 - is `History`, in any case;
 - is another sheet's name in any case, in any script (`ÄBC` and `äbc` clash).
