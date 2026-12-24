@@ -24,8 +24,16 @@ pub fn export(doc: &Document, blocks: &[Arc<Block>]) -> String {
     let mut previous_was_list = false;
     let mut at = 0;
     while at < blocks.len() {
-        // The lines of a code block are one fence.
-        let code: Vec<String> = blocks[at..].iter().map_while(|b| b.as_para().and_then(code_line)).collect();
+        // The lines of a code block are one fence. The block ends with the line that has space
+        // after it (E.2), so two code blocks in a row stay two fences.
+        let mut code = Vec::new();
+        for p in blocks[at..].iter().map_while(|b| b.as_para()) {
+            let Some(line) = code_line(p) else { break };
+            code.push(line);
+            if p.props.space_after.is_some_and(|space| space != 0.0) {
+                break;
+            }
+        }
         let (text, is_list) = if code.is_empty() {
             at += 1;
             let Some(exported) = block_markdown(doc, &blocks[at - 1], Objects::Omit) else { continue };

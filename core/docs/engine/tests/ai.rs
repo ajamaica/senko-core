@@ -347,3 +347,15 @@ fn code_is_exported_as_code_and_edited_line_by_line() {
         "one block still: only its last line has space after it"
     );
 }
+
+#[test]
+fn two_code_blocks_in_a_row_are_exported_as_two_fences() {
+    let md = "```\na = 1\nb = 2\n```\n\n```\nc = 3\n```\n";
+    let mut document = DocsDocument::create().expect("create");
+    document.set_markdown(1, md).expect("markdown");
+    let exported = document.markdown().expect("export");
+    assert_eq!(exported, md);
+    let mut again = DocsDocument::create().expect("create");
+    again.set_markdown(1, &exported).expect("markdown");
+    assert_eq!(again.document().body, document.document().body, "the export reads back as the same blocks");
+}
