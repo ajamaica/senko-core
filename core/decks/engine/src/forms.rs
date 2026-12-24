@@ -1,5 +1,6 @@
 //! Read current values for native property sheets, so editing one property keeps the others.
 use crate::{Deck, Result};
+use deckcraft_engine::model::ShapeId;
 use serde_json::{Value, json};
 impl Deck {
     pub fn gradient_presets(&self, p: &Value) -> Result<Value> {
@@ -73,6 +74,135 @@ impl Deck {
                 .collect::<Vec<_>>()
         ))
     }
+    /// The choices a form offers that depend on the presentation: the slides, the guides, the theme's variants, the
+    /// ideas for this slide and the shapes of the selected diagram. Each entry's `name` is the value the command takes.
+    pub(crate) fn form_galleries(&self) -> Vec<(&'static str, Value)> {
+        let Ok(state) = self.session.doc() else { return Vec::new() };
+        let slides: Vec<Value> = state
+            .doc
+            .slides
+            .iter()
+            .enumerate()
+            .map(|(index, slide)| json!({"name":index,"label":format!("{}. {}", index + 1, slide.title())}))
+            .collect();
+        let guides: Vec<Value> = state
+            .doc
+            .guides
+            .iter()
+            .enumerate()
+            .map(|(index, guide)| {
+                let guide = serde_json::to_value(guide).unwrap_or_default();
+                let axis = if guide["vertical"] == true { "x" } else { "y" };
+                let at = (guide["pos"].as_f64().unwrap_or(0.0) * 10.0).round() / 10.0;
+                json!({"name":index,"label":format!("{}: {axis} {at}", index + 1)})
+            })
+            .collect();
+        let variants = self.query("design.variants", &json!({})).unwrap_or_default();
+        let variants: Vec<Value> = variants["variants"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .enumerate()
+            .map(|(index, variant)| {
+                json!({"name":index,"label":variant["name"],"colors":variant["colors"],"current":variants["current"] == json!(index)})
+            })
+            .collect();
+        let ideas: Vec<Value> = if state.selection.target == deckcraft_engine::Target::Slides {
+            deckcraft_engine::cmd::ideas::ideas_for(&state.doc, state.selection.slide).into_iter().map(|idea| json!(idea.0)).collect()
+        } else {
+            Vec::new()
+        };
+        let nodes = if state.selection.shapes.len() == 1 { self.query("smartArt.nodes", &json!({})).ok() } else { None };
+        let nodes: Vec<Value> = nodes
+            .iter()
+            .flat_map(|diagram| diagram["nodes"].as_array().into_iter().flatten())
+            .enumerate()
+            .map(|(index, node)| {
+                let indent = "  ".repeat(node["level"].as_u64().unwrap_or(0) as usize);
+                json!({"name":index,"label":format!("{indent}{}. {}", index + 1, node["text"].as_str().unwrap_or(""))})
+            })
+            .collect();
+        vec![
+            ("slides", json!(slides)),
+            ("guides", json!(guides)),
+            ("variants", json!(variants)),
+            ("designIdeas", json!(ideas)),
+            ("diagramNodes", json!(nodes)),
+        ]
+    }
+
+    /// The icons of the Insert gallery, each with its outline in a 24 by 24 box: `M x y`, `L x y`, `Q x1 y1 x y`,
+    /// `C x1 y1 x2 y2 x y` and `Z`, all absolute. The icons are drawn as lines of `stroke` width, not filled.
+    pub(crate) fn icons(&self) -> Value {
+        use deckcraft_engine::geom::PathEl;
+        let number = |n: f64| format!("{}", (n * 100.0).round() / 100.0);
+        json!(
+            deckcraft_engine::icons::icons()
+                .iter()
+                .map(|icon| {
+                    let mut path = String::new();
+                    for element in deckcraft_engine::icons::outline(icon.name).into_iter().flat_map(|outline| outline.elements()) {
+                        let (letter, points) = match element {
+                            PathEl::MoveTo(p) => ("M", vec![*p]),
+                            PathEl::LineTo(p) => ("L", vec![*p]),
+                            PathEl::QuadTo(a, p) => ("Q", vec![*a, *p]),
+                            PathEl::CurveTo(a, b, p) => ("C", vec![*a, *b, *p]),
+                            PathEl::ClosePath => ("Z", Vec::new()),
+                        };
+                        if !path.is_empty() {
+                            path.push(' ');
+                        }
+                        path.push_str(letter);
+                        for point in points {
+                            path.push_str(&format!(" {} {}", number(point.x), number(point.y)));
+                        }
+                    }
+                    json!({"name":icon.name,"label":icon.label,"category":icon.category,"stroke":icon.stroke,"path":path})
+                })
+                .collect::<Vec<_>>()
+        )
+    }
+
+    /// `text.find`, with what a list of results shows: the slide's number and the paragraph around each match.
+    /// `before`, `match` and `after` are that paragraph cut at the match, trimmed to a line's worth.
+    pub(crate) fn find(&self, p: &Value) -> Result<Value> {
+        if p["text"].as_str().is_none_or(str::is_empty) {
+            return Ok(json!([]));
+        }
+        let mut matches = self.query("text.find", p)?;
+        let state = self.session.doc().map_err(|e| e.to_string())?;
+        for found in matches.as_array_mut().into_iter().flatten() {
+            let index = found["slide"].as_u64().unwrap_or(0) as usize;
+            found["number"] = json!(index + 1);
+            let Some(slide) = state.doc.slides.get(index) else { continue };
+            let shape = found["shape"].as_u64().and_then(|id| deckcraft_engine::model::find_shape(&slide.shapes, ShapeId(id as u32)));
+            let cell =
+                found["cell"].as_array().map(|cell| (cell[0].as_u64().unwrap_or(0) as usize, cell[1].as_u64().unwrap_or(0) as usize));
+            let body = match (shape, cell) {
+                (Some(shape), Some((row, col))) => match &shape.kind {
+                    deckcraft_engine::model::ShapeKind::Table(table) => {
+                        table.rows.get(row).and_then(|row| row.cells.get(col)).map(|c| &c.text)
+                    }
+                    _ => None,
+                },
+                (Some(shape), None) => shape.text.as_ref(),
+                (None, _) if found["shape"].is_null() => Some(&slide.notes),
+                (None, _) => None,
+            };
+            found["notes"] = json!(found["shape"].is_null());
+            let Some(paragraph) = body.and_then(|body| body.paragraphs.get(found["para"].as_u64().unwrap_or(0) as usize)) else { continue };
+            let text: Vec<char> = paragraph.text().chars().collect();
+            let start = (found["start"].as_u64().unwrap_or(0) as usize).min(text.len());
+            let end = (found["end"].as_u64().unwrap_or(0) as usize).clamp(start, text.len());
+            let (from, to) = (start.saturating_sub(24), (end + 40).min(text.len()));
+            let part = |range: std::ops::Range<usize>| text[range].iter().collect::<String>();
+            found["before"] = json!(format!("{}{}", if from > 0 { "…" } else { "" }, part(from..start)));
+            found["match"] = json!(part(start..end));
+            found["after"] = json!(format!("{}{}", part(end..to), if to < text.len() { "…" } else { "" }));
+        }
+        Ok(matches)
+    }
+
     pub fn form_values(&self, p: &Value) -> Result<Value> {
         let id = p["id"].as_str().ok_or("Choose a property sheet.")?;
         let selected = self.query("shape.inspect", &json!({})).unwrap_or(Value::Null);
@@ -96,6 +226,22 @@ impl Deck {
                 }
             }
             "shape.rename" => put("name", shape["name"].clone()),
+            // A diagram's text, one shape a line; two spaces a level, which a phone's keyboard can type.
+            "smartArt.setNodes" => {
+                if let Ok(diagram) = self.query("smartArt.nodes", &json!({})) {
+                    let lines: Vec<String> = diagram["nodes"]
+                        .as_array()
+                        .into_iter()
+                        .flatten()
+                        .map(|node| {
+                            format!("{}{}", "  ".repeat(node["level"].as_u64().unwrap_or(0) as usize), node["text"].as_str().unwrap_or(""))
+                        })
+                        .collect();
+                    put("lines", json!(lines.join("\n")));
+                }
+            }
+            "design.variant" => put("index", self.query("design.variants", &json!({})).unwrap_or_default()["current"].clone()),
+            "font.replace" => put("from", format["font"].clone()),
             "shape.altText" => {
                 put("text", shape["descr"].clone());
                 put("decorative", shape["decorative"].clone());

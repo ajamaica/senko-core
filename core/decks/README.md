@@ -15,7 +15,7 @@ acceptance target. The native implementation is delivered; exhaustive runtime pa
   JNI shim, system document picker/share and actual folding-feature coordinates.
 
 The native library/editor supports local projects, rich Unicode text and table cells,
-198 typed forms for 177 upstream operations, canvas tools, clipboard, fonts, master/layout
+254 224 typed forms for  upstream operations, canvas tools, clipboard, fonts, master/layout
 editing, charts, review, media playback, presenter/external audience surfaces, export and
 printing, and assistant offloads. Touch layouts cover phones, tablets and folding windows.
 The model, codecs, animation and I/O run in the shared library offline on device.

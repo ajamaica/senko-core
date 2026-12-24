@@ -80,6 +80,22 @@ fn states() -> Vec<(&'static str, Deck)> {
     run(&mut deck, "section.add", json!({"name":"Opening","at":0}));
     run(&mut deck, "shape.insert", json!({"preset":"roundRect","rect":[700,200,160,90]}));
     let rounded = top(&deck);
+    run(&mut deck, "insert.smartArt", json!({"kind":"process","items":["Plan","Build","Ship"]}));
+    let diagram = top(&deck);
+    // A picture with a plain border around its subject, which Remove Background can tell apart.
+    let mut framed = image::RgbaImage::from_pixel(32, 32, image::Rgba([255, 255, 255, 255]));
+    for (x, y, pixel) in framed.enumerate_pixels_mut() {
+        if (8..24).contains(&x) && (8..24).contains(&y) {
+            *pixel = image::Rgba([194, 103, 66, 255]);
+        }
+    }
+    let mut bytes = Vec::new();
+    image::DynamicImage::ImageRgba8(framed).write_to(&mut std::io::Cursor::new(&mut bytes), image::ImageFormat::Png).unwrap();
+    let revision = deck.revision();
+    deck.import_media(&json!({"id":"insert.picture","name":"framed.png"}), &bytes, revision).unwrap();
+    let framed = top(&deck);
+    let body = deck.query("document.inspect", &json!({})).unwrap();
+    assert_eq!(body["slides"].as_array().unwrap().len(), 3);
     run(&mut deck, "edit.select", json!({"ids":[one]}));
     run(&mut deck, "edit.copy", json!({}));
     run(&mut deck, "format.painter", json!({}));
@@ -111,6 +127,26 @@ fn states() -> Vec<(&'static str, Deck)> {
         ("the first slide", with(&[("slide.go", json!({"index":0}))])),
         ("the master", with(&[("view.slideMaster", json!({"master":0}))])),
         ("a layout of its own", with(&[("view.slideMaster", json!({"master":0})), ("master.insertLayout", json!({"name":"Spare"}))])),
+        (
+            "a diagram",
+            with(&[("edit.select", json!({"ids":[diagram]})), ("smartArt.addNode", json!({"index":0,"position":"below","text":"Draft"}))]),
+        ),
+        ("a framed picture", with(&[("edit.select", json!({"ids":[framed]}))])),
+        ("guides", with(&[("guide.add", json!({"vertical":true})), ("guide.add", json!({"vertical":false,"pos":120}))])),
+        (
+            "a comment on an earlier slide",
+            with(&[
+                ("slide.go", json!({"index":0})),
+                ("comment.add", json!({"text":"First","x":10,"y":10})),
+                ("slide.go", json!({"index":2})),
+            ]),
+        ),
+        ("a title and its text", {
+            let mut state = with(&[("slide.go", json!({"index":1}))]);
+            let body = state.query("slide.inspect", &json!({})).unwrap()["shapes"][1]["id"].clone();
+            run(&mut state, "text.set", json!({"id":body,"text":"First point\nSecond point"}));
+            state
+        }),
     ]
 }
 
@@ -604,6 +640,27 @@ fn written_commands(deck: &Deck) -> Vec<(String, Value)> {
         json!({"name":"made.png","data":deckcraft_engine::cmd::base64_encode(&png([1, 2, 3, 255])),"rect":[100.0,100.0,320.0,180.0]}),
     );
     add("insert.picture", json!({"name":"made.png","data":deckcraft_engine::cmd::base64_encode(&png([1, 2, 3, 255]))}));
+    // Find and Replace, the icon and variant galleries, the review of a compared presentation and a photo album.
+    add("text.replace", json!({"text":"One","with":"Uno","matchCase":false,"wholeWords":false}));
+    add(
+        "text.replace",
+        json!({"text":"One","with":"Uno","matchCase":true,"wholeWords":true,"at":{"slide":2,"shape":shapes.first(),"cell":null,"para":0,"start":0,"end":3}}),
+    );
+    add("insert.icon", json!({"name":"star"}));
+    add("insert.icon", json!({"name":"arrow-right","rect":[380.5,210.25,120.0,120.0]}));
+    for index in 0..4 {
+        add("design.variant", json!({"index":index}));
+    }
+    for id in ["review.accept", "review.reject"] {
+        add(id, json!({"index":0}));
+        add(id, json!({"all":true}));
+    }
+    add("review.endCompare", json!({}));
+    let photo = deckcraft_engine::cmd::base64_encode(&png([20, 40, 60, 255]));
+    add(
+        "insert.photoAlbum",
+        json!({"pictures":[{"name":"one.png","data":photo},{"name":"two.png","data":photo}],"layout":"2title","frame":"rounded","captions":true,"grayscale":false}),
+    );
     // The ribbon's tools and the keys, as the shared cases pin them.
     let ribbon: Value = serde_json::from_str(RIBBON).unwrap();
     for tool in ribbon["tools"].as_object().unwrap().values() {
@@ -652,8 +709,9 @@ const OPENS_EMPTY: [(&str, &str); 4] = [
 
 /// Every command the editors can send, in every state they send it from, is taken as the engine alone takes it.
 /// What differs is listed: a typed value that cannot apply is now refused with one of [`TYPED_WRONG`], three forms
-/// are refused when sent blank ([`OPENS_EMPTY`]), and two forms now do what the person chose (`transition.set` with
-/// the last transition's option left in the field, `show.setup` with one end of the range changed).
+/// are refused when sent blank ([`OPENS_EMPTY`]), and three forms now do what the person chose (`transition.set` with
+/// the last transition's option left in the field, `show.setup` with one end of the range changed, `smartArt.setNodes`
+/// with a sub-point indented by two spaces).
 #[test]
 fn what_the_editors_send_is_still_taken() {
     let states = states();
@@ -676,7 +734,7 @@ fn what_the_editors_send_is_still_taken() {
             let expected = match (verdict, source) {
                 (Verdict::Same | Verdict::NowWorks, _) => true,
                 (Verdict::Differs, Source::Picked | Source::Typed | Source::Opened) => {
-                    ["transition.set", "show.setup"].contains(&id.as_str())
+                    ["transition.set", "show.setup", "smartArt.setNodes"].contains(&id.as_str())
                 }
                 (Verdict::Lost | Verdict::NoLongerQuiet, Source::Typed) => TYPED_WRONG.iter().any(|message| error.contains(message)),
                 (Verdict::Lost | Verdict::NoLongerQuiet, Source::Opened) => {
@@ -791,6 +849,160 @@ fn a_form_that_sends_part_of_a_choice_gets_the_rest() {
     assert_eq!(range(&deck), Some((3, 3)));
     let revision = deck.revision();
     assert!(deck.execute("show.setup", &json!({"from":4}), revision).unwrap_err().contains("slides 1 to 3"));
+}
+
+/// The diagram's text form shows a sub-point indented by two spaces, and sends it back the same way.
+#[test]
+fn a_diagram_keeps_its_levels_through_its_text_form() {
+    let mut deck = state("a diagram");
+    let nodes = |deck: &Deck| deck.query("smartArt.nodes", &json!({})).unwrap()["nodes"].clone();
+    let before = nodes(&deck);
+    assert_eq!(before[1], json!({"level":1,"text":"Draft"}));
+    let shown = deck.query("ui.formValues", &json!({"id":"smartArt.setNodes"})).unwrap()["lines"].as_str().unwrap().to_owned();
+    assert_eq!(shown, "Plan\n  Draft\nBuild\nShip");
+    run(&mut deck, "smartArt.setNodes", json!({"lines":shown.lines().collect::<Vec<_>>()}));
+    assert_eq!(nodes(&deck), before);
+    run(&mut deck, "smartArt.setNodes", json!({"lines":["Plan","  Draft","    Sketch","\tReview","Ship"]}));
+    let levels: Vec<u64> = nodes(&deck).as_array().unwrap().iter().map(|node| node["level"].as_u64().unwrap()).collect();
+    assert_eq!(levels, [0, 1, 2, 1, 0]);
+    // The shapes a form lists for Promote, Demote and Remove are numbered as the commands count them.
+    let listed = catalog(&deck)["galleries"]["diagramNodes"].clone();
+    assert_eq!(listed[2], json!({"name":2,"label":"    3. Sketch"}));
+    run(&mut deck, "smartArt.promote", json!({"index":2}));
+    assert_eq!(nodes(&deck)[2]["level"], 1);
+}
+
+/// What a form offers from a fixed list is what the engine has: its icons, picture styles, recolors, text transforms
+/// and diagram layouts.
+#[test]
+fn every_fixed_choice_of_the_new_forms_is_one_the_engine_has() {
+    let deck = state("nothing selected");
+    let controls = catalog(&deck)["controls"].clone();
+    let offered = |id: &str, key: &str| -> Vec<String> {
+        let control = controls.as_array().unwrap().iter().find(|control| control["id"] == id).unwrap();
+        let field = control["fields"].as_array().unwrap().iter().find(|field| field["key"] == key).unwrap();
+        field["options"].as_array().unwrap().iter().map(|option| option.as_str().unwrap().to_owned()).collect()
+    };
+    let listed = |query: &str, key: &str| -> Vec<String> {
+        deck.query(query, &json!({})).unwrap().as_array().unwrap().iter().map(|entry| entry[key].as_str().unwrap().to_owned()).collect()
+    };
+    assert_eq!(offered("insert.icon", "name"), listed("ui.icons", "name"));
+    assert_eq!(offered("picture.style", "style")[1..], listed("picture.styles", "id"));
+    assert_eq!(offered("picture.recolor", "preset"), listed("picture.recolors", "id"));
+    let warps: Vec<&str> = deckcraft_engine::geom::warp::CATALOG.iter().map(|preset| preset.id).collect();
+    assert_eq!(offered("format.textWarp", "preset")[1..], warps);
+    let layouts: Vec<&str> = deckcraft_engine::cmd::smartart::LAYOUTS.iter().map(|layout| layout.0).collect();
+    assert_eq!(offered("smartArt.layout", "kind"), layouts);
+    assert_eq!(offered("smartArt.fromText", "kind"), layouts);
+    let ideas = offered("design.applyIdea", "id");
+    let text = state("a title and its text");
+    let for_text = catalog(&text)["galleries"]["designIdeas"].clone();
+    assert!(!for_text.as_array().unwrap().is_empty());
+    assert!(for_text.as_array().unwrap().iter().all(|idea| ideas.contains(&idea.as_str().unwrap().to_owned())), "{for_text}");
+    let effects = deck.query("design.themes", &json!({})).unwrap()["effectSchemes"].clone();
+    assert_eq!(json!(offered("design.effects", "name")), effects);
+    // Every icon has an outline the editors can draw: moves, lines and curves in a 24 by 24 box.
+    for icon in deck.query("ui.icons", &json!({})).unwrap().as_array().unwrap() {
+        let path = icon["path"].as_str().unwrap();
+        assert!(path.starts_with("M "), "{icon}");
+        let numbers = path.split(' ').filter_map(|part| part.parse::<f64>().ok());
+        assert!(numbers.clone().count() >= 4 && numbers.clone().all(|n| (-1.0..=25.0).contains(&n)), "{icon}");
+    }
+}
+
+/// The entries the editors grey out, with the reason they show, are the ones the engine would refuse.
+#[test]
+fn a_command_with_nowhere_to_apply_says_why() {
+    let reason = |deck: &Deck, id: &str| {
+        let commands = deck.commands();
+        let command = commands.as_array().unwrap().iter().find(|command| command["id"] == id).unwrap().clone();
+        (command["enabled"] == true, command["disabled_reason"].as_str().unwrap_or("").to_owned())
+    };
+    let master = state("the master");
+    assert_eq!(reason(&master, "master.insertPlaceholder"), (false, "Open one of the master's layouts to add a placeholder.".to_owned()));
+    assert!(checked(&master, "master.insertPlaceholder", &json!({"kind":"content"})).is_err());
+    let layout = state("a layout of its own");
+    assert!(reason(&layout, "master.insertPlaceholder").0);
+    checked(&layout, "master.insertPlaceholder", &json!({"kind":"content"})).unwrap();
+    let shape = state("a shape");
+    assert_eq!(reason(&shape, "smartArt.layout"), (false, "Select a SmartArt graphic.".to_owned()));
+    assert!(checked(&shape, "smartArt.layout", &json!({"kind":"cycle"})).is_err());
+    assert!(reason(&shape, "smartArt.fromText").0);
+    let diagram = state("a diagram");
+    assert!(reason(&diagram, "smartArt.layout").0);
+    assert_eq!(reason(&shape, "guide.delete").1, "Add a guide first.");
+    assert!(reason(&state("guides"), "guide.delete").0);
+    assert_eq!(reason(&shape, "design.applyIdea").1, "Design ideas need a slide with a title and a picture or some text.");
+    assert!(reason(&state("a title and its text"), "design.applyIdea").0);
+}
+
+/// Find lists each match with its slide's number and the words around it; Replace changes one match or all of them.
+#[test]
+fn find_lists_matches_with_their_surroundings() {
+    let mut deck = state("nothing selected");
+    run(&mut deck, "slide.notes", json!({"text":"Say One here"}));
+    let found = deck.query("ui.find", &json!({"text":"one"})).unwrap();
+    let found = found.as_array().unwrap();
+    assert_eq!(found.len(), 2, "{found:?}");
+    assert_eq!((found[0]["number"].clone(), found[0]["match"].clone(), found[0]["notes"].clone()), (json!(3), json!("One"), json!(false)));
+    assert_eq!(
+        (found[1]["before"].clone(), found[1]["after"].clone(), found[1]["notes"].clone()),
+        (json!("Say "), json!(" here"), json!(true))
+    );
+    assert_eq!(deck.query("ui.find", &json!({"text":"one","matchCase":true})).unwrap(), json!([]));
+    assert_eq!(deck.query("ui.find", &json!({"text":""})).unwrap(), json!([]));
+    let at =
+        json!({"slide":found[0]["slide"],"shape":found[0]["shape"],"cell":null,"para":0,"start":found[0]["start"],"end":found[0]["end"]});
+    assert_eq!(run(&mut deck, "text.replace", json!({"text":"one","with":"Uno","at":at}))["replaced"], 1);
+    assert_eq!(deck.query("ui.find", &json!({"text":"one"})).unwrap().as_array().unwrap().len(), 1);
+    assert_eq!(run(&mut deck, "text.replace", json!({"text":"one","with":"Uno"}))["replaced"], 1);
+    assert_eq!(deck.query("ui.find", &json!({"text":"uno"})).unwrap().as_array().unwrap().len(), 2);
+}
+
+/// Another presentation comes in as the bytes of a picked file: its slides, a comparison with it, or its theme.
+#[test]
+fn another_presentation_is_taken_as_a_picked_file() {
+    let mut other = Deck::create(&json!({"title":"Other"})).unwrap();
+    run(&mut other, "slide.new", json!({"layout":"titleAndContent","title":"Borrowed"}));
+    let file = other.export("pptx", &json!({})).unwrap();
+    let mut deck = state("nothing selected");
+    let slides = |deck: &Deck| deck.query("document.inspect", &json!({})).unwrap()["slides"].as_array().unwrap().len();
+    let listed = deck.query("slide.reuseList", &json!({"name":"other.pptx","data":deckcraft_engine::cmd::base64_encode(&file)})).unwrap();
+    assert_eq!(listed["slides"][1]["title"], "Borrowed");
+    let revision = deck.revision();
+    deck.import_media(&json!({"id":"slide.reuse","name":"other.pptx","params":{"slides":[1],"keepFormatting":true}}), &file, revision)
+        .unwrap();
+    assert_eq!(slides(&deck), 4);
+    run(&mut deck, "edit.undo", json!({}));
+    assert_eq!(slides(&deck), 3);
+    let revision = deck.revision();
+    deck.import_media(&json!({"id":"review.compare","name":"other.pptx"}), &file, revision).unwrap();
+    let changes = deck.query("review.revisions", &json!({})).unwrap()["changes"].as_array().unwrap().len();
+    assert!(changes > 0);
+    run(&mut deck, "review.reject", json!({"index":0}));
+    assert_eq!(deck.query("review.revisions", &json!({})).unwrap()["changes"].as_array().unwrap().len(), changes - 1);
+    run(&mut deck, "review.endCompare", json!({}));
+    let revision = deck.revision();
+    deck.import_media(&json!({"id":"design.browseTheme","name":"other.pptx"}), &file, revision).unwrap();
+    // A file that is not a presentation, a host path among the choices and a stale revision are all refused.
+    let revision = deck.revision();
+    assert!(deck.import_media(&json!({"id":"slide.reuse","name":"x.pptx"}), b"not a presentation", revision).is_err());
+    let named = json!({"id":"slide.reuse","name":"x.pptx","params":{"path":"/etc/hosts"}});
+    assert_eq!(deck.import_media(&named, &file, revision).unwrap_err(), "Import media through the native file picker.");
+    assert!(deck.import_media(&json!({"id":"slide.reuse","name":"other.pptx"}), &file, revision + 1).is_err());
+    assert!(deck.import_media(&json!({"id":"slide.reuseList","name":"other.pptx"}), &file, revision).is_err());
+    assert_eq!(deck.revision(), revision);
+}
+
+/// The guides a presentation keeps are part of what the editors are told, so they can draw them.
+#[test]
+fn guides_are_listed_for_the_editors() {
+    let mut deck = state("guides");
+    assert_eq!(deck.inspect().unwrap()["document"]["guides"], json!([{"vertical":true,"pos":480.0},{"vertical":false,"pos":120.0}]));
+    assert_eq!(catalog(&deck)["galleries"]["guides"], json!([{"name":0,"label":"1: x 480"},{"name":1,"label":"2: y 120"}]));
+    run(&mut deck, "guide.move", json!({"index":1,"pos":90.5}));
+    run(&mut deck, "guide.delete", json!({"index":0}));
+    assert_eq!(catalog(&deck)["galleries"]["guides"], json!([{"name":0,"label":"1: y 90.5"}]));
 }
 
 /// The rails, the review list and the table editor name slides, comments, rows and columns by number.

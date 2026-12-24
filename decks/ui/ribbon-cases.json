@@ -113,7 +113,33 @@
   "distributecolumns": {"width": 72, "commands": ["table.distributeColumns"], "native": [], "action": "run"},
   "charttype": {"width": 72, "commands": ["chart.type"], "native": [], "action": "form"},
   "chartdata": {"width": 72, "commands": ["chart.data"], "native": [], "action": "form"},
-  "chartoptions": {"width": 72, "commands": ["chart.options"], "native": [], "action": "form"}
+  "chartoptions": {"width": 72, "commands": ["chart.options"], "native": [], "action": "form"},
+  "find": {"width": 72, "commands": ["text.replace"], "native": ["ui.find"], "action": "find"},
+  "reuseslides": {"width": 72, "commands": [], "native": ["slide.reuseList", "slide.reuse"], "action": "reuse"},
+  "icons": {"width": 72, "commands": ["insert.icon"], "native": ["ui.icons"], "action": "gallery:icons"},
+  "photoalbum": {"width": 72, "commands": [], "native": ["insert.photoAlbum"], "action": "album"},
+  "zoom": {"width": 72, "commands": ["insert.zoom"], "native": [], "action": "entries"},
+  "action": {"width": 72, "commands": ["shape.action"], "native": [], "action": "form"},
+  "variants": {"width": 72, "commands": ["design.variant"], "native": [], "action": "gallery:variants"},
+  "themeeffects": {"width": 72, "commands": ["design.effects"], "native": [], "action": "form"},
+  "designideas": {"width": 72, "commands": ["design.applyIdea"], "native": [], "action": "form"},
+  "browsetheme": {"width": 72, "commands": [], "native": ["design.browseTheme"], "action": "importer"},
+  "transitionsound": {"width": 72, "commands": ["transition.sound"], "native": [], "action": "entries"},
+  "previouscomment": {"width": 72, "commands": ["comment.prev"], "native": [], "action": "run"},
+  "nextcomment": {"width": 72, "commands": ["comment.next"], "native": [], "action": "run"},
+  "compare": {"width": 72, "commands": [], "native": ["review.compare", "review.revisions", "review.accept", "review.reject", "review.endCompare"], "action": "compare"},
+  "guidelines": {"width": 72, "commands": ["guide.add", "guide.move", "guide.delete"], "native": [], "action": "entries"},
+  "texttransform": {"width": 72, "commands": ["format.textWarp"], "native": [], "action": "form"},
+  "diagram": {"width": 72, "commands": ["smartArt.setNodes", "smartArt.addNode", "smartArt.removeNode", "smartArt.promote", "smartArt.demote", "smartArt.layout", "smartArt.style", "smartArt.colors", "smartArt.fromText", "smartArt.toText", "smartArt.toShapes"], "native": [], "action": "entries"},
+  "picturestyle": {"width": 72, "commands": ["picture.style"], "native": [], "action": "form"},
+  "recolor": {"width": 72, "commands": ["picture.recolor"], "native": [], "action": "form"},
+  "artistic": {"width": 72, "commands": ["picture.artisticEffect"], "native": [], "action": "form"},
+  "removebackground": {"width": 72, "commands": ["picture.removeBackground"], "native": [], "action": "form"},
+  "transparentcolor": {"width": 72, "commands": ["picture.transparentColor"], "native": [], "action": "entries"},
+  "compress": {"width": 72, "commands": ["picture.compress"], "native": [], "action": "form"},
+  "borders": {"width": 72, "commands": ["table.borders"], "native": [], "action": "entries"},
+  "cellalign": {"width": 72, "commands": ["table.cellAlign"], "native": [], "action": "form"},
+  "cellmargins": {"width": 72, "commands": ["table.cellMargins"], "native": [], "action": "entries"}
  },
  "tabs": [
   {"tab": "home", "fits": {"1280": [3, 0, true], "960": [2, 0, true], "884": [2, 0, true], "600": [1, 0, true]}, "groups": [
@@ -121,25 +147,26 @@
     {"group": "character", "tools": ["bold", "italic", "underline", "strike", "color", "highlight", "clearformat"]},
     {"group": "paragraph", "tools": ["bullets", "numbering", "outdent", "indent", "alignleft", "aligncenter", "alignright", "justify", "linespacing"]},
     {"group": "clipboard", "tools": ["cut", "copy", "paste", "painter"]},
-    {"group": "slides", "tools": ["newslide", "layout", "duplicateslide", "deleteslide"]},
+    {"group": "slides", "tools": ["newslide", "layout", "duplicateslide", "deleteslide", "reuseslides"]},
     {"group": "arrange", "tools": ["arrange"]},
+    {"group": "editing", "tools": ["find"]},
     {"group": "tools", "tools": ["moretools"]}
   ]},
-  {"tab": "insert", "fits": {"1280": [5, 0, false], "960": [3, 0, true], "884": [3, 0, true], "600": [1, 0, true]}, "groups": [
+  {"tab": "insert", "fits": {"1280": [3, 0, true], "960": [3, 0, true], "884": [3, 0, true], "600": [1, 0, true]}, "groups": [
     {"group": "insert", "tools": ["textbox", "shape", "picture", "table", "chart"]},
-    {"group": "graphics", "tools": ["smartart", "wordart"]},
-    {"group": "media", "tools": ["media"]},
-    {"group": "symbols", "tools": ["link", "symbol", "datetime", "slidenumber"]},
+    {"group": "graphics", "tools": ["smartart", "wordart", "icons"]},
+    {"group": "media", "tools": ["media", "photoalbum"]},
+    {"group": "symbols", "tools": ["link", "action", "zoom", "symbol", "datetime", "slidenumber"]},
     {"group": "tools", "tools": ["moretools"]}
   ]},
-  {"tab": "design", "fits": {"1280": [4, 0, false], "960": [4, 0, false], "884": [4, 0, false], "600": [2, 0, true]}, "groups": [
-    {"group": "themes", "tools": ["theme", "colors", "fonts"]},
-    {"group": "customize", "tools": ["background", "slidesize", "headerfooter"]},
+  {"tab": "design", "fits": {"1280": [4, 0, false], "960": [3, 0, true], "884": [2, 0, true], "600": [1, 0, true]}, "groups": [
+    {"group": "themes", "tools": ["theme", "variants", "colors", "fonts", "themeeffects", "browsetheme"]},
+    {"group": "customize", "tools": ["designideas", "background", "slidesize", "headerfooter"]},
     {"group": "master", "tools": ["slidemaster"]},
     {"group": "tools", "tools": ["moretools"]}
   ]},
-  {"tab": "animate", "fits": {"1280": [3, 0, false], "960": [3, 0, false], "884": [3, 0, false], "600": [1, 0, true]}, "groups": [
-    {"group": "transition", "tools": ["transition", "transitionoptions", "transitiontiming", "applyall"]},
+  {"tab": "animate", "fits": {"1280": [3, 0, false], "960": [3, 0, false], "884": [2, 0, true], "600": [1, 0, true]}, "groups": [
+    {"group": "transition", "tools": ["transition", "transitionoptions", "transitiontiming", "transitionsound", "applyall"]},
     {"group": "animation", "tools": ["animation", "animationoptions", "animationtiming", "animationpainter", "animationorder"]},
     {"group": "tools", "tools": ["moretools"]}
   ]},
@@ -148,37 +175,44 @@
     {"group": "setup", "tools": ["rehearse", "customshows", "setupshow"]},
     {"group": "tools", "tools": ["moretools"]}
   ]},
-  {"tab": "review", "fits": {"1280": [3, 0, false], "960": [3, 0, false], "884": [3, 0, false], "600": [1, 0, true]}, "groups": [
-    {"group": "comments", "tools": ["newcomment", "showcomments", "reply", "resolve", "deletecomment"]},
-    {"group": "proofing", "tools": ["spelling", "accessibility"]},
+  {"tab": "review", "fits": {"1280": [4, 0, false], "960": [3, 0, true], "884": [2, 0, true], "600": [0, 6, true]}, "groups": [
+    {"group": "comments", "tools": ["newcomment", "showcomments", "previouscomment", "nextcomment", "reply", "resolve", "deletecomment"]},
+    {"group": "proofing", "tools": ["spelling", "accessibility", "find"]},
+    {"group": "compare", "tools": ["compare"]},
     {"group": "tools", "tools": ["moretools"]}
   ]},
-  {"tab": "view", "fits": {"1280": [4, 0, false], "960": [4, 0, false], "884": [3, 0, true], "600": [1, 0, true]}, "groups": [
+  {"tab": "view", "fits": {"1280": [5, 0, false], "960": [4, 0, true], "884": [3, 0, true], "600": [1, 0, true]}, "groups": [
     {"group": "views", "tools": ["normal", "outline", "sorter", "notespage", "reading"]},
     {"group": "show", "tools": ["ruler", "gridlines", "guides", "notes", "grayscale", "objects"]},
+    {"group": "guides", "tools": ["guidelines"]},
     {"group": "master", "tools": ["slidemaster"]},
     {"group": "tools", "tools": ["moretools"]}
   ]},
-  {"tab": "shape", "fits": {"1280": [6, 0, false], "960": [6, 0, false], "884": [6, 0, false], "600": [4, 0, true]}, "groups": [
-    {"group": "text", "tools": ["edittext"]},
+  {"tab": "shape", "fits": {"1280": [8, 0, false], "960": [8, 0, false], "884": [6, 0, true], "600": [3, 0, true]}, "groups": [
+    {"group": "text", "tools": ["edittext", "texttransform"]},
     {"group": "style", "tools": ["fill", "line", "effects", "quickstyle"]},
     {"group": "arrange", "tools": ["arrange"]},
     {"group": "size", "tools": ["position"]},
+    {"group": "diagram", "tools": ["diagram"]},
+    {"group": "links", "tools": ["action"]},
     {"group": "accessibility", "tools": ["alttext"]},
     {"group": "tools", "tools": ["moretools"]}
   ]},
-  {"tab": "picture", "fits": {"1280": [5, 0, false], "960": [5, 0, false], "884": [5, 0, false], "600": [3, 0, true]}, "groups": [
-    {"group": "adjust", "tools": ["crop", "corrections", "resetpicture", "replacepicture"]},
+  {"tab": "picture", "fits": {"1280": [7, 0, false], "960": [3, 0, true], "884": [3, 0, true], "600": [0, 6, true]}, "groups": [
+    {"group": "adjust", "tools": ["crop", "corrections", "recolor", "artistic", "removebackground", "transparentcolor", "resetpicture", "replacepicture"]},
+    {"group": "picturestyles", "tools": ["picturestyle"]},
+    {"group": "size", "tools": ["compress"]},
     {"group": "media", "tools": ["playback"]},
     {"group": "accessibility", "tools": ["alttext"]},
     {"group": "arrange", "tools": ["arrange"]},
     {"group": "tools", "tools": ["moretools"]}
   ]},
-  {"tab": "table", "fits": {"1280": [6, 0, false], "960": [3, 0, true], "884": [3, 0, true], "600": [1, 0, true]}, "groups": [
+  {"tab": "table", "fits": {"1280": [5, 0, true], "960": [3, 0, true], "884": [3, 0, true], "600": [1, 0, true]}, "groups": [
     {"group": "cells", "tools": ["editcells"]},
     {"group": "rowscolumns", "tools": ["insertabove", "insertbelow", "insertleft", "insertright", "deleterows", "deletecolumns"]},
     {"group": "merge", "tools": ["merge", "split"]},
-    {"group": "style", "tools": ["tablestyle", "shading", "tableoptions"]},
+    {"group": "style", "tools": ["tablestyle", "shading", "borders", "tableoptions"]},
+    {"group": "alignment", "tools": ["cellalign", "cellmargins"]},
     {"group": "distribute", "tools": ["distributerows", "distributecolumns"]},
     {"group": "tools", "tools": ["moretools"]}
   ]},
@@ -191,19 +225,19 @@
  ],
  "phone": {
   "text": [["font", "size"], ["bold", "italic", "underline", "strike"], ["color", "highlight", "clearformat"], ["alignleft", "aligncenter", "alignright", "justify"], ["bullets", "numbering", "outdent", "indent"], ["grow", "shrink", "linespacing"], ["edittext"]],
-  "shape": [["fill"], ["line"], ["effects", "quickstyle"], ["alttext"]],
+  "shape": [["fill"], ["line"], ["effects", "quickstyle"], ["texttransform", "diagram"], ["action", "alttext"]],
   "arrange": [["arrange"], ["position"]],
-  "table": [["editcells"], ["insertabove", "insertbelow", "insertleft", "insertright"], ["deleterows", "deletecolumns"], ["merge", "split"], ["tablestyle", "shading", "tableoptions"], ["distributerows", "distributecolumns"]],
-  "picture": [["crop", "corrections", "resetpicture", "replacepicture"], ["playback"], ["alttext"]],
+  "table": [["editcells"], ["insertabove", "insertbelow", "insertleft", "insertright"], ["deleterows", "deletecolumns"], ["merge", "split"], ["tablestyle", "shading", "tableoptions"], ["borders", "cellalign", "cellmargins"], ["distributerows", "distributecolumns"]],
+  "picture": [["crop", "corrections", "resetpicture", "replacepicture"], ["picturestyle", "recolor", "artistic"], ["removebackground", "transparentcolor", "compress"], ["playback"], ["alttext"]],
   "chart": [["charttype", "chartdata", "chartoptions"]],
-  "slide": [["newslide", "layout"], ["duplicateslide", "hideslide", "deleteslide"], ["background"]],
-  "design": [["theme", "colors", "fonts"], ["slidesize", "headerfooter"]],
-  "animate": [["transition", "transitionoptions", "transitiontiming", "applyall"], ["animation", "animationoptions", "animationtiming"]]
+  "slide": [["newslide", "layout"], ["duplicateslide", "hideslide", "deleteslide"], ["reuseslides"], ["background"]],
+  "design": [["theme", "variants", "colors", "fonts"], ["themeeffects", "designideas", "browsetheme"], ["slidesize", "headerfooter"]],
+  "animate": [["transition", "transitionoptions", "transitiontiming", "applyall"], ["transitionsound"], ["animation", "animationoptions", "animationtiming"]]
  },
- "phoneMenu": ["showcomments", "spelling", "accessibility"],
- "insertGrid": ["textbox", "shape", "picture", "table", "chart", "smartart", "wordart", "media", "link", "symbol", "datetime", "slidenumber", "moretools"],
+ "phoneMenu": ["find", "showcomments", "spelling", "accessibility", "compare"],
+ "insertGrid": ["textbox", "shape", "picture", "table", "chart", "smartart", "wordart", "media", "link", "symbol", "datetime", "slidenumber", "icons", "photoalbum", "action", "zoom", "moretools"],
  "arrangeItems": [{"id": "front", "command": "arrange.bringToFront"}, {"id": "forward", "command": "arrange.bringForward"}, {"id": "backward", "command": "arrange.sendBackward"}, {"id": "back", "command": "arrange.sendToBack"}, {"id": "group", "command": "arrange.group"}, {"id": "ungroup", "command": "arrange.ungroup"}, {"id": "regroup", "command": "arrange.regroup"}, {"id": "rotateleft", "command": "arrange.rotateLeft"}, {"id": "rotateright", "command": "arrange.rotateRight"}, {"id": "fliph", "command": "arrange.flipHorizontal"}, {"id": "flipv", "command": "arrange.flipVertical"}, {"id": "align", "command": "arrange.align"}, {"id": "distribute", "command": "arrange.distribute"}],
- "native": ["insert.picture", "insert.audio", "insert.video", "picture.change", "media.relink", "media.gifPlay", "comment.list", "review.spelling", "review.accessibility", "ui.textDraft", "ui.table"],
+ "native": ["insert.picture", "insert.audio", "insert.video", "picture.change", "media.relink", "media.gifPlay", "comment.list", "review.spelling", "review.accessibility", "ui.textDraft", "ui.table", "ui.find", "ui.icons", "slide.reuseList", "slide.reuse", "insert.photoAlbum", "design.browseTheme", "review.compare", "review.revisions", "review.accept", "review.reject", "review.endCompare"],
  "ui": ["moretools", "playstart", "playcurrent", "rehearse", "normal", "outline", "sorter", "notespage", "reading", "ruler", "gridlines", "guides", "notes", "grayscale", "objects"],
  "moreToolsGroup": {"ribbon": {"home": "Text", "insert": "Insert", "design": "Design", "animate": "Transitions", "slideshow": "Slide show", "review": "Review", "view": "Masters", "shape": "Fill and line", "picture": "Pictures", "table": "Table", "chart": "Chart"}, "phone": {"text": "Text", "shape": "Fill and line", "arrange": "Arrange", "table": "Table", "picture": "Pictures", "chart": "Chart", "slide": "Slides", "design": "Design", "animate": "Transitions"}},
  "moreToolsGroupForMedia": {"about": "A video or audio selection opens the Picture context tab / Picture Aa tab; More Tools opens on the catalog's Media group instead of Pictures.", "ribbon": {"picture": "Media"}, "phone": {"picture": "Media"}},

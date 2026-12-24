@@ -3786,6 +3786,1288 @@
         }
       ],
       "params": {}
+    },
+    {
+      "id": "edit.pasteSpecial",
+      "label": "Paste Special",
+      "group": "Clipboard",
+      "fields": [
+        {
+          "key": "as",
+          "label": "Paste as",
+          "type": "choice",
+          "default": "destinationTheme",
+          "options": [
+            "destinationTheme",
+            "keepSource",
+            "picture",
+            "text"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "insert.icon",
+      "label": "Icons",
+      "group": "Insert",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Icon",
+          "type": "choice",
+          "default": "star",
+          "options": [
+            "arrow-up",
+            "arrow-down",
+            "arrow-left",
+            "arrow-right",
+            "chevron-right",
+            "undo-2",
+            "refresh-cw",
+            "move",
+            "check",
+            "x",
+            "plus",
+            "minus",
+            "star",
+            "heart",
+            "flag",
+            "bookmark",
+            "award",
+            "thumbs-up",
+            "circle-check",
+            "triangle-alert",
+            "user",
+            "users",
+            "circle-user",
+            "hand",
+            "calendar",
+            "clock",
+            "hourglass",
+            "timer",
+            "mail",
+            "phone",
+            "message-circle",
+            "bell",
+            "megaphone",
+            "at-sign",
+            "chart-column",
+            "chart-bar",
+            "chart-pie",
+            "trending-up",
+            "target",
+            "lightbulb",
+            "presentation",
+            "file",
+            "folder",
+            "file-text",
+            "paperclip",
+            "clipboard",
+            "link",
+            "download",
+            "share-2",
+            "house",
+            "map-pin",
+            "globe",
+            "building",
+            "compass",
+            "briefcase",
+            "image",
+            "camera",
+            "play",
+            "clapperboard",
+            "music",
+            "settings",
+            "search",
+            "info",
+            "circle-alert",
+            "lock",
+            "key",
+            "zap",
+            "sun",
+            "moon",
+            "cloud"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "insert.zoom",
+      "label": "Slide Zoom",
+      "group": "Insert",
+      "fields": [
+        {
+          "key": "slides",
+          "label": "Slides",
+          "type": "slides"
+        }
+      ],
+      "params": {
+        "kind": "slide"
+      }
+    },
+    {
+      "id": "insert.zoom",
+      "label": "Summary Zoom",
+      "group": "Insert",
+      "fields": [
+        {
+          "key": "slides",
+          "label": "Slides",
+          "type": "slides"
+        }
+      ],
+      "params": {
+        "kind": "summary"
+      }
+    },
+    {
+      "id": "shape.action",
+      "label": "Action Settings",
+      "group": "Insert",
+      "fields": [
+        {
+          "key": "action",
+          "label": "Action",
+          "type": "choice",
+          "default": "next",
+          "options": [
+            "none",
+            "next",
+            "previous",
+            "first",
+            "last",
+            "lastViewed",
+            "endShow",
+            "slide",
+            "url"
+          ]
+        },
+        {
+          "key": "slide",
+          "label": "Slide",
+          "type": "choice",
+          "gallery": "slides",
+          "optional": true
+        },
+        {
+          "key": "url",
+          "label": "Web address",
+          "type": "text",
+          "optional": true
+        },
+        {
+          "key": "tooltip",
+          "label": "ScreenTip",
+          "type": "text",
+          "optional": true
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "format.textTransparency",
+      "label": "Text Transparency",
+      "group": "Text",
+      "fields": [
+        {
+          "key": "value",
+          "label": "Transparency (0–1)",
+          "type": "number",
+          "default": 0.5
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "format.textWarp",
+      "label": "Text Transform",
+      "group": "Text",
+      "fields": [
+        {
+          "key": "preset",
+          "label": "Transform",
+          "type": "choice",
+          "default": "textArchUp",
+          "options": [
+            "none",
+            "textArchUp",
+            "textArchDown",
+            "textCircle",
+            "textButton",
+            "textPlain",
+            "textStop",
+            "textTriangle",
+            "textTriangleInverted",
+            "textChevron",
+            "textChevronInverted",
+            "textRingInside",
+            "textRingOutside",
+            "textArchUpPour",
+            "textArchDownPour",
+            "textCirclePour",
+            "textButtonPour",
+            "textCurveUp",
+            "textCurveDown",
+            "textCanUp",
+            "textCanDown",
+            "textWave1",
+            "textWave2",
+            "textDoubleWave1",
+            "textWave4",
+            "textInflate",
+            "textDeflate",
+            "textInflateBottom",
+            "textDeflateBottom",
+            "textInflateTop",
+            "textDeflateTop",
+            "textDeflateInflate",
+            "textDeflateInflateDeflate",
+            "textFadeRight",
+            "textFadeLeft",
+            "textFadeUp",
+            "textFadeDown",
+            "textSlantUp",
+            "textSlantDown",
+            "textCascadeUp",
+            "textCascadeDown"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "format.fontDialog",
+      "label": "Strikethrough Style",
+      "group": "Text",
+      "fields": [
+        {
+          "key": "strike",
+          "label": "Strikethrough",
+          "type": "choice",
+          "default": "dbl",
+          "options": [
+            "none",
+            "sng",
+            "dbl"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "format.paragraphDialog",
+      "label": "Right Indent",
+      "group": "Text",
+      "fields": [
+        {
+          "key": "indentRight",
+          "label": "Right indent (points)",
+          "type": "number",
+          "default": 0
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "format.tabs",
+      "label": "Add Tab Stop",
+      "group": "Text",
+      "fields": [
+        {
+          "key": "add.pos",
+          "label": "Position (points)",
+          "type": "number",
+          "default": 72
+        },
+        {
+          "key": "add.align",
+          "label": "Alignment",
+          "type": "choice",
+          "default": "l",
+          "options": [
+            "l",
+            "ctr",
+            "r",
+            "dec"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "format.tabs",
+      "label": "Default Tab Stops",
+      "group": "Text",
+      "fields": [
+        {
+          "key": "defaultTab",
+          "label": "Spacing (points)",
+          "type": "number",
+          "default": 36
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "format.tabs",
+      "label": "Clear Tab Stops",
+      "group": "Text",
+      "fields": [],
+      "params": {
+        "clear": true
+      }
+    },
+    {
+      "id": "font.replace",
+      "label": "Replace Fonts",
+      "group": "Text",
+      "fields": [
+        {
+          "key": "from",
+          "label": "Replace",
+          "type": "text"
+        },
+        {
+          "key": "to",
+          "label": "With",
+          "type": "choice",
+          "gallery": "fonts"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "text.replace",
+      "label": "Replace All",
+      "group": "Text",
+      "fields": [
+        {
+          "key": "text",
+          "label": "Find",
+          "type": "text"
+        },
+        {
+          "key": "with",
+          "label": "Replace with",
+          "type": "text"
+        },
+        {
+          "key": "matchCase",
+          "label": "Match case",
+          "type": "bool",
+          "default": false
+        },
+        {
+          "key": "wholeWords",
+          "label": "Whole words only",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "shape.sizePosition",
+      "label": "Scale",
+      "group": "Geometry",
+      "fields": [
+        {
+          "key": "scaleW",
+          "label": "Width (%)",
+          "type": "number",
+          "default": 100
+        },
+        {
+          "key": "scaleH",
+          "label": "Height (%)",
+          "type": "number",
+          "default": 100
+        },
+        {
+          "key": "lockAspect",
+          "label": "Keep aspect ratio",
+          "type": "bool",
+          "default": true
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "shape.smoothCorners",
+      "label": "Smooth Corners",
+      "group": "Geometry",
+      "fields": [
+        {
+          "key": "smoothing",
+          "label": "Smoothing (0–100)",
+          "type": "number",
+          "default": 60
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "selection.showAll",
+      "label": "Show All Objects",
+      "group": "Objects",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "selection.hideAll",
+      "label": "Hide All Objects",
+      "group": "Objects",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "draw.inkToShape",
+      "label": "Ink to Shape",
+      "group": "Objects",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "picture.style",
+      "label": "Picture Styles",
+      "group": "Pictures",
+      "fields": [
+        {
+          "key": "style",
+          "label": "Style",
+          "type": "choice",
+          "default": "simpleFrameWhite",
+          "options": [
+            "none",
+            "simpleFrameWhite",
+            "beveledMatteWhite",
+            "metalFrame",
+            "dropShadowRectangle",
+            "roundedDiagonalCornerWhite",
+            "snipDiagonalCornerWhite",
+            "moderateFrameWhite",
+            "rotatedWhite",
+            "perspectiveShadowWhite",
+            "softEdgeRectangle",
+            "doubleFrameBlack",
+            "thickMatteBlack",
+            "simpleFrameBlack",
+            "beveledOvalBlack",
+            "compoundFrameBlack",
+            "centerShadowRectangle",
+            "softEdgeOval",
+            "reflectedRoundedRectangle",
+            "reflectedBevelWhite",
+            "metalRoundedRectangle",
+            "moderateFrameBlack",
+            "bevelRectangle",
+            "bevelPerspective",
+            "metalOval"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "picture.recolor",
+      "label": "Recolor",
+      "group": "Pictures",
+      "fields": [
+        {
+          "key": "preset",
+          "label": "Recolor",
+          "type": "choice",
+          "default": "grayscale",
+          "options": [
+            "none",
+            "grayscale",
+            "sepia",
+            "washout",
+            "bw25",
+            "bw50",
+            "bw75",
+            "tx2Dark",
+            "accent1Dark",
+            "accent2Dark",
+            "accent3Dark",
+            "accent4Dark",
+            "accent5Dark",
+            "accent6Dark",
+            "tx2Light",
+            "accent1Light",
+            "accent2Light",
+            "accent3Light",
+            "accent4Light",
+            "accent5Light",
+            "accent6Light"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "picture.artisticEffect",
+      "label": "Artistic Effects",
+      "group": "Pictures",
+      "fields": [
+        {
+          "key": "effect",
+          "label": "Effect",
+          "type": "choice",
+          "default": "artisticBlur",
+          "options": [
+            "none",
+            "artisticBlur",
+            "artisticPencilGrayscale",
+            "artisticLineDrawing",
+            "artisticFilmGrain",
+            "artisticCutout",
+            "artisticGlowEdges",
+            "artisticPhotocopy"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "picture.removeBackground",
+      "label": "Remove Background",
+      "group": "Pictures",
+      "fields": [
+        {
+          "key": "tolerance",
+          "label": "Tolerance (0–100)",
+          "type": "number",
+          "default": 20
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "picture.transparentColor",
+      "label": "Set Transparent Color",
+      "group": "Pictures",
+      "fields": [
+        {
+          "key": "color",
+          "label": "Color",
+          "type": "color",
+          "default": "#FFFFFF"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "picture.transparentColor",
+      "label": "Clear transparent color",
+      "group": "Pictures",
+      "fields": [],
+      "params": {
+        "none": true
+      }
+    },
+    {
+      "id": "picture.compress",
+      "label": "Compress Pictures",
+      "group": "Pictures",
+      "fields": [
+        {
+          "key": "ppi",
+          "label": "Resolution",
+          "type": "choice",
+          "valueType": "number",
+          "default": 220,
+          "options": [
+            330,
+            220,
+            150,
+            96
+          ]
+        },
+        {
+          "key": "deleteCropped",
+          "label": "Delete cropped areas",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "key": "all",
+          "label": "All pictures in the presentation",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "table.borders",
+      "label": "Borders",
+      "group": "Table",
+      "fields": [
+        {
+          "key": "which",
+          "label": "Borders",
+          "type": "choice",
+          "default": "outside",
+          "options": [
+            "outside",
+            "inside",
+            "insideH",
+            "insideV",
+            "top",
+            "bottom",
+            "left",
+            "right",
+            "diagDown",
+            "diagUp",
+            "none"
+          ]
+        },
+        {
+          "key": "color",
+          "label": "Color",
+          "type": "color",
+          "optional": true
+        },
+        {
+          "key": "width",
+          "label": "Width (points)",
+          "type": "number",
+          "optional": true
+        },
+        {
+          "key": "dash",
+          "label": "Dash",
+          "type": "choice",
+          "optional": true,
+          "options": [
+            "solid",
+            "dash",
+            "dot"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "table.borders",
+      "label": "All Borders",
+      "group": "Table",
+      "fields": [
+        {
+          "key": "color",
+          "label": "Color",
+          "type": "color",
+          "optional": true
+        },
+        {
+          "key": "width",
+          "label": "Width (points)",
+          "type": "number",
+          "optional": true
+        },
+        {
+          "key": "dash",
+          "label": "Dash",
+          "type": "choice",
+          "optional": true,
+          "options": [
+            "solid",
+            "dash",
+            "dot"
+          ]
+        }
+      ],
+      "params": {
+        "which": "all"
+      }
+    },
+    {
+      "id": "table.cellMargins",
+      "label": "Cell Margins",
+      "group": "Table",
+      "fields": [
+        {
+          "key": "preset",
+          "label": "Margins",
+          "type": "choice",
+          "default": "normal",
+          "options": [
+            "normal",
+            "none",
+            "narrow",
+            "wide"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "table.cellMargins",
+      "label": "Custom cell margins",
+      "group": "Table",
+      "fields": [
+        {
+          "key": "left",
+          "label": "Left (points)",
+          "type": "number",
+          "default": 7.2
+        },
+        {
+          "key": "right",
+          "label": "Right (points)",
+          "type": "number",
+          "default": 7.2
+        },
+        {
+          "key": "top",
+          "label": "Top (points)",
+          "type": "number",
+          "default": 3.6
+        },
+        {
+          "key": "bottom",
+          "label": "Bottom (points)",
+          "type": "number",
+          "default": 3.6
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "table.cellAlign",
+      "label": "Align Cell Text",
+      "group": "Table",
+      "fields": [
+        {
+          "key": "anchor",
+          "label": "Vertical alignment",
+          "type": "choice",
+          "default": "middle",
+          "options": [
+            "top",
+            "middle",
+            "bottom"
+          ]
+        },
+        {
+          "key": "align",
+          "label": "Alignment",
+          "type": "choice",
+          "optional": true,
+          "options": [
+            "left",
+            "center",
+            "right",
+            "justify"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "smartArt.setNodes",
+      "label": "Edit SmartArt Text",
+      "group": "SmartArt",
+      "fields": [
+        {
+          "key": "lines",
+          "label": "Shapes (one per line; two spaces indent a sub-point)",
+          "type": "lines"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "smartArt.addNode",
+      "label": "Add Shape",
+      "group": "SmartArt",
+      "fields": [
+        {
+          "key": "text",
+          "label": "Text",
+          "type": "text",
+          "optional": true
+        },
+        {
+          "key": "position",
+          "label": "Position",
+          "type": "choice",
+          "default": "after",
+          "options": [
+            "after",
+            "before",
+            "below",
+            "above",
+            "assistant"
+          ]
+        },
+        {
+          "key": "index",
+          "label": "Shape",
+          "type": "choice",
+          "gallery": "diagramNodes",
+          "optional": true
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "smartArt.removeNode",
+      "label": "Remove Shape",
+      "group": "SmartArt",
+      "fields": [
+        {
+          "key": "index",
+          "label": "Shape",
+          "type": "choice",
+          "gallery": "diagramNodes"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "smartArt.promote",
+      "label": "Promote",
+      "group": "SmartArt",
+      "fields": [
+        {
+          "key": "index",
+          "label": "Shape",
+          "type": "choice",
+          "gallery": "diagramNodes"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "smartArt.demote",
+      "label": "Demote",
+      "group": "SmartArt",
+      "fields": [
+        {
+          "key": "index",
+          "label": "Shape",
+          "type": "choice",
+          "gallery": "diagramNodes"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "smartArt.layout",
+      "label": "Change Layout",
+      "group": "SmartArt",
+      "fields": [
+        {
+          "key": "kind",
+          "label": "Layout",
+          "type": "choice",
+          "default": "process",
+          "options": [
+            "list",
+            "blockList",
+            "hBulletList",
+            "process",
+            "chevron",
+            "verticalProcess",
+            "stepUp",
+            "cycle",
+            "blockCycle",
+            "radial",
+            "hierarchy",
+            "pyramid",
+            "invertedPyramid",
+            "matrix",
+            "titledMatrix",
+            "pictureList",
+            "pictureCaption",
+            "pictureProcess",
+            "pictureHList",
+            "timeline",
+            "venn",
+            "target",
+            "textCycle",
+            "continuousCycle",
+            "horizontalHierarchy",
+            "gridMatrix",
+            "gear",
+            "funnel",
+            "segmentedCycle",
+            "multidirectionalCycle",
+            "orgChart",
+            "halfCircleOrgChart",
+            "cycleMatrix",
+            "segmentedPyramid",
+            "pie",
+            "nameTitleOrgChart",
+            "verticalBoxList",
+            "trapezoidList",
+            "tableList",
+            "accentProcess",
+            "continuousBlockProcess",
+            "bendingProcess",
+            "linearVenn",
+            "stackedVenn",
+            "nestedTarget"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "smartArt.style",
+      "label": "SmartArt Styles",
+      "group": "SmartArt",
+      "fields": [
+        {
+          "key": "style",
+          "label": "Style",
+          "type": "choice",
+          "default": "subtle",
+          "options": [
+            "flat",
+            "subtle",
+            "intense",
+            "outline",
+            "polished",
+            "inset",
+            "cartoon",
+            "powder",
+            "brick"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "smartArt.colors",
+      "label": "Change Colors",
+      "group": "SmartArt",
+      "fields": [
+        {
+          "key": "colors",
+          "label": "Colors",
+          "type": "choice",
+          "default": "colorful",
+          "options": [
+            "colorful",
+            "range23",
+            "range34",
+            "range45",
+            "range56",
+            "accent1",
+            "accent2",
+            "accent3",
+            "accent4",
+            "accent5",
+            "accent6",
+            "accent1Grad",
+            "accent2Grad",
+            "accent3Grad",
+            "accent4Grad",
+            "accent5Grad",
+            "accent6Grad"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "smartArt.fromText",
+      "label": "Convert to SmartArt",
+      "group": "SmartArt",
+      "fields": [
+        {
+          "key": "kind",
+          "label": "Layout",
+          "type": "choice",
+          "default": "list",
+          "options": [
+            "list",
+            "blockList",
+            "hBulletList",
+            "process",
+            "chevron",
+            "verticalProcess",
+            "stepUp",
+            "cycle",
+            "blockCycle",
+            "radial",
+            "hierarchy",
+            "pyramid",
+            "invertedPyramid",
+            "matrix",
+            "titledMatrix",
+            "pictureList",
+            "pictureCaption",
+            "pictureProcess",
+            "pictureHList",
+            "timeline",
+            "venn",
+            "target",
+            "textCycle",
+            "continuousCycle",
+            "horizontalHierarchy",
+            "gridMatrix",
+            "gear",
+            "funnel",
+            "segmentedCycle",
+            "multidirectionalCycle",
+            "orgChart",
+            "halfCircleOrgChart",
+            "cycleMatrix",
+            "segmentedPyramid",
+            "pie",
+            "nameTitleOrgChart",
+            "verticalBoxList",
+            "trapezoidList",
+            "tableList",
+            "accentProcess",
+            "continuousBlockProcess",
+            "bendingProcess",
+            "linearVenn",
+            "stackedVenn",
+            "nestedTarget"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "smartArt.toText",
+      "label": "Convert to Text",
+      "group": "SmartArt",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "smartArt.toShapes",
+      "label": "Convert to Shapes",
+      "group": "SmartArt",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "design.variant",
+      "label": "Variants",
+      "group": "Design",
+      "fields": [
+        {
+          "key": "index",
+          "label": "Variant",
+          "type": "choice",
+          "gallery": "variants"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "design.effects",
+      "label": "Theme Effects",
+      "group": "Design",
+      "fields": [
+        {
+          "key": "name",
+          "label": "Effects",
+          "type": "choice",
+          "default": "Soft",
+          "options": [
+            "DeckCraft",
+            "Soft",
+            "Crisp",
+            "Lift",
+            "Glow",
+            "Plain"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "design.applyIdea",
+      "label": "Design Ideas",
+      "group": "Design",
+      "fields": [
+        {
+          "key": "id",
+          "label": "Idea",
+          "type": "choice",
+          "gallery": "designIdeas",
+          "options": [
+            "fullBleed",
+            "pictureLeft",
+            "pictureRight",
+            "framed",
+            "titleColumn",
+            "centred",
+            "titleBottom"
+          ]
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "master.preserve",
+      "label": "Preserve Master",
+      "group": "Masters",
+      "fields": [
+        {
+          "key": "preserve",
+          "label": "Preserve",
+          "type": "bool",
+          "default": true
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "master.placeholders",
+      "label": "Layout Placeholders",
+      "group": "Masters",
+      "fields": [
+        {
+          "key": "title",
+          "label": "Title",
+          "type": "bool",
+          "default": true
+        },
+        {
+          "key": "footers",
+          "label": "Footers",
+          "type": "bool",
+          "default": true
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "transition.sound",
+      "label": "Sound",
+      "group": "Transitions",
+      "fields": [
+        {
+          "key": "builtin",
+          "label": "Sound",
+          "type": "choice",
+          "default": "chime",
+          "options": [
+            "chime",
+            "click",
+            "camera",
+            "whoosh",
+            "drumRoll",
+            "laser"
+          ]
+        },
+        {
+          "key": "loop",
+          "label": "Loop until next sound",
+          "type": "bool",
+          "default": false
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "transition.sound",
+      "label": "No sound",
+      "group": "Transitions",
+      "fields": [],
+      "params": {
+        "none": true
+      }
+    },
+    {
+      "id": "transition.sound",
+      "label": "Stop previous sound",
+      "group": "Transitions",
+      "fields": [],
+      "params": {
+        "stopPrevious": true
+      }
+    },
+    {
+      "id": "comment.next",
+      "label": "Next Comment",
+      "group": "Review",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "comment.prev",
+      "label": "Previous Comment",
+      "group": "Review",
+      "fields": [],
+      "params": {}
+    },
+    {
+      "id": "guide.add",
+      "label": "Add Vertical Guide",
+      "group": "Guides",
+      "fields": [
+        {
+          "key": "pos",
+          "label": "Position (points)",
+          "type": "number",
+          "optional": true
+        }
+      ],
+      "params": {
+        "vertical": true
+      }
+    },
+    {
+      "id": "guide.add",
+      "label": "Add Horizontal Guide",
+      "group": "Guides",
+      "fields": [
+        {
+          "key": "pos",
+          "label": "Position (points)",
+          "type": "number",
+          "optional": true
+        }
+      ],
+      "params": {
+        "vertical": false
+      }
+    },
+    {
+      "id": "guide.move",
+      "label": "Move Guide",
+      "group": "Guides",
+      "fields": [
+        {
+          "key": "index",
+          "label": "Guide",
+          "type": "choice",
+          "gallery": "guides"
+        },
+        {
+          "key": "pos",
+          "label": "Position (points)",
+          "type": "number"
+        }
+      ],
+      "params": {}
+    },
+    {
+      "id": "guide.delete",
+      "label": "Delete Guide",
+      "group": "Guides",
+      "fields": [
+        {
+          "key": "index",
+          "label": "Guide",
+          "type": "choice",
+          "gallery": "guides"
+        }
+      ],
+      "params": {}
     }
   ]
 }
