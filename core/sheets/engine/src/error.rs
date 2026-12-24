@@ -88,6 +88,8 @@ pub enum Reason {
     NumberFormat,
     /// An `edit.fillSeries` too long to fill or past Excel's numbers or dates (`series`).
     Series,
+    /// A command that adds a sheet to a `.csv` or `.tsv` file in an agent edit (`agent`).
+    OneSheet,
 }
 
 /// `{code, message}` over the bridge, plus `reason` for the refusals that give the host one to

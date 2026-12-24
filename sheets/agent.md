@@ -27,6 +27,13 @@ The calling convention is `senko-docs`':
   A `.tsv` follows CSV's one-sheet rules everywhere (it is CSV with tabs): `outline`, `read`,
   `edit` (saved back as TSV; `--copy` and U-3 as for a `.csv`) and as the source of `export`.
   Export targets stay `xlsx`, `csv` and `pdf`.
+  - An edit of a `.csv` or `.tsv` can't add a sheet: saved back, the file would hold only the
+    sheet that is active, and lose the one it had. `check_edit` and `SS_PREPARE_EDIT` refuse it
+    (`invalid`, reason `one_sheet`), and the message says to export to `.xlsx` first.
+  - A text file keeps what its cells show where that reads back as the same value: a date, a
+    time, a price or a percentage is written as shown (`3/15/2023`, `12:30`, `$5.00`, `50%`),
+    not as its serial or raw number. A number whose format rounds it or adds words keeps its
+    raw digits, and a date format that can't be read back is written as `2023-03-15`.
 - **Permissions** follow Docs' model (the same prompts, scopes and remembered grants): `edit`,
   `create` and `export` are writes and ask for a dedicated "Sheets" permission under the tool id
   `senko-sheets`, as Slides has "Slides"; `list`, `outline`, `read` and `open` never ask.
@@ -501,6 +508,8 @@ Kotlin: `SheetsEngine.agent(request: String): Output`.
   | `text_length` | `limit` | carries a string over 32,767 characters |
   | `sheet_name` | `invalid` | names a sheet Excel would refuse (editing-commands.md, Names) |
   | `number_format` | `invalid` | carries a number-format code Excel would refuse (editing-commands.md, Number formats) |
+  | `parameters` | `invalid` | has a parameter value GridCraft would silently read as something else (editing-commands.md, Conventions) |
+  | `one_sheet` | `invalid` | adds a sheet (`home.insertSheet`, or `sheet.move` with `copy: true`) to a `.csv` or `.tsv` file, which holds one |
 
 - `invalid` (`SS_INVALID`) instead of a reply: `commands` isn't an array of 1 to 256 objects
   `{id, params}`. A clash with another sheet's name is found when the edit runs, not here.

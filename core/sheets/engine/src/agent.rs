@@ -694,8 +694,34 @@ fn group(n: u64) -> String {
     out
 }
 
-/// One refused command: `(code, reason, message)`.
-fn refusal(command: &Command) -> Option<(ErrorCode, &'static str, String)> {
+/// Whether a command makes a new sheet: `home.insertSheet`, and `sheet.move` when it copies.
+fn adds_sheet(command: &Command) -> bool {
+    match command.id.as_str() {
+        "home.insertSheet" => true,
+        "sheet.move" => command.params.get("copy").and_then(Json::as_bool) == Some(true),
+        _ => false,
+    }
+}
+
+/// Why an agent edit may not add a sheet to a `.csv` or `.tsv` file (`format`): the file holds
+/// one sheet, the new sheet becomes the active one, and the save that follows the edit writes
+/// the active sheet, so the file would lose the sheet it had.
+pub fn one_sheet_refusal(command: &Command, format: &str) -> Option<Error> {
+    if !adds_sheet(command) {
+        return None;
+    }
+    let mut error = Error::invalid(format!(
+        "`{}` can't run on a .{format} file: it holds one sheet, and saving the edit would keep only the new sheet and drop the one it has. Export the file to .xlsx first (senko-sheets export --to xlsx) and edit that.",
+        command.id
+    ))
+    .because(Reason::OneSheet);
+    error.detail = Some("one_sheet");
+    Some(error)
+}
+
+/// One refused command: `(code, reason, message)`. `text_format` is `csv` or `tsv` for a
+/// workbook that is saved back as one.
+fn refusal(command: &Command, text_format: Option<&str>) -> Option<(ErrorCode, &'static str, String)> {
     let id = command.id.as_str();
     if gridcraft_engine::find_command(id).is_none() {
         return Some((ErrorCode::Invalid, "unknown", format!("`{id}` isn't a GridCraft command.")));
@@ -719,6 +745,9 @@ fn refusal(command: &Command) -> Option<(ErrorCode, &'static str, String)> {
             "clipboard",
             "`edit.paste` needs `text` (tab-separated rows) in a Senko edit: it never pastes the user's clipboard.".to_string(),
         ));
+    }
+    if let Some(error) = text_format.and_then(|format| one_sheet_refusal(command, format)) {
+        return Some((error.code, "one_sheet", error.message));
     }
     let error = commands::authorize(id, &command.params).err()?;
     let reason = match error.reason {
@@ -748,10 +777,14 @@ pub fn xls_refusal() -> Json {
 }
 
 /// `check_edit`: each command against the allowlist and Senko's command checks, every refusal
-/// listed with its reason.
-pub fn check_edit(batch: &[Command]) -> Json {
-    let refused: Vec<(usize, &Command, ErrorCode, &'static str, String)> =
-        batch.iter().enumerate().filter_map(|(i, c)| refusal(c).map(|(code, reason, message)| (i, c, code, reason, message))).collect();
+/// listed with its reason. `text_format` is `csv` or `tsv` when the workbook is saved back as
+/// one (a command that adds a sheet is then refused, see [`one_sheet_refusal`]).
+pub fn check_edit(batch: &[Command], text_format: Option<&str>) -> Json {
+    let refused: Vec<(usize, &Command, ErrorCode, &'static str, String)> = batch
+        .iter()
+        .enumerate()
+        .filter_map(|(i, c)| refusal(c, text_format).map(|(code, reason, message)| (i, c, code, reason, message)))
+        .collect();
     let Some((index, _, code, _, message)) = refused.first() else {
         return json!({"allowed": true, "count": batch.len()});
     };

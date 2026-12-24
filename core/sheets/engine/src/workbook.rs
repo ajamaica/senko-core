@@ -441,6 +441,11 @@ impl SheetsWorkbook {
         })
     }
 
+    /// `csv` or `tsv` when the file is saved back as one: a text file of one sheet's values.
+    fn text_format(&self) -> Option<&'static str> {
+        Some(self.source_format()).filter(|format| matches!(*format, "csv" | "tsv"))
+    }
+
     /// Keeps the pending edit: `{"revision", "results"}`, with the batch's per-command results
     /// (capped at [`agent::MAX_RESULTS_BYTES`]). Once the revision matches it can't fail: the
     /// answer is small enough for the room the bridge reserves before any call.
@@ -454,6 +459,10 @@ impl SheetsWorkbook {
         }
         if self.changed_since(&before)? {
             self.bump(before.wb.clone());
+        }
+        // A .csv or .tsv keeps its one sheet (agent.md): the prepared bytes hold the active one.
+        if let Some(error) = self.text_format().and_then(|text| commands.iter().find_map(|c| agent::one_sheet_refusal(c, text))) {
+            return Err(error);
         }
         // The snapshot can hold the last reference to the workbook as it was before the edit.
         worker::free(before);
@@ -560,7 +569,7 @@ impl SheetsWorkbook {
                     }
                     agent::Request::Read(read) => agent::read(wb, self.revision, &self.locale, read),
                     agent::Request::CheckEdit(_) if self.from_xls => Ok(agent::xls_refusal()),
-                    agent::Request::CheckEdit(commands) => Ok(agent::check_edit(commands)),
+                    agent::Request::CheckEdit(commands) => Ok(agent::check_edit(commands, self.text_format())),
                     agent::Request::Summarize(before) => {
                         let chain = self.since(*before)?;
                         let chain: Vec<&Workbook> = chain.iter().map(|wb| &**wb).collect();
