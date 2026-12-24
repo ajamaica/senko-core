@@ -8,7 +8,10 @@ use std::{
     sync::Arc,
 };
 
+mod admit;
 mod forms;
+#[cfg(test)]
+mod host_commands;
 mod ink;
 mod playback;
 mod show;
@@ -98,13 +101,14 @@ impl Deck {
         self.revision
     }
 
-    /// Copy-on-write fork retains selection, clipboard, history and active pointer interaction.
+    /// Copy-on-write fork retains selection, clipboard, history and active pointer interaction. It leaves the
+    /// engine's journal behind: a list of every command run with its parameters, a pasted picture's bytes included,
+    /// which nothing here reads and every edit and every query would otherwise copy.
     pub fn fork(&self) -> Result<Self> {
         let mut session = Session::new();
         session.add_document(self.session.doc().map_err(|e| e.to_string())?.clone());
         session.prefs = self.session.prefs.clone();
         session.clipboard = self.session.clipboard.clone();
-        session.journal = self.session.journal.clone();
         session.tool = self.session.tool.clone();
         session.painter = self.session.painter.clone();
         session.anim_painter = self.session.anim_painter.clone();
@@ -382,6 +386,11 @@ impl Deck {
                     if info.id == "design.background" {
                         value["params"] = json!(format!("{} | pattern?: {{preset, fg, bg}}", info.params));
                     }
+                    // Here these also take the objects to format; the pinned engine only formats the selection.
+                    if admit::formats_named_objects(info.id) {
+                        value["params"] =
+                            json!(format!("{} + id? | ids?: objects to format, cell?: [row, col] of a table `id`", info.params));
+                    }
                     if let Some(spec) = deckcraft_engine::find_command(info.id) {
                         value["readOnly"] = json!(!spec.journal && !spec.undoable);
                     }
@@ -420,9 +429,21 @@ impl Deck {
 
     /// All changes execute on a fork. Failure leaves the original session, view and history intact.
     pub fn execute(&mut self, id: &str, params: &Value, expected: u64) -> Result<Value> {
+        self.execute_with(id, params, expected, Self::admit)
+    }
+
+    /// `admit` is [`Deck::admit`]; the tests also run a command the way the engine alone would take it.
+    fn execute_with(
+        &mut self,
+        id: &str,
+        params: &Value,
+        expected: u64,
+        admit: fn(&mut Self, &str, &Value) -> Result<Value>,
+    ) -> Result<Value> {
         self.check_revision(expected)?;
         command_policy(id)?;
-        if (id.starts_with("insert.") || id.starts_with("picture.") || id.starts_with("shape.")) && params.get("path").is_some() {
+        // The pinned engine reads `path` from disk wherever it takes media bytes; no command here may name a host file.
+        if params.get("path").is_some() {
             return Err("Import media through the native file picker.".into());
         }
         validate_params(params, 0)?;
@@ -440,11 +461,17 @@ impl Deck {
             return Err("Editing parameters exceed 16 MiB.".into());
         }
         let mut draft = self.fork()?;
-        let mut adapted = params.clone();
+        let mut adapted = admit(&mut draft, id, params)?;
         if id == "insert.textBox" && params["_equation"] == true {
             adapted["text"] = json!(pretty_equation(params["text"].as_str().unwrap_or("")));
         }
         let result = draft.session.execute(id, &adapted).map_err(|e| e.to_string())?;
+        if admit::formats_named_objects(id)
+            && params.get("cell").is_some_and(|cell| !cell.is_null())
+            && draft.session.doc().is_ok_and(|s| s.selection.text.is_some())
+        {
+            draft.session.execute("text.exit", &json!({})).map_err(|e| e.to_string())?;
+        }
         if id == "insert.textBox" && params["_equation"] == true {
             for (command, options) in [
                 ("text.exit", json!({})),
@@ -720,13 +747,22 @@ impl Deck {
     fn render_document(&self, options: &Value, override_doc: Option<&model::Presentation>) -> Result<render::Image> {
         let state = self.session.doc().map_err(|e| e.to_string())?;
         let doc = override_doc.unwrap_or(&state.doc);
-        let index = options.get("slide").and_then(Value::as_u64).unwrap_or(state.selection.slide as u64) as usize;
+        // A number the caller wrote must be used or refused, never swapped for the selected slide or the default size.
+        let whole = |key: &str, error: &str| match options.get(key) {
+            None | Some(Value::Null) => Ok(None),
+            Some(value) => value
+                .as_u64()
+                .or_else(|| value.as_f64().filter(|n| *n >= 0.0 && n.fract() == 0.0 && *n <= 1e9).map(|n| n as u64))
+                .map(Some)
+                .ok_or_else(|| error.to_owned()),
+        };
+        let index = whole("slide", "Select an existing slide.")?.unwrap_or(state.selection.slide as u64) as usize;
         if (state.selection.target == deckcraft_engine::Target::Slides || options.get("slide").is_some() || options["target"] == "slides")
             && index >= doc.slides.len()
         {
             return Err("Select an existing slide.".into());
         }
-        let max_side = options.get("maxSide").and_then(Value::as_u64).unwrap_or(1200);
+        let max_side = whole("maxSide", "Preview size must be 64–4096 pixels.")?.unwrap_or(1200);
         if !(64..=4096).contains(&max_side) {
             return Err("Preview size must be 64–4096 pixels.".into());
         }
@@ -927,4 +963,41 @@ fn pretty_equation(text: &str) -> String {
         }
     }
     output.replace("sqrt", "√").replace("<=", "≤").replace(">=", "≥").replace("!=", "≠").replace("pi", "π").replace("+-", "±")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An edit and a query each start from a fork. What a fork copies does not grow with the edits already made, nor
+    /// with the pictures they carried.
+    #[test]
+    fn a_fork_does_not_carry_the_commands_already_run() {
+        let mut deck = Deck::create(&json!({})).unwrap();
+        let mut bytes = Vec::new();
+        image::DynamicImage::ImageRgb8(image::RgbImage::from_fn(512, 512, |x, y| image::Rgb([x as u8, y as u8, (x ^ y) as u8])))
+            .write_to(&mut Cursor::new(&mut bytes), image::ImageFormat::Bmp)
+            .unwrap();
+        let data = deckcraft_engine::cmd::base64_encode(&bytes);
+        assert!(data.len() > 1 << 20);
+        for index in 0..12 {
+            let revision = deck.revision();
+            deck.execute("insert.picture", &json!({"name":format!("p{index}.bmp"),"data":data}), revision).unwrap();
+            let revision = deck.revision();
+            deck.import_media(&json!({"id":"insert.picture","name":format!("q{index}.bmp")}), &bytes, revision).unwrap();
+            deck.query("slide.inspect", &json!({})).unwrap();
+        }
+        let held = |deck: &Deck| deck.session.journal.iter().map(|(_, params)| params.to_string().len()).sum::<usize>();
+        assert!(deck.fork().unwrap().session.journal.is_empty());
+        assert!(
+            deck.session.journal.len() <= 1 && held(&deck) <= 2 * data.len(),
+            "{} commands, {} bytes",
+            deck.session.journal.len(),
+            held(&deck)
+        );
+        // The pictures themselves are shared with the fork, not copied.
+        let fork = deck.fork().unwrap();
+        let (ours, theirs) = (&deck.session.doc().unwrap().doc, &fork.session.doc().unwrap().doc);
+        assert!(Arc::ptr_eq(ours, theirs));
+    }
 }
