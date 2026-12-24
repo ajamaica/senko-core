@@ -19,7 +19,7 @@ pub fn is_pivot_command(id: &str) -> bool {
 /// body ([`body`]): the command prefix taken off and every backtick-quoted span (a field, a
 /// name, a sheet, a parameter value: the user's text) emptied. A field named `protected`, or
 /// any name holding one of these phrases, never picks a reason. First match wins.
-const REASONS: [(&str, &str); 37] = [
+const REASONS: [(&str, &str); 39] = [
     // The destination holds data; the sheet name after it is the user's, so this one is first.
     ("There's already data in ", "would_overwrite"),
     ("A PivotTable report cannot overlap another PivotTable report.", "overlaps_pivot"),
@@ -34,6 +34,10 @@ const REASONS: [(&str, &str); 37] = [
     ("The source range is too large for a PivotTable.", "source_too_large"),
     ("no PivotTable ``", "no_pivot"),
     ("select a cell in a PivotTable", "no_pivot"),
+    // Show Details: the cell isn't a value, subtotal or grand total of a report, or the
+    // PivotTable's Enable show details option is off.
+    ("select a value cell in a PivotTable", "no_value_cell"),
+    ("Show Details is turned off for this PivotTable.", "details_off"),
     ("There's no such PivotTable.", "no_pivot"),
     ("select a cell in a table", "no_source"),
     ("no field `` in the source data", "bad_field"),
@@ -136,6 +140,11 @@ mod tests {
         assert_eq!(reason("pivot.addField", "invalid parameters for `pivot`: no PivotTable `X`"), Some("no_pivot"));
         assert_eq!(reason("pivot.filter", "You must select at least one item."), Some("empty_filter"));
         assert_eq!(reason("pivot.refresh", "something new"), Some("other"));
+        assert_eq!(
+            reason("pivot.showDetails", "command `pivot.showDetails` is not available right now: select a value cell in a PivotTable"),
+            Some("no_value_cell")
+        );
+        assert_eq!(reason("pivot.showDetails", "Show Details is turned off for this PivotTable."), Some("details_off"));
         // User text never picks a reason: a field named `protected`, a field or name holding a
         // phrase, a sheet named like one.
         assert_eq!(

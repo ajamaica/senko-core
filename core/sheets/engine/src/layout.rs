@@ -143,7 +143,7 @@ pub fn layout(wb: &Workbook, request: &LayoutRequest, auto: &BTreeMap<u32, f32>)
     let (rows, rows_cut) = runs(&sheet.rows, sheet.default_row_height, 0, u32::MAX, MAX_RUNS, auto);
     let (cols, cols_cut) = runs(&sheet.cols, sheet.default_col_width, 0, u32::MAX, MAX_RUNS, &BTreeMap::new());
     let frozen = sheet.freeze.map(|(rows, cols)| json!({"rows": rows, "cols": cols}));
-    Ok(json!({
+    let mut out = json!({
         "sheet": index,
         "name": sheet.name,
         "defaultRowHeight": points(sheet.default_row_height),
@@ -157,7 +157,24 @@ pub fn layout(wb: &Workbook, request: &LayoutRequest, auto: &BTreeMap<u32, f32>)
         "rowHeights": rows,
         "colWidths": cols,
         "truncated": rows_cut || cols_cut,
-    }))
+    });
+    if let Some(outline) = outline(sheet) {
+        out["outline"] = outline;
+    }
+    Ok(out)
+}
+
+/// Deepest group level GridCraft keeps (its `outline::MAX_LEVEL`).
+const MAX_OUTLINE_LEVEL: u8 = 7;
+
+/// A sheet's outline (grouped rows and columns), or `None` when it has none: the deepest group
+/// level on each axis (0 to 7; the level buttons go one further, to show everything) and where
+/// the summary lines sit. The grids draw no outline symbols; the editors offer the levels.
+fn outline(sheet: &Sheet) -> Option<Json> {
+    let deepest = |lines: &BTreeMap<u32, LineInfo>| lines.values().map(|l| l.outline.min(MAX_OUTLINE_LEVEL)).max().unwrap_or(0);
+    let (rows, cols) = (deepest(&sheet.rows), deepest(&sheet.cols));
+    (rows > 0 || cols > 0)
+        .then(|| json!({"rows": rows, "cols": cols, "summaryBelow": sheet.summary_below, "summaryRight": sheet.summary_right}))
 }
 
 #[cfg(test)]
@@ -196,6 +213,20 @@ mod tests {
         let (all, _) = runs(&lines, 20.0, 0, u32::MAX, 10, &auto);
         assert_eq!(all, vec![json!([0, 2, 30.0]), json!([3, 1, 45.0, true]), json!([6, 1, 22.5])]);
         assert_eq!(runs(&lines, 20.0, 6, 9, 10, &auto).0, vec![json!([6, 1, 22.5])]);
+    }
+
+    #[test]
+    fn a_layout_names_the_outline_only_when_lines_are_grouped() {
+        let mut wb = Workbook::new();
+        let none = BTreeMap::new();
+        let plain = layout(&wb, &LayoutRequest::default(), &none).expect("layout");
+        assert!(plain.get("outline").is_none());
+        let sheet = std::sync::Arc::make_mut(&mut wb.sheets[0]);
+        sheet.rows.insert(1, LineInfo { outline: 2, ..LineInfo::default() });
+        sheet.rows.insert(2, LineInfo { outline: 9, ..LineInfo::default() });
+        sheet.summary_right = false;
+        let grouped = layout(&wb, &LayoutRequest::default(), &none).expect("layout");
+        assert_eq!(grouped["outline"], json!({"rows": 7, "cols": 0, "summaryBelow": true, "summaryRight": false}));
     }
 
     #[test]

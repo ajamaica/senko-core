@@ -19,7 +19,7 @@ use crate::layout::{LayoutRequest, layout, sheet_at};
 use crate::locale::SheetLocale;
 use crate::viewport::{ViewportRequest, viewport};
 use crate::warnings::{self, Warning};
-use crate::{Error, ErrorCode, Reason, Result, agent, commands, names, params, pivots, policy, series, stored, worker};
+use crate::{Error, ErrorCode, Reason, Result, agent, commands, names, params, pivots, policy, series, stored, tools, worker};
 
 /// Most commands in one EDIT or PREPARE_EDIT batch.
 pub const MAX_BATCH: usize = 256;
@@ -379,7 +379,7 @@ impl SheetsWorkbook {
         let params = params::normalized(id, &params, before.wb.date_system).into_owned();
         names::check_command(&before.wb, id, &params)?;
         series::check(&before.wb, id, &params, before.selection.ranges.first().copied())?;
-        let result = self.execute(id, &params).map_err(|e| stored::classify(e, &params)).map_err(|e| pivots::with_reason(id, e));
+        let result = self.execute(id, &params).map_err(|e| stored::classify(e, &params)).map_err(|e| tools::with_reason(id, pivots::with_reason(id, e)));
         let requests = self.session.take_ui_requests();
         // Checked whether the command succeeded or not, so a restore goes into this workbook.
         let documents = self.keep_one_document(before.uid, id);
@@ -455,7 +455,7 @@ impl SheetsWorkbook {
                 .and_then(|()| self.check_series(&c.id, &params))
                 .and_then(|()| self.execute(&c.id, &params))
                 .map_err(|e| stored::classify(e, &params))
-                .map_err(|e| pivots::with_reason(&c.id, e));
+                .map_err(|e| tools::with_reason(&c.id, pivots::with_reason(&c.id, e)));
             if aside.is_some() {
                 self.session.clipboard = aside;
             }
