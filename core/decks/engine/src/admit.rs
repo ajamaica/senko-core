@@ -11,10 +11,18 @@ impl Deck {
     /// Runs on the draft, before the engine. Returns the parameters to hand the engine.
     pub(crate) fn admit(&mut self, id: &str, params: &Value) -> Result<Value> {
         let mut params = params.clone();
-        whole_numbers(&mut params)?;
+        // The theme fonts form sends both names; a blank one keeps the font the theme has.
+        if id == "design.fonts"
+            && let Some(map) = params.as_object_mut()
+        {
+            map.retain(|key, value| {
+                !["major", "minor"].contains(&key.as_str()) || value.as_str().is_none_or(|name| !name.trim().is_empty())
+            });
+        }
+        whole_numbers(id, &mut params)?;
         choices(id, &mut params)?;
         self.name_targets(id, &mut params)?;
-        colors(id, &params)?;
+        colors(&params)?;
         self.transition_option(id, &mut params)?;
         self.in_range(id, &params)?;
         self.pictures(id, &params)?;
@@ -36,8 +44,8 @@ impl Deck {
     /// formatting commands never read them: they format the selection. So every named object must exist, and a
     /// command that only knows the selection gets the named objects selected first.
     fn name_targets(&mut self, id: &str, params: &mut Value) -> Result<()> {
-        // In `slide.*` an `id` is a slide's.
-        if id.starts_with("slide.") {
+        // In `slide.*` an `id` is a slide's, and a design idea has a name for one.
+        if id.starts_with("slide.") || id == "design.applyIdea" {
             return Ok(());
         }
         let object = |value: &Value| value.as_u64().and_then(|n| u32::try_from(n).ok());
@@ -83,14 +91,14 @@ impl Deck {
     /// quiet, because the editor sends them from a form or a key for whatever is selected.
     fn pictures(&self, id: &str, params: &Value) -> Result<()> {
         let key = match id {
-            "insert.picture" | "picture.change" => "data",
+            "insert.picture" | "picture.change" | "smartArt.picture" => "data",
             "shape.fill" | "design.background" => "picture",
             _ => "",
         };
-        if let Some(data) = params.get(key).filter(|data| !data.is_null()) {
+        let picture = |key: &str, name: Option<&Value>, data: &Value| -> Result<()> {
             let bytes =
                 data.as_str().and_then(deckcraft_engine::cmd::base64_decode).ok_or(format!("`{key}` is the picture's bytes in base64."))?;
-            let kind = deckcraft_engine::cmd::insert::content_type(params.get("name").and_then(Value::as_str).unwrap_or("media"), &bytes);
+            let kind = deckcraft_engine::cmd::insert::content_type(name.and_then(Value::as_str).unwrap_or("media"), &bytes);
             let decoded = ["image/png", "image/jpeg", "image/gif", "image/webp", "image/bmp", "image/tiff"].contains(&kind);
             let readable =
                 || image::ImageReader::new(Cursor::new(&bytes)).with_guessed_format().is_ok_and(|reader| reader.into_dimensions().is_ok());
@@ -98,6 +106,18 @@ impl Deck {
                 return Err(format!(
                     "`{key}` is not a picture this presentation can show. Send a PNG, JPEG, GIF, WebP, BMP or TIFF file in base64."
                 ));
+            }
+            Ok(())
+        };
+        if let Some(data) = params.get(key).filter(|data| !data.is_null()) {
+            picture(key, params.get("name"), data)?;
+        }
+        // A photo album's pictures, each with its own bytes.
+        if ["insert.photoAlbum", "insert.photoAlbumEdit"].contains(&id) {
+            for item in params.get("pictures").and_then(Value::as_array).into_iter().flatten() {
+                if let Some(data) = item.get("data").filter(|data| !data.is_null()) {
+                    picture("pictures.data", item.get("name"), data)?;
+                }
             }
         }
         let wanted = if id.starts_with("picture.") {
@@ -305,7 +325,9 @@ impl Deck {
                 return Err(format!("{size}; there is no column {col}."));
             }
             let pair = |cell: &Value| Some((cell.get(0)?.as_u64()? as usize, cell.get(1)?.as_u64()? as usize));
-            let single = ["cell", "from", "to"].iter().filter_map(|key| params.get(*key)).filter(|cell| cell.is_array());
+            // `table.drawLine` goes from one point of the slide to another.
+            let single =
+                ["cell", "from", "to"].iter().filter_map(|key| params.get(*key)).filter(|cell| cell.is_array() && id != "table.drawLine");
             let many = params.get("cells").and_then(Value::as_array).into_iter().flatten();
             if let Some((row, col)) = single.chain(many).filter_map(pair).find(|(row, col)| *row >= rows || *col >= cols) {
                 return Err(format!("{size}; there is no cell [{row}, {col}]."));
@@ -315,9 +337,11 @@ impl Deck {
     }
 }
 
-/// The text formatting commands, which in the engine know only the selection. (`format.painterApply` reads `ids`.)
+/// The text formatting commands, which in the engine know only the selection. (`format.painterApply` reads `ids`,
+/// `format.ruler` only reads, and `format.languageAll` is for every text of the presentation.)
 pub(crate) fn formats_named_objects(id: &str) -> bool {
-    id.starts_with("format.") && !["format.painterApply", "format.painter", "format.state"].contains(&id)
+    id.starts_with("format.")
+        && !["format.painterApply", "format.painter", "format.state", "format.ruler", "format.languageAll"].contains(&id)
 }
 
 /// Parameters the engine reads as whole numbers. It drops a negative or fractional one, and a number written as text,
@@ -352,7 +376,7 @@ const ALWAYS_NUMBERS: &[&str] = &["index", "rows", "cols", "row", "col", "count"
 const MILLISECONDS: &[&str] = &["duration", "delay", "trimStart", "trimEnd", "fadeIn", "fadeOut", "after"];
 
 /// A host may write 3 as 3.0; the engine would not read that either, so it is rewritten.
-fn whole_numbers(params: &mut Value) -> Result<()> {
+fn whole_numbers(id: &str, params: &mut Value) -> Result<()> {
     let Some(map) = params.as_object_mut() else { return Ok(()) };
     for (key, value) in map.iter_mut() {
         let key = key.as_str();
@@ -360,6 +384,8 @@ fn whole_numbers(params: &mut Value) -> Result<()> {
             Value::Null => {}
             Value::Number(_) if WHOLE.contains(&key) => whole(key, value)?,
             // A table cell or a range of cells: `[row, column]`.
+            // `table.drawLine` goes from one point of the slide to another.
+            Value::Array(_) if ["from", "to"].contains(&key) && id == "table.drawLine" => {}
             Value::Array(_) if ["cell", "from", "to"].contains(&key) => cell(key, value)?,
             Value::Array(cells) if key == "cells" => cells.iter_mut().try_for_each(|pair| cell(key, pair))?,
             Value::Array(items) if key == "slides" => items.iter_mut().try_for_each(|item| whole(key, item))?,
@@ -491,6 +517,55 @@ const PATTERN: &[&str] = &[
     "zigZag",
 ];
 
+/// Every diagram layout; the engine draws a process for a word it does not know.
+const SMART_ART: &[&str] = &[
+    "list",
+    "blockList",
+    "hBulletList",
+    "process",
+    "chevron",
+    "verticalProcess",
+    "stepUp",
+    "cycle",
+    "blockCycle",
+    "radial",
+    "hierarchy",
+    "pyramid",
+    "invertedPyramid",
+    "matrix",
+    "titledMatrix",
+    "pictureList",
+    "pictureCaption",
+    "pictureProcess",
+    "pictureHList",
+    "timeline",
+    "venn",
+    "target",
+    "textCycle",
+    "continuousCycle",
+    "horizontalHierarchy",
+    "gridMatrix",
+    "gear",
+    "funnel",
+    "segmentedCycle",
+    "multidirectionalCycle",
+    "orgChart",
+    "halfCircleOrgChart",
+    "cycleMatrix",
+    "segmentedPyramid",
+    "pie",
+    "nameTitleOrgChart",
+    "verticalBoxList",
+    "trapezoidList",
+    "tableList",
+    "accentProcess",
+    "continuousBlockProcess",
+    "bendingProcess",
+    "linearVenn",
+    "stackedVenn",
+    "nestedTarget",
+];
+
 /// The words each command takes for a parameter: what the forms offer, plus the other spellings the engine reads.
 /// Anything else the engine either turns into its default (left, top, column, entrance, on click) or writes into the
 /// saved file as it is, where another presentation program rejects it.
@@ -584,9 +659,6 @@ const CHOICES: &[(&[&str], &str, &[&str])] = &[
             "artDeco",
         ],
     ),
-    (&["arrange.align"], "edge", &["left", "center", "right", "top", "middle", "bottom"]),
-    (&["arrange.align", "arrange.distribute"], "to", &["slide", "selection"]),
-    (&["arrange.distribute"], "dir", &["horizontal", "vertical"]),
     (
         &["insert.actionButton"],
         "kind",
@@ -607,7 +679,7 @@ const CHOICES: &[(&[&str], &str, &[&str])] = &[
             "custom",
         ],
     ),
-    (&["insert.smartArt"], "kind", &["list", "process", "cycle", "hierarchy", "pyramid", "matrix"]),
+    (&["insert.smartArt"], "kind", SMART_ART),
     (&["master.insertPlaceholder"], "kind", &["content", "text", "picture", "chart", "table", "media"]),
     (&["insert.chart", "chart.type"], "type", CHART),
     (&["chart.options"], "legend", &["b", "t", "l", "r", "tr"]),
@@ -660,7 +732,7 @@ fn choices(id: &str, params: &mut Value) -> Result<()> {
 }
 
 /// The engine treats a color it cannot read as no color given: the fill is cleared, or a default is used.
-fn colors(id: &str, params: &Value) -> Result<()> {
+fn colors(params: &Value) -> Result<()> {
     let check = |name: &str, value: Option<&Value>| match value {
         None | Some(Value::Null) => Ok(()),
         Some(value) if is_color(value) => Ok(()),
@@ -682,16 +754,6 @@ fn colors(id: &str, params: &Value) -> Result<()> {
                 "`gradient.stops` is two or more `[position from 0 to 1, color]` pairs, such as [[0, \"#C26742\"], [1, \"accent2\"]]."
                     .into(),
             );
-        }
-    }
-    if id == "design.colors" {
-        for (slot, value) in params.get("colors").and_then(Value::as_object).into_iter().flatten() {
-            if model::SchemeSlot::from_xml(slot).is_none() {
-                return Err(format!("`{slot}` is not a theme color. Use dk1, lt1, dk2, lt2, accent1 to accent6, hlink or folHlink."));
-            }
-            if value.as_str().and_then(model::Rgba::from_hex).is_none() {
-                return Err(format!("`colors.{slot}` is not a color: {value}. Use #RRGGBB."));
-            }
         }
     }
     Ok(())
@@ -736,6 +798,12 @@ mod tests {
             }
         }
         assert!(offered > 200, "{offered}");
+    }
+
+    #[test]
+    fn every_diagram_layout_the_engine_draws_is_admitted() {
+        let layouts: Vec<&str> = deckcraft_engine::cmd::smartart::LAYOUTS.iter().map(|layout| layout.0).collect();
+        assert_eq!(layouts, SMART_ART);
     }
 
     #[test]

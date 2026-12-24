@@ -90,6 +90,14 @@ wordcraft-formats = { path = "../../../deps/.cache/wordcraft-patched/crates/form
 wordcraft-metafile = { path = "../../../deps/.cache/wordcraft-patched/crates/metafile" }
 wordcraft-engine = { path = "../../../deps/.cache/wordcraft-patched/crates/engine" }
 
+# DeckCraft's PDF writer (craft-pdf) needs craft-libs' Krilla 0.8.2: the crates.io release with the
+# patches listed in its vendor/krilla/README.craft.md. DeckCraft's own workspace makes the same
+# redirect; a git dependency's patches don't reach this build, so it is repeated here at the
+# craft-libs commit DeckCraft pins. Every Krilla user in the build (Sheets and Docs PDF export too)
+# gets this copy. Move it with DeckCraft's pin.
+[patch.crates-io]
+krilla = { git = "https://github.com/storytold/craft-libs", rev = "8fa4db64a9bb943520259ea95331a303ba788f21" }
+
 [workspace.lints.rust]
 # Engines are safe Rust (they add #![forbid(unsafe_code)]); bridges allow it at the crate root.
 unsafe_code = "deny"
