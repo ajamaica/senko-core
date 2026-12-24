@@ -722,13 +722,22 @@ impl Deck {
     fn render_document(&self, options: &Value, override_doc: Option<&model::Presentation>) -> Result<render::Image> {
         let state = self.session.doc().map_err(|e| e.to_string())?;
         let doc = override_doc.unwrap_or(&state.doc);
-        let index = options.get("slide").and_then(Value::as_u64).unwrap_or(state.selection.slide as u64) as usize;
+        // A number the caller wrote must be used or refused, never swapped for the selected slide or the default size.
+        let whole = |key: &str, error: &str| match options.get(key) {
+            None | Some(Value::Null) => Ok(None),
+            Some(value) => value
+                .as_u64()
+                .or_else(|| value.as_f64().filter(|n| *n >= 0.0 && n.fract() == 0.0 && *n <= 1e9).map(|n| n as u64))
+                .map(Some)
+                .ok_or_else(|| error.to_owned()),
+        };
+        let index = whole("slide", "Select an existing slide.")?.unwrap_or(state.selection.slide as u64) as usize;
         if (state.selection.target == deckcraft_engine::Target::Slides || options.get("slide").is_some() || options["target"] == "slides")
             && index >= doc.slides.len()
         {
             return Err("Select an existing slide.".into());
         }
-        let max_side = options.get("maxSide").and_then(Value::as_u64).unwrap_or(1200);
+        let max_side = whole("maxSide", "Preview size must be 64–4096 pixels.")?.unwrap_or(1200);
         if !(64..=4096).contains(&max_side) {
             return Err("Preview size must be 64–4096 pixels.".into());
         }

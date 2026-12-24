@@ -490,3 +490,18 @@ fn a_show_range_holds_slides_that_exist() {
     run(&mut deck, "show.setup", json!({"all":true}));
     assert_eq!(settings(&mut deck), Value::Null);
 }
+
+#[test]
+fn a_render_uses_the_slide_and_size_it_is_given_or_refuses() {
+    let mut deck = Deck::create(&json!({})).unwrap();
+    run(&mut deck, "slide.new", json!({"layout":"blank"}));
+    for options in [json!({"slide":-1}), json!({"slide":0.5}), json!({"slide":"0"}), json!({"slide":2})] {
+        assert_eq!(deck.render(&options).err().as_deref(), Some("Select an existing slide."), "{options}");
+        assert_eq!(deck.export("png", &options).err().as_deref(), Some("Select an existing slide."), "{options}");
+    }
+    for options in [json!({"slide":0,"maxSide":-640}), json!({"slide":0,"maxSide":"640"}), json!({"slide":0,"maxSide":640.5})] {
+        assert_eq!(deck.render(&options).err().as_deref(), Some("Preview size must be 64–4096 pixels."), "{options}");
+    }
+    let image = deck.render(&json!({"slide":1.0,"maxSide":640.0})).unwrap();
+    assert_eq!((image.width, image.height), (640, 360));
+}
