@@ -303,6 +303,16 @@ fn is_table_separator(line: &[char]) -> bool {
     line.contains(&'|') && line.contains(&'-') && line.iter().all(|c| matches!(c, '|' | '-' | ':') || is_space(*c))
 }
 
+fn has_unescaped_pipe(line: &[char]) -> bool {
+    line.iter().enumerate().any(|(i, c)| *c == '|' && !(i > 0 && line[i - 1] == '\\'))
+}
+
+/// A table's header row written without its outer pipes (`Name | Value`): it has a pipe, and the
+/// separator line under it has as many cells.
+fn is_bare_table_header(line: &[char], next: &[char]) -> bool {
+    has_unescaped_pipe(line) && is_table_separator(next) && table_cells(line).len() == table_cells(next).len()
+}
+
 /// Column alignments parsed from a GFM separator row (`:---`, `:---:`, `---:`).
 fn table_alignments(line: &[char]) -> Vec<Option<Align>> {
     table_cells(line)
@@ -489,12 +499,17 @@ impl<'t> BlockParser<'t> {
                 if let Pending::Item(_, parts) = &mut pending {
                     push_line(parts, trimmed_leading(line).to_vec(), after_spaces);
                 }
-            } else if is_table_row(line) && lines.get(i + 1).is_some_and(|next| is_table_separator(next)) {
+            } else if lines
+                .get(i + 1)
+                .is_some_and(|next| is_table_row(line) && is_table_separator(next) || is_bare_table_header(line, next))
+            {
                 self.flush(&mut pending, allocate);
+                // A table written without its outer pipes goes on while its lines have a pipe.
+                let bare = !is_table_row(line);
                 let alignments = table_alignments(&lines[i + 1]);
                 let mut rows = vec![table_cells(line)];
                 i += 2;
-                while i < lines.len() && is_table_row(&lines[i]) {
+                while i < lines.len() && (is_table_row(&lines[i]) || bare && has_unescaped_pipe(&lines[i])) {
                     rows.push(table_cells(&lines[i]));
                     i += 1;
                 }

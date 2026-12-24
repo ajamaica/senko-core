@@ -293,3 +293,19 @@ fn a_paragraph_that_starts_like_a_numbered_item_reads_back_as_a_paragraph() {
     again.set_markdown(1, &exported).expect("markdown");
     assert_eq!(again.markdown().expect("export"), exported);
 }
+
+/// E.2: a table may be written without its outer pipes, as GFM allows.
+#[test]
+fn a_table_without_outer_pipes_is_a_table() {
+    let mut document = DocsDocument::create().expect("create");
+    let md = "Totals:\nName | Value\n--- | ---:\nalpha | 1\nbeta \\| gamma | 2\n\nNot a | table\n---\n\n| x | y |\n|---|---|\n| 1 | 2 |\nafter | it\n";
+    document.set_markdown(1, md).expect("markdown");
+    let exported = document.markdown().expect("export");
+    assert_eq!(
+        exported,
+        "Totals:\n\n| **Name** | **Value** |\n| --- | --- |\n| alpha | 1 |\n| beta \\| gamma | 2 |\n\nNot a \\| table\n\n---\n\n| **x** | **y** |\n| --- | --- |\n| 1 | 2 |\n\nafter \\| it\n"
+    );
+    let wordcraft_doc::Block::Table(table) = &*document.document().body[1] else { panic!("a table") };
+    let align = table.rows[1].cells[1].blocks[0].as_para().and_then(|p| p.props.align);
+    assert_eq!(align, Some(wordcraft_doc::Align::Right));
+}
