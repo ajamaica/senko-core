@@ -97,7 +97,14 @@ pub fn starts_with_list_kind(markdown: &str) -> Option<ListKind> {
 }
 
 pub fn blocks(markdown: &str, target: &Target, allocate: &mut Allocate<'_>) -> Vec<Block> {
+    blocks_at_level(markdown, target, 0, allocate)
+}
+
+/// [`blocks`], with its list items `base_level` levels deeper: the Markdown that replaces a
+/// nested list item (D.2), whose first item stays at that item's level.
+pub fn blocks_at_level(markdown: &str, target: &Target, base_level: u8, allocate: &mut Allocate<'_>) -> Vec<Block> {
     let mut parser = BlockParser::new(target);
+    parser.base_level = base_level as usize;
     let (lines, hard_breaks) = source_lines(markdown);
     parser.parse(&lines, &hard_breaks, allocate);
     parser.blocks
@@ -403,6 +410,8 @@ struct BlockParser<'t> {
     item_text_indent: Option<usize>,
     /// A blank line was seen since the last item or loose paragraph started.
     blank_since_item: bool,
+    /// The level of an item with no indent: 0, or the level of the list item being replaced.
+    base_level: usize,
 }
 
 impl<'t> BlockParser<'t> {
@@ -414,6 +423,7 @@ impl<'t> BlockParser<'t> {
             indent_stack: Vec::new(),
             item_text_indent: None,
             blank_since_item: false,
+            base_level: 0,
         }
     }
 
@@ -567,12 +577,10 @@ impl<'t> BlockParser<'t> {
     /// Rule 5: nesting follows the observed indent stack (2-space, 3-space, 4-space or tab all
     /// step one level at a time). Same-kind nested items share their ancestor's multilevel list id.
     fn append_item(&mut self, item: &ListItem<'_>, text: &[char], allocate: &mut Allocate<'_>) {
-        let level = if self.indent_stack.is_empty() {
+        if self.indent_stack.is_empty() {
             self.indent_stack.push(item.indent);
-            0
         } else if item.indent > *self.indent_stack.last().unwrap() {
             self.indent_stack.push(item.indent);
-            (self.indent_stack.len() - 1).min(8)
         } else {
             while self.indent_stack.len() > 1 && *self.indent_stack.last().unwrap() > item.indent {
                 self.indent_stack.pop();
@@ -580,8 +588,8 @@ impl<'t> BlockParser<'t> {
             if *self.indent_stack.last().unwrap() < item.indent {
                 self.indent_stack.push(item.indent);
             }
-            (self.indent_stack.len() - 1).min(8)
-        };
+        }
+        let level = (self.base_level + self.indent_stack.len() - 1).min(8);
         for deeper in self.open.iter_mut().skip(level + 1) {
             *deeper = None;
         }

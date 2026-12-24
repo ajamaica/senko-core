@@ -500,12 +500,16 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
         let import_entries = |numbering: &mut wordcraft_doc::numbering::Numbering,
                               markdown: &str,
                               next_uid: &mut usize,
-                              neighbor: Option<ListInfo>|
+                              neighbor: Option<ListInfo>,
+                              replaced: Option<ListInfo>|
          -> Result<Vec<Entry>> {
             let mut reuse = neighbor.filter(|info| {
                 let want = if info.bullet { ListKind::Bullet } else { ListKind::Number };
                 import::starts_with_list_kind(markdown) == Some(want)
             });
+            // A list item replaced with items of its kind stays at its level (D.2): the read
+            // writes a nested item with its indent, which alone would be the top level.
+            let base_level = replaced.filter(|own| reuse.is_some_and(|info| info.num == own.num)).map_or(0, |own| own.level);
             let mut allocate = |req: ListRequest| {
                 if let Some(info) = reuse.take() {
                     let want = if info.bullet { ListKind::Bullet } else { ListKind::Number };
@@ -515,7 +519,7 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
                 }
                 Some(import::allocate_in(numbering, req))
             };
-            let blocks = import::blocks(markdown, &target, &mut allocate);
+            let blocks = import::blocks_at_level(markdown, &target, base_level, &mut allocate);
             if blocks.is_empty() {
                 return Err(invalid(format!("op {n}: the Markdown has no blocks; use delete to remove a block")));
             }
@@ -542,7 +546,7 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
                     at = after + 1;
                 }
                 let neighbor = at.checked_sub(1).and_then(|i| entries[i].block.as_para()).and_then(|p| list_info(&edited, p));
-                let new = import_entries(&mut edited.numbering, markdown, &mut next_uid, neighbor)?;
+                let new = import_entries(&mut edited.numbering, markdown, &mut next_uid, neighbor, None)?;
                 let last = new.last().map(|e| e.uid);
                 entries.splice(at..at, new);
                 if let Some(last) = last {
@@ -552,12 +556,10 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
             Op::Replace { id, markdown } => {
                 let at = position(&entries, id)?;
                 unprotected(id, "replaced")?;
-                let neighbor = entries[at]
-                    .block
-                    .as_para()
-                    .and_then(|p| list_info(&edited, p))
-                    .or_else(|| at.checked_sub(1).and_then(|i| entries[i].block.as_para()).and_then(|p| list_info(&edited, p)));
-                let mut new = import_entries(&mut edited.numbering, markdown, &mut next_uid, neighbor)?;
+                let own = entries[at].block.as_para().and_then(|p| list_info(&edited, p));
+                let neighbor =
+                    own.or_else(|| at.checked_sub(1).and_then(|i| entries[i].block.as_para()).and_then(|p| list_info(&edited, p)));
+                let mut new = import_entries(&mut edited.numbering, markdown, &mut next_uid, neighbor, own)?;
                 // Bookmarks follow their text; ranges that go on past the block stay whole.
                 let markers = carry::collect(std::slice::from_ref(&entries[at].block));
                 if !markers.is_empty() {

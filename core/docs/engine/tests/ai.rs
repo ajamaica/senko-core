@@ -394,3 +394,28 @@ fn numbered_lists_keep_their_numbers_and_their_items_blocks() {
     let changed = md.replace("Third", "Third, changed").replace("Fourth", "Fourth, changed").replace("Fifth\n", "Fifth, changed\n");
     assert_eq!(document.markdown().expect("export"), changed);
 }
+
+/// D.2: a nested list item replaced with what the agent read of it, indent and all, or with an
+/// item written at the margin, stays at its level in its list.
+#[test]
+fn a_nested_item_replaced_stays_at_its_level() {
+    let md = "1. Top\n  1. Child\n    - Grandchild\n    - Second grandchild\n  2. Second child\n2. Second top\n";
+    let mut document = DocsDocument::create().expect("create");
+    document.set_markdown(1, md).expect("markdown");
+    let before = ids(&mut document);
+    let read = document.read_blocks(&ReadRequest { blocks: Some(vec![before[2].clone()]), ..Default::default() }).expect("read");
+    assert_eq!(read["content"], json!(format!("<!-- b:{} -->\n    - Grandchild\n", before[2])));
+    let ops = json!([
+        {"op": "replace", "id": before[1], "markdown": "1. Child, changed"},
+        {"op": "replace", "id": before[2], "markdown": "    - Grandchild, changed\n      - and one below it"},
+        {"op": "replace", "id": before[4], "markdown": "  2. Second child, changed"},
+        {"op": "replace", "id": before[3], "markdown": "A paragraph now"},
+    ])
+    .to_string();
+    let revision = document.revision();
+    document.agent_edit(revision, ops.as_bytes()).expect("edit");
+    assert_eq!(
+        document.markdown().expect("export"),
+        "1. Top\n  1. Child, changed\n    - Grandchild, changed\n      - and one below it\n\nA paragraph now\n\n  2. Second child, changed\n2. Second top\n"
+    );
+}
