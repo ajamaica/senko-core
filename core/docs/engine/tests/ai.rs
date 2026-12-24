@@ -127,7 +127,9 @@ fn editing_a_list_continues_the_existing_list_and_new_ops_format_blocks() {
 
     let img_para = body[4].as_para().expect("image paragraph");
     assert_eq!(img_para.props.align, Some(wordcraft_doc::Align::Center));
-    assert!(matches!(img_para.objects.first(), Some(wordcraft_doc::InlineObject::Image { w, h, alt, .. }) if (*w - 144.0).abs() < 0.1 && (*h - 144.0).abs() < 0.1 && alt == "Pixel"));
+    assert!(
+        matches!(img_para.objects.first(), Some(wordcraft_doc::InlineObject::Image { w, h, alt, .. }) if (*w - 144.0).abs() < 0.1 && (*h - 144.0).abs() < 0.1 && alt == "Pixel")
+    );
 
     // Round-trip save as docx succeeds cleanly.
     let saved = document.save_as("docx").expect("save docx");

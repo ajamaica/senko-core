@@ -6,8 +6,8 @@ use std::sync::Arc;
 
 use serde_json::Value;
 use wordcraft_doc::numbering::ListKind as WordListKind;
-use wordcraft_doc::props::{Border, BorderStyle, Borders, Highlight, LineSpacing, NumRef, Underline};
 use wordcraft_doc::para::Float;
+use wordcraft_doc::props::{Border, BorderStyle, Borders, Highlight, LineSpacing, NumRef, Underline};
 use wordcraft_doc::{Align, Block, CharProps, Document, InlineObject, Paragraph, Rgb, StyleKind, TextColor};
 
 use super::import::{self, ListKind, ListRequest, Target};
@@ -629,13 +629,9 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
                         }
                         ListOpKind::Bullet | ListOpKind::Number => {
                             let is_bullet = *kind == ListOpKind::Bullet;
-                            let num = if !*restart
-                                && let Some(info) = neighbor.filter(|i| i.bullet == is_bullet)
-                            {
+                            let num = if !*restart && let Some(info) = neighbor.filter(|i| i.bullet == is_bullet) {
                                 info.num
-                            } else if !*restart
-                                && let Some(info) = current.filter(|i| i.bullet == is_bullet)
-                            {
+                            } else if !*restart && let Some(info) = current.filter(|i| i.bullet == is_bullet) {
                                 info.num
                             } else {
                                 edited.numbering.add_list(if is_bullet { WordListKind::Bullet } else { WordListKind::Numbered })
@@ -911,9 +907,14 @@ fn patch_table(t: &mut wordcraft_doc::Table, patch: &TablePatch, n: usize) -> Re
         t.props.style = None;
         t.props.borders = Some(match preset {
             TableBorderPreset::All => Borders::all(line),
-            TableBorderPreset::Horizontal => {
-                Borders { top: Some(line), bottom: Some(line), between: Some(line), left: Some(none), right: Some(none), inside_v: Some(none) }
-            }
+            TableBorderPreset::Horizontal => Borders {
+                top: Some(line),
+                bottom: Some(line),
+                between: Some(line),
+                left: Some(none),
+                right: Some(none),
+                inside_v: Some(none),
+            },
             TableBorderPreset::None => Borders::all(none),
         });
     }
