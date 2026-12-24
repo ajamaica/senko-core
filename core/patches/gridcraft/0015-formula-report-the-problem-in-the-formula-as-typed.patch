@@ -1,0 +1,111 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Wed, 23 Dec 2026 21:08:42 -0600
+Subject: [PATCH 15/15] formula: say what is wrong with the formula as typed
+
+What: a formula that does not parse is reported with the parser's message for the text the user
+typed, and the message names a token by its text (`unexpected `*``, `found the sheet name
+`Other!``) for every kind of token.
+
+Why: entry adds up to eight closing parentheses to a formula that does not parse, as Excel
+closes them for you, and reported the error of the last attempt. `=1+` and `=` were answered
+with "unexpected `)`", a character the user never typed. And every token but `)`, `,` and the
+end was printed in its debug form, so a message read `found Sheet("C2", Some("Data"))` or
+`unexpected Op("*")`. Test: unfinished and broken formulas give the expected messages, a typed
+stray `)` is still named, and missing parentheses are still added.
+
+Senko patch set over GridCraft fb3737aa. License: MIT OR Apache-2.0, as GridCraft.
+---
+ crates/engine/src/cmd/edit.rs |  5 ++++-
+ crates/engine/src/tests.rs    | 23 +++++++++++++++++++++++
+ crates/formula/src/parser.rs  | 18 +++++++++++++++++-
+ 3 files changed, 44 insertions(+), 2 deletions(-)
+
+diff --git a/crates/engine/src/cmd/edit.rs b/crates/engine/src/cmd/edit.rs
+index 428e9c4b..d3674db6 100644
+--- a/crates/engine/src/cmd/edit.rs
++++ b/crates/engine/src/cmd/edit.rs
+@@ -141,6 +141,9 @@ pub(crate) fn input_to_cell(input: &str, sheet: usize, at: CellRef, wb: &mut gri
+         // Excel closes missing parentheses for you.
+         let mut text = body.to_string();
+         let mut parsed = gridcraft_formula::parse(&text);
++        // When no number of them helps, the problem to report is the one in the text as typed,
++        // not one about a parenthesis this loop added.
++        let typed = parsed.as_ref().err().cloned();
+         for _ in 0..8 {
+             if parsed.is_ok() {
+                 break;
+@@ -148,7 +151,7 @@ pub(crate) fn input_to_cell(input: &str, sheet: usize, at: CellRef, wb: &mut gri
+             text.push(')');
+             parsed = gridcraft_formula::parse(&text);
+         }
+-        let expr = parsed.map_err(|e| EngineError::Other(format!("There's a problem with this formula: {e}")))?;
++        let expr = parsed.map_err(|e| EngineError::Other(format!("There's a problem with this formula: {}", typed.unwrap_or(e))))?;
+         let expr = wb.name_call_case(expr);
+         let mut cell = Cell::formula(Formula::from_expr(expr));
+         cell.style = style;
+diff --git a/crates/engine/src/tests.rs b/crates/engine/src/tests.rs
+index 8e517c2d..18956903 100644
+--- a/crates/engine/src/tests.rs
++++ b/crates/engine/src/tests.rs
+@@ -2620,3 +2620,26 @@ fn a_large_edit_still_unblocks_a_spill() {
+         assert_eq!(v(&s, "A3"), Value::Number(3.0), "{side}");
+     }
+ }
++
++#[test]
++fn a_broken_formula_reports_the_problem_in_what_was_typed() {
++    let mut s = s();
++    let problem = |s: &mut Session, input: &str| s.execute("cell.set", json!({"cell": "A1", "input": input})).unwrap_err().to_string();
++    for (input, said) in [
++        ("=1+", "unexpected end of formula"),
++        ("=", "unexpected end of formula"),
++        ("=A1*", "unexpected end of formula"),
++        ("=SUM(1,*", "unexpected `*`"),
++        ("=Data!+1", "expected a reference after the sheet name, found `+`"),
++        ("=Data!Other!A1", "expected a reference after the sheet name, found the sheet name `Other!`"),
++        ("=1 2", "unexpected `2`"),
++        ("={1,SUM(2)}", "array constants may only contain constants, found `SUM(`"),
++    ] {
++        assert_eq!(problem(&mut s, input), format!("There's a problem with this formula: {said}"), "{input}");
++    }
++    // A stray closing parenthesis the user typed is still reported as one.
++    assert!(problem(&mut s, "=1+)").contains("`)`"));
++    // Missing closing parentheses are still added.
++    s.execute("cell.set", json!({"cell": "A1", "input": "=SUM(1,MAX(2,3"})).unwrap();
++    assert_eq!(v(&s, "A1"), Value::Number(4.0));
++}
+diff --git a/crates/formula/src/parser.rs b/crates/formula/src/parser.rs
+index d11fb26e..25724780 100644
+--- a/crates/formula/src/parser.rs
++++ b/crates/formula/src/parser.rs
+@@ -84,12 +84,28 @@ pub(crate) fn parse_syntax(src: &str, locale: crate::FormulaLocale) -> Result<Ex
+     }
+ }
+ 
++/// A token as the message about it names it: the text the user typed, never how the lexer holds it.
+ fn describe(t: &Tok) -> String {
+     match t {
++        Tok::Number(n) => format!("`{n}`"),
++        Tok::Text(s) => format!("the text \"{s}\""),
++        Tok::Bool(b) => format!("`{}`", if *b { "TRUE" } else { "FALSE" }),
++        Tok::Error(e) => format!("`{e}`"),
++        Tok::Word(w) => format!("`{w}`"),
++        Tok::Sheet(first, None) => format!("the sheet name `{first}!`"),
++        Tok::Sheet(first, Some(last)) => format!("the sheet names `{first}:{last}!`"),
++        Tok::Func(name) => format!("`{name}(`"),
++        Tok::Struct(body) => format!("`[{body}]`"),
++        Tok::Op(op) => format!("`{op}`"),
++        Tok::LParen => "`(`".into(),
+         Tok::RParen => "`)`".into(),
++        Tok::LBrace => "`{`".into(),
++        Tok::RBrace => "`}`".into(),
+         Tok::Comma => "`,`".into(),
++        Tok::Semicolon => "`;`".into(),
++        Tok::Colon => "`:`".into(),
++        Tok::Space => "a space".into(),
+         Tok::Eof => "end of formula".into(),
+-        other => format!("{other:?}"),
+     }
+ }
+ 
