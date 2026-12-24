@@ -68,7 +68,9 @@ impl Deck {
         } else if one.is_none() {
             if named.len() == 1 {
                 params["id"] = json!(named[0]);
-            } else if ["text.set", "text.edit", "arrange.reorder", "comment.add", "animation.painter"].contains(&id) || id.starts_with("table.") {
+            } else if ["text.set", "text.edit", "arrange.reorder", "comment.add", "animation.painter"].contains(&id)
+                || id.starts_with("table.")
+            {
                 return Err(format!("`{id}` changes one object at a time. Give `id`, not a list of `ids`."));
             }
         }
@@ -84,12 +86,16 @@ impl Deck {
             _ => "",
         };
         if let Some(data) = params.get(key).filter(|data| !data.is_null()) {
-            let bytes = data.as_str().and_then(deckcraft_engine::cmd::base64_decode).ok_or(format!("`{key}` is the picture's bytes in base64."))?;
+            let bytes =
+                data.as_str().and_then(deckcraft_engine::cmd::base64_decode).ok_or(format!("`{key}` is the picture's bytes in base64."))?;
             let kind = deckcraft_engine::cmd::insert::content_type(params.get("name").and_then(Value::as_str).unwrap_or("media"), &bytes);
             let decoded = ["image/png", "image/jpeg", "image/gif", "image/webp", "image/bmp", "image/tiff"].contains(&kind);
-            let readable = || image::ImageReader::new(Cursor::new(&bytes)).with_guessed_format().is_ok_and(|reader| reader.into_dimensions().is_ok());
+            let readable =
+                || image::ImageReader::new(Cursor::new(&bytes)).with_guessed_format().is_ok_and(|reader| reader.into_dimensions().is_ok());
             if !kind.starts_with("image/") || decoded && !readable() {
-                return Err(format!("`{key}` is not a picture this presentation can show. Send a PNG, JPEG, GIF, WebP, BMP or TIFF file in base64."));
+                return Err(format!(
+                    "`{key}` is not a picture this presentation can show. Send a PNG, JPEG, GIF, WebP, BMP or TIFF file in base64."
+                ));
             }
         }
         let wanted = if id.starts_with("picture.") {
@@ -102,7 +108,10 @@ impl Deck {
         let state = self.session.doc().map_err(|e| e.to_string())?;
         let named: Vec<u64> = match params.get("ids").and_then(Value::as_array).filter(|ids| !ids.is_empty()) {
             Some(ids) => ids.iter().filter_map(Value::as_u64).collect(),
-            None => params.get("id").and_then(Value::as_u64).map_or_else(|| state.selection.shapes.iter().map(|shape| u64::from(shape.0)).collect(), |one| vec![one]),
+            None => params
+                .get("id")
+                .and_then(Value::as_u64)
+                .map_or_else(|| state.selection.shapes.iter().map(|shape| u64::from(shape.0)).collect(), |one| vec![one]),
         };
         for shape in named.into_iter().filter_map(|shape| state.shape(model::ShapeId(shape as u32))) {
             let is = if wanted == "media" { matches!(shape.kind, model::ShapeKind::Media(_)) } else { shape.kind_name() == wanted };
@@ -153,7 +162,8 @@ impl Deck {
         if id == "slide.move" {
             count("to").map_or(Ok(()), slide)?;
         }
-        let listed = if id == "show.customShow" { params.get("slides") } else { params.get("indices").filter(|_| id == "slide.selectSlides") };
+        let listed =
+            if id == "show.customShow" { params.get("slides") } else { params.get("indices").filter(|_| id == "slide.selectSlides") };
         for index in listed.and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_u64) {
             slide(index as usize)?;
         }
@@ -171,7 +181,10 @@ impl Deck {
                 None => usize::MAX,
             };
             if let Some(layout) = count("layout").filter(|layout| *layout >= layouts) {
-                return Err(format!("That slide master has no layout {layout}. Its layouts are numbered 0 to {}.", layouts.saturating_sub(1)));
+                return Err(format!(
+                    "That slide master has no layout {layout}. Its layouts are numbered 0 to {}.",
+                    layouts.saturating_sub(1)
+                ));
             }
         }
         if id == "design.background" && count("style").is_some_and(|style| !(1..=12).contains(&style)) {
@@ -188,7 +201,9 @@ impl Deck {
         {
             return Err("`rect` is `[x, y, width, height]` in points.".into());
         }
-        if ["comment.add", "comment.reply"].contains(&id) && params.get("text").and_then(Value::as_str).is_none_or(|text| text.trim().is_empty()) {
+        if ["comment.add", "comment.reply"].contains(&id)
+            && params.get("text").and_then(Value::as_str).is_none_or(|text| text.trim().is_empty())
+        {
             return Err("Write the comment in `text`.".into());
         }
         if let Some(trigger) = params.get("trigger").and_then(Value::as_u64).filter(|_| id.starts_with("animation."))
@@ -200,19 +215,31 @@ impl Deck {
             && let Some(option) = params.get("option").filter(|option| !option.is_null())
         {
             let current = count("index").or(Some(state.selection.slide)).and_then(|index| doc.slides.get(index));
-            let kind = params.get("kind").and_then(Value::as_str).or_else(|| current.and_then(|s| s.transition.as_ref()).map(|t| t.kind.as_str()));
+            let kind =
+                params.get("kind").and_then(Value::as_str).or_else(|| current.and_then(|s| s.transition.as_ref()).map(|t| t.kind.as_str()));
             let known = kind.and_then(|kind| model::anim::TRANSITIONS.iter().find(|info| info.0.eq_ignore_ascii_case(kind)));
             match (known, option.as_str()) {
                 (Some(info), Some(option)) if info.4.contains(&option) => {}
                 (Some(info), _) if info.4.is_empty() => return Err(format!("The {} transition has no options.", info.0)),
-                (Some(info), _) => return Err(format!("The {} transition has no option {option}. Use one of: {}.", info.0, info.4.join(", "))),
-                (None, _) if id == "transition.options" => return Err("This slide has no transition yet. Set one with `transition.set`.".into()),
+                (Some(info), _) => {
+                    return Err(format!("The {} transition has no option {option}. Use one of: {}.", info.0, info.4.join(", ")));
+                }
+                (None, _) if id == "transition.options" => {
+                    return Err("This slide has no transition yet. Set one with `transition.set`.".into());
+                }
                 (None, _) => {}
             }
         }
         // What the command will act on: the objects it names, else the selection.
         let named = |key: &str| params.get(key).and_then(Value::as_u64).and_then(|n| u32::try_from(n).ok()).map(model::ShapeId);
-        let mut targets: Vec<model::ShapeId> = params.get("ids").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_u64).map(|n| model::ShapeId(n as u32)).collect();
+        let mut targets: Vec<model::ShapeId> = params
+            .get("ids")
+            .and_then(Value::as_array)
+            .into_iter()
+            .flatten()
+            .filter_map(Value::as_u64)
+            .map(|n| model::ShapeId(n as u32))
+            .collect();
         if targets.is_empty() {
             targets = named("id").map_or_else(|| state.selection.shapes.clone(), |one| vec![one]);
         }
@@ -271,11 +298,32 @@ pub(crate) fn formats_named_objects(id: &str) -> bool {
 /// Parameters the engine reads as whole numbers. It drops a negative or fractional one, and a number written as text,
 /// and then uses its default or the current slide. Times are in milliseconds.
 const WHOLE: &[&str] = &[
-    "index", "at", "rows", "cols", "row", "col", "count", "master", "slide", "duration", "delay", "trigger", "layout", "style", "start",
-    "repeat", "from", "to", "trimStart", "trimEnd", "fadeIn", "fadeOut", "after",
+    "index",
+    "at",
+    "rows",
+    "cols",
+    "row",
+    "col",
+    "count",
+    "master",
+    "slide",
+    "duration",
+    "delay",
+    "trigger",
+    "layout",
+    "style",
+    "start",
+    "repeat",
+    "from",
+    "to",
+    "trimStart",
+    "trimEnd",
+    "fadeIn",
+    "fadeOut",
+    "after",
 ];
 /// The ones that are a number in every command that takes them.
-const ALWAYS_NUMBERS: &[&str] = &["index", "at", "rows", "cols", "row", "col", "count", "master", "slide", "duration", "delay"];
+const ALWAYS_NUMBERS: &[&str] = &["index", "rows", "cols", "row", "col", "count", "master", "slide", "duration", "delay"];
 const MILLISECONDS: &[&str] = &["duration", "delay", "trimStart", "trimEnd", "fadeIn", "fadeOut", "after"];
 
 /// A host may write 3 as 3.0; the engine would not read that either, so it is rewritten.
@@ -320,11 +368,41 @@ fn cell(key: &str, value: &mut Value) -> Result<()> {
     .ok_or_else(|| format!("`{key}` must be a table cell written `[row, column]`, both counted from 0."))
 }
 
-const ALIGN: &[&str] = &["left", "center", "centre", "ctr", "right", "r", "justify", "just", "justifyLow", "justLow", "distributed", "dist"];
+const ALIGN: &[&str] =
+    &["left", "center", "centre", "ctr", "right", "r", "justify", "just", "justifyLow", "justLow", "distributed", "dist"];
 const CHART: &[&str] = &[
-    "column", "bar", "clusteredBar", "line", "pie", "doughnut", "donut", "area", "scatter", "xy", "stackedColumn", "stackedBar", "stackedArea",
-    "percentColumn", "percentBar", "lineMarkers", "lineWithMarkers", "stackedLine", "bubble", "radar", "filledRadar", "surface", "stock",
-    "waterfall", "funnel", "histogram", "pareto", "treemap", "sunburst", "boxWhisker", "box", "combo",
+    "column",
+    "bar",
+    "clusteredBar",
+    "line",
+    "pie",
+    "doughnut",
+    "donut",
+    "area",
+    "scatter",
+    "xy",
+    "stackedColumn",
+    "stackedBar",
+    "stackedArea",
+    "percentColumn",
+    "percentBar",
+    "lineMarkers",
+    "lineWithMarkers",
+    "stackedLine",
+    "bubble",
+    "radar",
+    "filledRadar",
+    "surface",
+    "stock",
+    "waterfall",
+    "funnel",
+    "histogram",
+    "pareto",
+    "treemap",
+    "sunburst",
+    "boxWhisker",
+    "box",
+    "combo",
 ];
 const ANIMATION_CLASS: &[&str] = &["entrance", "emphasis", "emph", "exit", "motionPath", "motion", "path", "media"];
 const ANIMATION_START: &[&str] = &["onClick", "withPrevious", "with", "afterPrevious", "after"];
@@ -332,11 +410,60 @@ const LINE_END: &[&str] = &["none", "triangle", "stealth", "diamond", "oval", "a
 const GRADIENT: &[&str] = &["linear", "radial", "circle", "rectangular", "rect", "path", "shape"];
 /// Every pattern a presentation file can name; the engine writes the name into the file as it is.
 const PATTERN: &[&str] = &[
-    "pct5", "pct10", "pct20", "pct25", "pct30", "pct40", "pct50", "pct60", "pct70", "pct75", "pct80", "pct90", "horz", "vert", "ltHorz",
-    "ltVert", "dkHorz", "dkVert", "narHorz", "narVert", "dashHorz", "dashVert", "cross", "dnDiag", "upDiag", "ltDnDiag", "ltUpDiag",
-    "dkDnDiag", "dkUpDiag", "wdDnDiag", "wdUpDiag", "dashDnDiag", "dashUpDiag", "diagCross", "smCheck", "lgCheck", "smGrid", "lgGrid",
-    "dotGrid", "smConfetti", "lgConfetti", "horzBrick", "diagBrick", "solidDmnd", "openDmnd", "dotDmnd", "plaid", "sphere", "weave",
-    "divot", "shingle", "wave", "trellis", "zigZag",
+    "pct5",
+    "pct10",
+    "pct20",
+    "pct25",
+    "pct30",
+    "pct40",
+    "pct50",
+    "pct60",
+    "pct70",
+    "pct75",
+    "pct80",
+    "pct90",
+    "horz",
+    "vert",
+    "ltHorz",
+    "ltVert",
+    "dkHorz",
+    "dkVert",
+    "narHorz",
+    "narVert",
+    "dashHorz",
+    "dashVert",
+    "cross",
+    "dnDiag",
+    "upDiag",
+    "ltDnDiag",
+    "ltUpDiag",
+    "dkDnDiag",
+    "dkUpDiag",
+    "wdDnDiag",
+    "wdUpDiag",
+    "dashDnDiag",
+    "dashUpDiag",
+    "diagCross",
+    "smCheck",
+    "lgCheck",
+    "smGrid",
+    "lgGrid",
+    "dotGrid",
+    "smConfetti",
+    "lgConfetti",
+    "horzBrick",
+    "diagBrick",
+    "solidDmnd",
+    "openDmnd",
+    "dotDmnd",
+    "plaid",
+    "sphere",
+    "weave",
+    "divot",
+    "shingle",
+    "wave",
+    "trellis",
+    "zigZag",
 ];
 
 /// The words each command takes for a parameter: what the forms offer, plus the other spellings the engine reads.
@@ -354,17 +481,49 @@ const CHOICES: &[(&[&str], &str, &[&str])] = &[
         &["format.underline"],
         "style",
         &[
-            "none", "words", "sng", "dbl", "heavy", "dotted", "dottedHeavy", "dash", "dashHeavy", "dashLong", "dashLongHeavy", "dotDash",
-            "dotDashHeavy", "dotDotDash", "dotDotDashHeavy", "wavy", "wavyHeavy", "wavyDbl",
+            "none",
+            "words",
+            "sng",
+            "dbl",
+            "heavy",
+            "dotted",
+            "dottedHeavy",
+            "dash",
+            "dashHeavy",
+            "dashLong",
+            "dashLongHeavy",
+            "dotDash",
+            "dotDashHeavy",
+            "dotDotDash",
+            "dotDotDashHeavy",
+            "wavy",
+            "wavyHeavy",
+            "wavyDbl",
         ],
     ),
     (
         &["format.numbering"],
         "scheme",
         &[
-            "arabicPeriod", "arabicParenR", "arabicParenBoth", "arabicPlain", "romanUcPeriod", "romanLcPeriod", "romanUcParenR",
-            "romanLcParenR", "romanUcParenBoth", "romanLcParenBoth", "alphaUcPeriod", "alphaLcPeriod", "alphaUcParenR", "alphaLcParenR",
-            "alphaUcParenBoth", "alphaLcParenBoth", "circleNumDbPlain", "circleNumWdBlackPlain", "circleNumWdWhitePlain",
+            "arabicPeriod",
+            "arabicParenR",
+            "arabicParenBoth",
+            "arabicPlain",
+            "romanUcPeriod",
+            "romanLcPeriod",
+            "romanUcParenR",
+            "romanLcParenR",
+            "romanUcParenBoth",
+            "romanLcParenBoth",
+            "alphaUcPeriod",
+            "alphaLcPeriod",
+            "alphaUcParenR",
+            "alphaLcParenR",
+            "alphaUcParenBoth",
+            "alphaLcParenBoth",
+            "circleNumDbPlain",
+            "circleNumWdBlackPlain",
+            "circleNumWdWhitePlain",
         ],
     ),
     (&["shape.flip"], "axis", &["horizontal", "vertical"]),
@@ -385,7 +544,18 @@ const CHOICES: &[(&[&str], &str, &[&str])] = &[
         &["shape.effects"],
         "bevel",
         &[
-            "none", "circle", "relaxedInset", "cross", "coolSlant", "angle", "softRound", "convex", "slope", "divot", "riblet", "hardEdge",
+            "none",
+            "circle",
+            "relaxedInset",
+            "cross",
+            "coolSlant",
+            "angle",
+            "softRound",
+            "convex",
+            "slope",
+            "divot",
+            "riblet",
+            "hardEdge",
             "artDeco",
         ],
     ),
@@ -396,7 +566,19 @@ const CHOICES: &[(&[&str], &str, &[&str])] = &[
         &["insert.actionButton"],
         "kind",
         &[
-            "back", "previous", "forward", "next", "beginning", "end", "home", "information", "return", "movie", "document", "sound", "help",
+            "back",
+            "previous",
+            "forward",
+            "next",
+            "beginning",
+            "end",
+            "home",
+            "information",
+            "return",
+            "movie",
+            "document",
+            "sound",
+            "help",
             "custom",
         ],
     ),
@@ -425,6 +607,12 @@ fn choices(id: &str, params: &mut Value) -> Result<()> {
             params["legend"] = json!(code);
         }
     }
+    // `animation.list` names the classes its own way; the engine would read these two as an entrance.
+    if let Some(class) = params.get("class").and_then(Value::as_str).filter(|_| id.starts_with("animation."))
+        && let Some((_, known)) = [("entr", "entrance"), ("mediacall", "media")].iter().find(|(listed, _)| *listed == class)
+    {
+        params["class"] = json!(known);
+    }
     for (commands, key, allowed) in CHOICES {
         if !commands.contains(&id) {
             continue;
@@ -437,12 +625,64 @@ fn choices(id: &str, params: &mut Value) -> Result<()> {
             if *key == "type" && id != "show.setup" { allowed.iter().any(|a| plain(a) == plain(word)) } else { allowed.contains(&word) }
         });
         // A shadow may also be spelled out as an object, and that is not a choice.
-        if !known && !(*key == "shadow" && value.is_object()) {
+        let spelled_out = *key == "shadow" && value.is_object();
+        if !known && !spelled_out {
             let given = value.as_str().map_or_else(|| value.to_string(), |word| format!("`{word}`"));
             return Err(format!("`{id}` has no {key} {given}. Use one of: {}.", allowed.join(", ")));
         }
     }
     Ok(())
+}
+
+/// The engine treats a color it cannot read as no color given: the fill is cleared, or a default is used.
+fn colors(id: &str, params: &Value) -> Result<()> {
+    let check = |name: &str, value: Option<&Value>| match value {
+        None | Some(Value::Null) => Ok(()),
+        Some(value) if is_color(value) => Ok(()),
+        Some(value) => Err(format!(
+            "`{name}` is not a color: {value}. Use #RRGGBB, a theme color such as accent1 or tx1, or a color name such as red."
+        )),
+    };
+    check("color", params.get("color"))?;
+    for (group, keys) in [("pattern", &["fg", "bg"][..]), ("shadow", &["color"]), ("glow", &["color"])] {
+        for key in keys {
+            check(&format!("{group}.{key}"), params.get(group).and_then(|group| group.get(key)))?;
+        }
+    }
+    if let Some(gradient) = params.get("gradient").filter(|gradient| !gradient.is_null()) {
+        let stops = gradient.get("stops").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+        let good = |stop: &Value| stop.get(0).and_then(Value::as_f64).is_some_and(f64::is_finite) && stop.get(1).is_some_and(is_color);
+        if stops.len() < 2 || !stops.iter().all(good) {
+            return Err(
+                "`gradient.stops` is two or more `[position from 0 to 1, color]` pairs, such as [[0, \"#C26742\"], [1, \"accent2\"]]."
+                    .into(),
+            );
+        }
+    }
+    if id == "design.colors" {
+        for (slot, value) in params.get("colors").and_then(Value::as_object).into_iter().flatten() {
+            if model::SchemeSlot::from_xml(slot).is_none() {
+                return Err(format!("`{slot}` is not a theme color. Use dk1, lt1, dk2, lt2, accent1 to accent6, hlink or folHlink."));
+            }
+            if value.as_str().and_then(model::Rgba::from_hex).is_none() {
+                return Err(format!("`colors.{slot}` is not a color: {value}. Use #RRGGBB."));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn is_color(value: &Value) -> bool {
+    let hex = |text: &str| model::Rgba::from_hex(text).is_some();
+    let theme = |text: &str| model::SchemeSlot::from_xml(text).is_some();
+    match value {
+        Value::String(text) => theme(text) || hex(text) || deckcraft_color::preset(text).is_some(),
+        Value::Object(parts) => match parts.get("scheme") {
+            Some(scheme) => scheme.as_str().is_some_and(theme),
+            None => parts.get("rgb").and_then(Value::as_str).is_some_and(hex),
+        },
+        _ => false,
+    }
 }
 
 #[cfg(test)]
@@ -480,53 +720,5 @@ mod tests {
                 assert!(deckcraft_engine::find_command(id).is_some(), "{id}");
             }
         }
-    }
-}
-
-/// The engine treats a color it cannot read as no color given: the fill is cleared, or a default is used.
-fn colors(id: &str, params: &Value) -> Result<()> {
-    let check = |name: &str, value: Option<&Value>| match value {
-        None | Some(Value::Null) => Ok(()),
-        Some(value) if is_color(value) => Ok(()),
-        Some(value) => Err(format!(
-            "`{name}` is not a color: {value}. Use #RRGGBB, a theme color such as accent1 or tx1, or a color name such as red."
-        )),
-    };
-    check("color", params.get("color"))?;
-    for (group, keys) in [("pattern", &["fg", "bg"][..]), ("shadow", &["color"]), ("glow", &["color"])] {
-        for key in keys {
-            check(&format!("{group}.{key}"), params.get(group).and_then(|group| group.get(key)))?;
-        }
-    }
-    if let Some(gradient) = params.get("gradient").filter(|gradient| !gradient.is_null()) {
-        let stops = gradient.get("stops").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
-        let good = |stop: &Value| stop.get(0).and_then(Value::as_f64).is_some_and(f64::is_finite) && stop.get(1).is_some_and(is_color);
-        if stops.len() < 2 || !stops.iter().all(good) {
-            return Err("`gradient.stops` is two or more `[position from 0 to 1, color]` pairs, such as [[0, \"#C26742\"], [1, \"accent2\"]].".into());
-        }
-    }
-    if id == "design.colors" {
-        for (slot, value) in params.get("colors").and_then(Value::as_object).into_iter().flatten() {
-            if model::SchemeSlot::from_xml(slot).is_none() {
-                return Err(format!("`{slot}` is not a theme color. Use dk1, lt1, dk2, lt2, accent1 to accent6, hlink or folHlink."));
-            }
-            if !value.as_str().is_some_and(|hex| model::Rgba::from_hex(hex).is_some()) {
-                return Err(format!("`colors.{slot}` is not a color: {value}. Use #RRGGBB."));
-            }
-        }
-    }
-    Ok(())
-}
-
-fn is_color(value: &Value) -> bool {
-    let hex = |text: &str| model::Rgba::from_hex(text).is_some();
-    let theme = |text: &str| model::SchemeSlot::from_xml(text).is_some();
-    match value {
-        Value::String(text) => theme(text) || hex(text) || deckcraft_color::preset(text).is_some(),
-        Value::Object(parts) => match parts.get("scheme") {
-            Some(scheme) => scheme.as_str().is_some_and(theme),
-            None => parts.get("rgb").and_then(Value::as_str).is_some_and(hex),
-        },
-        _ => false,
     }
 }

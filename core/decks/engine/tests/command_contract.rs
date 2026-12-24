@@ -168,6 +168,12 @@ fn a_whole_number_written_as_a_decimal_is_read() {
     assert_eq!(slide(&deck)["shapes"][0]["table"]["cells"][3][1], "last");
     run(&mut deck, "slide.go", json!({"index":0.0}));
     assert_eq!(document(&deck)["selection"]["slide"], 0);
+    // `at` is a slide number in some commands and a text position in others.
+    run(&mut deck, "slide.new", json!({"layout":"blank","at":1.0}));
+    let text = run(&mut deck, "insert.textBox", json!({"text":"two words","rect":[10, 10, 200, 40]}))["id"].clone();
+    run(&mut deck, "text.edit", json!({"id":text,"at":[0, 4]}));
+    run(&mut deck, "text.selectWord", json!({"at":[0, 6]}));
+    assert_eq!(document(&deck)["selection"]["text"]["anchor"], json!([0, 4]));
 }
 
 #[test]
@@ -185,11 +191,31 @@ fn a_number_the_engine_would_ignore_is_refused() {
         ("slide.delete", json!({"index":0.5}), "`index` must be a whole number, 0 or more."),
         ("transition.set", json!({"kind":"fade","duration":0.5}), "`duration` must be a whole number of milliseconds, 0 or more."),
         ("animation.timing", json!({"index":0,"delay":-100}), "`delay` must be a whole number of milliseconds, 0 or more."),
-        ("text.set", json!({"id":table,"cell":"0,0","text":"x"}), "`cell` must be a table cell written `[row, column]`, both counted from 0."),
-        ("text.set", json!({"id":table,"cell":[-1, 0],"text":"x"}), "`cell` must be a table cell written `[row, column]`, both counted from 0."),
-        ("text.set", json!({"id":table,"cell":[0],"text":"x"}), "`cell` must be a table cell written `[row, column]`, both counted from 0."),
-        ("table.merge", json!({"id":table,"from":[0, 0],"to":[1.5, 1]}), "`to` must be a table cell written `[row, column]`, both counted from 0."),
-        ("table.cellFill", json!({"id":table,"color":"#FF0000","cells":[[0, 0], [0, -1]]}), "`cells` must be a table cell written `[row, column]`, both counted from 0."),
+        (
+            "text.set",
+            json!({"id":table,"cell":"0,0","text":"x"}),
+            "`cell` must be a table cell written `[row, column]`, both counted from 0.",
+        ),
+        (
+            "text.set",
+            json!({"id":table,"cell":[-1, 0],"text":"x"}),
+            "`cell` must be a table cell written `[row, column]`, both counted from 0.",
+        ),
+        (
+            "text.set",
+            json!({"id":table,"cell":[0],"text":"x"}),
+            "`cell` must be a table cell written `[row, column]`, both counted from 0.",
+        ),
+        (
+            "table.merge",
+            json!({"id":table,"from":[0, 0],"to":[1.5, 1]}),
+            "`to` must be a table cell written `[row, column]`, both counted from 0.",
+        ),
+        (
+            "table.cellFill",
+            json!({"id":table,"color":"#FF0000","cells":[[0, 0], [0, -1]]}),
+            "`cells` must be a table cell written `[row, column]`, both counted from 0.",
+        ),
     ] {
         assert_eq!(refused(&mut deck, id, params.clone()), error, "{id} {params}");
     }
@@ -267,6 +293,9 @@ fn the_other_spellings_the_engine_reads_still_work() {
         ("chart.options", json!({"id":chart,"legend":"none"})),
         ("chart.options", json!({"id":chart,"legend":null})),
         ("animation.add", json!({"ids":[second],"effect":"spin","class":"emph","start":"with"})),
+        // The class names `animation.list` gives.
+        ("animation.add", json!({"ids":[second],"effect":"fade","class":"entr"})),
+        ("animation.add", json!({"ids":[second],"effect":"lines","class":"path"})),
         ("show.setup", json!({"type":"kiosk"})),
     ] {
         run(&mut deck, id, params);
@@ -295,12 +324,23 @@ fn a_color_the_engine_cannot_read_is_refused() {
         let error = refused(&mut deck, id, params.clone());
         assert!(error.starts_with(&format!("`{name}` is not a color: ")), "{id} {params}: {error}");
     }
-    for gradient in [json!({"stops":[[0, "#000000"]]}), json!({"stops":[[0, "#000000"], [1, "nope"]]}), json!({"stops":"red,blue"}), json!("red")] {
+    for gradient in
+        [json!({"stops":[[0, "#000000"]]}), json!({"stops":[[0, "#000000"], [1, "nope"]]}), json!({"stops":"red,blue"}), json!("red")]
+    {
         assert!(refused(&mut deck, "shape.fill", json!({"id":first,"gradient":gradient})).starts_with("`gradient.stops` is two or more"));
     }
     assert!(refused(&mut deck, "design.colors", json!({"colors":{"accent9":"#FF0000"}})).starts_with("`accent9` is not a theme color."));
     assert!(refused(&mut deck, "design.colors", json!({"colors":{"accent1":"red-ish"}})).starts_with("`colors.accent1` is not a color"));
-    for color in [json!("#F00"), json!("FF0000"), json!("#FF000080"), json!("accent2"), json!("tx1"), json!("red"), json!({"scheme":"accent1","lumMod":75000}), json!({"rgb":"#336699"})] {
+    for color in [
+        json!("#F00"),
+        json!("FF0000"),
+        json!("#FF000080"),
+        json!("accent2"),
+        json!("tx1"),
+        json!("red"),
+        json!({"scheme":"accent1","lumMod":75000}),
+        json!({"rgb":"#336699"}),
+    ] {
         run(&mut deck, "shape.fill", json!({"id":first,"color":color}));
     }
     run(&mut deck, "design.colors", json!({"colors":{"accent1":"#C26742"}}));
@@ -327,13 +367,41 @@ fn an_index_past_the_end_is_refused() {
         ("design.background", json!({"style":13}), "`style` is one of the theme's backgrounds, 1 to 12."),
         ("shape.quickStyle", json!({"id":table,"index":42}), "`index` is one of the theme's quick styles, 0 to 41."),
         ("insert.table", json!({"rows":0,"cols":3}), "A table needs at least one row and one column."),
-        ("table.insertRowBelow", json!({"id":table,"row":2}), "The table has 2 rows and 3 columns, both counted from 0; there is no row 2."),
-        ("table.deleteColumn", json!({"id":table,"col":3}), "The table has 2 rows and 3 columns, both counted from 0; there is no column 3."),
-        ("table.columnWidth", json!({"id":table,"col":5,"width":80}), "The table has 2 rows and 3 columns, both counted from 0; there is no column 5."),
-        ("table.rowHeight", json!({"id":table,"row":5,"height":80}), "The table has 2 rows and 3 columns, both counted from 0; there is no row 5."),
-        ("table.cellFill", json!({"id":table,"color":"#FF0000","cells":[[0, 0], [2, 0]]}), "The table has 2 rows and 3 columns, both counted from 0; there is no cell [2, 0]."),
-        ("table.merge", json!({"id":table,"from":[0, 0],"to":[1, 3]}), "The table has 2 rows and 3 columns, both counted from 0; there is no cell [1, 3]."),
-        ("text.set", json!({"id":table,"cell":[2, 2],"text":"x"}), "The table has 2 rows and 3 columns, both counted from 0; there is no cell [2, 2]."),
+        (
+            "table.insertRowBelow",
+            json!({"id":table,"row":2}),
+            "The table has 2 rows and 3 columns, both counted from 0; there is no row 2.",
+        ),
+        (
+            "table.deleteColumn",
+            json!({"id":table,"col":3}),
+            "The table has 2 rows and 3 columns, both counted from 0; there is no column 3.",
+        ),
+        (
+            "table.columnWidth",
+            json!({"id":table,"col":5,"width":80}),
+            "The table has 2 rows and 3 columns, both counted from 0; there is no column 5.",
+        ),
+        (
+            "table.rowHeight",
+            json!({"id":table,"row":5,"height":80}),
+            "The table has 2 rows and 3 columns, both counted from 0; there is no row 5.",
+        ),
+        (
+            "table.cellFill",
+            json!({"id":table,"color":"#FF0000","cells":[[0, 0], [2, 0]]}),
+            "The table has 2 rows and 3 columns, both counted from 0; there is no cell [2, 0].",
+        ),
+        (
+            "table.merge",
+            json!({"id":table,"from":[0, 0],"to":[1, 3]}),
+            "The table has 2 rows and 3 columns, both counted from 0; there is no cell [1, 3].",
+        ),
+        (
+            "text.set",
+            json!({"id":table,"cell":[2, 2],"text":"x"}),
+            "The table has 2 rows and 3 columns, both counted from 0; there is no cell [2, 2].",
+        ),
     ] {
         assert_eq!(refused(&mut deck, id, params.clone()), error, "{id} {params}");
     }
@@ -356,7 +424,10 @@ fn a_shape_adjustment_must_exist_on_the_shape() {
 #[test]
 fn a_transition_option_must_belong_to_the_transition() {
     let mut deck = Deck::create(&json!({})).unwrap();
-    assert_eq!(refused(&mut deck, "transition.options", json!({"option":"l"})), "This slide has no transition yet. Set one with `transition.set`.");
+    assert_eq!(
+        refused(&mut deck, "transition.options", json!({"option":"l"})),
+        "This slide has no transition yet. Set one with `transition.set`."
+    );
     let error = refused(&mut deck, "transition.set", json!({"kind":"fade","option":"sideways"}));
     assert_eq!(error, "The fade transition has no option \"sideways\". Use one of: smoothly, throughBlack.");
     run(&mut deck, "transition.set", json!({"kind":"fade","option":"throughBlack"}));
@@ -425,7 +496,11 @@ fn only_a_picture_is_stored_as_a_picture() {
         ("design.background", json!({"picture":text}), "picture"),
     ] {
         let error = refused(&mut deck, id, params);
-        assert_eq!(error, format!("`{key}` is not a picture this presentation can show. Send a PNG, JPEG, GIF, WebP, BMP or TIFF file in base64."), "{id}");
+        assert_eq!(
+            error,
+            format!("`{key}` is not a picture this presentation can show. Send a PNG, JPEG, GIF, WebP, BMP or TIFF file in base64."),
+            "{id}"
+        );
     }
     for (id, params, key) in [
         ("shape.fill", json!({"id":first,"picture":true}), "picture"),
@@ -457,7 +532,10 @@ fn a_picture_command_needs_a_picture() {
     }
     run(&mut deck, "edit.select", json!({"ids":[second]}));
     assert_eq!(refused(&mut deck, "picture.crop", json!({"left":0.1})), format!("Object {second} is not a picture."));
-    assert_eq!(refused(&mut deck, "media.options", json!({"id":picture,"autoplay":true})), format!("Object {picture} is not a video or a sound."));
+    assert_eq!(
+        refused(&mut deck, "media.options", json!({"id":picture,"autoplay":true})),
+        format!("Object {picture} is not a video or a sound.")
+    );
     run(&mut deck, "picture.crop", json!({"id":picture,"left":0.1}));
 }
 
@@ -468,7 +546,14 @@ fn a_show_range_holds_slides_that_exist() {
         run(&mut deck, "slide.new", json!({"layout":"blank"}));
     }
     let settings = |deck: &mut Deck| deck.inspect().unwrap()["document"]["showSettings"]["range"].clone();
-    for params in [json!({"from":0,"to":2}), json!({"from":3,"to":2}), json!({"from":1,"to":5}), json!({"from":2}), json!({"to":2}), json!({"from":"1","to":"2"})] {
+    for params in [
+        json!({"from":0,"to":2}),
+        json!({"from":3,"to":2}),
+        json!({"from":1,"to":5}),
+        json!({"from":2}),
+        json!({"to":2}),
+        json!({"from":"1","to":"2"}),
+    ] {
         let error = refused(&mut deck, "show.setup", params.clone());
         assert!(error.starts_with("Give both `from` and `to`") && error.contains("slides 1 to 4"), "{params}: {error}");
     }

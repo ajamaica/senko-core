@@ -617,7 +617,10 @@ mod tests {
             "Edit 3 of 4 (`shape.fill`) failed, so none of them were applied: There is no object 999999 on this slide. Inspect the slide for the ids of its objects."
         );
         let alone = call(5, id, revision, br##"[{"id":"shape.fill","params":{"id":999999,"color":"#FF0000"}}]"##);
-        assert_eq!(String::from_utf8(alone.3).unwrap(), "There is no object 999999 on this slide. Inspect the slide for the ids of its objects.");
+        assert_eq!(
+            String::from_utf8(alone.3).unwrap(),
+            "There is no object 999999 on this slide. Inspect the slide for the ids of its objects."
+        );
         call(12, id, 0, b"");
     }
     #[test]
