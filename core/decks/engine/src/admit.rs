@@ -109,6 +109,20 @@ impl Deck {
         if id == "insert.table" && (count("rows") == Some(0) || count("cols") == Some(0)) {
             return Err("A table needs at least one row and one column.".into());
         }
+        if ["transition.set", "transition.options"].contains(&id)
+            && let Some(option) = params.get("option").filter(|option| !option.is_null())
+        {
+            let current = count("index").or(Some(state.selection.slide)).and_then(|index| doc.slides.get(index));
+            let kind = params.get("kind").and_then(Value::as_str).or_else(|| current.and_then(|s| s.transition.as_ref()).map(|t| t.kind.as_str()));
+            let known = kind.and_then(|kind| model::anim::TRANSITIONS.iter().find(|info| info.0.eq_ignore_ascii_case(kind)));
+            match (known, option.as_str()) {
+                (Some(info), Some(option)) if info.4.contains(&option) => {}
+                (Some(info), _) if info.4.is_empty() => return Err(format!("The {} transition has no options.", info.0)),
+                (Some(info), _) => return Err(format!("The {} transition has no option {option}. Use one of: {}.", info.0, info.4.join(", "))),
+                (None, _) if id == "transition.options" => return Err("This slide has no transition yet. Set one with `transition.set`.".into()),
+                (None, _) => {}
+            }
+        }
         // What the command will act on: the objects it names, else the selection.
         let named = |key: &str| params.get(key).and_then(Value::as_u64).and_then(|n| u32::try_from(n).ok()).map(model::ShapeId);
         let mut targets: Vec<model::ShapeId> = params.get("ids").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_u64).map(|n| model::ShapeId(n as u32)).collect();

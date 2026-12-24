@@ -352,3 +352,15 @@ fn a_shape_adjustment_must_exist_on_the_shape() {
     let error = refused(&mut deck, "shape.adjust", json!({"id":plain,"index":0,"value":30000}));
     assert_eq!(error, format!("Object {plain} has no shape adjustments."));
 }
+
+#[test]
+fn a_transition_option_must_belong_to_the_transition() {
+    let mut deck = Deck::create(&json!({})).unwrap();
+    assert_eq!(refused(&mut deck, "transition.options", json!({"option":"l"})), "This slide has no transition yet. Set one with `transition.set`.");
+    let error = refused(&mut deck, "transition.set", json!({"kind":"fade","option":"sideways"}));
+    assert_eq!(error, "The fade transition has no option \"sideways\". Use one of: smoothly, throughBlack.");
+    run(&mut deck, "transition.set", json!({"kind":"fade","option":"throughBlack"}));
+    assert!(refused(&mut deck, "transition.options", json!({"option":"l"})).starts_with("The fade transition has no option"));
+    run(&mut deck, "transition.options", json!({"option":"smoothly"}));
+    assert_eq!(slide(&deck)["transition"]["option"], "smoothly");
+}
