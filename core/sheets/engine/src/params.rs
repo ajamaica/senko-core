@@ -60,6 +60,25 @@ const BORDER_PRESETS: [&str; 18] = [
     "diagonalUp",
 ];
 
+/// `home.borders`' `style` values.
+const BORDER_STYLES: [&str; 13] = [
+    "thin",
+    "medium",
+    "thick",
+    "dashed",
+    "dotted",
+    "double",
+    "hair",
+    "mediumDashed",
+    "dashDot",
+    "mediumDashDot",
+    "dashDotDot",
+    "slantDashDot",
+    "none",
+];
+/// What a `data.sort` key sorts `by`.
+const SORT_BY: [&str; 3] = ["values", "cellColor", "fontColor"];
+
 fn refuse(message: String) -> Error {
     Error::invalid(message).because(Reason::Parameters)
 }
@@ -151,7 +170,9 @@ pub fn other_sheet(wb: &gridcraft_model::Workbook, id: &str, params: &Value) -> 
 /// - `home.conditionalFormat`: a rule written flat (`{range, type, operator, value, preset}`)
 ///   moves under `rule`;
 /// - `data.validation`: numeric `formula1` and `formula2` become text, and a `date` or `time`
-///   bound typed as a date or time becomes its serial number.
+///   bound typed as a date or time becomes its serial number;
+/// - `data.sort`: a key's `order` written `"ascending"`, `"descending"` or in capitals becomes
+///   `"asc"` or `"desc"`.
 pub fn normalized<'a>(id: &str, params: &'a Value, dates: DateSystem) -> Cow<'a, Value> {
     let Value::Object(map) = params else { return Cow::Borrowed(params) };
     let mut changes: Vec<(&str, Value)> = Vec::new();
@@ -170,6 +191,25 @@ pub fn normalized<'a>(id: &str, params: &'a Value, dates: DateSystem) -> Cow<'a,
                 .map(|(k, v)| (k.clone(), v.clone()))
                 .collect();
             changes.push(("rule", Value::Object(rule)));
+        }
+        "data.sort" => {
+            if let Some(keys) = map.get("keys").and_then(Value::as_array) {
+                let read = |key: &Value| key.get("order").and_then(Value::as_str).and_then(|o| sort_order(o).filter(|short| *short != o));
+                if keys.iter().any(|key| read(key).is_some()) {
+                    let keys: Vec<Value> = keys
+                        .iter()
+                        .map(|key| match (read(key), key) {
+                            (Some(order), Value::Object(fields)) => {
+                                let mut fields = fields.clone();
+                                fields.insert("order".to_string(), json!(order));
+                                Value::Object(fields)
+                            }
+                            _ => key.clone(),
+                        })
+                        .collect();
+                    changes.push(("keys", Value::Array(keys)));
+                }
+            }
         }
         "data.validation" => {
             let kind = map.get("type").and_then(Value::as_str);
@@ -207,13 +247,82 @@ fn listed(values: &[&str]) -> String {
     values.join(", ")
 }
 
+/// Whether GridCraft reads `value` as a colour: `"#RRGGBB"` (the `#` may be left out, and eight
+/// digits carry an alpha it drops), `"auto"`, `"automatic"` or `"none"`, or `{theme, tint?}`.
+fn is_colour(value: &Value) -> bool {
+    match value {
+        Value::String(s) => {
+            ["auto", "automatic", "none"].iter().any(|word| s.eq_ignore_ascii_case(word)) || gridcraft_model::Color::from_hex(s).is_some()
+        }
+        Value::Object(o) => o.get("theme").is_some_and(Value::is_u64),
+        _ => false,
+    }
+}
+
+/// A sort key's `order` as GridCraft reads it, for the words people write: `"descending"`,
+/// `"DESC"`, `"Ascending"`.
+fn sort_order(order: &str) -> Option<&'static str> {
+    match order.trim().to_ascii_lowercase().as_str() {
+        "asc" | "ascending" => Some("asc"),
+        "desc" | "descending" => Some("desc"),
+        _ => None,
+    }
+}
+
+/// `data.sort`'s checks, see [`check`].
+fn check_sort(params: &Value) -> Result<()> {
+    if let Some(orientation) = params.get("orientation").filter(|o| !o.is_null())
+        && !matches!(orientation.as_str(), Some("rows" | "columns"))
+    {
+        return Err(refuse(format!("`data.sort` has no orientation {orientation}. Use \"rows\" or \"columns\".")));
+    }
+    let by_columns = params.get("orientation").and_then(Value::as_str) == Some("columns");
+    let Some(keys) = params.get("keys").filter(|k| !k.is_null()) else { return Ok(()) };
+    let Some(keys) = keys.as_array() else {
+        return Err(refuse("`data.sort` needs `keys` as a list: [{\"column\": \"B\", \"order\": \"desc\"}].".to_string()));
+    };
+    for (index, key) in keys.iter().enumerate() {
+        let n = index + 1;
+        let column = match key.get("column") {
+            Some(Value::String(letters)) => {
+                let letters = letters.trim_start_matches('$');
+                !letters.is_empty() && letters.len() <= 3 && letters.bytes().all(|b| b.is_ascii_alphabetic())
+            }
+            Some(Value::Number(offset)) => offset.is_u64(),
+            _ => false,
+        };
+        let row = by_columns && key.get("row").and_then(Value::as_u64).is_some_and(|row| row >= 1);
+        if !column && !row {
+            return Err(refuse(format!(
+                "`data.sort` key {n} needs its `column`: a letter (\"B\") or a number counted from the range's first column (0)."
+            )));
+        }
+        if let Some(order) = key.get("order").filter(|o| !o.is_null())
+            && !matches!(order.as_str(), Some("asc" | "desc"))
+        {
+            return Err(refuse(format!("`data.sort` key {n} has no order {order}. Use \"asc\" or \"desc\".")));
+        }
+        if let Some(by) = key.get("by").filter(|b| !b.is_null())
+            && !by.as_str().is_some_and(|by| SORT_BY.contains(&by))
+        {
+            return Err(refuse(format!("`data.sort` key {n} can't sort by {by}. Use one of: {}.", listed(&SORT_BY))));
+        }
+    }
+    Ok(())
+}
+
 /// Refuses, as `invalid` (reason `parameters`), parameters GridCraft would accept and then store
 /// as something else:
 /// - `data.validation` with a `type` (without one GridCraft asks for its dialog): a `type` or
 ///   `operator` it doesn't know (it would store `any`, removing the range's validation, or
 ///   `between`); no `formula1` for any type but `any` (a list of nothing, a bound of nothing:
 ///   every entry is refused); no `formula2` for `between` and `notBetween`;
-/// - `home.borders` with a `preset` it doesn't know (it would draw nothing).
+/// - `home.borders` with a `preset` it doesn't know (it would draw nothing), a `style` it
+///   doesn't know (a thin line) or a `color` it can't read (the automatic one);
+/// - `sheet.tabColor` without a `color` it can read (it would clear the tab's colour);
+/// - `data.sort` with an `order` that is neither `asc` nor `desc` (it would sort ascending), a
+///   key whose `column` it can't read (it would sort by the other keys), or a `by` or an
+///   `orientation` it doesn't know (by values, by rows).
 ///
 /// Call it on [`normalized`] parameters.
 pub fn check(id: &str, params: &Value) -> Result<()> {
@@ -256,12 +365,33 @@ pub fn check(id: &str, params: &Value) -> Result<()> {
             }
             Ok(())
         }
-        "home.borders" => match params.get("preset").filter(|p| !p.is_null()) {
-            Some(preset) if !preset.as_str().is_some_and(|p| BORDER_PRESETS.contains(&p)) => {
-                Err(refuse(format!("`home.borders` has no preset {preset}. Use one of: {}.", listed(&BORDER_PRESETS))))
+        "home.borders" => {
+            let given = |key: &str| params.get(key).filter(|v| !v.is_null());
+            if let Some(preset) = given("preset")
+                && !preset.as_str().is_some_and(|p| BORDER_PRESETS.contains(&p))
+            {
+                return Err(refuse(format!("`home.borders` has no preset {preset}. Use one of: {}.", listed(&BORDER_PRESETS))));
             }
-            _ => Ok(()),
+            if let Some(style) = given("style")
+                && !style.as_str().is_some_and(|s| BORDER_STYLES.contains(&s))
+            {
+                return Err(refuse(format!("`home.borders` has no style {style}. Use one of: {}.", listed(&BORDER_STYLES))));
+            }
+            match given("color") {
+                Some(colour) if !is_colour(colour) => Err(refuse(format!(
+                    "`home.borders` can't read the color {colour}. Use \"#RRGGBB\", or \"auto\" for the automatic color."
+                ))),
+                _ => Ok(()),
+            }
+        }
+        "sheet.tabColor" => match params.get("color").filter(|c| !c.is_null()) {
+            None => Err(refuse("`sheet.tabColor` needs `color`: \"#RRGGBB\", or \"none\" to clear the tab's color.".to_string())),
+            Some(colour) if !is_colour(colour) => Err(refuse(format!(
+                "`sheet.tabColor` can't read the color {colour}. Use \"#RRGGBB\", or \"none\" to clear the tab's color."
+            ))),
+            Some(_) => Ok(()),
         },
+        "data.sort" => check_sort(params),
         _ => Ok(()),
     }
 }
@@ -376,5 +506,74 @@ mod tests {
         for fine in [json!({"range": "A1", "preset": "outside"}), json!({"range": "A1"}), json!({"range": "A1", "preset": null})] {
             assert_eq!(check("home.borders", &fine), Ok(()), "{fine}");
         }
+    }
+
+    #[test]
+    fn a_border_style_or_colour_gridcraft_would_misread_is_refused() {
+        let refused = |id: &str, params: Value| {
+            let error = check(id, &params).expect_err(&params.to_string());
+            assert_eq!((error.code, error.reason), (crate::ErrorCode::Invalid, Some(Reason::Parameters)), "{params}");
+            error.message
+        };
+        // GridCraft draws a thin line for a style it doesn't know, and an automatic one for a
+        // colour it can't read.
+        let message = refused("home.borders", json!({"range": "A1", "preset": "all", "style": "bold"}));
+        assert!(message.contains("no style \"bold\"") && message.contains("thin, medium, thick"), "{message}");
+        let message = refused("home.borders", json!({"range": "A1", "preset": "all", "color": "red"}));
+        assert!(message.contains("\"red\"") && message.contains("#RRGGBB"), "{message}");
+        // It clears the tab's colour for one it can't read, and for none at all.
+        let message = refused("sheet.tabColor", json!({"sheet": "Data", "color": "green"}));
+        assert!(message.contains("\"green\"") && message.contains("#RRGGBB") && message.contains("\"none\""), "{message}");
+        assert!(refused("sheet.tabColor", json!({"sheet": "Data"})).contains("needs `color`"));
+        assert!(refused("sheet.tabColor", json!({"color": 255})).contains("#RRGGBB"));
+        for (id, fine) in [
+            ("home.borders", json!({"range": "A1", "preset": "all", "style": "double", "color": "#FF0000"})),
+            ("home.borders", json!({"range": "A1", "preset": "all", "color": "auto"})),
+            ("home.borders", json!({"range": "A1", "preset": "all", "color": {"theme": 4}})),
+            ("sheet.tabColor", json!({"color": "#0F4761"})),
+            ("sheet.tabColor", json!({"color": "0f4761"})),
+            ("sheet.tabColor", json!({"color": "FF0F4761"})),
+            ("sheet.tabColor", json!({"color": "none"})),
+            ("sheet.tabColor", json!({"color": {"theme": 4, "tint": 0.4}})),
+        ] {
+            assert_eq!(check(id, &fine), Ok(()), "{fine}");
+        }
+    }
+
+    #[test]
+    fn a_sort_gridcraft_would_run_another_way_is_refused() {
+        let refused = |params: Value| {
+            let error = check("data.sort", &params).expect_err(&params.to_string());
+            assert_eq!((error.code, error.reason), (crate::ErrorCode::Invalid, Some(Reason::Parameters)), "{params}");
+            error.message
+        };
+        // Any `order` but "desc" sorted ascending.
+        let message = refused(json!({"range": "A1:B9", "keys": [{"column": "B", "order": "down"}]}));
+        assert!(message.contains("key 1") && message.contains("\"down\"") && message.contains("\"asc\" or \"desc\""), "{message}");
+        // A key whose column can't be read was dropped, and the sort ran on the others.
+        let message = refused(json!({"range": "A1:B9", "keys": [{"column": "A"}, {"col": "B", "order": "desc"}]}));
+        assert!(message.contains("key 2") && message.contains("`column`"), "{message}");
+        assert!(refused(json!({"range": "A1:B9", "keys": [{"column": "A", "by": "color"}]})).contains("values, cellColor, fontColor"));
+        assert!(
+            refused(json!({"range": "A1:B9", "orientation": "horizontal", "keys": [{"column": "A"}]})).contains("\"rows\" or \"columns\"")
+        );
+        assert!(refused(json!({"range": "A1:B9", "keys": {"column": "A"}})).contains("a list"));
+        for fine in [
+            json!({"range": "A1:B9", "keys": [{"column": "B", "order": "desc"}, {"column": 0, "order": "asc"}]}),
+            json!({"range": "A1:B9", "keys": [{"column": "$B", "by": "cellColor"}]}),
+            json!({"range": "A1:B9", "orientation": "columns", "keys": [{"row": 2}]}),
+            // Without keys GridCraft asks for its dialog.
+            json!({"range": "A1:B9"}),
+        ] {
+            assert_eq!(check("data.sort", &fine), Ok(()), "{fine}");
+        }
+        // The long words are read as the short ones.
+        assert_eq!(
+            shaped(
+                "data.sort",
+                json!({"range": "A1:B9", "keys": [{"column": "B", "order": "Descending"}, {"column": "A", "order": "ASC"}]})
+            ),
+            json!({"range": "A1:B9", "keys": [{"column": "B", "order": "desc"}, {"column": "A", "order": "asc"}]})
+        );
     }
 }

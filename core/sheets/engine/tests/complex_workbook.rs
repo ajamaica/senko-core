@@ -1073,6 +1073,28 @@ fn parameters_are_read_as_written_or_refused_in_words() {
     // A border preset GridCraft doesn't know is refused, not ignored.
     refused(&mut wb, json!([c("home.borders", json!({"range": "A1:D11", "preset": "everywhere"}))]), "parameters", "preset");
     must(&mut wb, json!([c("home.borders", json!({"range": "A1:D11", "preset": "thickOutside"}))]));
+    // A line style, a colour or a sort order GridCraft would read as another one is refused.
+    refused(&mut wb, json!([c("home.borders", json!({"range": "A1:D11", "preset": "all", "style": "bold"}))]), "parameters", "no style");
+    refused(&mut wb, json!([c("home.borders", json!({"range": "A1:D11", "preset": "all", "color": "red"}))]), "parameters", "#RRGGBB");
+    refused(&mut wb, json!([c("sheet.tabColor", json!({"sheet": "Data", "color": "red"}))]), "parameters", "#RRGGBB");
+    refused(&mut wb, json!([c("sheet.tabColor", json!({"sheet": "Data"}))]), "parameters", "needs `color`");
+    refused(
+        &mut wb,
+        json!([c("data.sort", json!({"range": "A1:D11", "header": true, "keys": [{"column": "C", "order": "largest"}]}))]),
+        "parameters",
+        "\"asc\" or \"desc\"",
+    );
+    refused(&mut wb, json!([c("data.sort", json!({"range": "A1:D11", "keys": [{"col": "C"}]}))]), "parameters", "needs its `column`");
+    // "descending" is read as "desc": the largest amount comes first.
+    must(
+        &mut wb,
+        json!([
+            c("sheet.tabColor", json!({"sheet": "Data", "color": "#C0504D"})),
+            c("data.sort", json!({"range": "A1:D11", "header": true, "keys": [{"column": "C", "order": "Descending"}]})),
+        ]),
+    );
+    let amounts: Vec<f64> = (2..=11).map(|row| number(&wb, "Data", &format!("C{row}"))).collect();
+    assert!(amounts.windows(2).all(|pair| pair[0] >= pair[1]), "{amounts:?}");
     // Number formats: a name, a code, and a code Excel would refuse.
     must(&mut wb, json!([c("home.numberFormat", json!({"range": "D2:D11", "code": "[$€-407]#,##0.00"}))]));
     refused(&mut wb, json!([c("home.numberFormat", json!({"range": "D2:D11", "code": "0.00.00\"x"}))]), "number_format", "format");

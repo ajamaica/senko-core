@@ -52,8 +52,13 @@ file's tables, after an edit, an undo and a copy, and finds each one present and
 - **Parameters Senko refuses** (`invalid`, reason `parameters`, nothing changes): a
   `data.validation` whose `type` or `operator` GridCraft doesn't know (it would store a rule
   that allows anything, or `between`), or that lacks the `formula1` or `formula2` its operator
-  needs, and a `home.borders` preset GridCraft doesn't know (it would do nothing). The message
-  lists the values the parameter takes.
+  needs; a `home.borders` preset GridCraft doesn't know (it would do nothing), a `style` it
+  doesn't know (a thin line) or a `color` it can't read (the automatic one); a `sheet.tabColor`
+  without a `color` it can read (it would clear the tab's color; `"none"` clears it); and a
+  `data.sort` whose key has an `order` other than `asc` or `desc` (it would sort ascending;
+  `ascending` and `descending`, in any case, are read as those), a `column` it can't read (the
+  key would be dropped), or a `by` or an `orientation` it doesn't know. The message lists the
+  values the parameter takes.
 - **In a batch, a command that only opens a dialog fails.** Sent without the parameters it
   needs (`home.conditionalFormat` without a rule, `data.sort` without `keys`, `data.validation`
   without `type`, `formulas.defineName` without `name`), a GridCraft command asks its UI for a
