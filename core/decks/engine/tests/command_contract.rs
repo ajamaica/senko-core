@@ -530,8 +530,13 @@ fn a_picture_command_needs_a_picture() {
     ] {
         assert_eq!(refused(&mut deck, id, params), format!("Object {first} is not a picture."), "{id}");
     }
+    // Sent for the selection, as the editor's forms and keys send it, it stays the quiet nothing the engine makes of it.
     run(&mut deck, "edit.select", json!({"ids":[second]}));
-    assert_eq!(refused(&mut deck, "picture.crop", json!({"left":0.1})), format!("Object {second} is not a picture."));
+    let before = deck.native_bytes().unwrap();
+    for id in ["picture.crop", "picture.adjust", "picture.reset", "media.options"] {
+        run(&mut deck, id, json!({}));
+    }
+    assert_eq!(deck.native_bytes().unwrap(), before);
     assert_eq!(
         refused(&mut deck, "media.options", json!({"id":picture,"autoplay":true})),
         format!("Object {picture} is not a video or a sound.")
@@ -550,13 +555,22 @@ fn a_show_range_holds_slides_that_exist() {
         json!({"from":0,"to":2}),
         json!({"from":3,"to":2}),
         json!({"from":1,"to":5}),
-        json!({"from":2}),
-        json!({"to":2}),
+        json!({"from":5}),
+        json!({"to":0}),
         json!({"from":"1","to":"2"}),
     ] {
         let error = refused(&mut deck, "show.setup", params.clone());
-        assert!(error.starts_with("Give both `from` and `to`") && error.contains("slides 1 to 4"), "{params}: {error}");
+        assert!(
+            error.starts_with("`from` and `to` are the first and last slide to show") && error.contains("slides 1 to 4"),
+            "{params}: {error}"
+        );
     }
+    // One end alone, as the editor's form sends the end a person changed: the other stays where it is.
+    run(&mut deck, "show.setup", json!({"to":3}));
+    assert_eq!(settings(&mut deck), json!([1, 3]));
+    run(&mut deck, "show.setup", json!({"from":2}));
+    assert_eq!(settings(&mut deck), json!([2, 3]));
+    assert!(refused(&mut deck, "show.setup", json!({"to":1})).contains("`from` no later than `to`"));
     run(&mut deck, "show.setup", json!({"from":2,"to":4}));
     assert_eq!(settings(&mut deck), json!([2, 4]));
     let mut show = deck.start_show(None).unwrap();

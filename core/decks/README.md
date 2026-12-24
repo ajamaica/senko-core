@@ -32,6 +32,15 @@ choices, colors it cannot read, indexes past the end and bytes that are not a pi
 selects the objects a text formatting command names (the engine only formats the selection), and
 formats one table cell when `cell` is given. A batch that fails says which edit stopped it.
 
+The editors send the same commands, so a check must not refuse what they send.
+`engine/src/host_commands.rs` replays every catalog form, every gallery tile and the commands
+written out in Swift and Kotlin, from each kind of selection, with and without the checks; add a
+command there when an editor starts sending a new one. Three rules come from it. A picture, media
+or ungroup command that names an object of the wrong kind is refused, but sent for the selection it
+stays the quiet no-op the engine makes of it. `transition.set` replaces an option left over from
+another transition with the new transition's own. `show.setup` with one end of the range keeps the
+other end where it is.
+
 ## Validation
 
 Use the project's scoped Rust 1.95.0 toolchain. Prepare GridCraft first because
@@ -43,7 +52,7 @@ sh scripts/tests/test_deckcraft.sh
 ```
 
 The suite runs the engine's workflow tests, its command checks (`engine/tests/command_contract.rs`),
-the large-presentation regression test (`engine/tests/complex_deck.rs`) and the bridge tests, then
+the editors' commands (`engine/src/host_commands.rs`), the large-presentation regression test (`engine/tests/complex_deck.rs`) and the bridge tests, then
 fmt, Clippy, the actual C ABI against `libsenko_core.a`, and the deterministic dependency notice check.
 Two very large cases in `complex_deck.rs` are `#[ignore]`d for their running time; run them with
 `cargo test -p senko-decks-engine --test complex_deck -- --ignored`. The broader

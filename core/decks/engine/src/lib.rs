@@ -10,6 +10,8 @@ use std::{
 
 mod admit;
 mod forms;
+#[cfg(test)]
+mod host_commands;
 mod ink;
 mod playback;
 mod show;
@@ -427,6 +429,17 @@ impl Deck {
 
     /// All changes execute on a fork. Failure leaves the original session, view and history intact.
     pub fn execute(&mut self, id: &str, params: &Value, expected: u64) -> Result<Value> {
+        self.execute_with(id, params, expected, Self::admit)
+    }
+
+    /// `admit` is [`Deck::admit`]; the tests also run a command the way the engine alone would take it.
+    fn execute_with(
+        &mut self,
+        id: &str,
+        params: &Value,
+        expected: u64,
+        admit: fn(&mut Self, &str, &Value) -> Result<Value>,
+    ) -> Result<Value> {
         self.check_revision(expected)?;
         command_policy(id)?;
         // The pinned engine reads `path` from disk wherever it takes media bytes; no command here may name a host file.
@@ -448,7 +461,7 @@ impl Deck {
             return Err("Editing parameters exceed 16 MiB.".into());
         }
         let mut draft = self.fork()?;
-        let mut adapted = draft.admit(id, params)?;
+        let mut adapted = admit(&mut draft, id, params)?;
         if id == "insert.textBox" && params["_equation"] == true {
             adapted["text"] = json!(pretty_equation(params["text"].as_str().unwrap_or("")));
         }

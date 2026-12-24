@@ -15,6 +15,7 @@ impl Deck {
         choices(id, &mut params)?;
         self.name_targets(id, &mut params)?;
         colors(id, &params)?;
+        self.transition_option(id, &mut params)?;
         self.in_range(id, &params)?;
         self.pictures(id, &params)?;
         // One cell of a table: formatting a selected table formats every cell, so the cell's text is selected instead.
@@ -78,7 +79,8 @@ impl Deck {
     }
 
     /// The engine stores any bytes it is handed as a picture, and its picture and media commands quietly do nothing
-    /// to an object of another kind.
+    /// to an object of another kind. A caller that names such an object is told; for the selection the commands stay
+    /// quiet, because the editor sends them from a form or a key for whatever is selected.
     fn pictures(&self, id: &str, params: &Value) -> Result<()> {
         let key = match id {
             "insert.picture" | "picture.change" => "data",
@@ -108,10 +110,7 @@ impl Deck {
         let state = self.session.doc().map_err(|e| e.to_string())?;
         let named: Vec<u64> = match params.get("ids").and_then(Value::as_array).filter(|ids| !ids.is_empty()) {
             Some(ids) => ids.iter().filter_map(Value::as_u64).collect(),
-            None => params
-                .get("id")
-                .and_then(Value::as_u64)
-                .map_or_else(|| state.selection.shapes.iter().map(|shape| u64::from(shape.0)).collect(), |one| vec![one]),
+            None => params.get("id").and_then(Value::as_u64).into_iter().collect(),
         };
         for shape in named.into_iter().filter_map(|shape| state.shape(model::ShapeId(shape as u32))) {
             let is = if wanted == "media" { matches!(shape.kind, model::ShapeKind::Media(_)) } else { shape.kind_name() == wanted };
@@ -125,22 +124,66 @@ impl Deck {
         Ok(())
     }
 
+    /// A transition's option is one of its own. The engine stores any word, which then goes into the file. A blank
+    /// option is the engine's way back to the transition's own. Choosing another transition in the editor's form
+    /// leaves the last one's option in the field, so `transition.set` gives the new transition its own in place of
+    /// one that belongs to another; a word no transition has is refused.
+    fn transition_option(&self, id: &str, params: &mut Value) -> Result<()> {
+        if !["transition.set", "transition.options"].contains(&id) {
+            return Ok(());
+        }
+        let Some(option) = params.get("option").filter(|option| !option.is_null()).cloned() else { return Ok(()) };
+        let state = self.session.doc().map_err(|e| e.to_string())?;
+        let index = params.get("index").and_then(Value::as_u64).map_or(state.selection.slide, |index| index as usize);
+        let current = state.doc.slides.get(index).and_then(|slide| slide.transition.as_ref()).map(|transition| transition.kind.as_str());
+        let kind = params.get("kind").and_then(Value::as_str).or(current);
+        let known = kind.and_then(|kind| model::anim::TRANSITIONS.iter().find(|info| info.0.eq_ignore_ascii_case(kind)));
+        let word = option.as_str();
+        if known.zip(word).is_some_and(|(info, word)| info.4.contains(&word)) {
+            return Ok(());
+        }
+        if word.is_some_and(|word| word.trim().is_empty()) {
+            return Ok(());
+        }
+        if id == "transition.set" && word.is_some_and(|word| model::anim::TRANSITIONS.iter().any(|info| info.4.contains(&word))) {
+            if let Some(params) = params.as_object_mut() {
+                params.remove("option");
+            }
+            return Ok(());
+        }
+        match known {
+            Some(info) if info.4.is_empty() => Err(format!("The {} transition has no options.", info.0)),
+            Some(info) => Err(format!("The {} transition has no option {option}. Use one of: {}.", info.0, info.4.join(", "))),
+            None if id == "transition.options" => Err("This slide has no transition yet. Set one with `transition.set`.".into()),
+            None => Ok(()),
+        }
+    }
+
     /// `from` and `to` are the first and last slide of the show, counted from 1. The engine stores any pair, including
     /// one that holds no slide, so the show starts and ends at once; it ignores one given without the other; and only
-    /// `all`, which its help does not list, goes back to every slide.
+    /// `all`, which its help does not list, goes back to every slide. The editor's form sends only the end a person
+    /// changed, so one end alone keeps the other where it is: the range already set, else the first or last slide.
     fn show_range(&self, params: &mut Value) -> Result<()> {
-        let slides = self.session.doc().map_err(|e| e.to_string())?.doc.slides.len() as u64;
+        let doc = &self.session.doc().map_err(|e| e.to_string())?.doc;
+        let slides = doc.slides.len() as u64;
         let (from, to) = (params.get("from").cloned(), params.get("to").cloned());
-        match (from, to) {
-            (None, None) => {}
-            (Some(Value::Null), Some(Value::Null) | None) | (None, Some(Value::Null)) => params["all"] = json!(true),
-            (Some(from), Some(to)) if from.as_u64().zip(to.as_u64()).is_some_and(|(from, to)| 1 <= from && from <= to && to <= slides) => {}
-            _ => {
-                return Err(format!(
-                    "Give both `from` and `to`, the first and last slide to show, counted from 1. This presentation has slides 1 to {slides}. \
-                     `all: true` shows every slide."
-                ));
+        let whole = |value: &Option<Value>| value.as_ref().and_then(Value::as_u64);
+        match (&from, &to) {
+            (None, None) => return Ok(()),
+            (Some(Value::Null), Some(Value::Null) | None) | (None, Some(Value::Null)) => {
+                params["all"] = json!(true);
+                return Ok(());
             }
+            (Some(_), None) if whole(&from).is_some() => params["to"] = json!(doc.show.range.map_or(slides, |range| u64::from(range.1))),
+            (None, Some(_)) if whole(&to).is_some() => params["from"] = json!(doc.show.range.map_or(1, |range| u64::from(range.0))),
+            _ => {}
+        }
+        let range = params["from"].as_u64().zip(params["to"].as_u64());
+        if !range.is_some_and(|(from, to)| 1 <= from && from <= to && to <= slides) {
+            return Err(format!(
+                "`from` and `to` are the first and last slide to show, counted from 1, with `from` no later than `to`. This \
+                 presentation has slides 1 to {slides}. `all: true` shows every slide."
+            ));
         }
         Ok(())
     }
@@ -211,25 +254,6 @@ impl Deck {
         {
             return Err(format!("There is no object {trigger} on this slide to start the animation from."));
         }
-        if ["transition.set", "transition.options"].contains(&id)
-            && let Some(option) = params.get("option").filter(|option| !option.is_null())
-        {
-            let current = count("index").or(Some(state.selection.slide)).and_then(|index| doc.slides.get(index));
-            let kind =
-                params.get("kind").and_then(Value::as_str).or_else(|| current.and_then(|s| s.transition.as_ref()).map(|t| t.kind.as_str()));
-            let known = kind.and_then(|kind| model::anim::TRANSITIONS.iter().find(|info| info.0.eq_ignore_ascii_case(kind)));
-            match (known, option.as_str()) {
-                (Some(info), Some(option)) if info.4.contains(&option) => {}
-                (Some(info), _) if info.4.is_empty() => return Err(format!("The {} transition has no options.", info.0)),
-                (Some(info), _) => {
-                    return Err(format!("The {} transition has no option {option}. Use one of: {}.", info.0, info.4.join(", ")));
-                }
-                (None, _) if id == "transition.options" => {
-                    return Err("This slide has no transition yet. Set one with `transition.set`.".into());
-                }
-                (None, _) => {}
-            }
-        }
         // What the command will act on: the objects it names, else the selection.
         let named = |key: &str| params.get(key).and_then(Value::as_u64).and_then(|n| u32::try_from(n).ok()).map(model::ShapeId);
         let mut targets: Vec<model::ShapeId> = params
@@ -244,7 +268,8 @@ impl Deck {
             targets = named("id").map_or_else(|| state.selection.shapes.clone(), |one| vec![one]);
         }
         let targets: Vec<&model::Shape> = targets.into_iter().filter_map(|target| state.shape(target)).collect();
-        if id == "arrange.ungroup" && !targets.iter().any(|shape| matches!(shape.kind, model::ShapeKind::Group { .. })) {
+        let names_objects = ["id", "ids"].iter().any(|key| params.get(*key).is_some_and(|named| !named.is_null()));
+        if id == "arrange.ungroup" && names_objects && !targets.iter().any(|shape| matches!(shape.kind, model::ShapeKind::Group { .. })) {
             return Err("None of these objects is a group.".into());
         }
         if id == "shape.adjust"

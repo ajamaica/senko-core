@@ -918,7 +918,7 @@ fn a_batch_with_one_bad_edit_changes_nothing() {
     let good = ("slide.new", json!({"layout":"titleOnly","title":"Should never appear"}));
     for bad in [
         ("shape.fill", json!({"id":999_999,"color":"#FF0000"})),
-        ("picture.crop", json!({"left":0.1})),
+        ("comment.add", json!({"text":" "})),
         ("format.align", json!({"align":"sideways"})),
         ("slide.delete", json!({"index":4000})),
         ("insert.picture", json!({"data":base64(b"not a picture")})),
