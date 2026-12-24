@@ -260,3 +260,21 @@ fn a_fence_in_a_list_item_is_code_and_the_list_goes_on() {
     assert!(list(0).is_some() && list(0) == list(3) && list(3) == list(5), "one list through the code");
     assert!(list(7).is_some() && list(7) != list(0), "a fence at the margin closes the list");
 }
+
+/// E.3: a line that ends with two or more spaces, or with a backslash, ends with a hard break when
+/// the paragraph goes on: an address or a verse keeps its lines.
+#[test]
+fn hard_breaks_keep_the_lines_of_a_paragraph_apart() {
+    let mut document = DocsDocument::create().expect("create");
+    let md = "Jane Doe  \n123 Main St\\\nSpringfield\nUSA\n\n> To be  \n> or not\n\n- item   \n  more\n\nA path C:\\\\\nnext\n\nLast\\\n\nEnd  \n";
+    document.set_markdown(1, md).expect("markdown");
+    let body = &document.document().body;
+    let texts: Vec<&str> = body.iter().map(|b| b.as_para().expect("paragraph").text.as_str()).collect();
+    assert_eq!(texts, ["Jane Doe\n123 Main St\nSpringfield USA", "To be\nor not", "item\nmore", "A path C:\\ next", "Last\\", "End"]);
+    // It reads back as <br>, which imports as the same break.
+    let exported = document.markdown().expect("export");
+    assert!(exported.starts_with("Jane Doe<br>123 Main St<br>Springfield USA\n\n> To be<br>or not\n\n- item<br>more\n"), "{exported}");
+    let mut again = DocsDocument::create().expect("create");
+    again.set_markdown(1, &exported).expect("markdown");
+    assert_eq!(again.markdown().expect("export"), exported);
+}

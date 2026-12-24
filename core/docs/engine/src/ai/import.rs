@@ -96,7 +96,8 @@ pub fn starts_with_list_kind(markdown: &str) -> Option<ListKind> {
 
 pub fn blocks(markdown: &str, target: &Target, allocate: &mut Allocate<'_>) -> Vec<Block> {
     let mut parser = BlockParser::new(target);
-    parser.parse(&lines(markdown), allocate);
+    let (lines, hard_breaks) = source_lines(markdown);
+    parser.parse(&lines, &hard_breaks, allocate);
     parser.blocks
 }
 
@@ -135,6 +136,12 @@ fn is_xml_char(c: char) -> bool {
 /// Rule 1: BOM dropped, characters XML 1.0 forbids dropped, CRLF and CR to LF, trailing spaces
 /// trimmed.
 pub fn lines(markdown: &str) -> Vec<Vec<char>> {
+    source_lines(markdown).0
+}
+
+/// The lines of rule 1, and for each whether it ended with a hard break: text, then two or more
+/// spaces.
+fn source_lines(markdown: &str) -> (Vec<Vec<char>>, Vec<bool>) {
     let mut chars: Vec<char> = markdown.chars().collect();
     if chars.first() == Some(&'\u{FEFF}') {
         chars.remove(0);
@@ -156,12 +163,33 @@ pub fn lines(markdown: &str) -> Vec<Vec<char>> {
         i += 1;
     }
     out.push(current);
+    let mut hard_breaks = Vec::with_capacity(out.len());
     for line in &mut out {
+        let length = line.len();
         while line.last() == Some(&' ') {
             line.pop();
         }
+        hard_breaks.push(!line.is_empty() && length - line.len() >= 2);
     }
-    out
+    (out, hard_breaks)
+}
+
+/// Adds the next line of a paragraph, a quote or a list item. After a hard break (the line before
+/// ended with two or more spaces, or with a backslash that isn't escaped itself) it starts a new
+/// line of the same paragraph, as U+2028; otherwise the lines join with a space.
+fn push_line(parts: &mut Vec<Vec<char>>, text: Vec<char>, after_spaces: bool) {
+    let Some(last) = parts.last_mut() else {
+        parts.push(text);
+        return;
+    };
+    if last.iter().rev().take_while(|c| **c == '\\').count() % 2 == 1 {
+        last.pop();
+    } else if !after_spaces {
+        parts.push(text);
+        return;
+    }
+    last.push('\u{2028}');
+    last.extend(text);
 }
 
 fn is_space(c: char) -> bool {
@@ -379,11 +407,12 @@ impl<'t> BlockParser<'t> {
         self.target.styles.contains(id).then_some(id)
     }
 
-    fn parse(&mut self, lines: &[Vec<char>], allocate: &mut Allocate<'_>) {
+    fn parse(&mut self, lines: &[Vec<char>], hard_breaks: &[bool], allocate: &mut Allocate<'_>) {
         let mut pending = Pending::None;
         let mut i = 0;
         while i < lines.len() {
             let line = &lines[i][..];
+            let after_spaces = i > 0 && hard_breaks[i - 1];
             if let Some(fence) = fence_at(line) {
                 self.flush(&mut pending, allocate);
                 // A fence indented as far as the last item's text is that item's: its lists stay
@@ -442,7 +471,7 @@ impl<'t> BlockParser<'t> {
                     if text.is_empty() {
                         self.flush(&mut pending, allocate);
                     } else {
-                        parts.push(text.to_vec());
+                        push_line(parts, text.to_vec(), after_spaces);
                     }
                 } else {
                     self.flush(&mut pending, allocate);
@@ -458,7 +487,7 @@ impl<'t> BlockParser<'t> {
             } else if matches!(&pending, Pending::Item(item, _) if !line.iter().all(|c| is_space(*c)) && indent_width(line) >= item.content_indent)
             {
                 if let Pending::Item(_, parts) = &mut pending {
-                    parts.push(trimmed_leading(line).to_vec());
+                    push_line(parts, trimmed_leading(line).to_vec(), after_spaces);
                 }
             } else if is_table_row(line) && lines.get(i + 1).is_some_and(|next| is_table_separator(next)) {
                 self.flush(&mut pending, allocate);
@@ -477,7 +506,7 @@ impl<'t> BlockParser<'t> {
             } else {
                 let text = trimmed_leading(line).to_vec();
                 match &mut pending {
-                    Pending::Paragraph(parts) | Pending::Loose(parts) => parts.push(text),
+                    Pending::Paragraph(parts) | Pending::Loose(parts) => push_line(parts, text, after_spaces),
                     _ => {
                         self.flush(&mut pending, allocate);
                         if self.blank_since_item && self.item_text_indent.is_some_and(|indent| indent_width(line) >= indent) {

@@ -5132,7 +5132,7 @@
       {
         "inlines": [
           {
-            "text": "Line one line two three",
+            "text": "Line one\nline two three",
             "type": "run"
           }
         ],
