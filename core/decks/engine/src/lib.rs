@@ -422,7 +422,8 @@ impl Deck {
     pub fn execute(&mut self, id: &str, params: &Value, expected: u64) -> Result<Value> {
         self.check_revision(expected)?;
         command_policy(id)?;
-        if (id.starts_with("insert.") || id.starts_with("picture.") || id.starts_with("shape.")) && params.get("path").is_some() {
+        // The pinned engine reads `path` from disk wherever it takes media bytes; no command here may name a host file.
+        if params.get("path").is_some() {
             return Err("Import media through the native file picker.".into());
         }
         validate_params(params, 0)?;
