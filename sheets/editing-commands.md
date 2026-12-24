@@ -20,6 +20,14 @@ file's tables, after an edit, an undo and a copy, and finds each one present and
   `cols`, `at`, `sheet`). Send it every time.
   - GridCraft also keeps a session selection (`selection.set`). A command sent without its range
     acts on that selection, and a command without `sheet` acts on the active sheet.
+  - A command of the agent's list (agent.md, "Commands an edit may run") runs on the sheet it
+    names, with `sheet` or with a sheet in its `range`, `cell`, `at`, `rows` or `cols`
+    (`"Data!A1:D11"`), whichever sheet is on screen; the active sheet is the same after it. Many
+    GridCraft commands (the sorts, the filter, the freezes, hide and unhide, row height and
+    column width) act on the active sheet alone, so Senko makes the named sheet active while
+    the command runs. A sheet the workbook doesn't have is refused as `invalid`, and the message
+    names it. Commands whose `sheet` is their subject (`sheet.*`, `selection.*`,
+    `home.insertSheet`, `home.deleteSheet`) are passed as they are.
   - The editors keep their own selection and pass ranges, so the engine and the screen never
     disagree. When the editor moves the selection, it can mirror it with `selection.set` (see
     Selection) for the AI agent and for `range`-less shortcuts.
@@ -33,6 +41,35 @@ file's tables, after an edit, an undo and a copy, and finds each one present and
     refusals, `invalid` for Senko's, or `stale`.
 - **A1 references.** Ranges are `"B2"`, `"A1:C3"`, or several separated by commas. `rows` takes
   `"2:5"`, `cols` takes `"B:D"`, and `sheet` takes a 0-based index or a sheet name.
+- **Shapes Senko also reads.** Before a command runs, Senko rewrites these to the shape
+  GridCraft takes, and the result is the same as for that shape:
+  - `cell.set` with a number or a boolean as `input` (`42`, `true`): the text GridCraft would
+    be typed (`"42"`, `"TRUE"`).
+  - one row or column as `rows: 3`, `rows: "3"` or `cols: "B"`: `"3:3"`, `"B:B"`.
+  - `home.conditionalFormat` with the rule's fields beside `range` instead of inside `rule`.
+  - `data.validation` bounds: a number as `formula1` or `formula2` is its text, and for the
+    `date` and `time` types a date or a time (`"1/31/2026"`, `"12:30"`) is its serial.
+  - `insert.link` with `url` instead of `target`.
+  - `data.sort` keys with `order` written `"ascending"` or `"descending"`, in any case.
+- **Parameters Senko refuses** (`invalid`, reason `parameters`, nothing changes): a
+  `data.validation` whose `type` or `operator` GridCraft doesn't know (it would store a rule
+  that allows anything, or `between`), or that lacks the `formula1` or `formula2` its operator
+  needs; a `home.borders` preset GridCraft doesn't know (it would do nothing), a `style` it
+  doesn't know (a thin line) or a `color` it can't read (the automatic one); a `sheet.tabColor`
+  without a `color` it can read (it would clear the tab's color; `"none"` clears it); an
+  `insert.link` whose `target` is not a web address (`https://`, `http://`), a mailbox
+  (`mailto:`) or a cell or range of the workbook (GridCraft would write a link to a file, a
+  network share or a script into the saved file); and a
+  `data.sort` whose key has an `order` other than `asc` or `desc` (it would sort ascending;
+  `ascending` and `descending`, in any case, are read as those), a `column` it can't read (the
+  key would be dropped), or a `by` or an `orientation` it doesn't know. The message lists the
+  values the parameter takes.
+- **In a batch, a command that only opens a dialog fails.** Sent without the parameters it
+  needs (`home.conditionalFormat` without a rule, `data.sort` without `keys`, `data.validation`
+  without `type`, `formulas.defineName` without `name`), a GridCraft command asks its UI for a
+  dialog and answers `null`. `SS_RUN` passes that request on; in `SS_EDIT` and
+  `SS_PREPARE_EDIT` nobody can answer it, so the command fails as `invalid` ("needs more
+  parameters") and the batch changes nothing.
 - **Sizes.** GridCraft's size commands take its model unit, 1/96 inch, which GridCraft calls
   "points". `SS_VIEWPORT` and `SS_LAYOUT` report real points (1/72 inch). Send **points × 4/3**:
   `home.rowHeight` with `height: 40` shows as 30 pt.
@@ -45,7 +82,7 @@ Golden case: `edit/selection`.
 | Action | Command | Params | Acts on | Result |
 |---|---|---|---|---|
 | Set the active cell and range | `selection.set` | `{range: "A1:B2" \| "A1:B2,D4", active?: "B2", sheet?}` | the selection itself | `{"active": "B2", "selection": "A1:B2"}`; revision unchanged |
-| Read the active cell | `cell.get` | `{cell?, sheet?}` (no `cell`: the active cell) | explicit cell or the active cell | `{cell, input, formula, style, comment, hyperlink, merge, picture, spill, spilledFrom}`: `input` is the raw entry for the formula bar |
+| Read the active cell | `cell.get` | `{cell?, sheet?}` (no `cell`: the active cell) | explicit cell or the active cell | `{cell, input, formula, style, comment, hyperlink, merge, picture, spill, spilledFrom}`: `input` is the raw entry for the formula bar: typed back, it gives the cell again, so text that would otherwise be read as a number, a date, a boolean or a formula has its leading apostrophe (`'007`) |
 | Enter a value or formula | `cell.set` | `{cell, input: "text, 12.5 or =A1*2", sheet?}` | explicit cell | `{"cell", "value"}` |
 
 ## Clipboard (bytes and text only; `path` is blocked)
@@ -56,7 +93,7 @@ Golden case: `edit/clipboard`.
 |---|---|---|---|---|
 | Copy | `edit.copy` | `{range, html?: true}` | explicit range | `{"range", "text", "html"?}`. `text` is tab-separated, one line per row, each ending in `\n`. `html` is a styled `<table>`, only when asked for and when the range is small enough. Put both on the system clipboard. Revision unchanged. |
 | Cut | `edit.cut` | `{range, html?}` | explicit range | Same as copy. Nothing moves until the paste, and the revision is unchanged. |
-| Paste | `edit.paste` | `{at: "D1", text?: "system clipboard text", html?: "system clipboard HTML"}` | the cell at `at` | Internal paste: `{"pasted": "D1:E2"}`. Text paste: `{"rows", "cols"}`. With no `text`, or with `text` equal to what GridCraft copied (line ends aside), GridCraft pastes its own clipboard: values, formulas (adjusted) and formats. A cut moves its cells and empties the clipboard. Other `text` is parsed as typed, one cell per tab-separated field, with `html` marking which fields were numbers. Nothing to paste fails as `engine`. |
+| Paste | `edit.paste` | `{at: "D1", text?: "system clipboard text", html?: "system clipboard HTML"}` | the cell at `at` | Internal paste: `{"pasted": "D1:E2"}`. Text paste: `{"rows", "cols"}`. With no `text`, or with `text` equal to what GridCraft copied (line ends aside), GridCraft pastes its own clipboard: values, formulas (adjusted) and formats. A cut moves its cells and empties the clipboard. Other `text` is parsed as typed, one cell per tab-separated field, with `html` marking which fields were numbers. Nothing to paste fails as `engine`. Text that would run past the last row or column is refused (`engine`), and nothing is pasted. |
 | Paste special | `edit.pasteSpecial` | `{what: all\|formulas\|values\|formats\|…, operation?, skipBlanks?, transpose?, at?}` | after a copy | — (enabled only while GridCraft holds a copy) |
 | Clear the clipboard | `edit.clearClipboard` | `{}` | — | — (the marching ants) |
 
@@ -119,8 +156,9 @@ Golden cases: `edit/sheets`, and `edit/sheet names` for Senko's name check (spec
 **Names** (add, rename and duplicate, and every other command that makes a sheet). Senko
 refuses a name with `invalid` when it is any of these, and nothing changes:
 
-- empty, or more than 31 UTF-16 units;
-- holds any of `[ ] : * ? / \`;
+- empty or only spaces, or more than 31 UTF-16 units;
+- holds any of `[ ] : * ? / \`, or a line break, a tab or another control character (a saved
+  file can't hold one in a sheet name);
 - starts or ends with `'`;
 - is `History`, in any case;
 - is another sheet's name in any case, in any script (`ÄBC` and `äbc` clash).
@@ -234,7 +272,7 @@ Golden case: `edit/sort and filter`.
 |---|---|---|---|
 | Sort ascending | `data.sortAscending` | `{range, column?: "B"}` | `{"sorted": "A2:B4"}`. GridCraft detects a header row as Excel does, and leaves it in place. |
 | Sort descending | `data.sortDescending` | `{range, column?}` | `{"sorted"}` |
-| Sort with a forced header or several keys | `data.sort` | `{range, header?: bool, keys: [{column, order: asc\|desc}]}` | `{"sorted"}` |
+| Sort with a forced header or several keys | `data.sort` | `{range, header?: bool, keys: [{column, order: asc\|desc}]}` | `{"sorted"}` A sort moves each cell's comment, note and link with it. |
 | Filter on or off | `data.filter` | `{range}`, a toggle on the range's current region | `{"filter": true, "range": "A1:B4"}`, then `{"filter": false}` |
 | Clear the filter's criteria | `data.clearFilter` | `{}` | — |
 

@@ -1,0 +1,98 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Wed, 23 Dec 2026 21:00:32 -0600
+Subject: [PATCH 12/12] engine: store a typed validation list in quotes
+
+What: `data.validation` with `type: "list"` and a source typed as its entries (`Tea,Coffee`)
+now stores it as `"Tea,Coffee"`, the form the model documents for a literal list. A source that
+starts with `=`, or that reads as a range or a name, is stored as before. The test that tells
+entries from a reference moved out of `list_items` into `literal_list`, so both use one rule.
+
+Why: the command stored the entries without quotes. In memory that worked, because
+`list_items` treats text that is not a reference as entries. The xlsx writer only writes a
+literal list when the text starts with a quote, so the file carried
+`<formula1>Tea,Coffee</formula1>`: a formula, not a list. The reader gave it back as
+`=Tea,Coffee`, the drop-down was empty and every entry was refused, in GridCraft and in Excel.
+Test: a typed list, a range and a sheet-qualified range are stored, saved and reopened; the
+list still offers its entries and still refuses others.
+
+Senko patch set over GridCraft fb3737aa. License: MIT OR Apache-2.0, as GridCraft.
+---
+ crates/engine/src/cmd/data.rs | 27 ++++++++++++++++++++++-----
+ crates/engine/src/tests.rs    | 18 ++++++++++++++++++
+ 2 files changed, 40 insertions(+), 5 deletions(-)
+
+diff --git a/crates/engine/src/cmd/data.rs b/crates/engine/src/cmd/data.rs
+index 32ec866d..c57d0838 100644
+--- a/crates/engine/src/cmd/data.rs
++++ b/crates/engine/src/cmd/data.rs
+@@ -900,7 +900,7 @@ fn validation(s: &mut Session, p: &Json) -> Result<Json> {
+         ranges: ranges.clone(),
+         kind,
+         op: op_param(str_param(p, "operator")),
+-        f1: str_param(p, "formula1").unwrap_or("").trim_start_matches('=').to_string(),
++        f1: source_text(kind, str_param(p, "formula1").unwrap_or("")),
+         f2: str_param(p, "formula2").map(|f| f.trim_start_matches('=').to_string()),
+         allow_blank: bool_param(p, "ignoreBlank").unwrap_or(true),
+         in_cell_dropdown: bool_param(p, "dropdown").unwrap_or(true),
+@@ -924,13 +924,30 @@ fn validation(s: &mut Session, p: &Json) -> Result<Json> {
+     })
+ }
+ 
++/// Whether a list validation's source is the entries themselves (`a,b,c`, with or without the
++/// quotes) and not a range or a name to read them from.
++pub(crate) fn literal_list(f: &str) -> bool {
++    let f = f.trim();
++    f.starts_with('"')
++        || (!f.contains('!')
++            && gridcraft_formula::parse(f).map(|e| !matches!(e, gridcraft_formula::Expr::Ref(_) | gridcraft_formula::Expr::Name(_))).unwrap_or(true))
++}
++
++/// The first formula of a new validation as the model keeps it: a list typed as its entries is
++/// stored in quotes (`"a,b,c"`), the one form the file writer and every reader take as a literal
++/// list. Without the quotes the file would carry `a,b,c` as a formula, which is no list at all.
++fn source_text(kind: ValidationKind, typed: &str) -> String {
++    let f = typed.trim_start_matches('=');
++    if kind == ValidationKind::List && !typed.starts_with('=') && !f.trim().is_empty() && !f.contains('"') && literal_list(f) {
++        return format!("\"{}\"", f.trim());
++    }
++    f.to_string()
++}
++
+ /// List entries of a list validation (literal or from a range).
+ pub fn list_items(wb: &Workbook, sheet: usize, dv: &Validation) -> Vec<String> {
+     let f = dv.f1.trim();
+-    if f.starts_with('"')
+-        || (!f.contains('!')
+-            && gridcraft_formula::parse(f).map(|e| !matches!(e, gridcraft_formula::Expr::Ref(_) | gridcraft_formula::Expr::Name(_))).unwrap_or(true))
+-    {
++    if literal_list(f) {
+         return f.trim_matches('"').split(',').map(|x| x.trim().to_string()).filter(|x| !x.is_empty()).collect();
+     }
+     let at = dv.ranges.first().map(|r| r.start).unwrap_or_default();
+diff --git a/crates/engine/src/tests.rs b/crates/engine/src/tests.rs
+index 2e44945b..54fb905a 100644
+--- a/crates/engine/src/tests.rs
++++ b/crates/engine/src/tests.rs
+@@ -2472,3 +2472,21 @@ fn a_formula_at_the_limit_with_newer_functions_saves_and_reads_back() {
+         assert_eq!(read.text, formula[1..]);
+     });
+ }
++
++#[test]
++fn a_typed_validation_list_is_still_a_list_after_a_save() {
++    let mut s = s();
++    s.execute("data.validation", json!({"range": "A1:A3", "type": "list", "formula1": "Tea,Coffee,Cocoa"})).unwrap();
++    s.execute("data.validation", json!({"range": "B1:B3", "type": "list", "formula1": "$D$1:$D$3"})).unwrap();
++    s.execute("data.validation", json!({"range": "C1:C3", "type": "list", "formula1": "=Other!$A$1:$A$3"})).unwrap();
++    let wb = &s.doc().unwrap().wb;
++    let sources = |wb: &gridcraft_model::Workbook| wb.sheet(0).unwrap().validations.iter().map(|v| v.f1.clone()).collect::<Vec<_>>();
++    assert_eq!(sources(wb), ["\"Tea,Coffee,Cocoa\"", "$D$1:$D$3", "Other!$A$1:$A$3"]);
++    let bytes = crate::io::save_bytes(wb, "book.xlsx").unwrap();
++    let (reopened, _) = crate::io::open_bytes("book.xlsx", &bytes).unwrap();
++    assert_eq!(sources(&reopened), ["\"Tea,Coffee,Cocoa\"", "=$D$1:$D$3", "=Other!$A$1:$A$3"]);
++    let list = &reopened.sheet(0).unwrap().validations[0];
++    assert_eq!(crate::cmd::data::list_items(&reopened, 0, list), ["Tea", "Coffee", "Cocoa"]);
++    assert!(crate::cmd::data::check_validation(&reopened, 0, gridcraft_core::CellRef::new(0, 0), "Coffee").is_none());
++    assert!(crate::cmd::data::check_validation(&reopened, 0, gridcraft_core::CellRef::new(0, 0), "Milk").is_some());
++}

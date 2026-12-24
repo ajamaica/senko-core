@@ -1,0 +1,60 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Wed, 23 Dec 2026 21:56:13 -0600
+Subject: [PATCH 23/23] engine: refuse pasted text that runs past the edge of
+ the sheet
+
+edit.paste with text wrote the cells that fit and dropped the others, and
+still answered with the full count of rows and columns. A paste that does
+not fit from its top-left cell is refused before anything changes, as an
+insert that would push data off the sheet is.
+---
+ crates/engine/src/cmd/edit.rs |  8 ++++++++
+ crates/engine/src/tests.rs    | 18 ++++++++++++++++++
+ 2 files changed, 26 insertions(+)
+
+diff --git a/crates/engine/src/cmd/edit.rs b/crates/engine/src/cmd/edit.rs
+index 6fcb5ac4..55c6625e 100644
+--- a/crates/engine/src/cmd/edit.rs
++++ b/crates/engine/src/cmd/edit.rs
+@@ -781,6 +781,14 @@ fn paste_text(s: &mut Session, p: &Json, text: &str) -> Result<Json> {
+     let html = str_param(p, "html").map(crate::clip_html::table_cells).unwrap_or_default();
+     let h = rows.len();
+     let w = rows.iter().map(Vec::len).max().unwrap_or(0);
++    // Text that runs past the last row or column would lose the cells that don't fit.
++    if at.row as usize + h > MAX_ROWS as usize || at.col as usize + w > gridcraft_core::MAX_COLS as usize {
++        let (rows, cols) = (if h == 1 { "row" } else { "rows" }, if w == 1 { "column" } else { "columns" });
++        return Err(EngineError::Other(format!(
++            "The pasted text is {h} {rows} by {w} {cols} and doesn't fit on the sheet from {}: a sheet ends at row {MAX_ROWS} and column XFD. Nothing was pasted.",
++            at.a1()
++        )));
++    }
+     edit(s, |cx| {
+         for (ri, row) in rows.iter().enumerate() {
+             for (ci, v) in row.iter().enumerate() {
+diff --git a/crates/engine/src/tests.rs b/crates/engine/src/tests.rs
+index c0128cb5..155fc01a 100644
+--- a/crates/engine/src/tests.rs
++++ b/crates/engine/src/tests.rs
+@@ -2831,3 +2831,21 @@ fn text_that_would_read_as_something_else_keeps_its_apostrophe() {
+     let d = s.doc().unwrap();
+     assert_eq!(crate::display::edit_text(&d.wb, d.wb.active().unwrap(), CellRef::parse("A1").unwrap()), "'007");
+ }
++
++#[test]
++fn pasted_text_that_does_not_fit_on_the_sheet_is_refused() {
++    let mut s = s();
++    s.execute("cell.set", json!({"cell": "XFD1048576", "input": "corner"})).unwrap();
++    let rev = s.doc().unwrap().wb.clone();
++    // Two rows from the last row, three columns from the last but one: the rest was dropped
++    // without a word, and the answer still said 2 rows by 3 columns.
++    for (at, text, says) in [("A1048576", "a\nb", "2 rows"), ("XFC1", "a\tb\tc", "3 columns"), ("XFD1048576", "a\tb\nc\td", "2 rows by 2 columns")] {
++        let error = s.execute("edit.paste", json!({"at": at, "text": text})).unwrap_err().to_string();
++        assert!(error.contains(says) && error.contains(at) && error.contains("doesn't fit"), "{at}: {error}");
++    }
++    assert_eq!(v(&s, "XFD1048576"), Value::text("corner"));
++    assert!(std::sync::Arc::ptr_eq(&rev.sheets[0], &s.doc().unwrap().wb.sheets[0]), "a refused paste changed the sheet");
++    // What fits is pasted, to the very edge.
++    assert_eq!(s.execute("edit.paste", json!({"at": "XFC1048575", "text": "a\tb\nc\td"})).unwrap(), json!({"rows": 2, "cols": 2}));
++    assert_eq!((v(&s, "XFC1048575"), v(&s, "XFD1048576")), (Value::text("a"), Value::text("d")));
++}

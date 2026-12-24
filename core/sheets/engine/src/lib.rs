@@ -12,6 +12,7 @@ pub mod layout;
 pub mod locale;
 pub mod names;
 pub mod numfmt;
+pub mod params;
 pub mod pdf;
 pub mod pivots;
 pub mod policy;

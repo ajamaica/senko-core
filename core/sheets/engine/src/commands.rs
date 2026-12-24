@@ -55,7 +55,9 @@ pub fn blocked_reason(id: &str) -> Option<&'static str> {
 
 /// Refuses, in this order: blocked ids; parameters nested more than [`MAX_DEPTH`] levels; any
 /// `path` key with a value at any depth (GridCraft reads or writes the host file system for
-/// those); any string longer than [`MAX_TEXT_CHARS`] (see `check_lengths`); and a sheet name
+/// those); any string longer than [`MAX_TEXT_CHARS`] (see `check_lengths`); a number-format code
+/// Excel would refuse; parameters GridCraft would store as something else
+/// ([`params::check`](crate::params::check)); and a sheet name
 /// Excel would refuse in a command that names a new or renamed sheet
 /// ([`names::check_params`](crate::names::check_params); the workbook checks every new name
 /// again after the command, clashes included).
@@ -75,6 +77,8 @@ pub fn authorize(id: &str, params: &Value) -> Result<()> {
     }
     check_lengths(params)?;
     check_number_formats(id, params)?;
+    // The date system only picks a date's serial number, which this check doesn't read.
+    crate::params::check(id, &crate::params::normalized(id, params, gridcraft_core::DateSystem::default()))?;
     crate::names::check_params(id, params)
 }
 

@@ -1,0 +1,89 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Wed, 23 Dec 2026 21:06:43 -0600
+Subject: [PATCH 14/14] calc: a large edit looks for blocked spills only where
+ there are some
+
+What: `cells_changed` reads the cells up to 64 rows above and 64 columns left of every changed
+cell to find anchors showing `#SPILL!` that the change may free or block. For an edit of more
+than 256 cells it now first finds, in one pass over the formulas, the sheets that have such an
+anchor, and searches only on those. Smaller edits, and sheets with a blocked anchor, work as
+before.
+
+Why: the search costs up to 65 x 65 cell reads for each changed cell, whether or not the sheet
+has any blocked anchor. Pasting 2,000 x 100 values took 3.4 s here (opt-level 1), all but 50 ms
+of it in that search, and 0.1 s without it; an unoptimised build took 41 s. Test: an anchor
+blocked by a cell is freed, left alone and blocked again by edits of 9 and of 400 cells.
+
+Senko patch set over GridCraft fb3737aa. License: MIT OR Apache-2.0, as GridCraft.
+---
+ crates/calc/src/recalc.rs  | 15 ++++++++++++---
+ crates/engine/src/tests.rs | 25 +++++++++++++++++++++++++
+ 2 files changed, 37 insertions(+), 3 deletions(-)
+
+diff --git a/crates/calc/src/recalc.rs b/crates/calc/src/recalc.rs
+index 72eed7cf..f8f3f7c1 100644
+--- a/crates/calc/src/recalc.rs
++++ b/crates/calc/src/recalc.rs
+@@ -726,6 +726,13 @@ impl Calc {
+         let mut emptied: Vec<Key> = Vec::new();
+         // Typing into (or clearing) a cell a dynamic array spills over (or would spill over)
+         // re-evaluates the anchor, which may now be blocked or unblocked.
++        // Looking for blocked anchors reads up to 65 x 65 cells around every changed cell, which for
++        // a block of changed cells is most of the edit's time. A large edit first asks, in one
++        // pass over the formulas, which sheets have a blocked anchor at all, and looks only there.
++        let blocked_sheets: Option<HashSet<usize>> = (changed.len() > 256).then(|| {
++            let blocked = |&&(s, c): &&Key| wb.sheet(s).is_some_and(|sh| sh.value(c) == Value::Error(CellError::Spill));
++            self.graph.nodes.keys().filter(blocked).map(|k| k.0).collect()
++        });
+         for &k in changed {
+             if let Some(sh) = wb.sheet(k.0) {
+                 for (anchor, r) in &sh.spill_ranges {
+@@ -733,9 +740,11 @@ impl Calc {
+                         seeds.push((k.0, *anchor));
+                     }
+                 }
+-                for (c, cell) in sh.cells.iter_range(RangeRef::new(CellRef::new(k.1.row.saturating_sub(64), k.1.col.saturating_sub(64)), k.1)) {
+-                    if c != k.1 && cell.value == Value::Error(CellError::Spill) {
+-                        seeds.push((k.0, c));
++                if blocked_sheets.as_ref().is_none_or(|b| b.contains(&k.0)) {
++                    for (c, cell) in sh.cells.iter_range(RangeRef::new(CellRef::new(k.1.row.saturating_sub(64), k.1.col.saturating_sub(64)), k.1)) {
++                        if c != k.1 && cell.value == Value::Error(CellError::Spill) {
++                            seeds.push((k.0, c));
++                        }
+                     }
+                 }
+                 if !sh.cells.has(k.1) {
+diff --git a/crates/engine/src/tests.rs b/crates/engine/src/tests.rs
+index fa45b81f..8e517c2d 100644
+--- a/crates/engine/src/tests.rs
++++ b/crates/engine/src/tests.rs
+@@ -2595,3 +2595,28 @@ fn rule_formulas_follow_structural_edits_and_sheet_renames() {
+     }
+     assert_eq!(rules(&s), start);
+ }
++
++#[test]
++fn a_large_edit_still_unblocks_a_spill() {
++    // A few cells take the per-cell search for blocked anchors, a few hundred the per-sheet one.
++    for side in [3usize, 20] {
++        let mut s = s();
++        let block = vec![vec![7; side]; side];
++        let end = gridcraft_core::CellRef::new(side as u32, side as u32).a1();
++        s.execute("cell.set", json!({"cell": "A3", "input": "x"})).unwrap();
++        s.execute("cell.set", json!({"cell": "A1", "input": "=SEQUENCE(3)"})).unwrap();
++        s.execute("range.setValues", json!({"range": "B2", "values": block})).unwrap();
++        assert_eq!(v(&s, "A1"), Value::Error(gridcraft_core::CellError::Spill), "{side}");
++        // The blocker goes with a block of other cells: the anchor above and to the left spills.
++        s.execute("edit.clearContents", json!({"range": format!("A2:{end}")})).unwrap();
++        assert_eq!((v(&s, "A1"), v(&s, "A3")), (Value::Number(1.0), Value::Number(3.0)), "{side}");
++        // New values beside the spill leave it alone; the same values on it block it again.
++        s.execute("range.setValues", json!({"range": "B1", "values": block})).unwrap();
++        assert_eq!(v(&s, "A3"), Value::Number(3.0), "{side}");
++        s.execute("range.setValues", json!({"range": "A2", "values": block})).unwrap();
++        assert_eq!(v(&s, "A1"), Value::Error(gridcraft_core::CellError::Spill), "{side}");
++        // And a block that takes the new blocker away with it frees the anchor once more.
++        s.execute("edit.clearContents", json!({"range": format!("A2:{end}")})).unwrap();
++        assert_eq!(v(&s, "A3"), Value::Number(3.0), "{side}");
++    }
++}

@@ -1,0 +1,54 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Wed, 23 Dec 2026 21:22:01 -0600
+Subject: [PATCH 17/17] core: read dotted numbers as a date only with a
+ four-digit year
+
+What: `parse_input` reads three numbers between dots as a date only when the year is written in
+full (`3.15.2023`, `2023.03.15`). `1.2.3`, `10.0.26` and `3.15.23` stay text. Dates written
+with `/` or `-` read as before, two-digit years included.
+
+Why: the date parser split on `/`, `-` and `.` alike and read month, day, year, so the version
+number `1.2.3` became 2 January 2003 (serial 37623) when typed, pasted or read from a CSV file,
+and a column of versions or section numbers was silently turned into dates. Excel keeps such
+text as text. Test: version numbers stay text, and the dotted, slashed and dashed dates give
+serial 45000.
+
+Senko patch set over GridCraft fb3737aa. License: MIT OR Apache-2.0, as GridCraft.
+---
+ crates/core/src/parse.rs | 15 ++++++++++++++-
+ 1 file changed, 14 insertions(+), 1 deletion(-)
+
+diff --git a/crates/core/src/parse.rs b/crates/core/src/parse.rs
+index a612a0b7..0add0f5c 100644
+--- a/crates/core/src/parse.rs
++++ b/crates/core/src/parse.rs
+@@ -217,7 +217,12 @@ fn parse_date(t: &str, sys: DateSystem) -> Option<(f64, &'static str)> {
+         {
+             return valid_ymd(sys, y, m, d).map(|s| (s, "yyyy-mm-dd"));
+         }
+-        if let (Some(m), Some(d), Some(y)) = (num(a), num(b), num(c)) {
++        // Three numbers between dots are a date only with a four-digit year: `1.2.3` and
++        // `10.0.26` are version and section numbers, and stay text as they do in Excel.
++        let dotted = t.contains('.');
++        if let (Some(m), Some(d), Some(y)) = (num(a), num(b), num(c))
++            && (!dotted || c.len() == 4)
++        {
+             let y = if c.len() <= 2 { if y < 30 { 2000 + y } else { 1900 + y } } else { y };
+             return valid_ymd(sys, y, m, d).map(|s| (s, "m/d/yyyy"));
+         }
+@@ -342,6 +347,14 @@ mod tests {
+         assert_eq!(p("e").value, Value::text("e"));
+         assert_eq!(p("-").value, Value::text("-"));
+         assert_eq!(p("1.2.3.4").value, Value::text("1.2.3.4"));
++        // Version and section numbers are not dates; a dotted date has its year in full.
++        for version in ["1.2.3", "10.0.26", "3.15.23", "2.5.1"] {
++            assert_eq!(p(version).value, Value::text(version), "{version}");
++        }
++        assert_eq!(p("3.15.2023").value, Value::Number(45000.0));
++        assert_eq!(p("2023.03.15").value, Value::Number(45000.0));
++        assert_eq!(p("3/15/23").value, Value::Number(45000.0));
++        assert_eq!(p("3-15-23").value, Value::Number(45000.0));
+     }
+ 
+     #[test]

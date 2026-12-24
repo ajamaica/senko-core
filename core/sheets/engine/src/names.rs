@@ -2,7 +2,8 @@
 //! is refused as `invalid` (reason `SheetName`) when it:
 //!
 //! - is empty, or longer than 31 UTF-16 code units;
-//! - contains any of `[ ] : * ? / \`;
+//! - contains any of `[ ] : * ? / \`, or a control character (a line break, a tab, U+0000: a
+//!   saved file can't hold most of them, so the sheet would come back under another name);
 //! - starts or ends with an apostrophe;
 //! - is `History`, in any case (Excel reserves it);
 //! - equals another sheet's name once both are case-folded, as Excel compares them (`ÄBC` and
@@ -64,6 +65,10 @@ pub fn check(name: &str) -> Result<()> {
     if name.is_empty() {
         return Err(refuse(NameRule::Empty, "A sheet name can't be empty.".into()));
     }
+    // A name of spaces alone shows as no name at all, and GridCraft trims a rename to nothing.
+    if name.chars().all(char::is_whitespace) {
+        return Err(refuse(NameRule::Empty, "A sheet name can't be only spaces.".into()));
+    }
     let units = name.encode_utf16().count();
     if units > MAX_UNITS {
         return Err(refuse(
@@ -75,6 +80,12 @@ pub fn check(name: &str) -> Result<()> {
         return Err(refuse(
             NameRule::InvalidChar,
             format!("The sheet name \"{name}\" can't contain any of these characters: [ ] : * ? / \\"),
+        ));
+    }
+    if name.chars().any(char::is_control) {
+        return Err(refuse(
+            NameRule::InvalidChar,
+            format!("The sheet name \"{}\" can't contain line breaks, tabs or other control characters.", name.escape_default()),
         ));
     }
     if name.starts_with('\'') || name.ends_with('\'') {
@@ -203,6 +214,11 @@ mod tests {
             assert!(refused(bad), "{bad}");
         }
         assert!(refused(&"x".repeat(32)));
+        // A saved file can't hold U+0000 or U+0001 (the sheet would come back as "xy"), and
+        // nobody can type a reference to a name with a line break or a tab in it.
+        for bad in ["x\u{0}y", "x\u{1}y", "a\nb", "a\tb", "a\rb", "a\u{7f}b", "a\u{85}b"] {
+            assert!(refused(bad), "{bad:?}");
+        }
         // 31 UTF-16 units: an emoji outside the BMP is two.
         assert!(check(&format!("{}😀", "x".repeat(29))).is_ok());
         assert!(refused(&format!("{}😀", "x".repeat(30))));
@@ -224,8 +240,15 @@ mod tests {
     fn each_refusal_names_its_rule() {
         let rule = |name: &str| check(name).unwrap_err().detail;
         assert_eq!(rule(""), Some("empty"));
+        assert_eq!(rule("   "), Some("empty"));
+        assert_eq!(check(" \u{a0}\u{3000}").unwrap_err().message, "A sheet name can't be only spaces.");
         assert_eq!(rule(&"x".repeat(32)), Some("too_long"));
         assert_eq!(rule("a/b"), Some("invalid_char"));
+        assert_eq!(rule("a\nb"), Some("invalid_char"));
+        assert_eq!(
+            check("a\nb").unwrap_err().message,
+            "The sheet name \"a\\nb\" can't contain line breaks, tabs or other control characters."
+        );
         assert_eq!(rule("'a"), Some("apostrophe"));
         assert_eq!(rule("history"), Some("reserved"));
         let wb = Workbook::new();
