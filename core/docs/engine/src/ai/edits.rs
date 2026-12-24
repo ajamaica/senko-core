@@ -288,7 +288,34 @@ fn op(value: &Value, n: usize) -> Result<Op> {
     }
 }
 
+const RUN_PROPS: [&str; 8] = ["bold", "italic", "strike", "underline", "size", "font", "color", "highlight"];
+const PARA_PROPS: [&str; 12] = [
+    "align",
+    "space_before",
+    "space_after",
+    "line_spacing",
+    "indent_left",
+    "indent_right",
+    "indent_first",
+    "shading",
+    "border_bottom",
+    "border_left",
+    "keep_next",
+    "page_break_before",
+];
+const TABLE_PROPS: [&str; 5] = ["columns", "header_row", "header_shading", "stripe_shading", "borders"];
+
+/// D.1: a key of `props` that the op doesn't know is refused, by name, with the keys it takes: a
+/// misspelt property (`fontSize`) must not pass for a change that was made.
+fn known_props(props: &serde_json::Map<String, Value>, n: usize, op: &str, known: &[&str]) -> Result<()> {
+    match props.keys().find(|key| !known.contains(&key.as_str())) {
+        Some(key) => Err(invalid(format!("op {n}: {op} has no props.{key}. It takes: {}", known.join(", ")))),
+        None => Ok(()),
+    }
+}
+
 fn patch(props: &serde_json::Map<String, Value>, n: usize) -> Result<RunPatch> {
+    known_props(props, n, "set_run_props", &RUN_PROPS)?;
     fn field<T>(
         props: &serde_json::Map<String, Value>,
         n: usize,
@@ -385,6 +412,7 @@ fn optional_dimension(
 }
 
 fn para_patch(props: &serde_json::Map<String, Value>, n: usize) -> Result<ParaPatch> {
+    known_props(props, n, "set_para_props", &PARA_PROPS)?;
     let parse_border = |v: &Value| -> Option<Option<Rgb>> {
         if v.as_str() == Some("none") {
             return Some(None);
@@ -408,6 +436,7 @@ fn para_patch(props: &serde_json::Map<String, Value>, n: usize) -> Result<ParaPa
 }
 
 fn table_patch(props: &serde_json::Map<String, Value>, n: usize) -> Result<TablePatch> {
+    known_props(props, n, "set_table_props", &TABLE_PROPS)?;
     let columns = match props.get("columns") {
         None | Some(Value::Null) => None,
         Some(Value::Array(items)) if !items.is_empty() => {

@@ -419,3 +419,35 @@ fn a_nested_item_replaced_stays_at_its_level() {
         "1. Top\n  1. Child, changed\n    - Grandchild, changed\n      - and one below it\n\nA paragraph now\n\n  2. Second child, changed\n2. Second top\n"
     );
 }
+
+/// D.1: a key the op doesn't know in `props` refuses the batch, naming the op and the key.
+#[test]
+fn a_property_the_op_does_not_know_is_refused_by_name() {
+    let mut document = DocsDocument::create().expect("create");
+    document.set_markdown(1, "One\n\n| a |\n|---|\n| 1 |").expect("markdown");
+    let before = ids(&mut document);
+    let cases = [
+        (
+            json!({"op": "set_run_props", "id": before[0], "props": {"bold": true, "fontSize": 14}}),
+            "op 2: set_run_props has no props.fontSize. It takes: bold, italic, strike, underline, size, font, color, highlight",
+        ),
+        (
+            json!({"op": "set_para_props", "id": before[0], "props": {"alignment": "center"}}),
+            "op 2: set_para_props has no props.alignment. It takes: align, space_before, space_after, line_spacing, indent_left, indent_right, indent_first, shading, border_bottom, border_left, keep_next, page_break_before",
+        ),
+        (
+            json!({"op": "set_table_props", "id": before[1], "props": {"widths": [100]}}),
+            "op 2: set_table_props has no props.widths. It takes: columns, header_row, header_shading, stripe_shading, borders",
+        ),
+    ];
+    for (bad, message) in cases {
+        let ops = json!([{"op": "replace", "id": before[0], "markdown": "Changed"}, bad]).to_string();
+        let error = document.agent_edit(2, ops.as_bytes()).expect_err("an unknown property");
+        assert_eq!((error.code, error.message.as_str()), (senko_docs_engine::ErrorCode::InvalidOps, message));
+        assert_eq!(document.revision(), 2);
+        assert_eq!(document.markdown().expect("export"), "One\n\n| **a** |\n| --- |\n| 1 |\n");
+    }
+    // Fields of the op itself that it doesn't know are still ignored.
+    let ops = json!([{"op": "set_run_props", "id": before[0], "props": {"bold": true}, "note": "why"}]).to_string();
+    document.agent_edit(2, ops.as_bytes()).expect("edit");
+}

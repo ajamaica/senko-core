@@ -544,13 +544,14 @@ fn a_batch_is_applied_whole_or_not_at_all() {
     let table = document.document().body.iter().position(|b| b.as_para().is_none()).expect("a table");
 
     // One op that can't be applied stops the whole batch, and the message says which and why.
-    let refused: [(Value, ErrorCode, &str); 11] = [
+    let refused: [(Value, ErrorCode, &str); 12] = [
         (json!({"op": "delete", "id": "999-abcdef"}), ErrorCode::StaleIds, "read"),
         (json!({"op": "set_style", "id": all[1], "style": "NoSuchStyle"}), ErrorCode::UnknownStyle, "Available: Normal"),
         (json!({"op": "frobnicate", "id": all[1]}), ErrorCode::InvalidOps, "op 2"),
         (json!({"op": "replace", "id": all[1]}), ErrorCode::InvalidOps, "markdown"),
         (json!({"op": "replace", "id": all[1], "markdown": ""}), ErrorCode::InvalidOps, "op 2"),
         (json!({"op": "set_run_props", "id": all[1], "props": {"color": "red"}}), ErrorCode::InvalidOps, "color"),
+        (json!({"op": "set_run_props", "id": all[1], "props": {"fontSize": 14}}), ErrorCode::InvalidOps, "no props.fontSize"),
         (json!({"op": "set_para_props", "id": all[1], "props": {"space_before": -4}}), ErrorCode::InvalidOps, "space_before"),
         (json!({"op": "set_list", "id": all[1], "kind": "bullet", "level": 12}), ErrorCode::InvalidOps, "level"),
         (json!({"op": "set_table_props", "id": all[1], "props": {"borders": "all"}}), ErrorCode::InvalidOps, "table"),

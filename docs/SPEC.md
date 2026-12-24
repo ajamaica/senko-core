@@ -309,7 +309,7 @@ Pinned by `wordcraft/ai/read/<fixture>.md` for every fixture.
 
 1. **The ops file** is `{"ops": [...]}` or a bare array:
    - It holds 1 to 200 ops. Each op is an object with an `op` field.
-   - Unknown fields are ignored. A wrong type or a missing required field is `invalid_ops`, naming the op by its 1-based number.
+   - Unknown fields of an op are ignored. A key of `props` that the op doesn't take is `invalid_ops`, naming the op, the key and the keys the op takes (`op 2: set_run_props has no props.fontSize. It takes: bold, italic, …`): a misspelt property is never reported as a change. A wrong type or a missing required field is `invalid_ops`, naming the op by its 1-based number.
 2. **The ops:**
    - `{"op":"insert_after","id":ID|"start","markdown":S}`
    - `{"op":"replace","id":ID,"markdown":S}`
