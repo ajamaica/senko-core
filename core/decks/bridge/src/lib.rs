@@ -492,28 +492,40 @@ fn dispatch(
     Ok((id, owner.deck.revision(), output))
 }
 
+/// A batch is all or nothing, and its caller gets one message back. That message says which edit stopped the batch.
 fn apply_ops(draft: &mut Deck, ops: &[Value]) -> std::result::Result<(), String> {
-    for op in ops {
-        let expected = draft.revision();
-        match op.get("kind").and_then(Value::as_str).unwrap_or("command") {
-            "command" => {
-                draft.execute(op["id"].as_str().ok_or("Missing command.")?, op.get("params").unwrap_or(&json!({})), expected)?;
+    for (index, op) in ops.iter().enumerate() {
+        apply_op(draft, op).map_err(|message| {
+            if ops.len() == 1 {
+                return message;
             }
-            "pointer" => {
-                draft.pointer(serde_json::from_value(op["event"].clone()).map_err(|e| e.to_string())?, expected)?;
-            }
-            "ink" => draft.ink(op["points"].as_array().ok_or("Missing ink points.")?, expected)?,
-            "tool" => {
-                let tool = serde_json::from_value(op["tool"].clone()).map_err(|e| e.to_string())?;
-                if op["resume"] == true {
-                    draft.resume_tool(tool, expected)?;
-                } else {
-                    draft.set_tool(tool, expected)?;
-                }
-            }
-            "finish" => draft.finish_path(op["closed"].as_bool().unwrap_or(false), op["cancel"].as_bool().unwrap_or(false), expected)?,
-            _ => return Err("Unknown presentation edit kind.".into()),
+            let name = op.get("id").and_then(Value::as_str).or_else(|| op.get("kind").and_then(Value::as_str)).unwrap_or("edit");
+            format!("Edit {} of {} (`{name}`) failed, so none of them were applied: {message}", index + 1, ops.len())
+        })?;
+    }
+    Ok(())
+}
+
+fn apply_op(draft: &mut Deck, op: &Value) -> std::result::Result<(), String> {
+    let expected = draft.revision();
+    match op.get("kind").and_then(Value::as_str).unwrap_or("command") {
+        "command" => {
+            draft.execute(op["id"].as_str().ok_or("Missing command.")?, op.get("params").unwrap_or(&json!({})), expected)?;
         }
+        "pointer" => {
+            draft.pointer(serde_json::from_value(op["event"].clone()).map_err(|e| e.to_string())?, expected)?;
+        }
+        "ink" => draft.ink(op["points"].as_array().ok_or("Missing ink points.")?, expected)?,
+        "tool" => {
+            let tool = serde_json::from_value(op["tool"].clone()).map_err(|e| e.to_string())?;
+            if op["resume"] == true {
+                draft.resume_tool(tool, expected)?;
+            } else {
+                draft.set_tool(tool, expected)?;
+            }
+        }
+        "finish" => draft.finish_path(op["closed"].as_bool().unwrap_or(false), op["cancel"].as_bool().unwrap_or(false), expected)?,
+        _ => return Err("Unknown presentation edit kind.".into()),
     }
     Ok(())
 }
@@ -592,6 +604,23 @@ mod tests {
         assert_ne!(call(5, id, revision, ops).0, 0);
         assert_eq!(call(10, id, revision, b"").3, before);
         assert_ne!(call(6, id, revision, b"").0, 0);
+        call(12, id, 0, b"");
+    }
+    #[test]
+    fn a_failed_batch_names_the_edit_that_stopped_it() {
+        let (_, id, revision, _) = call(1, 0, 0, b"{}");
+        let ops = br##"[{"id":"slide.notes","params":{"text":"One"}},{"id":"slide.new","params":{"layout":"blank"}},{"id":"shape.fill","params":{"id":999999,"color":"#FF0000"}},{"id":"slide.notes","params":{"text":"Four"}}]"##;
+        let failed = call(5, id, revision, ops);
+        assert_eq!(failed.0, 1);
+        assert_eq!(
+            String::from_utf8(failed.3).unwrap(),
+            "Edit 3 of 4 (`shape.fill`) failed, so none of them were applied: There is no object 999999 on this slide. Inspect the slide for the ids of its objects."
+        );
+        let alone = call(5, id, revision, br##"[{"id":"shape.fill","params":{"id":999999,"color":"#FF0000"}}]"##);
+        assert_eq!(
+            String::from_utf8(alone.3).unwrap(),
+            "There is no object 999999 on this slide. Inspect the slide for the ids of its objects."
+        );
         call(12, id, 0, b"");
     }
     #[test]

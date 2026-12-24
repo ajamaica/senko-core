@@ -1,0 +1,213 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Wed, 23 Dec 2026 21:02:38 -0600
+Subject: [PATCH 13/13] engine: rule formulas follow structural edits and sheet
+ renames
+
+What: inserting or deleting rows, columns or cells, moving columns, and renaming a sheet now
+adjust the formulas of conditional formats (`cellIs` values, `expression` formulas, and the
+formula thresholds of colour scales, data bars and icon sets) and of data validations (both
+formulas), on every sheet, the way cell formulas, names and chart series already adjust. A
+literal validation list and text that does not parse are left as they are, and a formula the
+edit does not touch keeps its text.
+
+Why: `shift_sheet_features` moved the ranges of these rules but `rewrite` and `sheet.rename`
+never touched their formulas. After a column was inserted before the data, a rule on
+`C2:C5` with `$C2>$F$1` sat on `D2:D5` and still read column C and `$F$1`, so it highlighted by
+the wrong cells, without an error; a validation bound or list source pointed at the old place;
+and a rule reading another sheet kept that sheet's old name after a rename and stopped
+matching. The saved file carried the same wrong formulas into Excel. Test: rules and
+validations of each kind are checked after a column insert, a row insert, a rename, a delete
+(`#REF!`) and four undos, and the moved rules still highlight and validate by the moved cells.
+
+Senko patch set over GridCraft fb3737aa. License: MIT OR Apache-2.0, as GridCraft.
+---
+ crates/engine/src/cmd/sheet.rs |  54 +++++++++++++++++
+ crates/engine/src/tests.rs     | 105 +++++++++++++++++++++++++++++++++
+ 2 files changed, 159 insertions(+)
+
+diff --git a/crates/engine/src/cmd/sheet.rs b/crates/engine/src/cmd/sheet.rs
+index c9297b1f..cc52563c 100644
+--- a/crates/engine/src/cmd/sheet.rs
++++ b/crates/engine/src/cmd/sheet.rs
+@@ -254,6 +254,59 @@ fn rewrite(wb: &mut gridcraft_model::Workbook, target: &str, e: &Edit) {
+         for sp in sh.sparklines.iter_mut() {
+             sp.source = fix(&sp.source);
+         }
++        rewrite_rule_formulas(sh, |expr| gridcraft_formula::adjust::adjust(expr, &host, target, e));
++    }
++}
++
++/// Applies a reference change to the formulas of a sheet's conditional formats and data
++/// validations. They are written as seen from the first cell of their range, which the edit moves
++/// like any other cell, so they adjust as a cell formula there does. Text that isn't a formula (a
++/// literal validation list, a rule that doesn't parse) and a formula the change leaves alone keep
++/// their text exactly.
++fn rewrite_rule_formulas(sh: &mut Sheet, change: impl Fn(gridcraft_formula::Expr) -> gridcraft_formula::Expr) {
++    use gridcraft_model::{CfRule, CfValueKind, ValidationKind};
++    let fix = |text: &mut String| {
++        let (mark, body) = match text.strip_prefix('=') {
++            Some(body) => ("=", body),
++            None => ("", text.as_str()),
++        };
++        let Ok(expr) = gridcraft_formula::parse(body) else { return };
++        let before = gridcraft_formula::print(&expr);
++        let after = gridcraft_formula::print(&change(expr));
++        if after != before {
++            *text = format!("{mark}{after}");
++        }
++    };
++    let fix_value = |v: &mut CfValueKind| {
++        if let CfValueKind::Formula(f) = v {
++            fix(f);
++        }
++    };
++    for cf in sh.cond_formats.iter_mut() {
++        match &mut cf.rule {
++            CfRule::CellIs { a, b, .. } => {
++                fix(a);
++                if let Some(b) = b {
++                    fix(b);
++                }
++            }
++            CfRule::Expression { formula, .. } => fix(formula),
++            CfRule::ColorScale { stops } => stops.iter_mut().for_each(|(v, _)| fix_value(v)),
++            CfRule::DataBar { min, max, .. } => {
++                fix_value(min);
++                fix_value(max);
++            }
++            CfRule::IconSet { thresholds, .. } => thresholds.iter_mut().for_each(fix_value),
++            _ => {}
++        }
++    }
++    for dv in sh.validations.iter_mut() {
++        if !(dv.kind == ValidationKind::List && super::data::literal_list(&dv.f1)) {
++            fix(&mut dv.f1);
++        }
++        if let Some(f2) = dv.f2.as_mut() {
++            fix(f2);
++        }
+     }
+ }
+ 
+@@ -777,6 +830,7 @@ fn rename_sheet(s: &mut Session, p: &Json) -> Result<Json> {
+                     ch.pivot = Some(crate::pivot::chart_link(&name, &pivot));
+                 }
+             }
++            rewrite_rule_formulas(sh, |expr| gridcraft_formula::adjust::rename_sheet(expr, &old, &name));
+         }
+         for n in cx.wb.names.iter_mut() {
+             if let Ok(e) = gridcraft_formula::parse(&n.formula) {
+diff --git a/crates/engine/src/tests.rs b/crates/engine/src/tests.rs
+index 54fb905a..fa45b81f 100644
+--- a/crates/engine/src/tests.rs
++++ b/crates/engine/src/tests.rs
+@@ -2490,3 +2490,108 @@ fn a_typed_validation_list_is_still_a_list_after_a_save() {
+     assert!(crate::cmd::data::check_validation(&reopened, 0, gridcraft_core::CellRef::new(0, 0), "Coffee").is_none());
+     assert!(crate::cmd::data::check_validation(&reopened, 0, gridcraft_core::CellRef::new(0, 0), "Milk").is_some());
+ }
++
++#[test]
++fn rule_formulas_follow_structural_edits_and_sheet_renames() {
++    use gridcraft_model::{CfRule, CfValueKind};
++    let mut s = s();
++    s.execute("range.setValues", json!({"range": "C2", "values": [[10], [60], [70], [20]]})).unwrap();
++    s.execute("range.setValues", json!({"range": "F1", "values": [[50], [100]]})).unwrap();
++    let cf = |rule: serde_json::Value| json!({"range": "C2:C5", "rule": rule});
++    s.execute("home.conditionalFormat", cf(json!({"type": "expression", "formula": "=$C2>$F$1", "preset": "redText"}))).unwrap();
++    s.execute(
++        "home.conditionalFormat",
++        cf(json!({"type": "cellIs", "operator": "between", "value": "=$F$1", "value2": "=$F$2", "preset": "redText"})),
++    )
++    .unwrap();
++    s.execute("home.conditionalFormat", cf(json!({"type": "cellIs", "operator": "equal", "value": "C2", "preset": "redText"}))).unwrap();
++    s.execute(
++        "home.conditionalFormat",
++        cf(json!({"type": "dataBar", "color": "#638EC6", "min": {"type": "formula", "value": "$F$1"}, "max": {"type": "formula", "value": "$F$2"}})),
++    )
++    .unwrap();
++    s.execute("data.validation", json!({"range": "C2:C5", "type": "whole", "operator": "between", "formula1": "=$F$1", "formula2": "=$F$2"}))
++        .unwrap();
++    s.execute("data.validation", json!({"range": "D2:D5", "type": "list", "formula1": "$F$1:$F$2"})).unwrap();
++    s.execute("data.validation", json!({"range": "E2:E5", "type": "list", "formula1": "C2,F1"})).unwrap();
++    s.execute("home.insertSheet", json!({"name": "Other"})).unwrap();
++    s.execute("home.conditionalFormat", json!({"range": "A1:A3", "rule": {"type": "expression", "formula": "=A1>Sheet1!$F$1", "preset": "redText"}}))
++        .unwrap();
++    s.execute("data.validation", json!({"range": "B1", "type": "custom", "formula1": "=B1<=Sheet1!$F$2"})).unwrap();
++
++    let rules = |s: &Session| -> Vec<String> {
++        let wb = &s.doc().unwrap().wb;
++        let mut out = Vec::new();
++        for sh in wb.sheets.iter() {
++            for cf in &sh.cond_formats {
++                let range = cf.ranges[0].a1();
++                match &cf.rule {
++                    CfRule::Expression { formula, .. } => out.push(format!("{range} {formula}")),
++                    CfRule::CellIs { a, b, .. } => out.push(format!("{range} {a} {}", b.as_deref().unwrap_or("-"))),
++                    CfRule::DataBar { min: CfValueKind::Formula(a), max: CfValueKind::Formula(b), .. } => out.push(format!("{range} {a} {b}")),
++                    other => out.push(format!("{range} {other:?}")),
++                }
++            }
++            for dv in &sh.validations {
++                out.push(format!("{} {} {}", dv.ranges[0].a1(), dv.f1, dv.f2.as_deref().unwrap_or("-")));
++            }
++        }
++        out
++    };
++    // Rules are listed newest first.
++    let start = rules(&s);
++    assert_eq!(
++        start,
++        [
++            "C2:C5 $F$1 $F$2",
++            "C2:C5 \"C2\" -",
++            "C2:C5 $F$1 $F$2",
++            "C2:C5 $C2>$F$1",
++            "C2:C5 $F$1 $F$2",
++            "D2:D5 $F$1:$F$2 -",
++            "E2:E5 \"C2,F1\" -",
++            "A1:A3 A1>Sheet1!$F$1",
++            "B1 B1<=Sheet1!$F$2 -",
++        ]
++    );
++
++    // A column before the data and a row above it: every reference moves with its cell, on the
++    // edited sheet and from the other one. Text that only looks like a reference stays.
++    s.execute("home.insertColumns", json!({"sheet": "Sheet1", "cols": "B:B"})).unwrap();
++    s.execute("home.insertRows", json!({"sheet": "Sheet1", "rows": "1:1"})).unwrap();
++    assert_eq!(
++        rules(&s),
++        [
++            "D3:D6 $G$2 $G$3",
++            "D3:D6 \"C2\" -",
++            "D3:D6 $G$2 $G$3",
++            "D3:D6 $D3>$G$2",
++            "D3:D6 $G$2 $G$3",
++            "E3:E6 $G$2:$G$3 -",
++            "F3:F6 \"C2,F1\" -",
++            "A1:A3 A1>Sheet1!$G$2",
++            "B1 B1<=Sheet1!$G$3 -",
++        ]
++    );
++    // The rules still read the cells they were written for: 60 and 70 are over the 50 that moved.
++    let wb = &s.doc().unwrap().wb;
++    let mut eval = crate::cf::CfCache::new();
++    let lit =
++        |eval: &mut crate::cf::CfCache, a1: &str| eval.look(wb, 0, gridcraft_core::CellRef::parse(a1).unwrap()).is_some_and(|l| l.style.is_some());
++    assert!(!lit(&mut eval, "D3") && lit(&mut eval, "D4") && lit(&mut eval, "D5") && !lit(&mut eval, "D6"));
++    assert!(crate::cmd::data::check_validation(wb, 0, gridcraft_core::CellRef::parse("D3").unwrap(), "75").is_none());
++    assert!(crate::cmd::data::check_validation(wb, 0, gridcraft_core::CellRef::parse("D3").unwrap(), "5").is_some());
++
++    // Renaming the sheet the other sheet's rules read renames it in them.
++    s.execute("sheet.rename", json!({"sheet": "Sheet1", "name": "Q1 Data"})).unwrap();
++    let renamed = rules(&s);
++    assert_eq!(&renamed[7..], ["A1:A3 A1>'Q1 Data'!$G$2", "B1 B1<='Q1 Data'!$G$3 -"]);
++
++    // Deleting the cell a rule reads leaves #REF!, as in a cell formula.
++    s.execute("home.deleteColumns", json!({"sheet": "Q1 Data", "cols": "G:G"})).unwrap();
++    assert_eq!(rules(&s)[3], "D3:D6 $D3>#REF!");
++    for _ in 0..4 {
++        s.execute("edit.undo", json!({})).unwrap();
++    }
++    assert_eq!(rules(&s), start);
++}

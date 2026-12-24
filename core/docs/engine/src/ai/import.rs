@@ -1,6 +1,6 @@
 //! Markdown import: the dialect the model writes (SPEC "Agent tool and Draft with Senko" E), into
-//! WordCraft blocks. Works on code points. Linear in the input: every `]` and `)` search, every
-//! code span's closing run and every closer's opener is found without rescanning.
+//! WordCraft blocks. Works on code points. Linear in the input: every `]` search, every `(`'s
+//! closing `)`, every code span's closing run and every closer's opener is found without rescanning.
 use std::collections::{BTreeSet, HashMap};
 use std::rc::Rc;
 
@@ -11,6 +11,12 @@ use wordcraft_doc::{Align, Block, CharProps, Paragraph, Rgb, Table};
 pub const CODE_FONT: &str = "Courier New";
 pub const CODE_SHADING: Rgb = Rgb(0xF3, 0xF4, 0xF6);
 pub const CODE_BLOCK_SHADING: Rgb = Rgb(0xF5, 0xF5, 0xF5);
+/// The space after the last line of a code block, points; its other lines have none.
+pub const CODE_SPACE_AFTER: f32 = 6.0;
+/// The left indent of a quote in a quote, points, for each level past the first.
+pub const NESTED_QUOTE_INDENT: f32 = 24.0;
+/// How deep quotes nest: deeper ones stay at this level.
+pub const MAX_QUOTE_DEPTH: usize = 9;
 pub const TABLE_HEADER_SHADING: Rgb = Rgb(0xF0, 0xF4, 0xF8);
 pub const MAX_TABLE_ROWS: usize = 200;
 pub const MAX_TABLE_COLUMNS: usize = 10;
@@ -84,7 +90,7 @@ pub fn allocate_in(numbering: &mut wordcraft_doc::numbering::Numbering, req: Lis
 pub fn starts_with_list_kind(markdown: &str) -> Option<ListKind> {
     let lines = lines(markdown);
     let first = lines.iter().find(|l| !l.iter().all(|c| is_space(*c)))?;
-    if up_to_3_spaces(first).and_then(|s| fence_opener(s, first.len() - s.len())).is_some()
+    if fence_at(first).is_some()
         || up_to_3_spaces(first).and_then(heading_text).is_some()
         || is_page_break(first)
         || up_to_3_spaces(first).is_some_and(|s| s.first() == Some(&'>'))
@@ -95,8 +101,16 @@ pub fn starts_with_list_kind(markdown: &str) -> Option<ListKind> {
 }
 
 pub fn blocks(markdown: &str, target: &Target, allocate: &mut Allocate<'_>) -> Vec<Block> {
+    blocks_at_level(markdown, target, 0, allocate)
+}
+
+/// [`blocks`], with its list items `base_level` levels deeper: the Markdown that replaces a
+/// nested list item (D.2), whose first item stays at that item's level.
+pub fn blocks_at_level(markdown: &str, target: &Target, base_level: u8, allocate: &mut Allocate<'_>) -> Vec<Block> {
     let mut parser = BlockParser::new(target);
-    parser.parse(&lines(markdown), allocate);
+    parser.base_level = base_level as usize;
+    let (lines, hard_breaks) = source_lines(markdown);
+    parser.parse(&lines, &hard_breaks, allocate);
     parser.blocks
 }
 
@@ -135,6 +149,12 @@ fn is_xml_char(c: char) -> bool {
 /// Rule 1: BOM dropped, characters XML 1.0 forbids dropped, CRLF and CR to LF, trailing spaces
 /// trimmed.
 pub fn lines(markdown: &str) -> Vec<Vec<char>> {
+    source_lines(markdown).0
+}
+
+/// The lines of rule 1, and for each whether it ended with a hard break: text, then two or more
+/// spaces.
+fn source_lines(markdown: &str) -> (Vec<Vec<char>>, Vec<bool>) {
     let mut chars: Vec<char> = markdown.chars().collect();
     if chars.first() == Some(&'\u{FEFF}') {
         chars.remove(0);
@@ -156,12 +176,33 @@ pub fn lines(markdown: &str) -> Vec<Vec<char>> {
         i += 1;
     }
     out.push(current);
+    let mut hard_breaks = Vec::with_capacity(out.len());
     for line in &mut out {
+        let length = line.len();
         while line.last() == Some(&' ') {
             line.pop();
         }
+        hard_breaks.push(!line.is_empty() && length - line.len() >= 2);
     }
-    out
+    (out, hard_breaks)
+}
+
+/// Adds the next line of a paragraph, a quote or a list item. After a hard break (the line before
+/// ended with two or more spaces, or with a backslash that isn't escaped itself) it starts a new
+/// line of the same paragraph, as U+2028; otherwise the lines join with a space.
+fn push_line(parts: &mut Vec<Vec<char>>, text: Vec<char>, after_spaces: bool) {
+    let Some(last) = parts.last_mut() else {
+        parts.push(text);
+        return;
+    };
+    if last.iter().rev().take_while(|c| **c == '\\').count() % 2 == 1 {
+        last.pop();
+    } else if !after_spaces {
+        parts.push(text);
+        return;
+    }
+    last.push('\u{2028}');
+    last.extend(text);
 }
 
 fn is_space(c: char) -> bool {
@@ -218,6 +259,8 @@ struct ListItem<'a> {
     start: Option<u32>,
     /// Task list checkbox (`- [ ]` / `- [x]`) when `kind == ListKind::Bullet`.
     task: Option<bool>,
+    /// The item is in a block quote (`> - item`).
+    quote: bool,
     text: &'a [char],
 }
 
@@ -257,13 +300,19 @@ fn list_item(line: &[char]) -> Option<ListItem<'_>> {
             _ => {}
         }
     }
-    Some(ListItem { kind, indent, content_indent: indent + marker + indent_width(after), start, task, text })
+    Some(ListItem { kind, indent, content_indent: indent + marker + indent_width(after), start, task, quote: false, text })
 }
 
 fn is_page_break(line: &[char]) -> bool {
     let Some(s) = up_to_3_spaces(line) else { return false };
     let marks: Vec<char> = s.iter().copied().filter(|c| !is_space(*c)).collect();
     marks.len() >= 3 && matches!(marks[0], '-' | '*' | '_') && marks.iter().all(|c| *c == marks[0])
+}
+
+/// The underline of a setext heading: three or more `=` and nothing else, after up to 3 spaces.
+/// (A line of `-` is a page break, never an underline.)
+fn is_heading_underline(line: &[char]) -> bool {
+    up_to_3_spaces(line).is_some_and(|s| s.len() >= 3 && s.iter().all(|c| *c == '='))
 }
 
 fn is_table_row(line: &[char]) -> bool {
@@ -273,6 +322,16 @@ fn is_table_row(line: &[char]) -> bool {
 /// Only `|`, `-`, `:` and spaces, with at least one `|` and one `-`.
 fn is_table_separator(line: &[char]) -> bool {
     line.contains(&'|') && line.contains(&'-') && line.iter().all(|c| matches!(c, '|' | '-' | ':') || is_space(*c))
+}
+
+fn has_unescaped_pipe(line: &[char]) -> bool {
+    line.iter().enumerate().any(|(i, c)| *c == '|' && !(i > 0 && line[i - 1] == '\\'))
+}
+
+/// A table's header row written without its outer pipes (`Name | Value`): it has a pipe, and the
+/// separator line under it has as many cells.
+fn is_bare_table_header(line: &[char], next: &[char]) -> bool {
+    has_unescaped_pipe(line) && is_table_separator(next) && table_cells(line).len() == table_cells(next).len()
 }
 
 /// Column alignments parsed from a GFM separator row (`:---`, `:---:`, `---:`).
@@ -292,7 +351,7 @@ fn table_alignments(line: &[char]) -> Vec<Option<Align>> {
         .collect()
 }
 
-/// Cells split on unescaped `|`, outer pipes dropped, each trimmed.
+/// Cells split on unescaped `|`, outer pipes dropped, each trimmed; `\|` is the cell's `|`.
 fn table_cells(line: &[char]) -> Vec<Vec<char>> {
     let mut s: &[char] = trimmed_leading(line);
     if s.first() == Some(&'|') {
@@ -306,6 +365,8 @@ fn table_cells(line: &[char]) -> Vec<Vec<char>> {
     for (i, c) in s.iter().enumerate() {
         if *c == '|' && !(i > 0 && s[i - 1] == '\\') {
             cells.push(std::mem::take(&mut current));
+        } else if *c == '\\' && s.get(i + 1) == Some(&'|') {
+            // `\|` is a pipe in the cell, in a code span too, where a backslash is no escape.
         } else {
             current.push(*c);
         }
@@ -326,7 +387,8 @@ struct OpenList {
 enum Pending<'a> {
     None,
     Paragraph(Vec<Vec<char>>),
-    Quote(Vec<Vec<char>>),
+    /// A quote's lines, and how deep it is nested (1 for `> text`).
+    Quote(Vec<Vec<char>>, usize),
     Item(ListItem<'a>, Vec<Vec<char>>),
     /// A loose item's continuation paragraph (E.5).
     Loose(Vec<Vec<char>>),
@@ -361,6 +423,10 @@ struct BlockParser<'t> {
     item_text_indent: Option<usize>,
     /// A blank line was seen since the last item or loose paragraph started.
     blank_since_item: bool,
+    /// The open lists are those of a block quote: its items and the ones outside never share one.
+    quoted_lists: bool,
+    /// The level of an item with no indent: 0, or the level of the list item being replaced.
+    base_level: usize,
 }
 
 impl<'t> BlockParser<'t> {
@@ -372,6 +438,8 @@ impl<'t> BlockParser<'t> {
             indent_stack: Vec::new(),
             item_text_indent: None,
             blank_since_item: false,
+            quoted_lists: false,
+            base_level: 0,
         }
     }
 
@@ -379,19 +447,25 @@ impl<'t> BlockParser<'t> {
         self.target.styles.contains(id).then_some(id)
     }
 
-    fn parse(&mut self, lines: &[Vec<char>], allocate: &mut Allocate<'_>) {
+    fn parse(&mut self, lines: &[Vec<char>], hard_breaks: &[bool], allocate: &mut Allocate<'_>) {
         let mut pending = Pending::None;
         let mut i = 0;
         while i < lines.len() {
             let line = &lines[i][..];
-            if let Some(fence) = up_to_3_spaces(line).and_then(|s| fence_opener(s, line.len() - s.len())) {
+            let after_spaces = i > 0 && hard_breaks[i - 1];
+            if let Some(fence) = fence_at(line) {
                 self.flush(&mut pending, allocate);
-                self.close_lists();
+                // A fence indented as far as the last item's text is that item's: its lists stay
+                // open, so the next item goes on with its number.
+                let in_item = self.item_text_indent.is_some_and(|indent| indent_width(line) >= indent);
+                if !in_item {
+                    self.close_lists();
+                }
                 i += 1;
                 let mut code_lines: Vec<&[char]> = Vec::new();
                 while i < lines.len() && !is_fence_close(&lines[i], &fence) {
                     let content = &lines[i][..];
-                    let strip = fence.indent.min(content.iter().take_while(|c| **c == ' ').count());
+                    let strip = fence.indent.min(content.iter().take_while(|c| is_space(**c)).count());
                     code_lines.push(&content[strip..]);
                     i += 1;
                 }
@@ -405,62 +479,79 @@ impl<'t> BlockParser<'t> {
                     };
                     p.props.indent_left = Some(12.0);
                     p.props.shading = Some(CODE_BLOCK_SHADING);
-                    p.props.space_after = Some(if idx + 1 == total { 6.0 } else { 0.0 });
-                    self.append_block(Block::Para(p));
+                    p.props.space_after = Some(if idx + 1 == total { CODE_SPACE_AFTER } else { 0.0 });
+                    self.blocks.push(Block::Para(p));
                 }
                 i += 1;
                 continue;
             }
             if let Some((level, raw)) = up_to_3_spaces(line).and_then(heading_text) {
                 self.flush(&mut pending, allocate);
-                let style = match level {
-                    1 => "Heading1",
-                    2 => "Heading2",
-                    _ => "Heading3",
-                };
-                let mut runs = inline_parse(raw, &CharProps::default(), self.target.hyperlink_style);
-                let defined = self.style(style);
-                if defined.is_none() {
-                    runs.iter_mut().for_each(|(_, props)| props.bold = Some(true));
+                self.append_heading(level, raw);
+            } else if is_heading_underline(line) && matches!(pending, Pending::Paragraph(_)) {
+                // A setext heading: the paragraph above a line of `=` is a level 1 heading.
+                if let Pending::Paragraph(parts) = std::mem::replace(&mut pending, Pending::None) {
+                    self.append_heading(1, &parts.join(&' '));
                 }
-                self.append_block(Block::Para(paragraph(defined, runs)));
             } else if is_page_break(line) {
                 self.flush(&mut pending, allocate);
                 self.append_block(Block::Para(paragraph(None, vec![(PAGE_BREAK.to_string(), CharProps::default())])));
             } else if let Some(s) = up_to_3_spaces(line).filter(|s| s.first() == Some(&'>')) {
-                let mut text = &s[1..];
-                if text.first() == Some(&' ') {
-                    text = &text[1..];
-                }
-                let text = trimmed_leading(text);
-                if let Pending::Quote(parts) = &mut pending {
-                    if text.is_empty() {
-                        self.flush(&mut pending, allocate);
-                    } else {
-                        parts.push(text.to_vec());
+                // Every `>` (each with the space after it) is one level of quote; what follows
+                // the last is the quote's text, or a list item of the quote.
+                let mut text = s;
+                let mut depth = 0;
+                while let Some(inner) = up_to_3_spaces(text).filter(|inner| inner.first() == Some(&'>')) {
+                    text = &inner[1..];
+                    if text.first() == Some(&' ') {
+                        text = &text[1..];
                     }
+                    depth += 1;
+                }
+                let depth = depth.min(MAX_QUOTE_DEPTH);
+                let words = trimmed_leading(text);
+                if words.is_empty() {
+                    self.flush(&mut pending, allocate);
+                } else if let Some(mut item) = list_item(text) {
+                    self.flush(&mut pending, allocate);
+                    if !self.quoted_lists {
+                        self.close_lists();
+                    }
+                    self.quoted_lists = true;
+                    item.quote = true;
+                    pending = Pending::Item(item, vec![item.text.to_vec()]);
+                } else if let Pending::Quote(parts, open) = &mut pending
+                    && *open == depth
+                {
+                    push_line(parts, words.to_vec(), after_spaces);
                 } else {
                     self.flush(&mut pending, allocate);
-                    if !text.is_empty() {
-                        pending = Pending::Quote(vec![text.to_vec()]);
-                    }
+                    pending = Pending::Quote(vec![words.to_vec()], depth);
                 }
             } else if let Some(item) = list_item(line) {
                 self.flush(&mut pending, allocate);
+                if self.quoted_lists {
+                    self.close_lists();
+                }
                 pending = Pending::Item(item, vec![item.text.to_vec()]);
                 self.item_text_indent = Some(item.content_indent);
                 self.blank_since_item = false;
             } else if matches!(&pending, Pending::Item(item, _) if !line.iter().all(|c| is_space(*c)) && indent_width(line) >= item.content_indent)
             {
                 if let Pending::Item(_, parts) = &mut pending {
-                    parts.push(trimmed_leading(line).to_vec());
+                    push_line(parts, trimmed_leading(line).to_vec(), after_spaces);
                 }
-            } else if is_table_row(line) && lines.get(i + 1).is_some_and(|next| is_table_separator(next)) {
+            } else if lines
+                .get(i + 1)
+                .is_some_and(|next| is_table_row(line) && is_table_separator(next) || is_bare_table_header(line, next))
+            {
                 self.flush(&mut pending, allocate);
+                // A table written without its outer pipes goes on while its lines have a pipe.
+                let bare = !is_table_row(line);
                 let alignments = table_alignments(&lines[i + 1]);
                 let mut rows = vec![table_cells(line)];
                 i += 2;
-                while i < lines.len() && is_table_row(&lines[i]) {
+                while i < lines.len() && (is_table_row(&lines[i]) || bare && has_unescaped_pipe(&lines[i])) {
                     rows.push(table_cells(&lines[i]));
                     i += 1;
                 }
@@ -472,7 +563,7 @@ impl<'t> BlockParser<'t> {
             } else {
                 let text = trimmed_leading(line).to_vec();
                 match &mut pending {
-                    Pending::Paragraph(parts) | Pending::Loose(parts) => parts.push(text),
+                    Pending::Paragraph(parts) | Pending::Loose(parts) => push_line(parts, text, after_spaces),
                     _ => {
                         self.flush(&mut pending, allocate);
                         if self.blank_since_item && self.item_text_indent.is_some_and(|indent| indent_width(line) >= indent) {
@@ -489,6 +580,20 @@ impl<'t> BlockParser<'t> {
         self.flush(&mut pending, allocate);
     }
 
+    fn append_heading(&mut self, level: usize, text: &[char]) {
+        let style = match level {
+            1 => "Heading1",
+            2 => "Heading2",
+            _ => "Heading3",
+        };
+        let mut runs = inline_parse(text, &CharProps::default(), self.target.hyperlink_style);
+        let defined = self.style(style);
+        if defined.is_none() {
+            runs.iter_mut().for_each(|(_, props)| props.bold = Some(true));
+        }
+        self.append_block(Block::Para(paragraph(defined, runs)));
+    }
+
     fn flush(&mut self, pending: &mut Pending<'_>, allocate: &mut Allocate<'_>) {
         match std::mem::replace(pending, Pending::None) {
             Pending::None => {}
@@ -496,10 +601,13 @@ impl<'t> BlockParser<'t> {
                 let runs = inline_parse(&parts.join(&' '), &CharProps::default(), self.target.hyperlink_style);
                 self.append_block(Block::Para(paragraph(None, runs)));
             }
-            Pending::Quote(parts) => {
+            Pending::Quote(parts, depth) => {
                 let runs = inline_parse(&parts.join(&' '), &CharProps::default(), self.target.hyperlink_style);
-                let style = self.style("Quote");
-                self.append_block(Block::Para(paragraph(style, runs)));
+                let mut p = paragraph(self.style("Quote"), runs);
+                if depth > 1 {
+                    p.props.indent_left = Some(NESTED_QUOTE_INDENT * (depth - 1) as f32);
+                }
+                self.append_block(Block::Para(p));
             }
             Pending::Item(item, parts) => self.append_item(&item, &parts.join(&' '), allocate),
             Pending::Loose(parts) => {
@@ -514,21 +622,13 @@ impl<'t> BlockParser<'t> {
     /// Rule 5: nesting follows the observed indent stack (2-space, 3-space, 4-space or tab all
     /// step one level at a time). Same-kind nested items share their ancestor's multilevel list id.
     fn append_item(&mut self, item: &ListItem<'_>, text: &[char], allocate: &mut Allocate<'_>) {
-        let level = if self.indent_stack.is_empty() {
+        while self.indent_stack.len() > 1 && self.indent_stack.last().is_some_and(|open| *open > item.indent) {
+            self.indent_stack.pop();
+        }
+        if self.indent_stack.last().is_none_or(|open| *open < item.indent) {
             self.indent_stack.push(item.indent);
-            0
-        } else if item.indent > *self.indent_stack.last().unwrap() {
-            self.indent_stack.push(item.indent);
-            (self.indent_stack.len() - 1).min(8)
-        } else {
-            while self.indent_stack.len() > 1 && *self.indent_stack.last().unwrap() > item.indent {
-                self.indent_stack.pop();
-            }
-            if *self.indent_stack.last().unwrap() < item.indent {
-                self.indent_stack.push(item.indent);
-            }
-            (self.indent_stack.len() - 1).min(8)
-        };
+        }
+        let level = (self.base_level + self.indent_stack.len() - 1).min(8);
         for deeper in self.open.iter_mut().skip(level + 1) {
             *deeper = None;
         }
@@ -559,7 +659,9 @@ impl<'t> BlockParser<'t> {
             self.blocks.push(Block::Para(paragraph(None, runs)));
             return;
         };
-        let mut p = paragraph(self.style("ListParagraph"), inline_parse(&body_chars, &CharProps::default(), self.target.hyperlink_style));
+        // A quote's item is in the quote's style, so it reads and exports as part of the quote.
+        let style = if item.quote { self.style("Quote").or(self.style("ListParagraph")) } else { self.style("ListParagraph") };
+        let mut p = paragraph(style, inline_parse(&body_chars, &CharProps::default(), self.target.hyperlink_style));
         p.props.numbering = Some(NumRef { num, level: level as u8 });
         self.blocks.push(Block::Para(p));
     }
@@ -568,6 +670,7 @@ impl<'t> BlockParser<'t> {
         self.open = [None; 9];
         self.indent_stack.clear();
         self.item_text_indent = None;
+        self.quoted_lists = false;
     }
 
     /// Any block other than a list item closes every open list.
@@ -599,6 +702,11 @@ impl<'t> BlockParser<'t> {
             table.props.style = None;
             let line = Border::single(0.5);
             table.props.borders = Some(Borders { between: Some(line), inside_v: Some(line), ..Borders::all(line) });
+        }
+        // `Table::new` divides the width evenly; a `.docx` holds whole twips.
+        table.grid.iter_mut().for_each(|w| *w = super::on_twips(*w));
+        for cell in table.rows.iter_mut().flat_map(|r| &mut r.cells) {
+            cell.props.width = cell.props.width.map(super::on_twips);
         }
         let template = table.rows[0].clone();
         table.rows = rows
@@ -643,8 +751,16 @@ fn fence_opener(s: &[char], indent: usize) -> Option<Fence> {
     (count >= 3).then_some(Fence { mark, count, indent })
 }
 
+/// The fence a line opens, after any indent: in a list item a fence is indented as far as the
+/// item's text, which is often 4 spaces or more.
+fn fence_at(line: &[char]) -> Option<Fence> {
+    let s = trimmed_leading(line);
+    fence_opener(s, line.len() - s.len())
+}
+
 fn is_fence_close(line: &[char], fence: &Fence) -> bool {
-    up_to_3_spaces(line).is_some_and(|s| s.len() >= fence.count && s.iter().all(|c| *c == fence.mark))
+    let s = trimmed_leading(line);
+    s.len() >= fence.count && s.iter().all(|c| *c == fence.mark)
 }
 
 // MARK: Inline text (rule 3)
@@ -737,6 +853,25 @@ fn unescape(s: &[char]) -> String {
     out
 }
 
+/// The target between a link's parentheses: `<URL>` without its angle brackets, a title after
+/// the URL (`URL "Title"`, `URL 'Title'`, `URL (Title)`) left out, and escapes removed.
+fn link_target(raw: &[char]) -> String {
+    let mut target = trimmed_trailing(trimmed_leading(raw));
+    if let Some(space) = target.iter().position(|c| is_space(*c)) {
+        let title = trimmed_leading(&target[space..]);
+        let quoted = title.len() >= 2
+            && matches!((title[0], title[title.len() - 1]), ('"', '"') | ('\'', '\'') | ('(', ')'))
+            && !title[1..title.len() - 1].contains(&title[title.len() - 1]);
+        if quoted {
+            target = &target[..space];
+        }
+    }
+    if target.len() >= 2 && target[0] == '<' && target[target.len() - 1] == '>' {
+        target = &target[1..target.len() - 1];
+    }
+    unescape(target)
+}
+
 const ASCII_PUNCTUATION: &str = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~";
 
 /// General categories L and Nd.
@@ -777,14 +912,31 @@ fn tokenize(s: &[char]) -> Vec<Piece> {
         next
     };
     let next_bracket = next_unescaped(']');
-    let next_paren = next_unescaped(')');
+    // The `)` that closes each unescaped `(`, so a target may hold balanced parentheses
+    // (`https://en.wikipedia.org/wiki/Rust_(programming_language)`). One pass with a stack.
+    let mut closing_paren = vec![n; n];
+    let mut open_parens: Vec<usize> = Vec::new();
+    let mut p = 0;
+    while p < n {
+        match s[p] {
+            '\\' => p += 1,
+            '(' => open_parens.push(p),
+            ')' => {
+                if let Some(open) = open_parens.pop() {
+                    closing_paren[open] = p;
+                }
+            }
+            _ => {}
+        }
+        p += 1;
+    }
     // `[text](url)` starting at `i`: the index of `]` and the index after `)`.
     let link = |i: usize| -> Option<(usize, usize)> {
         let j = *next_bracket.get(i + 1)?;
         if j + 1 >= n || s[j + 1] != '(' {
             return None;
         }
-        let k = *next_paren.get(j + 2)?;
+        let k = closing_paren[j + 1];
         (k < n).then_some((j, k + 1))
     };
     // Code spans: the maximal backtick runs, by length, in order. A span from a run closes at the
@@ -833,7 +985,13 @@ fn tokenize(s: &[char]) -> Vec<Piece> {
             '`' => {
                 let len = s[i..].iter().take_while(|c| **c == '`').count();
                 if let Some(close) = closing_run(len, i + len) {
-                    pieces.push(Piece { text: s[i + len..close].to_vec(), code: true, ..Piece::default() });
+                    // One space off each side when both have one, so code can start or end with
+                    // a backtick (`` ` `` is a backtick); code that is only spaces stays.
+                    let mut code = &s[i + len..close];
+                    if code.len() >= 2 && code[0] == ' ' && code[code.len() - 1] == ' ' && code.iter().any(|c| *c != ' ') {
+                        code = &code[1..code.len() - 1];
+                    }
+                    pieces.push(Piece { text: code.to_vec(), code: true, ..Piece::default() });
                     i = close + len;
                 } else {
                     literal(&mut pieces, &s[i..i + len]);
@@ -859,13 +1017,21 @@ fn tokenize(s: &[char]) -> Vec<Piece> {
                 }
             }
             '!' if i + 1 < n && s[i + 1] == '[' && link(i + 1).is_some() => {
-                i = link(i + 1).map_or(i + 1, |(_, end)| end);
+                // A picture by URL can't be fetched: its alt text stays, as plain text. With no
+                // alt text nothing stays, and of a space on each side only one.
+                let (close, end) = link(i + 1).unwrap_or((i + 1, i + 1));
+                let alt: Vec<char> = unescape(&s[i + 2..close]).chars().collect();
+                let after_space = pieces.last().is_none_or(|p| p.text.last() == Some(&' '));
+                i = if alt.is_empty() && after_space && s.get(end) == Some(&' ') { end + 1 } else { end };
+                if !alt.is_empty() {
+                    literal(&mut pieces, &alt);
+                }
             }
             '[' => {
                 if let Some((close, end)) = link(i) {
                     skips.insert(close, end);
                     closing.insert(close, links.len());
-                    links.push((pieces.len(), None, Rc::from(unescape(&s[close + 2..end - 1]))));
+                    links.push((pieces.len(), None, Rc::from(link_target(&s[close + 2..end - 1]))));
                 } else {
                     literal(&mut pieces, &s[i..i + 1]);
                 }

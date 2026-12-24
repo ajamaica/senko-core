@@ -108,6 +108,10 @@ pub struct DocsDocument {
     pub(crate) pending: Option<(EditSnapshot, bool)>,
     /// Ask Senko's history mark (`WD_HISTORY_MARK`), until a squash or unmark uses it up.
     mark: Option<UndoMark>,
+    /// The digests behind the block ids of the last read or outline.
+    pub(crate) ids: crate::ai::ids::Cache,
+    /// The list numbers of the last read or export.
+    pub(crate) numbers: crate::ai::markdown::NumbersCache,
 }
 
 pub(crate) fn guarded<T>(f: impl FnOnce() -> Result<T>) -> Result<T> {
@@ -143,7 +147,16 @@ impl DocsDocument {
     }
 
     fn wrap(session: Session, name: String, warnings: Vec<String>) -> DocsDocument {
-        DocsDocument { session, name, revision: 1, warnings, pending: None, mark: None }
+        DocsDocument {
+            session,
+            name,
+            revision: 1,
+            warnings,
+            pending: None,
+            mark: None,
+            ids: Default::default(),
+            numbers: Default::default(),
+        }
     }
 
     pub fn revision(&self) -> u64 {
@@ -238,7 +251,7 @@ impl DocsDocument {
         let (to_rebuild, before) = (self.session.edit_snapshot(), self.session.edit_snapshot());
         let (rev, document, depth) = (self.session.rev(), self.session.document_id(), self.session.undo_depth());
         let mut results = Vec::with_capacity(commands.len());
-        for c in commands {
+        for (index, c) in commands.iter().enumerate() {
             // At most one undo step for the batch while it runs, so a long batch never pushes
             // older steps out of a full undo stack.
             if self.session.undo_depth() > depth {
@@ -258,7 +271,13 @@ impl DocsDocument {
                 Err(error) => {
                     self.session.restore(before);
                     self.session.relayout();
-                    let message = format!("`{}` failed, so nothing was changed: {}", c.id, error.message);
+                    let message = format!(
+                        "Command {} of {} (`{}`) failed, so nothing was changed: {}",
+                        index + 1,
+                        commands.len(),
+                        c.id,
+                        error.message
+                    );
                     return Err(Error { message, ..error });
                 }
             }
@@ -585,7 +604,7 @@ impl Drop for DocsDocument {
     /// none can start; see [`worker::free`]).
     fn drop(&mut self) {
         let session = std::mem::replace(&mut self.session, Session::new(Document::default()));
-        worker::free((session, self.pending.take(), self.mark.take()));
+        worker::free((session, self.pending.take(), self.mark.take(), std::mem::take(&mut self.ids), std::mem::take(&mut self.numbers)));
     }
 }
 

@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use wordcraft_doc::{Block, Document, Paragraph, Pos, StoryRef};
 use wordcraft_engine::{EditSnapshot, Selection};
 
-use crate::ai::{draft, edits, ids, import, markdown, read};
+use crate::ai::{draft, edits, import, markdown, read};
 use crate::document::{DocsDocument, EDIT_LABEL, guarded};
 use crate::{Error, ErrorCode, Result, worker};
 
@@ -60,8 +60,24 @@ fn moved(pos: &Pos, prefix: usize, old_len: usize, new_len: usize, suffix: usize
 }
 
 impl DocsDocument {
-    fn body_ids(&self) -> Vec<String> {
-        ids::ids(&self.session.doc.body)
+    /// The ids of the body's blocks (SPEC "Block ids"). Only blocks not seen by the call before
+    /// are hashed.
+    fn body_ids(&mut self) -> Vec<String> {
+        self.ids.ids(&self.session.doc.body)
+    }
+
+    /// How many blocks reads and outlines have hashed for their ids so far: a read of the next
+    /// page, or after an edit, hashes only the blocks that are new.
+    #[doc(hidden)]
+    pub fn hashed_blocks(&self) -> u64 {
+        self.ids.hashed()
+    }
+
+    /// How many times reads and exports have counted the lists' numbers so far: once for as
+    /// long as the document stays the same.
+    #[doc(hidden)]
+    pub fn counted_lists(&self) -> u64 {
+        self.numbers.counts()
     }
 
     /// SPEC C and B.4: the body as Markdown with block ids, or as canonical JSON; `blocks` picks
@@ -73,8 +89,8 @@ impl DocsDocument {
         }
         worker::run(|| {
             guarded(|| {
-                let doc = &self.session.doc;
                 let ids = self.body_ids();
+                let doc = &self.session.doc;
                 let mut selected: Vec<usize> = match &request.blocks {
                     None => (0..ids.len()).collect(),
                     Some(wanted) => {
@@ -104,13 +120,14 @@ impl DocsDocument {
                 // Whole blocks up to the limit, the first one always: a page the agent can carry,
                 // and `next` to continue from.
                 let limit = request.limit.unwrap_or(READ_LIMIT);
+                let numbers = self.numbers.of(doc);
                 let mut total = 0;
                 let mut kept = 0;
                 for &i in &selected {
                     let piece = if format == "json" {
                         read::json(doc, &doc.body, &ids, &[i]).to_string().chars().count()
                     } else {
-                        read::markdown(doc, &doc.body, &ids, &[i]).chars().count() + 1
+                        read::markdown(doc, &doc.body, &ids, &[i], numbers).chars().count() + 1
                     };
                     if kept > 0 && total + piece > limit {
                         break;
@@ -123,7 +140,7 @@ impl DocsDocument {
                 let content = if format == "json" {
                     read::json(doc, &doc.body, &ids, shown)
                 } else {
-                    json!(read::markdown(doc, &doc.body, &ids, shown))
+                    json!(read::markdown(doc, &doc.body, &ids, shown, numbers))
                 };
                 let mut out = json!({"format": format, "content": content, "ids": ids});
                 if let Some(next) = next {
@@ -138,15 +155,21 @@ impl DocsDocument {
     pub fn outline(&mut self) -> Result<Value> {
         worker::run(|| {
             guarded(|| {
+                let ids = self.body_ids();
                 let doc = &self.session.doc;
-                Ok(json!({"blocks": read::outline(doc, &doc.body), "plainText": read::plain_text(&doc.body)}))
+                Ok(json!({"blocks": read::outline(doc, &doc.body, ids), "plainText": read::plain_text(&doc.body)}))
             })
         })
     }
 
     /// The Markdown export of the whole body.
     pub fn markdown(&mut self) -> Result<String> {
-        worker::run(|| guarded(|| Ok(markdown::export(&self.session.doc, &self.session.doc.body))))
+        worker::run(|| {
+            guarded(|| {
+                let doc = &self.session.doc;
+                Ok(markdown::export_numbered(doc, &doc.body, self.numbers.of(doc)))
+            })
+        })
     }
 
     /// What an edit returns: the revision, the body's size and its plain text (for the card).

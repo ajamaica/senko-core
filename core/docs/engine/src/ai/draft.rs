@@ -10,7 +10,7 @@ use wordcraft_doc::para::OBJ;
 use wordcraft_doc::{Block, Document, InlineObject, Paragraph, Pos, StoryRef};
 
 use super::import;
-use super::markdown::Objects;
+use super::markdown::{Numbers, Objects};
 use super::{carry, cut, cut_end, ids, is_table, labels, markdown};
 use crate::{Error, ErrorCode, Result};
 
@@ -66,29 +66,29 @@ pub fn selection_message(before: &str, selected: &str, after: &str, instruction:
 
 /// The last 6,000 code points of the blocks' Markdown export. Only as many blocks as the limit
 /// needs are exported, walking back from the end.
-pub fn before(doc: &Document, blocks: &[Arc<Block>]) -> String {
+pub fn before(doc: &Document, blocks: &[Arc<Block>], numbers: &Numbers) -> String {
     let (mut start, mut count) = (blocks.len(), 0);
     while start > 0 && count < BEFORE_LIMIT {
         start -= 1;
-        if let Some(text) = markdown::block(doc, &blocks[start], Objects::Omit) {
+        if let Some(text) = markdown::block(doc, &blocks[start], Objects::Omit, numbers) {
             // The block's text and at least one separator or the final newline.
             count += text.chars().count() + 1;
         }
     }
-    cut_end(&markdown::export(doc, &blocks[start..]), BEFORE_LIMIT).to_string()
+    cut_end(&markdown::export_numbered(doc, &blocks[start..], numbers), BEFORE_LIMIT).to_string()
 }
 
 /// The first 2,000 code points of the blocks' Markdown export. Only as many blocks as the limit
 /// needs are exported, walking on from the start.
-pub fn after(doc: &Document, blocks: &[Arc<Block>]) -> String {
+pub fn after(doc: &Document, blocks: &[Arc<Block>], numbers: &Numbers) -> String {
     let (mut end, mut count) = (0, 0);
     while end < blocks.len() && count <= AFTER_LIMIT {
-        if let Some(text) = markdown::block(doc, &blocks[end], Objects::Omit) {
+        if let Some(text) = markdown::block(doc, &blocks[end], Objects::Omit, numbers) {
             count += text.chars().count();
         }
         end += 1;
     }
-    cut(&markdown::export(doc, &blocks[..end]), AFTER_LIMIT).to_string()
+    cut(&markdown::export_numbered(doc, &blocks[..end], numbers), AFTER_LIMIT).to_string()
 }
 
 fn trimmed(text: &str) -> &str {
@@ -323,23 +323,24 @@ pub fn request(doc: &Document, request: &Request, anchor: &Pos, focus: &Pos) -> 
         _ => return Err(invalid("Give an instruction or an action.")),
     };
     let body = &doc.body;
+    let numbers = &Numbers::of(doc);
     let mut out = json!({"system": SYSTEM_PROMPT, "maxTokens": MAX_TOKENS});
     let (before_text, after_text, user, selected) = match &target {
         Target::Insert { block, replacing_empty, .. } => {
             let split = if *replacing_empty { *block } else { block + 1 };
-            let (b, a) = (before(doc, &body[..split]), after(doc, &body[block + 1..]));
+            let (b, a) = (before(doc, &body[..split], numbers), after(doc, &body[block + 1..], numbers));
             let user = insert_message(&b, &a, &instruction, &request.attachments);
             (b, a, user, None)
         }
         Target::Inline { block, .. } => {
             let selected = inline_text.unwrap_or_default();
-            let (b, a) = (before(doc, &body[..*block]), after(doc, &body[block + 1..]));
+            let (b, a) = (before(doc, &body[..*block], numbers), after(doc, &body[block + 1..], numbers));
             let user = selection_message(&b, &selected, &a, &instruction, &request.attachments);
             (b, a, user, Some(selected))
         }
         Target::Blocks { start, end, .. } => {
-            let selected = markdown::export(doc, &body[*start..*end]);
-            let (b, a) = (before(doc, &body[..*start]), after(doc, &body[*end..]));
+            let selected = markdown::export_numbered(doc, &body[*start..*end], numbers);
+            let (b, a) = (before(doc, &body[..*start], numbers), after(doc, &body[*end..], numbers));
             let user = selection_message(&b, &selected, &a, &instruction, &request.attachments);
             (b, a, user, Some(selected))
         }

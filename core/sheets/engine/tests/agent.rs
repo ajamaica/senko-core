@@ -330,7 +330,9 @@ fn the_allowlist_is_the_editing_table() {
     for (id, _, _) in agent::USER_STATE {
         assert!(listed.iter().any(|x| x == id) && !agent::allowed(id), "{id}");
     }
-    for id in ["file.saveBytes", "automate.allScripts", "review.spelling", "formulas.evaluateFormula", "insert.pivotTable", "range.setValues"] {
+    for id in
+        ["file.saveBytes", "automate.allScripts", "review.spelling", "formulas.evaluateFormula", "insert.pivotTable", "range.setValues"]
+    {
         assert!(!agent::allowed(id), "{id}");
     }
 }
@@ -575,7 +577,10 @@ fn rich_agent_commands_run_through_check_edit_and_edit() {
         cmd("edit.paste", json!({"at": "A1", "text": "Category\tSales\nFood\t120\nTravel\t340\nBooks\t85"})),
         cmd("home.formatAsTable", json!({"range": "A1:B4", "name": "SalesTable", "style": "TableStyleMedium9"})),
         cmd("table.totalRow", json!({"table": "SalesTable", "on": true})),
-        cmd("home.conditionalFormat", json!({"range": "B2:B4", "type": "cellIs", "operator": "greaterThan", "value": "200", "preset": "greenFill"})),
+        cmd(
+            "home.conditionalFormat",
+            json!({"range": "B2:B4", "type": "cellIs", "operator": "greaterThan", "value": "200", "preset": "greenFill"}),
+        ),
         cmd("insert.chart", json!({"range": "A1:B4", "type": "column", "title": "Sales by Category", "at": "D2"})),
         cmd("view.freezeTopRow", json!({})),
         cmd("sheet.tabColor", json!({"color": "#0F4761"})),
@@ -583,7 +588,10 @@ fn rich_agent_commands_run_through_check_edit_and_edit() {
         cmd("review.newNote", json!({"cell": "B2", "text": "Verified"})),
         cmd("home.increaseIndent", json!({"range": "A2:A4"})),
     ];
-    let checked = ask(&wb, json!({"op": "check_edit", "commands": batch.iter().map(|c| json!({"id": c.id, "params": c.params})).collect::<Vec<_>>()}));
+    let checked = ask(
+        &wb,
+        json!({"op": "check_edit", "commands": batch.iter().map(|c| json!({"id": c.id, "params": c.params})).collect::<Vec<_>>()}),
+    );
     assert_eq!(checked["allowed"], json!(true), "{checked}");
     let rev = wb.revision();
     let edited = wb.edit(rev, &batch).expect("rich batch executes");

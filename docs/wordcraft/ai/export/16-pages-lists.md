@@ -1,7 +1,7 @@
 - Beans
   - Arabica
 1. Grind
-1. Brew
+2. Brew
 
 Not a list
 

@@ -101,7 +101,7 @@
      }
     }
    ],
-   "expected": "<!-- b:0 -->\n**Visit **[**Victrola**](https://victrolacoffee.com)**.**\n"
+   "expected": "<!-- b:0 -->\n**Visit** [**Victrola**](https://victrolacoffee.com)**.**\n"
   },
   {
    "name": "insert-links-with-escapes",

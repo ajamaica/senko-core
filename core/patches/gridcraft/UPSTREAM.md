@@ -1,7 +1,7 @@
 # GridCraft reader fixes, proposed upstream
 
-Senko builds GridCraft at `fb3737aa0308114dc14afd1dc4960a939bc34eed` with the eleven patches in
-this folder. The first seven make the xlsx or CSV reader do less redundant work; the eighth
+Senko builds GridCraft at `fb3737aa0308114dc14afd1dc4960a939bc34eed` with the twenty-four patches
+in this folder. The first seven make the xlsx or CSV reader do less redundant work; the eighth
 limits formula length and evaluates operator chains in a loop (0008), which changes which
 formulas parse (over 8,192 characters as shown) and which evaluate (chains over about 400
 elements); the ninth makes the xlsx reader take the `_xlpm.` prefix off LET and LAMBDA
@@ -9,17 +9,30 @@ parameters in cell formulas, as it already does everywhere else, so a formula re
 was saved (0009); the tenth keeps the workbook's Normal style as the default style and measures
 column widths in its font's digits (0010), which changes how a workbook whose Normal font isn't
 Calibri 11 reads; the eleventh publishes the `.xls` reader's `Workbook` stream so a caller can
-bound the reader's work before it reads (0011), and changes nothing the reader does. Otherwise the model, its JSON form, the values, the warnings and the saved
+bound the reader's work before it reads (0011), and changes nothing the reader does. The last
+seven fix what editing a workbook showed (0012 to 0018): a typed validation list that a saved
+file no longer held as a list, rule formulas left behind by structural edits, a slow search on
+every large edit, formula errors about text the user never typed, a range reference Excel reads
+and GridCraft refused, version numbers read as dates, and CSV files that lost their dates. Six more
+came from the same work (0019 to 0024): name refusals that did not say why, comments and links
+left behind by a sort, rules and charts left behind by a cut and paste, text that lost its
+apostrophe when read, a paste that dropped what ran past the sheet's edge, and a table copied
+out of its sheet once for every lookup into it.
+Apart from those thirteen, the model, its JSON form, the values, the warnings and the saved
 bytes stay the same, with one difference at a limit: a part read once counts once against
 GridCraft's 1 GB package total, so a file that repeated reads pushed over that total now opens
 (0001). Each section below is written to become
 an upstream issue or pull request. Nothing has been opened upstream yet.
 
-All eleven apply in order to the commit above, and each prefix of the series builds. With them,
-GridCraft's tests for the ten library crates give 566 passed, 0 failed, 1 ignored: the 546 at
-the commit plus twenty tests these patches add. No upstream test's expectation changed. `cargo check --workspace --all-targets` (the
-UI, the MCP server and the apps included) and `cargo fmt --check` are clean, and clippy reports
-nothing new.
+All twenty-four apply in order to the commit above, and each prefix of the series builds. With
+them, GridCraft's tests for the ten library crates give 579 passed, 0 failed, 1 ignored: the 546
+at the commit plus thirty-three tests these patches add. No upstream test's expectation changed.
+With the first eleven, `cargo check --workspace --all-targets` (the UI, the MCP server and the
+apps included) and `cargo fmt --check` are clean, and clippy reports nothing new. The last thirteen
+were checked on the library crates only (tests, `cargo fmt --check`, and clippy on the five
+crates they touch); they change no signature the UI or the MCP server uses. (0022 changes what
+the UI's cell editor starts from for text that needs an apostrophe, and 0024 adds two methods
+with default bodies to the calc crate's `Host` trait and a field to `Calc`.)
 
 | Patch | Files | Lines |
 |---|---|---|
@@ -34,6 +47,19 @@ nothing new.
 | 0009 read LET parameters without their file prefix | xlsx: `fmla.rs`, `sheet_read.rs`, a fixture test, a round-trip test | +74 −15 |
 | 0010 keep the Normal style, and measure column widths in its digits | model: `style.rs` (a unit test); xlsx: `read.rs`, `sheet_read.rs`, `sheet_write.rs`, `tables.rs` (a unit test), a fixture test | +164 −19 |
 | 0011 publish the .xls Workbook stream | xlsx: `xls/mod.rs`, `lib.rs`, a test | +24 −3 |
+| 0012 store a typed validation list in quotes | engine: `cmd/data.rs`, a test | +40 −5 |
+| 0013 rule formulas follow structural edits | engine: `cmd/sheet.rs`, a test | +159 −0 |
+| 0014 large edits skip the blocked-spill search | calc: `recalc.rs`; engine: a test | +37 −3 |
+| 0015 report the problem in the formula as typed | formula: `parser.rs`; engine: `cmd/edit.rs`, a test | +44 −2 |
+| 0016 read a range with its sheet on both corners | formula: `lexer.rs`, `parser.rs`, a test; engine: a test | +52 −1 |
+| 0017 dotted numbers are dates only with a full year | core: `parse.rs` (with its test) | +14 −1 |
+| 0018 write dates and formatted numbers to CSV as they read | engine: `display.rs`, `io.rs`, a test; xlsx: `csv.rs`, `lib.rs` | +81 −8 |
+| 0019 a refused name says which rule it broke | engine: `cmd/formulas.rs`, `cmd/insert.rs`, a test | +59 −14 |
+| 0020 comments, notes and links travel in a sort | engine: `cmd/data.rs`, a test | +49 −0 |
+| 0021 rules and charts follow a cut and paste | engine: `cmd/edit.rs`, `cmd/sheet.rs`, a test | +49 −3 |
+| 0022 `cell.get` gives text its apostrophe | engine: `display.rs`, `cmd/edit.rs`, `cmd/inspect.rs`, a test | +66 −8 |
+| 0023 refuse pasted text past the sheet's edge | engine: `cmd/edit.rs`, a test | +26 −0 |
+| 0024 keep the array of a block read again | calc: `eval.rs`, `recalc.rs`; engine: a test | +118 −2 |
 
 ## 0001 Read each part once, however many references reach it
 
@@ -336,7 +362,261 @@ BIFF5 `Book` stream, an error for a file that isn't a compound file, and the wor
 reads. Senko's pre-scan (`policy/xls.rs`) refuses the 1.6 GB shape (84 KB, 2,500 followers) and a
 decoding flood before GridCraft reads them.
 
+## 0012 Store a typed validation list in quotes
+
+**Problem.** `data.validation` with `type: "list"` and the entries typed as `formula1`
+(`Tea,Coffee,Cocoa`) stored them as typed (`engine/src/cmd/data.rs`, `validation`). In memory
+that works: `list_items` takes text that is not a reference as the entries. The xlsx writer
+writes a literal list only when the text starts with a quote (`xlsx/src/sheet_write.rs`,
+`validation_formula`), so the file held `<formula1>Tea,Coffee,Cocoa</formula1>`, which is a
+formula. The reader gave it back as `=Tea,Coffee,Cocoa`; the drop-down was empty and every entry
+was refused, in GridCraft and in Excel.
+
+**Fix.** The command stores a list typed as its entries in quotes (`"Tea,Coffee,Cocoa"`), the
+form the model documents. A source that starts with `=` or reads as a range or a name is stored
+as before. The test for "entries, not a reference" moved from `list_items` into `literal_list`,
+which both use.
+
+**Test.** A typed list, a range and a sheet-qualified range are stored, saved and reopened; the
+list still offers its three entries and refuses a fourth.
+
+## 0013 Rule formulas follow structural edits and sheet renames
+
+**Problem.** Inserting or deleting rows, columns or cells moves the ranges of conditional formats
+and data validations (`engine/src/cmd/sheet.rs`, `shift_sheet_features`), but `rewrite`, which
+adjusts cell formulas, names, chart series and sparklines, never touched the formulas inside
+those rules, and neither did `sheet.rename`. After a column was inserted before the data, a rule
+on `C2:C5` with `$C2>$F$1` sat on `D2:D5` and still read column C and `$F$1`: it highlighted by
+the wrong cells, without an error. A validation bound or list source pointed at the old place,
+and a rule reading another sheet kept that sheet's old name after a rename. The saved file
+carried the same formulas into Excel.
+
+**Fix.** `rewrite` and `sheet.rename` also adjust, on every sheet, the formulas of `cellIs` and
+`expression` rules, the formula thresholds of colour scales, data bars and icon sets, and both
+formulas of a validation. The formulas are written as seen from the first cell of their range,
+which the edit moves like any cell, so they adjust as a cell formula there does. A literal
+validation list, text that does not parse, and a formula the edit leaves alone keep their text.
+Not covered: a cut and paste of the cells a rule reads (`engine/src/cmd/edit.rs` calls
+`rewrite_all_formulas` directly).
+
+**Test.** Rules and validations of each kind are checked after a column insert, a row insert, a
+rename, a delete (`#REF!`) and four undos, and the moved rules still highlight and validate by
+the moved cells.
+
+## 0014 A large edit looks for blocked spills only where there are some
+
+**Problem.** For every changed cell, `cells_changed` (`calc/src/recalc.rs`) reads the cells up to
+64 rows above and 64 columns to the left of it, looking for anchors showing `#SPILL!` that the
+change may free or block: up to 4,225 reads for each cell, whether or not the sheet has a blocked
+anchor. Pasting 2,000 rows of 100 values took 3.4 s at `opt-level = 1`, all but 50 ms of it in
+that search, and 41 s in an unoptimised build.
+
+**Fix.** An edit of more than 256 cells first finds, in one pass over the formulas, the sheets
+that have an anchor showing `#SPILL!`, and searches only on those. Smaller edits, and sheets
+with a blocked anchor, work as before. The same paste takes 0.1 s.
+
+**Test.** An anchor blocked by a cell is freed, left alone and blocked again by edits of 9 cells
+(the search per cell) and of 400 (the search per sheet).
+
+## 0015 Say what is wrong with the formula as typed
+
+**Problem.** Entry adds up to eight closing parentheses to a formula that does not parse, as
+Excel closes them for you (`engine/src/cmd/edit.rs`, `input_to_cell`), and reported the error of
+the last attempt: `=1+` and `=` were answered with "unexpected `)`", a character the user never
+typed. And the parser printed every token but `)`, `,` and the end in its debug form
+(`formula/src/parser.rs`, `describe`): `found Sheet("C2", Some("Data"))`, `unexpected Op("*")`.
+
+**Fix.** The error reported is the one for the text as typed. `describe` names every token by
+its text: `` unexpected `*` ``, `` found the sheet name `Other!` ``.
+
+**Test.** Unfinished and broken formulas give the expected messages, a stray `)` the user typed
+is still named, and missing parentheses are still added.
+
+## 0016 Read a range that names its sheet on both corners
+
+**Problem.** Excel accepts `Data!C2:Data!C11`, and people and language models write it. The lexer
+(`formula/src/lexer.rs`) read the `C2:Data!` in it as a span of sheets from `C2` to `Data`, so
+the formula was refused: "expected a reference after the sheet name".
+
+**Fix.** After a sheet prefix the lexer does not take the next `word:word!` as a sheet span, and
+the parser joins the two corners into one range reference when both name the same sheet
+(`Data!C2:C11`; `'My Data'!A1:'My Data'!B2` too). Corners on two sheets stay two references
+under the range operator, which evaluates to `#VALUE!`. `Jan:Mar!A1` reads as before.
+
+**Test.** The forms above parse and print, and a formula using one sums the range.
+
+## 0017 Read dotted numbers as a date only with a four-digit year
+
+**Problem.** `parse_date` (`core/src/parse.rs`) splits on `/`, `-` and `.` alike and reads month,
+day, year. `1.2.3` became 2 January 2003 (serial 37623) when typed, pasted or read from a CSV
+file, so a column of version or section numbers was silently turned into dates. Excel keeps such
+text as text.
+
+**Fix.** Three numbers between dots are a date only when the year has four digits (`3.15.2023`,
+`2023.03.15`). Dates with `/` or `-` read as before, two-digit years included.
+
+**Test.** `1.2.3`, `10.0.26`, `3.15.23` and `2.5.1` stay text; the dotted, slashed and dashed
+dates give serial 45000.
+
+## 0018 Write dates and formatted numbers to CSV as they read
+
+**Problem.** `write_csv` (`xlsx/src/csv.rs`) writes raw values, so a CSV file with a date column,
+opened and saved, came back with `45000` where `3/15/2023` had been, `0.520833333333333` for
+`12:30`, `5` for `$5.00` and `0.5` for `50%`. The file no longer said what its numbers were, and
+reading it again gave plain numbers. Excel writes what the cells show.
+
+**Fix.** Saving as CSV or TSV (`engine/src/io.rs`) writes a number that has a number format as
+the text the cell shows, when reading that text gives the same number back
+(`display::file_text`). A date whose shown text does not read back (`dddd, mmmm d`) is written
+as ISO. General numbers, and formats that round or add words (`0.00` over 2.456, `0 "kg"`), keep
+the raw number, so no digits are lost: this is narrower than Excel, which always writes the
+shown text. `write_csv_with` in the xlsx crate takes the field text from its caller, since that
+crate has no number formats; `write_csv` writes raw values as before.
+
+**Test.** A CSV with a date, a time, a price, a percentage, a grouped number, a long decimal and
+a version number saves byte for byte as it was read, as CSV and as TSV; rounding and worded
+formats keep the raw number and an unreadable date format gives ISO.
+
+## 0019 A refused name says which rule it broke
+
+**Problem.** `formulas.defineName` (`engine/src/cmd/formulas.rs`) and `table.rename`
+(`engine/src/cmd/insert.rs`) answered every name they refused with "The name that you entered
+is not valid." The caller, a person or a program, could not tell an empty name from one with a
+space, one that starts with a digit, one with a character names can't hold, one that is too
+long or one that reads as a cell reference (`A1`, `R1C1`, `C`).
+
+**Fix.** `name_problem` gives the refusal for a name, naming the rule and the character:
+`The name "Total Sales" is not valid: a name can't contain a space (use an underscore or a
+period).` Both commands use it, so a table's name follows the rules of a defined name, as in
+Excel (it was checked only for a space, a leading digit and a cell reference). Which names are
+accepted as defined names is unchanged, but for length, now counted in characters, not bytes.
+
+**Test.** Nine refused names say their rule, seven accepted ones are defined, and a table rename
+says the same.
+
+## 0020 Comments, notes and links travel with their cells in a sort
+
+**Problem.** `do_sort` (`engine/src/cmd/data.rs`) moves the cells of the sorted lines, their
+in-cell pictures, row heights and floating objects. Comments, notes and hyperlinks stayed at
+their addresses, so after a sort a note described another row's cell and a link opened from
+another row, in the workbook and in the saved file.
+
+**Fix.** The comments and hyperlinks of the sorted block move with the cell they belong to. One
+outside the block stays.
+
+**Test.** A note, a comment and a link are followed through a sort by a key, an undo, and a quick
+sort, with a note beside the block that stays.
+
+## 0021 Rules and charts follow cells moved by a cut and paste
+
+**Problem.** A cut and paste (`engine/src/cmd/edit.rs`, `paste_special` with `cut_move`) calls
+`rewrite_all_formulas`, which adjusts cell formulas and names for the move. The chart series,
+sparklines, conditional formats and validations that read the moved cells kept the old
+addresses: a rule highlighted by empty cells, a list offered nothing, a chart went blank.
+
+**Fix.** The paste calls `sheet::rewrite`, the rewrite an inserted or deleted row runs, which
+covers all of those (and, since 0013, the formulas of rules). A rule's own range does not move
+with cut cells, here or before.
+
+**Test.** A conditional format, two validations (a range and a typed list), a rule on another
+sheet and a chart are checked after the cut and paste and after the undo, and the conditional
+format still highlights by the moved values.
+
+## 0022 `cell.get` gives text that reads as something else its apostrophe
+
+**Problem.** The model keeps no mark for text typed with an apostrophe: `'007` is stored as the
+text `007`, and `cell.get` answered `"input": "007"` (`Cell::input_text`). Typed back as read,
+it became the number 7; the text `=SUM(1,2)` became a formula, `3/15/2023` a date and `TRUE` a
+boolean. `input` is documented as the raw entry for the formula bar, so an editor that started
+from it did the same on Enter.
+
+**Fix.** `display::input_text` puts a leading apostrophe on text that entry would read as
+anything but that same text, or that starts with an apostrophe itself. `cell.get` and
+`display::edit_text` use it. A cell in the Text format takes what is typed and gets none, and
+text that is text anyway (`Tea`, `1.2.3`, `it's`) reads as before. `Cell::input_text` is
+unchanged for its other callers (find, replace, spelling, validation).
+
+**Test.** Six such texts read with their apostrophe and stay text when written back; plain text,
+numbers, formulas and a Text-format cell read as before.
+
+## 0023 Refuse pasted text that runs past the edge of the sheet
+
+**Problem.** `paste_text` (`engine/src/cmd/edit.rs`) skips every cell whose address is past the
+last row or column (`at.offset` is `None`) and still answers with the full count: three columns
+pasted at `XFC1` wrote two and said `{"rows": 1, "cols": 3}`.
+
+**Fix.** A text paste that does not fit from its top-left cell is refused before anything
+changes, with the size, the cell and the sheet's limits in the message, as inserting rows that
+would push data off the sheet is refused.
+
+**Test.** Pastes past the last row, the last column and both are refused and change nothing;
+one that ends exactly at `XFD1048576` is pasted.
+
+## 0024 A pass keeps the array of a block that is read again
+
+**Problem.** A function that takes a block as an array gets a copy of it
+(`Evaluator::area_value`, `calc/src/eval.rs`, through `Host::range_values`). A whole column is
+trimmed to the used range first, but the copy is made for every call: 5,000
+`VLOOKUP(A1,A:B,2,FALSE)` over 50,000 rows copied 500 million values in one recalculation, 25 s
+at `opt-level = 1`, and again whenever one cell of the table changed.
+
+**Fix.** The workbook does not change during a pass, so `PassHost` keeps the array of a block
+the second time it is asked for (`Host::keep_range_array`) and hands the same `Arc` to later
+reads (`Host::kept_range_array`). It keeps nothing for a block read once (each formula of a
+running total reads its own), for blocks under 256 cells, past 2,000,000 kept cells, after a
+circular reference was met in the pass (a cell may hold a stand-in result), or on a sheet with
+spilled cells, old or new, where an array formula still to be worked out could change what the
+block holds; and it stops answering from what it kept once a formula of the pass spills on the
+sheet. The same lookups take 0.7 s. Each lookup still searches its key column from the top;
+that part needs an index.
+
+**Test.** 600 lookups (`VLOOKUP`, and `INDEX` with `MATCH`) into 3,000 rows are recalculated and
+`Calc::last_range_cells`, the cells copied out of sheets, is at most two copies of each block
+(it was 3,600,000). Later recalculations read new values, a formula inside the table gives its
+new result, a table that contains its own lookup is still `#CIRC!`, and lookups into a spilled
+range read what it spills now.
+
 ## Found, not patched
+
+- **Many commands run on the active sheet whatever `sheet` or the range's sheet says.**
+  `data.sort`, `data.sortAscending`, `data.sortDescending`, `data.filter`, `view.freezeTopRow`,
+  `view.freezeFirstColumn`, `view.freezePanes`, `view.unfreezePanes`, `home.hideRows`,
+  `home.unhideRows`, `home.hideColumns`, `home.unhideColumns`, `home.rowHeight`,
+  `home.columnWidth` and `home.autofitColumnWidth` read `wb.active()` and never call
+  `target_sheet` (`engine/src/cmd/data.rs:104-120` and `166-170`, for the sort), so
+  `{"sheet": "Data", "range": "A1:D11"}` or `{"range": "Data!A1:D11"}` sorted, froze or resized
+  the sheet on screen instead, and answered as if it had worked. Senko makes the named sheet
+  active while a command of the agent's list runs and puts the active sheet back after it
+  (`senko-sheets-engine` `params::other_sheet`). Upstream, each command should take its sheet
+  from `target_sheet`.
+- **A command sent without the parameters it needs opens a dialog and answers `null`.**
+  `home.conditionalFormat` without `rule`, `data.validation` without `type`, `data.sort` without
+  `keys` and `formulas.defineName` without `name` push a `UiRequest::Dialog` and return success.
+  That suits a desktop UI. In a batch nobody answers the dialog, so Senko fails such a command
+  (`needs more parameters`). `data.validation` also stores an unknown `type` as "any value" and
+  an unknown `operator` as `between`, and `home.borders` ignores a preset it does not know;
+  Senko refuses those before the command runs (`senko-sheets-engine` `params::check`).
+- **Formulas whose ranges grow with their row are quadratic** (`calc/src/eval.rs`). At
+  `opt-level = 1`, 20,000 running sums (`=SUM(A$1:A1)` filled down) took 24 s: each walks the
+  stored cells above it (it copies nothing: `visit_range`), 200 million visits in all. One
+  change at the head of a 50,000-cell chain those formulas read then took 29 s, 4.5 s of it
+  finding the dependents. An exact-match lookup still searches its key column from the top for
+  every call (0024 removed the copy, not the search). Excel keeps prefix sums and lookup
+  indexes for these. The results are right.
+- **`formulas.defineName` with a name that exists replaces it** without a word (the dialog's
+  "already exists" check runs only when a name is edited, with `oldName`).
+- **A rule's own range does not move with cells that are cut and pasted**, as it does in Excel:
+  the conditional format or validation stays on the cells it was on (0021 moves what its
+  formulas read).
+- **`LEN`, `LEFT`, `MID` and the other text functions count Unicode scalar values**; Excel
+  counts UTF-16 code units, so `LEN("😀")` is 1 here and 2 in Excel.
+- **A formula with a trailing separator or no arguments is taken where Excel refuses it**:
+  `=SUM(` is closed to `=SUM()` and evaluates to `#VALUE!`.
+- **A whole-sheet range that includes its own cell is not always a circular reference**:
+  `=COUNTA(A:XFD)` in `B1` evaluates instead of giving `#CIRC!`, while `=SUM(1:1048576)` there
+  gives `#CIRC!`.
+- **`review.newComment` on a cell that has a comment replaces it**, replies included, instead
+  of adding a reply or refusing.
 
 - **`formulas.evaluateFormula` needs memory that grows with the square of the formula's length**
   (`engine/src/cmd/formulas.rs:510-516`): it clones every `Binary`, `Call` and `Ref` subtree

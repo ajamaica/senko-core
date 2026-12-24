@@ -76,7 +76,7 @@ fn a_batch_is_one_undo_step_or_nothing() {
     assert_eq!(text(&mut document), "Start. One. \nTwo.");
     // A failing command anywhere leaves everything as it was.
     let failed = document.edit(5, &[typed("Lost"), command("table.merge", json!({}))]).unwrap_err();
-    assert!(failed.message.contains("table.merge"), "{}", failed.message);
+    assert!(failed.message.starts_with("Command 2 of 2 (`table.merge`) failed, so nothing was changed: "), "{}", failed.message);
     assert_eq!((document.revision(), text(&mut document)), (5, "Start. One. \nTwo.".to_string()));
     // Checked before any runs: size, blocked ids, file paths.
     assert_eq!(document.edit(5, &[]).unwrap_err().code, ErrorCode::Invalid);

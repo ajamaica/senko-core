@@ -22,6 +22,25 @@ The model, codecs, animation and I/O run in the shared library offline on device
 See `docs/plans/2026-10-12-deckcraft-presentations.md` for the source pin, touch map,
 completed evidence and the remaining release-certification gates.
 
+## Command checks
+
+The pinned engine reads command parameters leniently: a value it cannot use is dropped and the
+command carries on with a default or with the selection. `engine/src/admit.rs` checks every edit
+first, so the assistant and the editor get an error that says what to send instead. It refuses
+object ids that are not on the slide, numbers the engine would ignore, words outside a parameter's
+choices, colors it cannot read, indexes past the end and bytes that are not a picture. It also
+selects the objects a text formatting command names (the engine only formats the selection), and
+formats one table cell when `cell` is given. A batch that fails says which edit stopped it.
+
+The editors send the same commands, so a check must not refuse what they send.
+`engine/src/host_commands.rs` replays every catalog form, every gallery tile and the commands
+written out in Swift and Kotlin, from each kind of selection, with and without the checks; add a
+command there when an editor starts sending a new one. Three rules come from it. A picture, media
+or ungroup command that names an object of the wrong kind is refused, but sent for the selection it
+stays the quiet no-op the engine makes of it. `transition.set` replaces an option left over from
+another transition with the new transition's own. `show.setup` with one end of the range keeps the
+other end where it is.
+
 ## Validation
 
 Use the project's scoped Rust 1.95.0 toolchain. Prepare GridCraft first because
@@ -32,8 +51,11 @@ runs its dependencies offline:
 sh scripts/tests/test_deckcraft.sh
 ```
 
-The suite runs 35 workflow tests and eleven bridge tests, fmt, Clippy, the actual C ABI against
-`libsenko_core.a`, and the deterministic dependency notice check. The broader
+The suite runs the engine's workflow tests, its command checks (`engine/tests/command_contract.rs`),
+the editors' commands (`engine/src/host_commands.rs`), the large-presentation regression test (`engine/tests/complex_deck.rs`) and the bridge tests, then
+fmt, Clippy, the actual C ABI against `libsenko_core.a`, and the deterministic dependency notice check.
+Two very large cases in `complex_deck.rs` are `#[ignore]`d for their running time; run them with
+`cargo test -p senko-decks-engine --test complex_deck -- --ignored`. The broader
 `scripts/tests/test_senko_core_rust.sh` includes Decks as workspace members.
 
 `deps/build_senko_core_{ios,android}.sh` builds all default engines together;

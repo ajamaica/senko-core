@@ -15,6 +15,7 @@ deckcraft-format = { git = "https://github.com/storytold/deckcraft.git", rev = "
 deckcraft-render = { git = "https://github.com/storytold/deckcraft.git", rev = "0ec0cc5e815caea982a7deec51bc437f3ba187ad" }
 deckcraft-pdf = { git = "https://github.com/storytold/deckcraft.git", rev = "0ec0cc5e815caea982a7deec51bc437f3ba187ad" }
 deckcraft-anim = { git = "https://github.com/storytold/deckcraft.git", rev = "0ec0cc5e815caea982a7deec51bc437f3ba187ad" }
+deckcraft-color = { git = "https://github.com/storytold/deckcraft.git", rev = "0ec0cc5e815caea982a7deec51bc437f3ba187ad" }
 deckcraft-fonts = { git = "https://github.com/storytold/deckcraft.git", rev = "0ec0cc5e815caea982a7deec51bc437f3ba187ad" }
 serde.workspace = true
 serde_json.workspace = true

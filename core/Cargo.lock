@@ -4814,6 +4814,7 @@ name = "senko-decks-engine"
 version = "0.1.0"
 dependencies = [
  "deckcraft-anim",
+ "deckcraft-color",
  "deckcraft-engine",
  "deckcraft-fonts",
  "deckcraft-format",

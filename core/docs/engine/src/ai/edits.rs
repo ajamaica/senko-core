@@ -6,12 +6,12 @@ use std::sync::Arc;
 
 use serde_json::Value;
 use wordcraft_doc::numbering::ListKind as WordListKind;
-use wordcraft_doc::props::{Border, BorderStyle, Borders, Highlight, LineSpacing, NumRef, Underline};
 use wordcraft_doc::para::Float;
+use wordcraft_doc::props::{Border, BorderStyle, Borders, Highlight, LineSpacing, NumRef, Underline};
 use wordcraft_doc::{Align, Block, CharProps, Document, InlineObject, Paragraph, Rgb, StyleKind, TextColor};
 
 use super::import::{self, ListKind, ListRequest, Target};
-use super::{ListInfo, MAX_DEPTH, carry, ids, is_table, labels, list_info};
+use super::{ListInfo, MAX_DEPTH, carry, ids, is_table, labels, list_info, markdown, on_twips};
 use crate::{Error, ErrorCode, Result};
 
 pub const MAX_OPS: usize = 200;
@@ -288,7 +288,34 @@ fn op(value: &Value, n: usize) -> Result<Op> {
     }
 }
 
+const RUN_PROPS: [&str; 8] = ["bold", "italic", "strike", "underline", "size", "font", "color", "highlight"];
+const PARA_PROPS: [&str; 12] = [
+    "align",
+    "space_before",
+    "space_after",
+    "line_spacing",
+    "indent_left",
+    "indent_right",
+    "indent_first",
+    "shading",
+    "border_bottom",
+    "border_left",
+    "keep_next",
+    "page_break_before",
+];
+const TABLE_PROPS: [&str; 5] = ["columns", "header_row", "header_shading", "stripe_shading", "borders"];
+
+/// D.1: a key of `props` that the op doesn't know is refused, by name, with the keys it takes: a
+/// misspelt property (`fontSize`) must not pass for a change that was made.
+fn known_props(props: &serde_json::Map<String, Value>, n: usize, op: &str, known: &[&str]) -> Result<()> {
+    match props.keys().find(|key| !known.contains(&key.as_str())) {
+        Some(key) => Err(invalid(format!("op {n}: {op} has no props.{key}. It takes: {}", known.join(", ")))),
+        None => Ok(()),
+    }
+}
+
 fn patch(props: &serde_json::Map<String, Value>, n: usize) -> Result<RunPatch> {
+    known_props(props, n, "set_run_props", &RUN_PROPS)?;
     fn field<T>(
         props: &serde_json::Map<String, Value>,
         n: usize,
@@ -360,6 +387,16 @@ fn parse_f32_range(v: &Value, range: std::ops::RangeInclusive<f32>) -> Option<f3
     (f.is_finite() && range.contains(&f)).then_some(f)
 }
 
+/// A length in points, in `range`, on the twip grid a `.docx` holds.
+fn parse_points(v: &Value, range: std::ops::RangeInclusive<f32>) -> Option<f32> {
+    parse_f32_range(v, range).map(on_twips)
+}
+
+/// A line spacing multiple, in `range`, in the 240ths of a line a `.docx` holds.
+fn parse_line_multiple(v: &Value, range: std::ops::RangeInclusive<f32>) -> Option<f32> {
+    parse_f32_range(v, range).map(|m| (f64::from((m * 240.0).round()) / 240.0) as f32)
+}
+
 fn optional_dimension(
     object: &serde_json::Map<String, Value>,
     n: usize,
@@ -368,13 +405,14 @@ fn optional_dimension(
 ) -> Result<Option<f32>> {
     match object.get(key) {
         None | Some(Value::Null) => Ok(None),
-        Some(v) => parse_f32_range(v, range.clone())
+        Some(v) => parse_points(v, range.clone())
             .map(Some)
             .ok_or_else(|| invalid(format!("op {n}: \"{key}\" must be a number from {} to {}", range.start(), range.end()))),
     }
 }
 
 fn para_patch(props: &serde_json::Map<String, Value>, n: usize) -> Result<ParaPatch> {
+    known_props(props, n, "set_para_props", &PARA_PROPS)?;
     let parse_border = |v: &Value| -> Option<Option<Rgb>> {
         if v.as_str() == Some("none") {
             return Some(None);
@@ -383,12 +421,12 @@ fn para_patch(props: &serde_json::Map<String, Value>, n: usize) -> Result<ParaPa
     };
     Ok(ParaPatch {
         align: field(props, n, "align", "left, center, right, justify or distribute", parse_align)?,
-        space_before: field(props, n, "space_before", "a number from 0 to 1584", |v| parse_f32_range(v, 0.0..=1584.0))?,
-        space_after: field(props, n, "space_after", "a number from 0 to 1584", |v| parse_f32_range(v, 0.0..=1584.0))?,
-        line_spacing: field(props, n, "line_spacing", "a number from 0.5 to 10", |v| parse_f32_range(v, 0.5..=10.0))?,
-        indent_left: field(props, n, "indent_left", "a number from -720 to 720", |v| parse_f32_range(v, -720.0..=720.0))?,
-        indent_right: field(props, n, "indent_right", "a number from -720 to 720", |v| parse_f32_range(v, -720.0..=720.0))?,
-        indent_first: field(props, n, "indent_first", "a number from -720 to 720", |v| parse_f32_range(v, -720.0..=720.0))?,
+        space_before: field(props, n, "space_before", "a number from 0 to 1584", |v| parse_points(v, 0.0..=1584.0))?,
+        space_after: field(props, n, "space_after", "a number from 0 to 1584", |v| parse_points(v, 0.0..=1584.0))?,
+        line_spacing: field(props, n, "line_spacing", "a number from 0.5 to 10", |v| parse_line_multiple(v, 0.5..=10.0))?,
+        indent_left: field(props, n, "indent_left", "a number from -720 to 720", |v| parse_points(v, -720.0..=720.0))?,
+        indent_right: field(props, n, "indent_right", "a number from -720 to 720", |v| parse_points(v, -720.0..=720.0))?,
+        indent_first: field(props, n, "indent_first", "a number from -720 to 720", |v| parse_points(v, -720.0..=720.0))?,
         shading: field(props, n, "shading", "6 hex digits", parse_rgb)?,
         border_bottom: field(props, n, "border_bottom", "6 hex digits or none", parse_border)?,
         border_left: field(props, n, "border_left", "6 hex digits or none", parse_border)?,
@@ -398,12 +436,13 @@ fn para_patch(props: &serde_json::Map<String, Value>, n: usize) -> Result<ParaPa
 }
 
 fn table_patch(props: &serde_json::Map<String, Value>, n: usize) -> Result<TablePatch> {
+    known_props(props, n, "set_table_props", &TABLE_PROPS)?;
     let columns = match props.get("columns") {
         None | Some(Value::Null) => None,
         Some(Value::Array(items)) if !items.is_empty() => {
             let mut widths = Vec::with_capacity(items.len());
             for item in items {
-                let w = parse_f32_range(item, 12.0..=1440.0)
+                let w = parse_points(item, 12.0..=1440.0)
                     .ok_or_else(|| invalid(format!("op {n}: props.columns entries must be numbers from 12 to 1440")))?;
                 widths.push(w);
             }
@@ -475,6 +514,8 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
     let mut next_uid = body.len();
     let mut removed_by: HashMap<usize, usize> = HashMap::new();
     let mut last_insertion: HashMap<String, usize> = HashMap::new();
+    // The blocks that came to stand before another block when the one after them was deleted.
+    let mut before_deleted: Vec<usize> = Vec::new();
 
     for (offset, op) in ops.iter().enumerate() {
         let n = offset + 1;
@@ -488,12 +529,16 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
         let import_entries = |numbering: &mut wordcraft_doc::numbering::Numbering,
                               markdown: &str,
                               next_uid: &mut usize,
-                              neighbor: Option<ListInfo>|
+                              neighbor: Option<ListInfo>,
+                              replaced: Option<ListInfo>|
          -> Result<Vec<Entry>> {
             let mut reuse = neighbor.filter(|info| {
                 let want = if info.bullet { ListKind::Bullet } else { ListKind::Number };
                 import::starts_with_list_kind(markdown) == Some(want)
             });
+            // A list item replaced with items of its kind stays at its level (D.2): the read
+            // writes a nested item with its indent, which alone would be the top level.
+            let base_level = replaced.filter(|own| reuse.is_some_and(|info| info.num == own.num)).map_or(0, |own| own.level);
             let mut allocate = |req: ListRequest| {
                 if let Some(info) = reuse.take() {
                     let want = if info.bullet { ListKind::Bullet } else { ListKind::Number };
@@ -503,7 +548,7 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
                 }
                 Some(import::allocate_in(numbering, req))
             };
-            let blocks = import::blocks(markdown, &target, &mut allocate);
+            let blocks = import::blocks_at_level(markdown, &target, base_level, &mut allocate);
             if blocks.is_empty() {
                 return Err(invalid(format!("op {n}: the Markdown has no blocks; use delete to remove a block")));
             }
@@ -530,7 +575,7 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
                     at = after + 1;
                 }
                 let neighbor = at.checked_sub(1).and_then(|i| entries[i].block.as_para()).and_then(|p| list_info(&edited, p));
-                let new = import_entries(&mut edited.numbering, markdown, &mut next_uid, neighbor)?;
+                let new = import_entries(&mut edited.numbering, markdown, &mut next_uid, neighbor, None)?;
                 let last = new.last().map(|e| e.uid);
                 entries.splice(at..at, new);
                 if let Some(last) = last {
@@ -540,12 +585,10 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
             Op::Replace { id, markdown } => {
                 let at = position(&entries, id)?;
                 unprotected(id, "replaced")?;
-                let neighbor = entries[at]
-                    .block
-                    .as_para()
-                    .and_then(|p| list_info(&edited, p))
-                    .or_else(|| at.checked_sub(1).and_then(|i| entries[i].block.as_para()).and_then(|p| list_info(&edited, p)));
-                let mut new = import_entries(&mut edited.numbering, markdown, &mut next_uid, neighbor)?;
+                let own = entries[at].block.as_para().and_then(|p| list_info(&edited, p));
+                let neighbor =
+                    own.or_else(|| at.checked_sub(1).and_then(|i| entries[i].block.as_para()).and_then(|p| list_info(&edited, p)));
+                let mut new = import_entries(&mut edited.numbering, markdown, &mut next_uid, neighbor, own)?;
                 // Bookmarks follow their text; ranges that go on past the block stay whole.
                 let markers = carry::collect(std::slice::from_ref(&entries[at].block));
                 if !markers.is_empty() {
@@ -571,6 +614,7 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
                 unprotected(id, "deleted")?;
                 let removed = entries.remove(at);
                 removed_by.insert(index[id.as_str()], n);
+                before_deleted.extend(at.checked_sub(1).map(|i| entries[i].uid));
                 carry_markers(&mut entries, at, &removed.block);
                 if let Some(section) = section_of(&removed.block) {
                     carry_section(&mut entries, at, section, &mut next_uid);
@@ -629,13 +673,9 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
                         }
                         ListOpKind::Bullet | ListOpKind::Number => {
                             let is_bullet = *kind == ListOpKind::Bullet;
-                            let num = if !*restart
-                                && let Some(info) = neighbor.filter(|i| i.bullet == is_bullet)
-                            {
+                            let num = if !*restart && let Some(info) = neighbor.filter(|i| i.bullet == is_bullet) {
                                 info.num
-                            } else if !*restart
-                                && let Some(info) = current.filter(|i| i.bullet == is_bullet)
-                            {
+                            } else if !*restart && let Some(info) = current.filter(|i| i.bullet == is_bullet) {
                                 info.num
                             } else {
                                 edited.numbering.add_list(if is_bullet { WordListKind::Bullet } else { WordListKind::Numbered })
@@ -700,6 +740,7 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
                     h *= max_w / w;
                     w = max_w;
                 }
+                let (w, h) = (on_twips(w), on_twips(h));
                 let key = edited.add_media(bytes, ext);
                 let obj = InlineObject::Image { media: key, w, h, alt: alt.clone(), float: Float::default(), crop: [0.0; 4], ole: None };
                 let mut p = Paragraph::new();
@@ -710,6 +751,24 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
                 entries.insert(at, Entry { uid, original: None, block: Arc::new(Block::Para(p)), changed: true });
                 last_insertion.insert(id.clone(), uid);
             }
+        }
+    }
+
+    // E.2: the lines of a code block sit flush, and its last line has space after it. A line that
+    // was inserted, or that got another block after it, takes the spacing of its place.
+    for i in 0..entries.len() {
+        let moved = entries[i].original.is_none()
+            || entries.get(i + 1).is_some_and(|next| next.original.is_none())
+            || before_deleted.contains(&entries[i].uid);
+        let Some(p) = entries[i].block.as_para().filter(|p| moved && markdown::code_line(p).is_some()) else { continue };
+        let last = entries.get(i + 1).and_then(|next| next.block.as_para()).is_none_or(|next| markdown::code_line(next).is_none());
+        let space = if last { import::CODE_SPACE_AFTER } else { 0.0 };
+        if p.props.space_after.is_some_and(|now| now != space && (now == 0.0 || now == import::CODE_SPACE_AFTER)) {
+            if let Block::Para(p) = Arc::make_mut(&mut entries[i].block) {
+                p.props.space_after = Some(space);
+                p.touch();
+            }
+            entries[i].changed = true;
         }
     }
 
@@ -911,9 +970,14 @@ fn patch_table(t: &mut wordcraft_doc::Table, patch: &TablePatch, n: usize) -> Re
         t.props.style = None;
         t.props.borders = Some(match preset {
             TableBorderPreset::All => Borders::all(line),
-            TableBorderPreset::Horizontal => {
-                Borders { top: Some(line), bottom: Some(line), between: Some(line), left: Some(none), right: Some(none), inside_v: Some(none) }
-            }
+            TableBorderPreset::Horizontal => Borders {
+                top: Some(line),
+                bottom: Some(line),
+                between: Some(line),
+                left: Some(none),
+                right: Some(none),
+                inside_v: Some(none),
+            },
             TableBorderPreset::None => Borders::all(none),
         });
     }

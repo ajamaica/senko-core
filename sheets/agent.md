@@ -27,6 +27,13 @@ The calling convention is `senko-docs`':
   A `.tsv` follows CSV's one-sheet rules everywhere (it is CSV with tabs): `outline`, `read`,
   `edit` (saved back as TSV; `--copy` and U-3 as for a `.csv`) and as the source of `export`.
   Export targets stay `xlsx`, `csv` and `pdf`.
+  - An edit of a `.csv` or `.tsv` can't add a sheet: saved back, the file would hold only the
+    sheet that is active, and lose the one it had. `check_edit` and `SS_PREPARE_EDIT` refuse it
+    (`invalid`, reason `one_sheet`), and the message says to export to `.xlsx` first.
+  - A text file keeps what its cells show where that reads back as the same value: a date, a
+    time, a price or a percentage is written as shown (`3/15/2023`, `12:30`, `$5.00`, `50%`),
+    not as its serial or raw number. A number whose format rounds it or adds words keeps its
+    raw digits, and a date format that can't be read back is written as `2023-03-15`.
 - **Permissions** follow Docs' model (the same prompts, scopes and remembered grants): `edit`,
   `create` and `export` are writes and ask for a dedicated "Sheets" permission under the tool id
   `senko-sheets`, as Slides has "Slides"; `list`, `outline`, `read` and `open` never ask.
@@ -98,7 +105,8 @@ nothing as one undo step. Ranges are A1 ("B2", "A1:C9"); sheet is a name or 0-ba
   data.sortAscending|sortDescending {range, column?}  data.sort {range, header?, keys}
   data.filter {range}  data.clearFilter {}  data.validation {range, type, ...}
   formulas.defineName {name, refersTo, scope?}  formulas.deleteName {name, scope?}
-  review.newComment|newNote {cell, text, author?}
+  review.newComment|newNote {cell, text, author?}  (replaces the cell's comment or note)
+  insert.link {cell, target: "https://...", "mailto:..." or "Sheet2!A1", text?, remove?}
   home.rowHeight {rows, height}  home.columnWidth {cols, width}  (sizes in points times 4/3)
   home.autofitRowHeight {rows}  home.autofitColumnWidth {cols}
   selection.set {range}  cell.get {cell}  selection.stats {}  history.list {}
@@ -382,15 +390,32 @@ then the engine.
   `table.totalRow`), conditional formatting (`home.conditionalFormat`, `home.clearRules`), freeze
   panes (`view.freezeTopRow`, `view.freezeFirstColumn`, `view.freezePanes`, `view.unfreezePanes`),
   data validation (`data.validation`), defined names (`formulas.defineName`, `formulas.deleteName`),
-  comments/notes (`review.newComment`, `review.newNote`), tab color (`sheet.tabColor`),
+  comments/notes (`review.newComment`, `review.newNote`), links (`insert.link`), tab color
+  (`sheet.tabColor`),
   hide/unhide rows/columns (`home.hideRows`, `home.unhideRows`, `home.hideColumns`,
   `home.unhideColumns`), and indent (`home.increaseIndent`, `home.decreaseIndent`).
 - PivotTables are the editors' only: `insert.pivotTable`, `pivot.*` and other unlisted commands are
   refused (`not_allowed`). `outline` gives each sheet's charts and PivotTables (counts).
+  - `review.newComment` and `review.newNote` on a cell that already has a comment or a note
+    replace it, replies included: GridCraft keeps one per cell, and the commands that reply to
+    or delete a comment are not in the agent's list. `cell.get` shows a cell's `comment` first.
+  - `formulas.defineName` with a name Excel refuses fails with the rule it broke (`The name
+    "Total Sales" is not valid: a name can't contain a space (use an underscore or a
+    period).`). A name that already exists is replaced.
+  - `insert.link {cell, target, text?, tooltip?}` links a cell to a web address (`https://`,
+    `http://`), a mailbox (`mailto:`) or a cell or range of the workbook (`Sheet2!A1`); any other
+    target (a file, a network share, another scheme) is refused (`parameters`). `text` replaces
+    the cell's value; without it the cell keeps its value, or shows the target when it is
+    empty. `{cell, remove: true}` takes the link off. The `HYPERLINK()` function works too.
 - Refused as `blocked`: any other command (`not_allowed`), a command Senko blocks (`blocked`,
   spec §5.3), and any command with a `path` parameter (`path`).
 - An edit is all or nothing, one undo step labelled "Senko Edit", 1 to 256 commands. Its
   results are capped at 32 KiB in all (see `edit`).
+  A command that stops it is named by its place in the batch, counted from 1, and its id,
+  before the reason: ``Command 3 of 12 (`cell.set`) failed, so nothing was changed: …`` when it
+  ran and failed, ``Command 3 of 12 (`file.open`) was refused, so nothing was changed: …``
+  when `SS_EDIT` or `SS_PREPARE_EDIT` refused it before any command ran. (`check_edit` says
+  `Command 3: …` and lists every refusal with its 0-based `index`.)
 - Numbers and dates in `cell.set` inputs are typed as in en-US (`1234.5`, `3/15/2023`), even
   though reads show the device's locale. Bulk values go in one `edit.paste {at, text}`.
 
@@ -501,6 +526,8 @@ Kotlin: `SheetsEngine.agent(request: String): Output`.
   | `text_length` | `limit` | carries a string over 32,767 characters |
   | `sheet_name` | `invalid` | names a sheet Excel would refuse (editing-commands.md, Names) |
   | `number_format` | `invalid` | carries a number-format code Excel would refuse (editing-commands.md, Number formats) |
+  | `parameters` | `invalid` | has a parameter value GridCraft would silently read as something else (editing-commands.md, Conventions) |
+  | `one_sheet` | `invalid` | adds a sheet (`home.insertSheet`, or `sheet.move` with `copy: true`) to a `.csv` or `.tsv` file, which holds one |
 
 - `invalid` (`SS_INVALID`) instead of a reply: `commands` isn't an array of 1 to 256 objects
   `{id, params}`. A clash with another sheet's name is found when the edit runs, not here.
@@ -541,6 +568,14 @@ edit included):
 - `preview` is the top-left 5 rows by 4 columns of the first range of the first changed sheet
   (display texts in the session locale, each at most 40 characters: a longer one keeps 39 and
   ends in `…`), for the card; absent when no cell changed.
+- **A `.csv` or `.tsv` file** holds one sheet's values as text. When the changes include
+  something it won't hold, `notSaved` lists what, once each, and `summary` ends with the same
+  list: `This is a .csv file, which holds one sheet's values as text. Not kept when it is saved:
+  formulas (saved as their values), cell formats.` The entries are `formulas (saved as their
+  values)`, `cell formats`, the `also` names (but `visibility`), `comments and notes`, `links`
+  and `defined names`. The edit still runs and its values are saved; hosts pass `summary` to
+  the model as it is, so the agent learns it from the edit's result. `notSaved` is absent for
+  every other file, and when only values changed.
 - `before` equal to now's revision, with nothing pending, is `"changed": false` and `"summary":
   "Nothing changed."`.
 - **Stale.** Senko keeps the last 32 revisions of a session. `before` older than that, 0, or
