@@ -1,7 +1,8 @@
 //! Charts GridCraft's reader skips (`chart_unsupported`: a chart part with no plot it models,
-//! such as a surface or map chart). GridCraft drops them with a warning and keeps no trace, so
-//! the grid couldn't show where they were. This finds, for each skipped part, the sheet and the
-//! drawing anchor that placed it and the plot type it holds, so the grid can mark the spot.
+//! such as a map chart; a surface chart is read as clustered columns). GridCraft drops them with
+//! a warning and keeps no trace, so the grid couldn't show where they were. This finds, for each
+//! skipped part, the sheet and the drawing anchor that placed it and the plot type it holds, so
+//! the grid can mark the spot.
 //!
 //! It runs only when the open reported a skipped chart, after every open check passed, and reads
 //! only the parts on the way: the workbook and its relationships, each sheet's relationships, the
@@ -45,7 +46,7 @@ pub enum EditAs {
 }
 
 /// A chart GridCraft skipped: its sheet (by name), its part, the plot type the part holds (the
-/// plot element without `Chart`, such as `surface` or `surface3D`, or a chartex `layoutId` such
+/// plot element without `Chart`, when the reader has none for it, or a chartex `layoutId` such
 /// as `regionMap`; empty when none was found) and where it was placed.
 #[derive(Clone, Debug, PartialEq)]
 pub struct SkippedChart {

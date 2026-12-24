@@ -1,0 +1,79 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Thu, 24 Dec 2026 03:17:17 -0600
+Subject: [PATCH 04/18] engine: open a file with the row heights it stores
+
+What: `io::open_bytes_as_stored` opens a file as `io::open_bytes` does, without growing the rows
+the file doesn't size to their content.
+
+Why: the fit on open stores a height on every row with a large font or wrapped text, and grows a
+height Excel saved when its own estimate is taller. A host that measures unsized rows itself
+(Senko's viewer, with per-face metrics) needs to tell a stored height from none.
+
+Senko patch set over GridCraft fc9fd456. License: MIT OR Apache-2.0, as GridCraft.
+---
+ crates/engine/src/io.rs    | 18 ++++++++++++++++--
+ crates/engine/src/tests.rs | 12 ++++++++++++
+ 2 files changed, 28 insertions(+), 2 deletions(-)
+
+diff --git a/crates/engine/src/io.rs b/crates/engine/src/io.rs
+index 63415fd8..38f09e31 100644
+--- a/crates/engine/src/io.rs
++++ b/crates/engine/src/io.rs
+@@ -78,9 +78,21 @@ pub fn open_bytes_with_password(name: &str, bytes: &[u8], password: Option<&str>
+ /// the text it holds, with no number, date or boolean conversion (identifiers such as GTINs, SKUs
+ /// and ZIP codes survive). It does not apply to other formats.
+ pub fn open_bytes_with(name: &str, bytes: &[u8], password: Option<&str>, csv_as_text: bool) -> Result<(Workbook, Vec<String>)> {
++    open_bytes_fitting(name, bytes, password, csv_as_text, true)
++}
++
++/// [`open_bytes`] without the row fit: every row keeps the height the file stores, and a row the
++/// file doesn't size has none. For a host that measures such rows itself.
++pub fn open_bytes_as_stored(name: &str, bytes: &[u8]) -> Result<(Workbook, Vec<String>)> {
++    open_bytes_fitting(name, bytes, None, false, false)
++}
++
++fn open_bytes_fitting(name: &str, bytes: &[u8], password: Option<&str>, csv_as_text: bool, fit: bool) -> Result<(Workbook, Vec<String>)> {
+     if gridcraft_xlsx::sniff(bytes) != gridcraft_xlsx::Format::Encrypted {
+         let (mut wb, warnings) = open_plain(name, bytes, csv_as_text)?;
+-        fit_imported_rows(&mut wb);
++        if fit {
++            fit_imported_rows(&mut wb);
++        }
+         return Ok((wb, warnings));
+     }
+     // A scheme no password opens is said straight away, rather than after asking for one.
+@@ -94,7 +106,9 @@ pub fn open_bytes_with(name: &str, bytes: &[u8], password: Option<&str>, csv_as_
+         return Err(EngineError::Other(format!("We can't open '{name}': the encrypted file is damaged (it holds another encrypted file).")));
+     }
+     let (mut wb, mut warnings) = open_plain(name, &plain, csv_as_text)?;
+-    fit_imported_rows(&mut wb);
++    if fit {
++        fit_imported_rows(&mut wb);
++    }
+     warnings.insert(0, DECRYPTED_NOTICE.into());
+     Ok((wb, warnings))
+ }
+diff --git a/crates/engine/src/tests.rs b/crates/engine/src/tests.rs
+index 098f714e..eede64d5 100644
+--- a/crates/engine/src/tests.rs
++++ b/crates/engine/src/tests.rs
+@@ -2333,6 +2333,18 @@ fn open_restores_height_of_plain_rows_the_fit_removed() {
+     assert_eq!(s.doc().unwrap().wb.active().unwrap().row_height(4), 60.0, "a tall plain row keeps its height after the fit removes its entry");
+ }
+ 
++#[test]
++fn open_as_stored_leaves_rows_unfitted() {
++    let bytes = big_font_workbook(None, true);
++    let (fitted, _) = crate::io::open_bytes("big.xlsx", &bytes).unwrap();
++    assert!(fitted.active().unwrap().rows.get(&4).is_some_and(|i| i.size.is_some()), "the usual open fits the row");
++    let (stored, _) = crate::io::open_bytes_as_stored("big.xlsx", &bytes).unwrap();
++    assert!(stored.active().unwrap().rows.get(&4).is_none_or(|i| i.size.is_none()), "the file sizes no row, so none has a size");
++    let bytes = big_font_workbook(Some((21.0, false, false)), true);
++    let (stored, _) = crate::io::open_bytes_as_stored("saved.xlsx", &bytes).unwrap();
++    assert_eq!(stored.active().unwrap().row_height(4), 21.0, "a height the file stores is kept as it is");
++}
++
+ #[test] // D — Review Focus 5
+ fn open_fitting_keeps_hidden_rows_hidden() {
+     let mut s = Session::new();

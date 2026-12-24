@@ -378,6 +378,39 @@
     "sha256": "d64f878c89bd5f1e5ada7e4aad57690b122727cf5229b7b87ea1980c188da1d9",
     "source": "https://raw.githubusercontent.com/sarah-quinones/pulp/5eb07fd7b68edf0a5e19f71737d315f72a510295/LICENSE"
   },
+  "ratex-font 0.1.14": {
+    "also": [
+      {
+        "file": "LICENSE-native-766ccc1f306c.txt",
+        "sha256": "766ccc1f306c885aa45542a9846bbd0a505b27a0374f146778171c2254ce18e3",
+        "source": "https://raw.githubusercontent.com/KaTeX/KaTeX/fbbea3573439d51e6568356f5886053b111b1f88/LICENSE"
+      }
+    ],
+    "file": "LICENSE-native-f65e10eaa978.txt",
+    "sha256": "f65e10eaa978c50a58c5e792110b4be5014b865edcb2ade49076bfcc98fa92b0",
+    "source": "https://raw.githubusercontent.com/erweixin/RaTeX/08cae05377938391117913ca4f278e6a3ffb6a8a/LICENSE",
+    "note": "Its tables of glyph metrics and math constants follow KaTeX's fontMetrics data (MIT, attached here); the crate holds numbers only, no font file."
+  },
+  "ratex-layout 0.1.14": {
+    "file": "LICENSE-native-f65e10eaa978.txt",
+    "sha256": "f65e10eaa978c50a58c5e792110b4be5014b865edcb2ade49076bfcc98fa92b0",
+    "source": "https://raw.githubusercontent.com/erweixin/RaTeX/08cae05377938391117913ca4f278e6a3ffb6a8a/LICENSE"
+  },
+  "ratex-lexer 0.1.14": {
+    "file": "LICENSE-native-f65e10eaa978.txt",
+    "sha256": "f65e10eaa978c50a58c5e792110b4be5014b865edcb2ade49076bfcc98fa92b0",
+    "source": "https://raw.githubusercontent.com/erweixin/RaTeX/08cae05377938391117913ca4f278e6a3ffb6a8a/LICENSE"
+  },
+  "ratex-parser 0.1.14": {
+    "file": "LICENSE-native-f65e10eaa978.txt",
+    "sha256": "f65e10eaa978c50a58c5e792110b4be5014b865edcb2ade49076bfcc98fa92b0",
+    "source": "https://raw.githubusercontent.com/erweixin/RaTeX/08cae05377938391117913ca4f278e6a3ffb6a8a/LICENSE"
+  },
+  "ratex-types 0.1.14": {
+    "file": "LICENSE-native-f65e10eaa978.txt",
+    "sha256": "f65e10eaa978c50a58c5e792110b4be5014b865edcb2ade49076bfcc98fa92b0",
+    "source": "https://raw.githubusercontent.com/erweixin/RaTeX/08cae05377938391117913ca4f278e6a3ffb6a8a/LICENSE"
+  },
   "russh 0.65.4": {
     "file": "LICENSE-native-cfc7749b96f6.txt",
     "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",

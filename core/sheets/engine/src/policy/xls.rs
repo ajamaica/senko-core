@@ -13,7 +13,7 @@
 //!   operator with room for parentheses, a shared formula's or a name's relative references at
 //!   `$IV$65536`, since they print against another cell), with the workbook's own sheet and name
 //!   lengths. A formula is charged at most 8,192 characters, the longest GridCraft keeps (patch
-//!   0008). The bound is stricter than a package's, which counts the text the file holds: `A2*B2`
+//!   0010). The bound is stricter than a package's, which counts the text the file holds: `A2*B2`
 //!   is 19 units in a cell (13 as `.xlsx`), and a shared formula's followers are charged their
 //!   master's bound. A workbook near the formula limit as `.xlsx` can be refused as `.xls`; saving
 //!   it as `.xlsx` in Excel opens it. GridCraft's function names aren't published to Senko, so
@@ -30,7 +30,7 @@
 //!   would make the walk run once per sheet.
 //! - **External workbooks** ([`MAX_BOOKS`] `SupBook` records): each is a table the reader keeps.
 //!
-//! The stream comes from GridCraft itself (`xls_workbook_stream`, Senko patch 0011), so the scan
+//! The stream comes from GridCraft itself (`xls_workbook_stream`, Senko patch 0001), so the scan
 //! reads the bytes the reader will parse. The records, their `Continue` parts and the strings in
 //! them are read with copies of the reader's own framing (`xls/records.rs` at the pin), and the
 //! tokens as its `xls/formula.rs` reads them. Where the reader would refuse a formula (an unknown

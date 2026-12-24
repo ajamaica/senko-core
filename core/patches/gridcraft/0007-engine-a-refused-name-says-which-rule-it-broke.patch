@@ -1,0 +1,165 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Wed, 23 Dec 2026 21:51:56 -0600
+Subject: [PATCH 07/18] engine: a refused name says which rule it broke
+
+formulas.defineName, table.rename and a new table answered every name they
+refused with "The name that you entered is not valid.", so the caller could
+not tell an empty name from one with a space, one that starts with a digit
+or one that reads as a cell reference. name_problem names the rule and the
+character for a defined name, and table_name_problem adds a table's two own
+rules (no question mark, a backslash only first). Which names are accepted
+is unchanged.
+
+Senko patch set over GridCraft fc9fd456. License: MIT OR Apache-2.0, as GridCraft.
+---
+ crates/engine/src/cmd/formulas.rs     | 32 +++++++++++++++++------
+ crates/engine/src/cmd/insert/table.rs | 24 +++++++++--------
+ crates/engine/src/tests.rs            | 37 +++++++++++++++++++++++++++
+ 3 files changed, 75 insertions(+), 18 deletions(-)
+
+diff --git a/crates/engine/src/cmd/formulas.rs b/crates/engine/src/cmd/formulas.rs
+index 7b2e2732..4d0ae500 100644
+--- a/crates/engine/src/cmd/formulas.rs
++++ b/crates/engine/src/cmd/formulas.rs
+@@ -324,15 +324,31 @@ fn list_functions(_: &mut Session, p: &Json) -> Result<Json> {
+ }
+ 
+ fn valid_name(n: &str) -> bool {
+-    let mut chars = n.chars();
+-    let Some(first) = chars.next() else { return false };
++    name_problem(n).is_none()
++}
++
++/// Why `n` can't name a range, as a refusal that says which of Excel's rules it breaks, or `None`
++/// for a name Excel takes.
++pub(crate) fn name_problem(n: &str) -> Option<String> {
++    let why = |reason: String| Some(format!("The name \"{n}\" is not valid: {reason}."));
++    let Some(first) = n.chars().next() else { return Some("The name is not valid: a name can't be empty.".into()) };
++    if n.chars().count() > 255 {
++        let start: String = n.chars().take(20).collect();
++        return Some(format!("The name \"{start}...\" is not valid: a name can't be longer than 255 characters."));
++    }
++    if n.contains(' ') {
++        return why("a name can't contain a space (use an underscore or a period)".into());
++    }
+     if !(first.is_alphabetic() || first == '_' || first == '\\') {
+-        return false;
++        return why(format!("a name must start with a letter, an underscore or a backslash, not `{first}`"));
++    }
++    if let Some(c) = n.chars().find(|c| !(c.is_alphanumeric() || matches!(c, '_' | '.' | '\\' | '?'))) {
++        return why(format!("a name can't contain `{c}`: only letters, digits, underscores, periods, backslashes and question marks"));
+     }
+-    if n.chars().count() > 255 || CellRef::parse(n).is_some() || is_r1c1(n) {
+-        return false;
++    if CellRef::parse(n).is_some() || is_r1c1(n) {
++        return why("it reads as a cell reference".into());
+     }
+-    n.chars().all(|c| c.is_alphanumeric() || matches!(c, '_' | '.' | '\\' | '?'))
++    None
+ }
+ 
+ /// Looks like an R1C1 reference (`R`, `C`, `RC`, `R2`, `C3`, `R1C1`), which Excel doesn't
+@@ -354,8 +370,8 @@ fn define_name(s: &mut Session, p: &Json) -> Result<Json> {
+         s.ui_requests.push(crate::UiRequest::Dialog("defineName".into(), json!({})));
+         return ok();
+     };
+-    if !valid_name(&name) {
+-        return Err(EngineError::Other("The name that you entered is not valid.".into()));
++    if let Some(problem) = name_problem(&name) {
++        return Err(EngineError::Other(problem));
+     }
+     for n in [Some(name.as_str()), str_param(p, "oldName")].into_iter().flatten() {
+         refuse_stash_name(&s.doc()?.wb, p, n)?;
+diff --git a/crates/engine/src/cmd/insert/table.rs b/crates/engine/src/cmd/insert/table.rs
+index 9cb6b720..b686352d 100644
+--- a/crates/engine/src/cmd/insert/table.rs
++++ b/crates/engine/src/cmd/insert/table.rs
+@@ -33,8 +33,8 @@ pub(super) fn insert_table(s: &mut Session, p: &Json) -> Result<Json> {
+     let name = str_param(p, "name")
+         .map(str::to_string)
+         .unwrap_or_else(|| (1..).map(|n| format!("Table{n}")).find(|n| d.wb.table(n).is_none()).unwrap_or_else(|| "Table".into()));
+-    if !valid_table_name(&name) {
+-        return Err(EngineError::Other("The name that you entered is not valid.".into()));
++    if let Some(problem) = table_name_problem(&name) {
++        return Err(EngineError::Other(problem));
+     }
+     if d.wb.table(&name).is_some() || d.wb.names.iter().any(|n| n.name.eq_ignore_ascii_case(&name)) {
+         return Err(EngineError::Other("The name entered already exists. Enter a unique name.".into()));
+@@ -277,19 +277,23 @@ pub(super) fn table_style(s: &mut Session, p: &Json) -> Result<Json> {
+ /// Table names follow the Microsoft name rules, as the xlsx writer does: letters, digits, `_` and `.`,
+ /// starting with a letter, `_` or `\`, and at most 255 characters. Anything else (a hyphen, say) would
+ /// read as an operator inside a structured reference, and the writer would rename the table on save.
+-fn valid_table_name(name: &str) -> bool {
+-    name.chars().count() <= 255
+-        && name.starts_with(|c: char| c.is_alphabetic() || c == '_' || c == '\\')
+-        && CellRef::parse(name).is_none()
+-        && !crate::cmd::formulas::is_r1c1(name)
+-        && name.chars().enumerate().all(|(i, c)| c.is_alphanumeric() || c == '_' || c == '.' || (i == 0 && c == '\\'))
++/// Why `name` can't name a table, as a refusal that says which rule it breaks, or `None` for a
++/// name a table can have: the rules of a defined name, without a question mark and with a
++/// backslash only as the first character.
++fn table_name_problem(name: &str) -> Option<String> {
++    if let Some(problem) = crate::cmd::formulas::name_problem(name) {
++        return Some(problem);
++    }
++    let c = name.chars().enumerate().find(|&(i, c)| c == '?' || (c == '\\' && i > 0))?.1;
++    let rule = if c == '?' { "a table's name can't contain `?`" } else { "a table's name can hold a backslash only as its first character" };
++    Some(format!("The name \"{name}\" is not valid: {rule}."))
+ }
+ 
+ pub(super) fn table_rename(s: &mut Session, p: &Json) -> Result<Json> {
+     let (si, ti) = find_table(s, p)?;
+     let name = str_param(p, "name").ok_or_else(|| bad("table.rename", "missing `name`"))?.to_string();
+-    if !valid_table_name(&name) {
+-        return Err(EngineError::Other("The name that you entered is not valid.".into()));
++    if let Some(problem) = table_name_problem(&name) {
++        return Err(EngineError::Other(problem));
+     }
+     let wb = &s.doc()?.wb;
+     if wb.table(&name).is_some_and(|x| x != (si, ti)) || wb.names.iter().any(|n| n.name.eq_ignore_ascii_case(&name)) {
+diff --git a/crates/engine/src/tests.rs b/crates/engine/src/tests.rs
+index 3cfe9f8f..86631db3 100644
+--- a/crates/engine/src/tests.rs
++++ b/crates/engine/src/tests.rs
+@@ -8524,3 +8524,40 @@ fn a_broken_formula_reports_the_problem_in_what_was_typed() {
+     s.execute("cell.set", json!({"cell": "A1", "input": "=SUM(1,MAX(2,3"})).unwrap();
+     assert_eq!(v(&s, "A1"), Value::Number(4.0));
+ }
++
++#[test]
++fn a_refused_name_says_which_rule_it_broke() {
++    let mut s = s();
++    let refused =
++        |s: &mut Session, name: &str| s.execute("formulas.defineName", json!({"name": name, "refersTo": "=Sheet1!$A$1"})).unwrap_err().to_string();
++    for (name, says) in [
++        ("", "can't be empty"),
++        ("2024Sales", "must start with a letter, an underscore or a backslash"),
++        ("Total Sales", "can't contain a space"),
++        ("Net-Sales", "can't contain `-`"),
++        ("A1", "reads as a cell reference"),
++        ("XFD1048576", "reads as a cell reference"),
++        ("R1C1", "reads as a cell reference"),
++        ("c", "reads as a cell reference"),
++        (&"n".repeat(256), "longer than 255 characters"),
++    ] {
++        let message = refused(&mut s, name);
++        assert!(message.contains(says), "{name}: {message}");
++        assert!(message.starts_with("The name") && message.contains("is not valid"), "{name}: {message}");
++    }
++    assert!(s.doc().unwrap().wb.names.is_empty());
++    for name in ["Sales", "_x", "\\back", "Net.Sales_2024", "Größe", "A1B", "RC2x"] {
++        s.execute("formulas.defineName", json!({"name": name, "refersTo": "=Sheet1!$A$1"})).unwrap_or_else(|e| panic!("{name}: {e}"));
++    }
++    // A table's name follows the same rules and says the same.
++    s.execute("edit.paste", json!({"at": "C1", "text": "K\tV\na\t1"})).unwrap();
++    s.execute("home.formatAsTable", json!({"range": "C1:D2", "name": "Pairs"})).unwrap();
++    let message = s.execute("table.rename", json!({"table": "Pairs", "name": "My Pairs"})).unwrap_err().to_string();
++    assert!(message.contains("can't contain a space"), "{message}");
++    let message = s.execute("table.rename", json!({"table": "Pairs", "name": "9lives"})).unwrap_err().to_string();
++    assert!(message.contains("must start with a letter"), "{message}");
++    let message = s.execute("table.rename", json!({"table": "Pairs", "name": "Pairs?"})).unwrap_err().to_string();
++    assert!(message.contains("a table's name can't contain `?`"), "{message}");
++    let message = s.execute("table.rename", json!({"table": "Pairs", "name": "Pa\\irs"})).unwrap_err().to_string();
++    assert!(message.contains("only as its first character"), "{message}");
++}

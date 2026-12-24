@@ -163,7 +163,7 @@ pub fn check_command(wb: &Workbook, id: &str, params: &Value) -> Result<()> {
 /// in any case), or the active sheet when there is none.
 fn target(wb: &Workbook, params: &Value) -> Option<usize> {
     match params.get("sheet") {
-        None | Some(Value::Null) => Some(wb.active_sheet),
+        None | Some(Value::Null) => Some(wb.active_sheet()),
         Some(Value::Number(n)) => n.as_u64().and_then(|i| usize::try_from(i).ok()),
         Some(Value::String(name)) => wb.sheet_index(name),
         Some(_) => None,

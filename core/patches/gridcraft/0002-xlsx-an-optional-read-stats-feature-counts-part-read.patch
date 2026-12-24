@@ -1,0 +1,145 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Thu, 24 Dec 2026 03:16:39 -0600
+Subject: [PATCH 02/18] xlsx: an optional read-stats feature counts part reads
+ per thread
+
+What: with the `read-stats` feature, `read_stats::take` returns how often each part was read on
+the calling thread since the last call: the parts this crate asks the package for by name, and
+a worksheet part once for each read of its sheet. Nothing is counted, and nothing is compiled,
+without the feature.
+
+Why: an embedder that runs the reader on a worker thread needs to test that a workbook is read
+there, once, and not again by the checks around the read. The counts are the only view of that
+from outside the crate.
+
+Senko patch set over GridCraft fc9fd456. License: MIT OR Apache-2.0, as GridCraft.
+---
+ crates/xlsx/Cargo.toml               |  4 ++++
+ crates/xlsx/src/lib.rs               |  2 ++
+ crates/xlsx/src/package.rs           | 28 ++++++++++++++++++++++++++++
+ crates/xlsx/src/sheet_read.rs        |  2 ++
+ crates/xlsx/src/tests/pivot_tests.rs | 15 +++++++++++++++
+ 5 files changed, 51 insertions(+)
+
+diff --git a/crates/xlsx/Cargo.toml b/crates/xlsx/Cargo.toml
+index 8e2f42cb..c73e138f 100644
+--- a/crates/xlsx/Cargo.toml
++++ b/crates/xlsx/Cargo.toml
+@@ -12,6 +12,10 @@ workspace = true
+ # Builds password-encrypted workbooks in code for other crates' tests (a dev-dependency feature;
+ # never enabled in a shipped build).
+ test-support = []
++# Counts part reads per thread (`read_stats::take`), for tests that check which thread read a
++# workbook and how often a part was read (a dev-dependency feature; never enabled in a shipped
++# build).
++read-stats = []
+ 
+ [dependencies]
+ gridcraft-core = { workspace = true }
+diff --git a/crates/xlsx/src/lib.rs b/crates/xlsx/src/lib.rs
+index 78fc6af8..6d201dae 100644
+--- a/crates/xlsx/src/lib.rs
++++ b/crates/xlsx/src/lib.rs
+@@ -51,6 +51,8 @@ pub use crypto::{DecryptError, check_encryption, decrypt};
+ pub use csv::{MAX_CSV_BYTES, decode_text, read_csv, read_csv_with_report, write_csv, write_csv_limited, write_tsv};
+ pub use ods::read_ods;
+ pub use package::MAX_PART;
++#[cfg(feature = "read-stats")]
++pub use package::read_stats;
+ pub use passthrough::rebase_links;
+ pub use xls::{read_xls, read_xls_with, xls_workbook_stream};
+ pub use xlsb::read_xlsb;
+diff --git a/crates/xlsx/src/package.rs b/crates/xlsx/src/package.rs
+index 561dce41..eab26007 100644
+--- a/crates/xlsx/src/package.rs
++++ b/crates/xlsx/src/package.rs
+@@ -33,6 +33,28 @@ pub struct Rel {
+     pub external: bool,
+ }
+ 
++/// Part reads counted per thread, for tests: the parts this crate asks the package for by name
++/// (a worksheet part once for each read of its sheet). Parts `craft-xlsx` reads on its own
++/// behalf (a sheet's tables and notes) are not counted.
++#[cfg(feature = "read-stats")]
++pub mod read_stats {
++    use std::cell::RefCell;
++    use std::collections::HashMap;
++
++    thread_local! {
++        static READS: RefCell<HashMap<String, u32>> = RefCell::new(HashMap::new());
++    }
++
++    pub(crate) fn record(part: &str) {
++        READS.with(|r| *r.borrow_mut().entry(super::normalize(part)).or_insert(0) += 1);
++    }
++
++    /// The reads on this thread since the last call, by normalized part name.
++    pub fn take() -> HashMap<String, u32> {
++        READS.with(|r| std::mem::take(&mut *r.borrow_mut()))
++    }
++}
++
+ /// GridCraft's wording of a package error.
+ fn error(e: craft_opc::Error) -> IoError {
+     use craft_opc::Error as E;
+@@ -80,17 +102,23 @@ impl<'a> Package<'a> {
+ 
+     /// Reads a part's bytes; `Ok(None)` when it doesn't exist.
+     pub fn read(&mut self, part: &str) -> Result<Option<Vec<u8>>, IoError> {
++        #[cfg(feature = "read-stats")]
++        read_stats::record(part);
+         self.opc.read(part).map_err(error)
+     }
+ 
+     /// Reads a part the reader can do without (the caller warns and goes on when it fails). A read
+     /// that fails partway is charged this part's whole allowance instead of ending the package's.
+     pub fn read_optional_limited(&mut self, part: &str, maximum: u64) -> Result<Option<Vec<u8>>, IoError> {
++        #[cfg(feature = "read-stats")]
++        read_stats::record(part);
+         self.opc.read_optional_limited(part, maximum).map_err(error)
+     }
+ 
+     /// Reads a small metadata part without allowing it to expand to the general part limit.
+     pub fn read_limited(&mut self, part: &str, maximum: u64) -> Result<Option<Vec<u8>>, IoError> {
++        #[cfg(feature = "read-stats")]
++        read_stats::record(part);
+         self.opc.read_limited(part, maximum).map_err(error)
+     }
+ 
+diff --git a/crates/xlsx/src/sheet_read.rs b/crates/xlsx/src/sheet_read.rs
+index 54aec55b..65d620cc 100644
+--- a/crates/xlsx/src/sheet_read.rs
++++ b/crates/xlsx/src/sheet_read.rs
+@@ -211,6 +211,8 @@ pub fn read_sheet(cx: &mut Ctx<'_>, part: &str, name: &str) -> Result<(Sheet, cr
+     if !cx.pkg.has(part) {
+         return Err(IoError::Format(format!("missing part {part}")));
+     }
++    #[cfg(feature = "read-stats")]
++    crate::package::read_stats::record(part);
+     let rels = cx.pkg.rels(part)?;
+     let mut sheet = Sheet::new(name);
+     let mut st = RowState::default();
+diff --git a/crates/xlsx/src/tests/pivot_tests.rs b/crates/xlsx/src/tests/pivot_tests.rs
+index 3ebb5c30..11722ec2 100644
+--- a/crates/xlsx/src/tests/pivot_tests.rs
++++ b/crates/xlsx/src/tests/pivot_tests.rs
+@@ -1031,3 +1031,18 @@ fn count_without_the_gridcraft_extension_reads_as_count() {
+     assert_eq!(func(&marked("")), PivotFunc::Sum);
+     assert_eq!(func(&marked(" subtotal=\"max\"")), PivotFunc::Max);
+ }
++
++/// With `read-stats`, the parts this crate reads by name are counted on the thread that read
++/// them: a workbook's sheet part once, and a cache two PivotTables use once.
++#[cfg(feature = "read-stats")]
++#[test]
++fn read_stats_count_part_reads_on_this_thread() {
++    crate::read_stats::take();
++    read_xlsx(&with_pivot(r#"<pivotTableDefinition name="P" cacheId="1"><location ref="D5:F9"/><pivotFields count="1"><pivotField/></pivotFields></pivotTableDefinition>"#, Some(GOOD_CACHE))).unwrap();
++    let reads = crate::read_stats::take();
++    assert_eq!(reads.get("xl/worksheets/sheet1.xml"), Some(&1), "{reads:?}");
++    assert_eq!(reads.get("xl/pivotcache/pivotcachedefinition1.xml"), Some(&1), "{reads:?}");
++    assert!(crate::read_stats::take().is_empty());
++    let other = std::thread::spawn(crate::read_stats::take).join().unwrap();
++    assert!(other.is_empty(), "another thread has its own counts");
++}

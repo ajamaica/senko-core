@@ -1001,7 +1001,7 @@
           {
             "code": "xls_import",
             "effect": "dropped",
-            "message": "Imported from an Excel 97-2003 (.xls) workbook: values, formulas, number formats, merged cells, column widths, row heights and defined names were read. Fonts, fills, borders, charts, pictures, comments and other features are not imported yet. Save as .xlsx; saving .xls is not supported.",
+            "message": "Imported from an Excel 97-2003 (.xls) workbook: values, formulas, cell formatting, merged cells, column widths, row heights, defined names and data validation were read. Charts, pictures, comments and other features are not imported yet. Save as .xlsx; saving .xls is not supported.",
             "summary": "Fonts, fills, borders, charts and pictures"
           }
         ]
@@ -2806,13 +2806,6 @@
           {
             "code": "chart_unsupported",
             "effect": "dropped",
-            "message": "chart xl/charts/chart26.xml has no supported plot and was skipped",
-            "part": "xl/charts/chart26.xml",
-            "summary": "Unsupported charts"
-          },
-          {
-            "code": "chart_unsupported",
-            "effect": "dropped",
             "message": "chart xl/charts/chartEx27.xml has no supported plot and was skipped",
             "part": "xl/charts/chartEx27.xml",
             "summary": "Unsupported charts"
@@ -3467,7 +3460,9 @@
             "body": {
               "requests": [],
               "result": {
-                "cells": 2
+                "cells": 2,
+                "converted": [],
+                "convertedCount": 0
               },
               "revision": 2
             },
@@ -3491,7 +3486,7 @@
                 "name": "Sheet1",
                 "sheet": 0
               },
-              "revision": 4
+              "revision": 3
             },
             "status": 0
           }
@@ -3561,7 +3556,7 @@
             {
               "code": "xls_import",
               "effect": "dropped",
-              "message": "Imported from an Excel 97-2003 (.xls) workbook: values, formulas, number formats, merged cells, column widths, row heights and defined names were read. Fonts, fills, borders, charts, pictures, comments and other features are not imported yet. Save as .xlsx; saving .xls is not supported.",
+              "message": "Imported from an Excel 97-2003 (.xls) workbook: values, formulas, cell formatting, merged cells, column widths, row heights, defined names and data validation were read. Charts, pictures, comments and other features are not imported yet. Save as .xlsx; saving .xls is not supported.",
               "summary": "Fonts, fills, borders, charts and pictures"
             },
             {
@@ -3648,13 +3643,6 @@
           "format": "pdf",
           "pages": 6,
           "warnings": [
-            {
-              "code": "chart_unsupported",
-              "effect": "dropped",
-              "message": "chart xl/charts/chart26.xml has no supported plot and was skipped",
-              "part": "xl/charts/chart26.xml",
-              "summary": "Unsupported charts"
-            },
             {
               "code": "chart_unsupported",
               "effect": "dropped",
@@ -4009,7 +3997,9 @@
             "body": {
               "requests": [],
               "result": {
-                "cells": 9
+                "cells": 9,
+                "converted": [],
+                "convertedCount": 0
               },
               "revision": 2
             },
@@ -4405,16 +4395,16 @@
                 "name": "Sheet1",
                 "sheet": 0
               },
-              "revision": 3
+              "revision": 2
             },
             "status": 0
           },
           {
             "body": {
-              "before": 3,
+              "before": 2,
               "changed": false,
               "pending": false,
-              "revision": 3,
+              "revision": 2,
               "sheetCount": 2,
               "sheets": [],
               "summary": "Nothing changed.",
@@ -4426,9 +4416,11 @@
             "body": {
               "requests": [],
               "result": {
-                "cells": 6
+                "cells": 6,
+                "converted": [],
+                "convertedCount": 0
               },
-              "revision": 4
+              "revision": 3
             },
             "status": 0
           },
@@ -4439,7 +4431,7 @@
                 "cell": "D5",
                 "value": "x"
               },
-              "revision": 5
+              "revision": 4
             },
             "status": 0
           },
@@ -4447,7 +4439,7 @@
             "body": {
               "requests": [],
               "result": null,
-              "revision": 6
+              "revision": 5
             },
             "status": 0
           },
@@ -4458,7 +4450,7 @@
                 "index": 1,
                 "name": "Notes"
               },
-              "revision": 7
+              "revision": 6
             },
             "status": 0
           },
@@ -4469,6 +4461,14 @@
                 "cell": "A1",
                 "value": "hi"
               },
+              "revision": 7
+            },
+            "status": 0
+          },
+          {
+            "body": {
+              "requests": [],
+              "result": null,
               "revision": 8
             },
             "status": 0
@@ -4483,15 +4483,7 @@
           },
           {
             "body": {
-              "requests": [],
-              "result": null,
-              "revision": 10
-            },
-            "status": 0
-          },
-          {
-            "body": {
-              "before": 3,
+              "before": 2,
               "changed": true,
               "pending": false,
               "preview": {
@@ -4513,7 +4505,7 @@
                 "range": "A1:B3",
                 "sheet": 0
               },
-              "revision": 10,
+              "revision": 9,
               "sheetCount": 2,
               "sheets": [
                 {
@@ -4565,7 +4557,7 @@
       "steps": [
         "{\"id\":\"home.insertSheet\",\"params\":{\"name\":\"Old\"}}",
         "{\"id\":\"sheet.activate\",\"params\":{\"sheet\":0}}",
-        "agent {\"op\":\"summarize\",\"before\":3}",
+        "agent {\"op\":\"summarize\",\"before\":2}",
         "{\"id\":\"range.setValues\",\"params\":{\"range\":\"A1\",\"values\":[[\"Month\",\"Sales\"],[\"Jan\",1200],[\"Feb\",900]]}}",
         "{\"id\":\"cell.set\",\"params\":{\"cell\":\"D5\",\"input\":\"x\"}}",
         "{\"id\":\"home.columnWidth\",\"params\":{\"cols\":\"B:B\",\"width\":100}}",
@@ -4573,7 +4565,7 @@
         "{\"id\":\"cell.set\",\"params\":{\"sheet\":\"Notes\",\"cell\":\"A1\",\"input\":\"hi\"}}",
         "{\"id\":\"home.deleteSheet\",\"params\":{\"sheet\":\"Old\"}}",
         "{\"id\":\"sheet.rename\",\"params\":{\"sheet\":0,\"name\":\"Data\"}}",
-        "agent {\"op\":\"summarize\",\"before\":3}",
+        "agent {\"op\":\"summarize\",\"before\":2}",
         "agent {\"op\":\"summarize\",\"before\":99}",
         "agent {\"op\":\"summarize\",\"before\":0}"
       ]
@@ -4979,7 +4971,9 @@
             "body": {
               "requests": [],
               "result": {
-                "cells": 4
+                "cells": 4,
+                "converted": [],
+                "convertedCount": 0
               },
               "revision": 2
             },
@@ -5049,12 +5043,14 @@
                   "input": "1",
                   "merge": null,
                   "picture": null,
+                  "python": null,
                   "spill": null,
                   "spilledFrom": null,
                   "style": {
                     "align": {
                       "h": "General",
                       "indent": 0,
+                      "reading_order": null,
                       "rotation": 0,
                       "shrink": false,
                       "v": "Bottom",
@@ -5086,6 +5082,17 @@
                         "style": "None"
                       }
                     },
+                    "dxf_stated": {
+                      "bold": false,
+                      "italic": false,
+                      "name": false,
+                      "outline": false,
+                      "protection": false,
+                      "scheme": null,
+                      "size": false,
+                      "strike": false,
+                      "underline": false
+                    },
                     "fill": {
                       "bg": "Auto",
                       "fg": "Auto",
@@ -5093,9 +5100,13 @@
                     },
                     "font": {
                       "bold": false,
+                      "charset": null,
                       "color": "Auto",
+                      "family": null,
                       "italic": false,
+                      "minor": true,
                       "name": "Calibri",
+                      "outline": false,
                       "size": 11.0,
                       "strike": false,
                       "underline": "None",
@@ -5120,6 +5131,7 @@
                   "sum": 4.0
                 },
                 {
+                  "grouping": false,
                   "redo": [],
                   "undo": [
                     "Set Values"
@@ -5147,7 +5159,7 @@
                   }
                 },
                 {
-                  "omitted": 60802
+                  "omitted": 61046
                 }
               ],
               "revision": 2
@@ -5173,7 +5185,9 @@
             "body": {
               "requests": [],
               "result": {
-                "cells": 2
+                "cells": 2,
+                "converted": [],
+                "convertedCount": 0
               },
               "revision": 2
             },
@@ -5313,6 +5327,7 @@
             "body": {
               "requests": [],
               "result": {
+                "grouping": false,
                 "redo": [],
                 "undo": [
                   "Paste",
@@ -5755,10 +5770,10 @@
                   "row": 60,
                   "width": 240.0
                 },
-                "kind": "unsupported",
-                "part": "xl/charts/chart26.xml",
-                "reason": "GridCraft doesn't model surface charts, so this chart can't be shown, and saving the workbook removes it.",
-                "type": "surface3D"
+                "id": 26,
+                "kind": "columnClustered",
+                "series": 2,
+                "title": "Surface"
               },
               {
                 "anchor": {
@@ -10718,11 +10733,246 @@
                     ]
                   ],
                   "fill": "#0F9ED5",
-                  "stroke": {
-                    "color": "#FFFFFF",
-                    "width": 1.5
-                  },
                   "type": "path"
+                },
+                {
+                  "color": "#FFFFFF",
+                  "points": [
+                    [
+                      55.24,
+                      111.28
+                    ],
+                    [
+                      54.33,
+                      109.5
+                    ],
+                    [
+                      53.48,
+                      107.69
+                    ],
+                    [
+                      52.71,
+                      105.85
+                    ],
+                    [
+                      52.0,
+                      103.98
+                    ],
+                    [
+                      51.37,
+                      102.08
+                    ],
+                    [
+                      50.8,
+                      100.17
+                    ],
+                    [
+                      50.31,
+                      98.23
+                    ],
+                    [
+                      49.89,
+                      96.28
+                    ],
+                    [
+                      49.55,
+                      94.31
+                    ],
+                    [
+                      49.28,
+                      92.33
+                    ],
+                    [
+                      49.08,
+                      90.34
+                    ],
+                    [
+                      48.96,
+                      88.35
+                    ],
+                    [
+                      48.91,
+                      86.35
+                    ],
+                    [
+                      48.94,
+                      84.35
+                    ],
+                    [
+                      49.04,
+                      82.36
+                    ],
+                    [
+                      49.22,
+                      80.37
+                    ],
+                    [
+                      49.48,
+                      78.38
+                    ],
+                    [
+                      49.8,
+                      76.41
+                    ],
+                    [
+                      50.2,
+                      74.46
+                    ],
+                    [
+                      50.67,
+                      72.51
+                    ],
+                    [
+                      51.22,
+                      70.59
+                    ],
+                    [
+                      51.84,
+                      68.69
+                    ],
+                    [
+                      52.53,
+                      66.82
+                    ],
+                    [
+                      53.28,
+                      64.97
+                    ],
+                    [
+                      54.11,
+                      63.15
+                    ],
+                    [
+                      55.01,
+                      61.36
+                    ],
+                    [
+                      55.97,
+                      59.61
+                    ],
+                    [
+                      56.99,
+                      57.9
+                    ],
+                    [
+                      58.08,
+                      56.22
+                    ],
+                    [
+                      59.23,
+                      54.59
+                    ],
+                    [
+                      60.45,
+                      53.0
+                    ],
+                    [
+                      61.72,
+                      51.46
+                    ],
+                    [
+                      63.04,
+                      49.96
+                    ],
+                    [
+                      64.43,
+                      48.52
+                    ],
+                    [
+                      65.86,
+                      47.13
+                    ],
+                    [
+                      67.35,
+                      45.8
+                    ],
+                    [
+                      68.89,
+                      44.52
+                    ],
+                    [
+                      70.47,
+                      43.3
+                    ],
+                    [
+                      72.1,
+                      42.14
+                    ],
+                    [
+                      73.77,
+                      41.04
+                    ],
+                    [
+                      75.48,
+                      40.01
+                    ],
+                    [
+                      77.22,
+                      39.04
+                    ],
+                    [
+                      79.0,
+                      38.14
+                    ],
+                    [
+                      80.82,
+                      37.3
+                    ],
+                    [
+                      82.66,
+                      36.54
+                    ],
+                    [
+                      84.54,
+                      35.84
+                    ],
+                    [
+                      86.43,
+                      35.21
+                    ],
+                    [
+                      88.35,
+                      34.66
+                    ],
+                    [
+                      90.29,
+                      34.18
+                    ],
+                    [
+                      92.25,
+                      33.77
+                    ],
+                    [
+                      94.22,
+                      33.43
+                    ],
+                    [
+                      96.2,
+                      33.17
+                    ],
+                    [
+                      98.19,
+                      32.98
+                    ],
+                    [
+                      100.18,
+                      32.87
+                    ],
+                    [
+                      102.18,
+                      32.83
+                    ],
+                    [
+                      102.18,
+                      86.1
+                    ],
+                    [
+                      55.24,
+                      111.28
+                    ]
+                  ],
+                  "type": "line",
+                  "width": 1.5
                 },
                 {
                   "align": "center",
@@ -11111,11 +11361,358 @@
                     ]
                   ],
                   "fill": "#0F9ED5",
-                  "stroke": {
-                    "color": "#FFFFFF",
-                    "width": 1.5
-                  },
                   "type": "path"
+                },
+                {
+                  "color": "#FFFFFF",
+                  "points": [
+                    [
+                      55.24,
+                      111.28
+                    ],
+                    [
+                      54.33,
+                      109.5
+                    ],
+                    [
+                      53.48,
+                      107.69
+                    ],
+                    [
+                      52.71,
+                      105.85
+                    ],
+                    [
+                      52.0,
+                      103.98
+                    ],
+                    [
+                      51.37,
+                      102.08
+                    ],
+                    [
+                      50.8,
+                      100.17
+                    ],
+                    [
+                      50.31,
+                      98.23
+                    ],
+                    [
+                      49.89,
+                      96.28
+                    ],
+                    [
+                      49.55,
+                      94.31
+                    ],
+                    [
+                      49.28,
+                      92.33
+                    ],
+                    [
+                      49.08,
+                      90.34
+                    ],
+                    [
+                      48.96,
+                      88.35
+                    ],
+                    [
+                      48.91,
+                      86.35
+                    ],
+                    [
+                      48.94,
+                      84.35
+                    ],
+                    [
+                      49.04,
+                      82.36
+                    ],
+                    [
+                      49.22,
+                      80.37
+                    ],
+                    [
+                      49.48,
+                      78.38
+                    ],
+                    [
+                      49.8,
+                      76.41
+                    ],
+                    [
+                      50.2,
+                      74.46
+                    ],
+                    [
+                      50.67,
+                      72.51
+                    ],
+                    [
+                      51.22,
+                      70.59
+                    ],
+                    [
+                      51.84,
+                      68.69
+                    ],
+                    [
+                      52.53,
+                      66.82
+                    ],
+                    [
+                      53.28,
+                      64.97
+                    ],
+                    [
+                      54.11,
+                      63.15
+                    ],
+                    [
+                      55.01,
+                      61.36
+                    ],
+                    [
+                      55.97,
+                      59.61
+                    ],
+                    [
+                      56.99,
+                      57.9
+                    ],
+                    [
+                      58.08,
+                      56.22
+                    ],
+                    [
+                      59.23,
+                      54.59
+                    ],
+                    [
+                      60.45,
+                      53.0
+                    ],
+                    [
+                      61.72,
+                      51.46
+                    ],
+                    [
+                      63.04,
+                      49.96
+                    ],
+                    [
+                      64.43,
+                      48.52
+                    ],
+                    [
+                      65.86,
+                      47.13
+                    ],
+                    [
+                      67.35,
+                      45.8
+                    ],
+                    [
+                      68.89,
+                      44.52
+                    ],
+                    [
+                      70.47,
+                      43.3
+                    ],
+                    [
+                      72.1,
+                      42.14
+                    ],
+                    [
+                      73.77,
+                      41.04
+                    ],
+                    [
+                      75.48,
+                      40.01
+                    ],
+                    [
+                      77.22,
+                      39.04
+                    ],
+                    [
+                      79.0,
+                      38.14
+                    ],
+                    [
+                      80.82,
+                      37.3
+                    ],
+                    [
+                      82.66,
+                      36.54
+                    ],
+                    [
+                      84.54,
+                      35.84
+                    ],
+                    [
+                      86.43,
+                      35.21
+                    ],
+                    [
+                      88.35,
+                      34.66
+                    ],
+                    [
+                      90.29,
+                      34.18
+                    ],
+                    [
+                      92.25,
+                      33.77
+                    ],
+                    [
+                      94.22,
+                      33.43
+                    ],
+                    [
+                      96.2,
+                      33.17
+                    ],
+                    [
+                      98.19,
+                      32.98
+                    ],
+                    [
+                      100.18,
+                      32.87
+                    ],
+                    [
+                      102.18,
+                      32.83
+                    ],
+                    [
+                      102.18,
+                      59.47
+                    ],
+                    [
+                      100.22,
+                      59.54
+                    ],
+                    [
+                      98.27,
+                      59.75
+                    ],
+                    [
+                      96.34,
+                      60.11
+                    ],
+                    [
+                      94.44,
+                      60.61
+                    ],
+                    [
+                      92.59,
+                      61.25
+                    ],
+                    [
+                      90.79,
+                      62.03
+                    ],
+                    [
+                      89.04,
+                      62.93
+                    ],
+                    [
+                      87.37,
+                      63.96
+                    ],
+                    [
+                      85.79,
+                      65.11
+                    ],
+                    [
+                      84.28,
+                      66.37
+                    ],
+                    [
+                      82.88,
+                      67.75
+                    ],
+                    [
+                      81.58,
+                      69.22
+                    ],
+                    [
+                      80.4,
+                      70.78
+                    ],
+                    [
+                      79.33,
+                      72.42
+                    ],
+                    [
+                      78.38,
+                      74.14
+                    ],
+                    [
+                      77.57,
+                      75.93
+                    ],
+                    [
+                      76.88,
+                      77.77
+                    ],
+                    [
+                      76.34,
+                      79.65
+                    ],
+                    [
+                      75.93,
+                      81.57
+                    ],
+                    [
+                      75.67,
+                      83.52
+                    ],
+                    [
+                      75.55,
+                      85.48
+                    ],
+                    [
+                      75.58,
+                      87.44
+                    ],
+                    [
+                      75.75,
+                      89.39
+                    ],
+                    [
+                      76.07,
+                      91.33
+                    ],
+                    [
+                      76.52,
+                      93.24
+                    ],
+                    [
+                      77.12,
+                      95.11
+                    ],
+                    [
+                      77.85,
+                      96.93
+                    ],
+                    [
+                      78.71,
+                      98.69
+                    ],
+                    [
+                      55.24,
+                      111.28
+                    ]
+                  ],
+                  "type": "line",
+                  "width": 1.5
                 }
               ],
               "kind": "doughnut",
@@ -16293,7 +16890,7 @@
                     ],
                     [
                       126.25,
-                      56.8
+                      49.36
                     ]
                   ],
                   "type": "line",
@@ -16304,7 +16901,7 @@
                   "points": [
                     [
                       126.25,
-                      74.45
+                      80.02
                     ],
                     [
                       126.25,
@@ -16346,11 +16943,11 @@
                 },
                 {
                   "fill": "#156082",
-                  "h": 17.65,
+                  "h": 30.66,
                   "type": "rect",
                   "w": 80.0,
                   "x": 86.25,
-                  "y": 56.8
+                  "y": 49.36
                 },
                 {
                   "color": "#FFFFFF",
@@ -17011,25 +17608,6 @@
                   "y": 30.37
                 },
                 {
-                  "align": "center",
-                  "baseline": 45.38,
-                  "font": {
-                    "color": "#FFFFFF",
-                    "family": "system",
-                    "size": 9.0,
-                    "weight": 400
-                  },
-                  "left": 126.97,
-                  "role": "chart",
-                  "text": "12",
-                  "textAnchor": "middle",
-                  "type": "text",
-                  "valign": "middle",
-                  "width": 10.5,
-                  "x": 132.22,
-                  "y": 42.67
-                },
-                {
                   "align": "right",
                   "baseline": 45.38,
                   "font": {
@@ -17055,25 +17633,6 @@
                   "w": 166.55,
                   "x": 48.94,
                   "y": 59.32
-                },
-                {
-                  "align": "center",
-                  "baseline": 74.32,
-                  "font": {
-                    "color": "#FFFFFF",
-                    "family": "system",
-                    "size": 9.0,
-                    "weight": 400
-                  },
-                  "left": 126.97,
-                  "role": "chart",
-                  "text": "18",
-                  "textAnchor": "middle",
-                  "type": "text",
-                  "valign": "middle",
-                  "width": 10.5,
-                  "x": 132.22,
-                  "y": 71.63
                 },
                 {
                   "align": "right",
@@ -17103,25 +17662,6 @@
                   "y": 88.27
                 },
                 {
-                  "align": "center",
-                  "baseline": 103.27,
-                  "font": {
-                    "color": "#FFFFFF",
-                    "family": "system",
-                    "size": 9.0,
-                    "weight": 400
-                  },
-                  "left": 126.97,
-                  "role": "chart",
-                  "text": "15",
-                  "textAnchor": "middle",
-                  "type": "text",
-                  "valign": "middle",
-                  "width": 10.5,
-                  "x": 132.22,
-                  "y": 100.57
-                },
-                {
                   "align": "right",
                   "baseline": 103.27,
                   "font": {
@@ -17147,25 +17687,6 @@
                   "w": 203.56,
                   "x": 30.44,
                   "y": 117.22
-                },
-                {
-                  "align": "center",
-                  "baseline": 132.23,
-                  "font": {
-                    "color": "#FFFFFF",
-                    "family": "system",
-                    "size": 9.0,
-                    "weight": 400
-                  },
-                  "left": 126.97,
-                  "role": "chart",
-                  "text": "22",
-                  "textAnchor": "middle",
-                  "type": "text",
-                  "valign": "middle",
-                  "width": 10.5,
-                  "x": 132.22,
-                  "y": 129.53
                 },
                 {
                   "align": "right",
@@ -17674,11 +18195,290 @@
                     ]
                   ],
                   "fill": "#0F9ED5",
-                  "stroke": {
-                    "color": "#FFFFFF",
-                    "width": 1.5
-                  },
                   "type": "path"
+                },
+                {
+                  "color": "#FFFFFF",
+                  "points": [
+                    [
+                      73.06,
+                      111.28
+                    ],
+                    [
+                      72.15,
+                      109.5
+                    ],
+                    [
+                      71.3,
+                      107.69
+                    ],
+                    [
+                      70.53,
+                      105.85
+                    ],
+                    [
+                      69.82,
+                      103.98
+                    ],
+                    [
+                      69.19,
+                      102.08
+                    ],
+                    [
+                      68.62,
+                      100.17
+                    ],
+                    [
+                      68.13,
+                      98.23
+                    ],
+                    [
+                      67.71,
+                      96.28
+                    ],
+                    [
+                      67.37,
+                      94.31
+                    ],
+                    [
+                      67.1,
+                      92.33
+                    ],
+                    [
+                      66.9,
+                      90.34
+                    ],
+                    [
+                      66.78,
+                      88.35
+                    ],
+                    [
+                      66.73,
+                      86.35
+                    ],
+                    [
+                      66.76,
+                      84.35
+                    ],
+                    [
+                      66.86,
+                      82.36
+                    ],
+                    [
+                      67.04,
+                      80.37
+                    ],
+                    [
+                      67.29,
+                      78.38
+                    ],
+                    [
+                      67.62,
+                      76.41
+                    ],
+                    [
+                      68.02,
+                      74.46
+                    ],
+                    [
+                      68.49,
+                      72.51
+                    ],
+                    [
+                      69.04,
+                      70.59
+                    ],
+                    [
+                      69.66,
+                      68.69
+                    ],
+                    [
+                      70.35,
+                      66.82
+                    ],
+                    [
+                      71.1,
+                      64.97
+                    ],
+                    [
+                      71.93,
+                      63.15
+                    ],
+                    [
+                      72.82,
+                      61.36
+                    ],
+                    [
+                      73.79,
+                      59.61
+                    ],
+                    [
+                      74.81,
+                      57.9
+                    ],
+                    [
+                      75.9,
+                      56.22
+                    ],
+                    [
+                      77.05,
+                      54.59
+                    ],
+                    [
+                      78.26,
+                      53.0
+                    ],
+                    [
+                      79.54,
+                      51.46
+                    ],
+                    [
+                      80.86,
+                      49.96
+                    ],
+                    [
+                      82.25,
+                      48.52
+                    ],
+                    [
+                      83.68,
+                      47.13
+                    ],
+                    [
+                      85.17,
+                      45.8
+                    ],
+                    [
+                      86.7,
+                      44.52
+                    ],
+                    [
+                      88.29,
+                      43.3
+                    ],
+                    [
+                      89.91,
+                      42.14
+                    ],
+                    [
+                      91.58,
+                      41.04
+                    ],
+                    [
+                      93.29,
+                      40.01
+                    ],
+                    [
+                      95.04,
+                      39.04
+                    ],
+                    [
+                      96.82,
+                      38.14
+                    ],
+                    [
+                      98.64,
+                      37.3
+                    ],
+                    [
+                      100.48,
+                      36.54
+                    ],
+                    [
+                      102.36,
+                      35.84
+                    ],
+                    [
+                      104.25,
+                      35.21
+                    ],
+                    [
+                      106.17,
+                      34.66
+                    ],
+                    [
+                      108.11,
+                      34.18
+                    ],
+                    [
+                      110.07,
+                      33.77
+                    ],
+                    [
+                      112.04,
+                      33.43
+                    ],
+                    [
+                      114.02,
+                      33.17
+                    ],
+                    [
+                      116.01,
+                      32.98
+                    ],
+                    [
+                      118.0,
+                      32.87
+                    ],
+                    [
+                      120.0,
+                      32.83
+                    ],
+                    [
+                      120.0,
+                      75.45
+                    ],
+                    [
+                      118.01,
+                      75.63
+                    ],
+                    [
+                      116.1,
+                      76.19
+                    ],
+                    [
+                      114.32,
+                      77.09
+                    ],
+                    [
+                      112.74,
+                      78.31
+                    ],
+                    [
+                      111.41,
+                      79.8
+                    ],
+                    [
+                      110.39,
+                      81.51
+                    ],
+                    [
+                      109.7,
+                      83.38
+                    ],
+                    [
+                      109.37,
+                      85.35
+                    ],
+                    [
+                      109.42,
+                      87.35
+                    ],
+                    [
+                      109.84,
+                      89.3
+                    ],
+                    [
+                      110.61,
+                      91.14
+                    ],
+                    [
+                      73.06,
+                      111.28
+                    ]
+                  ],
+                  "type": "line",
+                  "width": 1.5
                 },
                 {
                   "align": "center",
@@ -18640,11 +19440,150 @@
                     ]
                   ],
                   "fill": "#0F9ED5",
-                  "stroke": {
-                    "color": "#FFFFFF",
-                    "width": 1.5
-                  },
                   "type": "path"
+                },
+                {
+                  "color": "#FFFFFF",
+                  "points": [
+                    [
+                      15.93,
+                      68.1
+                    ],
+                    [
+                      15.05,
+                      66.32
+                    ],
+                    [
+                      14.29,
+                      64.49
+                    ],
+                    [
+                      13.66,
+                      62.61
+                    ],
+                    [
+                      13.15,
+                      60.7
+                    ],
+                    [
+                      12.77,
+                      58.75
+                    ],
+                    [
+                      12.52,
+                      56.79
+                    ],
+                    [
+                      12.4,
+                      54.81
+                    ],
+                    [
+                      12.42,
+                      52.83
+                    ],
+                    [
+                      12.56,
+                      50.85
+                    ],
+                    [
+                      12.84,
+                      48.89
+                    ],
+                    [
+                      13.24,
+                      46.95
+                    ],
+                    [
+                      13.78,
+                      45.04
+                    ],
+                    [
+                      14.44,
+                      43.17
+                    ],
+                    [
+                      15.22,
+                      41.35
+                    ],
+                    [
+                      16.12,
+                      39.58
+                    ],
+                    [
+                      17.14,
+                      37.88
+                    ],
+                    [
+                      18.27,
+                      36.25
+                    ],
+                    [
+                      19.5,
+                      34.7
+                    ],
+                    [
+                      20.84,
+                      33.24
+                    ],
+                    [
+                      22.27,
+                      31.86
+                    ],
+                    [
+                      23.79,
+                      30.59
+                    ],
+                    [
+                      25.39,
+                      29.42
+                    ],
+                    [
+                      27.06,
+                      28.35
+                    ],
+                    [
+                      28.8,
+                      27.41
+                    ],
+                    [
+                      30.6,
+                      26.57
+                    ],
+                    [
+                      32.45,
+                      25.86
+                    ],
+                    [
+                      34.34,
+                      25.28
+                    ],
+                    [
+                      36.27,
+                      24.82
+                    ],
+                    [
+                      38.23,
+                      24.49
+                    ],
+                    [
+                      40.2,
+                      24.3
+                    ],
+                    [
+                      42.18,
+                      24.23
+                    ],
+                    [
+                      42.18,
+                      54.02
+                    ],
+                    [
+                      15.93,
+                      68.1
+                    ]
+                  ],
+                  "type": "line",
+                  "width": 1.5
                 },
                 {
                   "align": "center",
@@ -20022,11 +20961,246 @@
                     ]
                   ],
                   "fill": "#0F9ED5",
-                  "stroke": {
-                    "color": "#1F1F1F",
-                    "width": 1.5
-                  },
                   "type": "path"
+                },
+                {
+                  "color": "#FFFFFF",
+                  "points": [
+                    [
+                      55.24,
+                      111.28
+                    ],
+                    [
+                      54.33,
+                      109.5
+                    ],
+                    [
+                      53.48,
+                      107.69
+                    ],
+                    [
+                      52.71,
+                      105.85
+                    ],
+                    [
+                      52.0,
+                      103.98
+                    ],
+                    [
+                      51.37,
+                      102.08
+                    ],
+                    [
+                      50.8,
+                      100.17
+                    ],
+                    [
+                      50.31,
+                      98.23
+                    ],
+                    [
+                      49.89,
+                      96.28
+                    ],
+                    [
+                      49.55,
+                      94.31
+                    ],
+                    [
+                      49.28,
+                      92.33
+                    ],
+                    [
+                      49.08,
+                      90.34
+                    ],
+                    [
+                      48.96,
+                      88.35
+                    ],
+                    [
+                      48.91,
+                      86.35
+                    ],
+                    [
+                      48.94,
+                      84.35
+                    ],
+                    [
+                      49.04,
+                      82.36
+                    ],
+                    [
+                      49.22,
+                      80.37
+                    ],
+                    [
+                      49.48,
+                      78.38
+                    ],
+                    [
+                      49.8,
+                      76.41
+                    ],
+                    [
+                      50.2,
+                      74.46
+                    ],
+                    [
+                      50.67,
+                      72.51
+                    ],
+                    [
+                      51.22,
+                      70.59
+                    ],
+                    [
+                      51.84,
+                      68.69
+                    ],
+                    [
+                      52.53,
+                      66.82
+                    ],
+                    [
+                      53.28,
+                      64.97
+                    ],
+                    [
+                      54.11,
+                      63.15
+                    ],
+                    [
+                      55.01,
+                      61.36
+                    ],
+                    [
+                      55.97,
+                      59.61
+                    ],
+                    [
+                      56.99,
+                      57.9
+                    ],
+                    [
+                      58.08,
+                      56.22
+                    ],
+                    [
+                      59.23,
+                      54.59
+                    ],
+                    [
+                      60.45,
+                      53.0
+                    ],
+                    [
+                      61.72,
+                      51.46
+                    ],
+                    [
+                      63.04,
+                      49.96
+                    ],
+                    [
+                      64.43,
+                      48.52
+                    ],
+                    [
+                      65.86,
+                      47.13
+                    ],
+                    [
+                      67.35,
+                      45.8
+                    ],
+                    [
+                      68.89,
+                      44.52
+                    ],
+                    [
+                      70.47,
+                      43.3
+                    ],
+                    [
+                      72.1,
+                      42.14
+                    ],
+                    [
+                      73.77,
+                      41.04
+                    ],
+                    [
+                      75.48,
+                      40.01
+                    ],
+                    [
+                      77.22,
+                      39.04
+                    ],
+                    [
+                      79.0,
+                      38.14
+                    ],
+                    [
+                      80.82,
+                      37.3
+                    ],
+                    [
+                      82.66,
+                      36.54
+                    ],
+                    [
+                      84.54,
+                      35.84
+                    ],
+                    [
+                      86.43,
+                      35.21
+                    ],
+                    [
+                      88.35,
+                      34.66
+                    ],
+                    [
+                      90.29,
+                      34.18
+                    ],
+                    [
+                      92.25,
+                      33.77
+                    ],
+                    [
+                      94.22,
+                      33.43
+                    ],
+                    [
+                      96.2,
+                      33.17
+                    ],
+                    [
+                      98.19,
+                      32.98
+                    ],
+                    [
+                      100.18,
+                      32.87
+                    ],
+                    [
+                      102.18,
+                      32.83
+                    ],
+                    [
+                      102.18,
+                      86.1
+                    ],
+                    [
+                      55.24,
+                      111.28
+                    ]
+                  ],
+                  "type": "line",
+                  "width": 1.5
                 },
                 {
                   "align": "center",
@@ -22682,7 +23856,7 @@
                     ],
                     [
                       126.25,
-                      56.8
+                      49.36
                     ]
                   ],
                   "type": "line",
@@ -22693,7 +23867,7 @@
                   "points": [
                     [
                       126.25,
-                      74.45
+                      80.02
                     ],
                     [
                       126.25,
@@ -22735,11 +23909,11 @@
                 },
                 {
                   "fill": "#156082",
-                  "h": 17.65,
+                  "h": 30.66,
                   "type": "rect",
                   "w": 80.0,
                   "x": 86.25,
-                  "y": 56.8
+                  "y": 49.36
                 },
                 {
                   "color": "#FFFFFF",
@@ -24135,6 +25309,22 @@
                   "w": 7.98,
                   "x": 140.22,
                   "y": 104.38
+                },
+                {
+                  "fill": "#0F9ED5",
+                  "h": 4.6,
+                  "type": "rect",
+                  "w": 7.98,
+                  "x": 52.43,
+                  "y": 122.8
+                },
+                {
+                  "fill": "#0F9ED5",
+                  "h": 9.21,
+                  "type": "rect",
+                  "w": 7.98,
+                  "x": 104.3,
+                  "y": 118.19
                 }
               ],
               "kind": "columnClustered",
@@ -24161,7 +25351,9 @@
             "body": {
               "requests": [],
               "result": {
-                "cells": 12
+                "cells": 12,
+                "converted": [],
+                "convertedCount": 0
               },
               "revision": 2
             },
@@ -24331,7 +25523,7 @@
                 "name": "Sheet1",
                 "sheet": 0
               },
-              "revision": 16
+              "revision": 15
             },
             "status": 0
           },
@@ -24339,7 +25531,7 @@
             "body": {
               "requests": [],
               "result": null,
-              "revision": 17
+              "revision": 16
             },
             "status": 0
           },
@@ -24350,7 +25542,7 @@
                 "name": "Report",
                 "sheet": 1
               },
-              "revision": 18
+              "revision": 16
             },
             "status": 0
           },
@@ -24408,7 +25600,9 @@
             "body": {
               "requests": [],
               "result": {
-                "cells": 12
+                "cells": 12,
+                "converted": [],
+                "convertedCount": 0
               },
               "revision": 2
             },
@@ -25405,7 +26599,9 @@
             "body": {
               "requests": [],
               "result": {
-                "cells": 4
+                "cells": 4,
+                "converted": [],
+                "convertedCount": 0
               },
               "revision": 2
             },
@@ -25443,12 +26639,14 @@
                 "input": "4",
                 "merge": null,
                 "picture": null,
+                "python": null,
                 "spill": null,
                 "spilledFrom": null,
                 "style": {
                   "align": {
                     "h": "General",
                     "indent": 0,
+                    "reading_order": null,
                     "rotation": 0,
                     "shrink": false,
                     "v": "Bottom",
@@ -25480,6 +26678,17 @@
                       "style": "None"
                     }
                   },
+                  "dxf_stated": {
+                    "bold": false,
+                    "italic": false,
+                    "name": false,
+                    "outline": false,
+                    "protection": false,
+                    "scheme": null,
+                    "size": false,
+                    "strike": false,
+                    "underline": false
+                  },
                   "fill": {
                     "bg": "Auto",
                     "fg": "Auto",
@@ -25487,9 +26696,13 @@
                   },
                   "font": {
                     "bold": true,
+                    "charset": null,
                     "color": "Auto",
+                    "family": null,
                     "italic": false,
+                    "minor": true,
                     "name": "Calibri",
+                    "outline": false,
                     "size": 11.0,
                     "strike": false,
                     "underline": "None",
@@ -25576,7 +26789,9 @@
             "body": {
               "requests": [],
               "result": {
-                "cells": 4
+                "cells": 4,
+                "converted": [],
+                "convertedCount": 0
               },
               "revision": 2
             },
@@ -25796,7 +27011,9 @@
             "body": {
               "requests": [],
               "result": {
-                "cells": 4
+                "cells": 4,
+                "converted": [],
+                "convertedCount": 0
               },
               "revision": 2
             },
@@ -25830,7 +27047,9 @@
             "body": {
               "requests": [],
               "result": {
-                "cells": 2
+                "cells": 2,
+                "converted": [],
+                "convertedCount": 0
               },
               "revision": 6
             },
@@ -26007,7 +27226,9 @@
             "body": {
               "requests": [],
               "result": {
-                "cells": 9
+                "cells": 9,
+                "converted": [],
+                "convertedCount": 0
               },
               "revision": 2
             },
@@ -26247,7 +27468,7 @@
                 "name": "Sheet1",
                 "sheet": 1
               },
-              "revision": 10
+              "revision": 9
             },
             "status": 0
           }
@@ -26382,7 +27603,9 @@
             "body": {
               "requests": [],
               "result": {
-                "cells": 11
+                "cells": 11,
+                "converted": [],
+                "convertedCount": 0
               },
               "revision": 2
             },
@@ -26575,7 +27798,43 @@
               "text": " €1,234.50 "
             }
           ],
-          "colWidths": [],
+          "colWidths": [
+            [
+              2,
+              1,
+              54.0
+            ],
+            [
+              3,
+              1,
+              66.0
+            ],
+            [
+              4,
+              1,
+              59.25
+            ],
+            [
+              6,
+              1,
+              62.25
+            ],
+            [
+              8,
+              1,
+              51.0
+            ],
+            [
+              9,
+              1,
+              59.25
+            ],
+            [
+              10,
+              1,
+              71.25
+            ]
+          ],
           "frozen": null,
           "merges": [],
           "name": "Sheet1",
@@ -26616,7 +27875,9 @@
             "body": {
               "requests": [],
               "result": {
-                "cells": 7
+                "cells": 7,
+                "converted": [],
+                "convertedCount": 0
               },
               "revision": 2
             },
@@ -27079,7 +28340,9 @@
             "body": {
               "requests": [],
               "result": {
-                "cells": 7
+                "cells": 7,
+                "converted": [],
+                "convertedCount": 0
               },
               "revision": 2
             },
@@ -27147,7 +28410,9 @@
             "body": {
               "requests": [],
               "result": {
-                "cells": 2
+                "cells": 2,
+                "converted": [],
+                "convertedCount": 0
               },
               "revision": 10
             },
@@ -27314,7 +28579,9 @@
             "body": {
               "requests": [],
               "result": {
-                "cells": 8
+                "cells": 8,
+                "converted": [],
+                "convertedCount": 0
               },
               "revision": 2
             },
@@ -27449,7 +28716,9 @@
             "body": {
               "requests": [],
               "result": {
-                "cells": 2
+                "cells": 2,
+                "converted": [],
+                "convertedCount": 0
               },
               "revision": 2
             },
@@ -27602,6 +28871,7 @@
             "body": {
               "requests": [],
               "result": {
+                "grouping": false,
                 "redo": [
                   "Enter Cell"
                 ],
@@ -27642,6 +28912,7 @@
             "body": {
               "requests": [],
               "result": {
+                "grouping": false,
                 "redo": [],
                 "undo": [
                   "Senko Edit",
@@ -27681,6 +28952,7 @@
             "body": {
               "requests": [],
               "result": {
+                "grouping": false,
                 "redo": [
                   "Enter Cell",
                   "Enter Cell",
@@ -28065,7 +29337,9 @@
             "body": {
               "requests": [],
               "result": {
-                "cells": 4
+                "cells": 4,
+                "converted": [],
+                "convertedCount": 0
               },
               "revision": 2
             },
@@ -28112,7 +29386,9 @@
             "body": {
               "requests": [],
               "result": {
-                "cells": 6
+                "cells": 6,
+                "converted": [],
+                "convertedCount": 0
               },
               "revision": 5
             },
@@ -28151,7 +29427,9 @@
             "body": {
               "requests": [],
               "result": {
-                "cells": 2
+                "cells": 2,
+                "converted": [],
+                "convertedCount": 0
               },
               "revision": 9
             },
@@ -28218,7 +29496,7 @@
               "kind": "number",
               "r": 0,
               "style": 0,
-              "text": " $1,234.50 "
+              "text": " €1,234.50 "
             },
             {
               "c": 0,
@@ -28289,7 +29567,13 @@
               "text": "7"
             }
           ],
-          "colWidths": [],
+          "colWidths": [
+            [
+              7,
+              1,
+              71.25
+            ]
+          ],
           "frozen": null,
           "merges": [],
           "name": "Sheet1",
@@ -28329,7 +29613,9 @@
             "body": {
               "requests": [],
               "result": {
-                "cells": 28
+                "cells": 28,
+                "converted": [],
+                "convertedCount": 0
               },
               "revision": 2
             },
@@ -28363,6 +29649,7 @@
                 "anchor": "F2",
                 "calculatedFields": [],
                 "columns": [],
+                "enableShowDetails": true,
                 "fields": [
                   {
                     "areas": [
@@ -28427,10 +29714,13 @@
                 "records": 6,
                 "rows": [
                   {
+                    "caption": null,
                     "collapsed": [],
                     "field": "Region",
                     "group": "none",
-                    "sort": "asc"
+                    "numberFormat": null,
+                    "sort": "asc",
+                    "sortBy": null
                   }
                 ],
                 "sheet": "Sheet1",
@@ -28446,7 +29736,9 @@
                     "numberFormat": null,
                     "showAs": "normal"
                   }
-                ]
+                ],
+                "valuesOnRows": false,
+                "valuesPosition": null
               },
               "revision": 3
             },
@@ -28670,6 +29962,7 @@
                   "anchor": "F2",
                   "calculatedFields": [],
                   "columns": [],
+                  "enableShowDetails": true,
                   "filters": [
                     {
                       "field": "Region",
@@ -28688,10 +29981,13 @@
                   "range": "F2:G4",
                   "rows": [
                     {
+                      "caption": null,
                       "collapsed": [],
                       "field": "Region",
                       "group": "none",
-                      "sort": "desc"
+                      "numberFormat": null,
+                      "sort": "desc",
+                      "sortBy": null
                     }
                   ],
                   "sheet": "Sheet1",
@@ -28707,7 +30003,9 @@
                       "numberFormat": "0.0",
                       "showAs": "normal"
                     }
-                  ]
+                  ],
+                  "valuesOnRows": false,
+                  "valuesPosition": null
                 }
               ],
               "revision": 22
@@ -28828,7 +30126,9 @@
             "body": {
               "requests": [],
               "result": {
-                "cells": 28
+                "cells": 28,
+                "converted": [],
+                "convertedCount": 0
               },
               "revision": 2
             },
@@ -29154,6 +30454,7 @@
                 "anchor": "F2",
                 "calculatedFields": [],
                 "columns": [],
+                "enableShowDetails": true,
                 "fields": [
                   {
                     "areas": [
@@ -29205,10 +30506,13 @@
                 "records": 6,
                 "rows": [
                   {
+                    "caption": null,
                     "collapsed": [],
                     "field": "Region",
                     "group": "none",
-                    "sort": "asc"
+                    "numberFormat": null,
+                    "sort": "asc",
+                    "sortBy": null
                   }
                 ],
                 "sheet": "Sheet1",
@@ -29224,7 +30528,9 @@
                     "numberFormat": null,
                     "showAs": "normal"
                   }
-                ]
+                ],
+                "valuesOnRows": false,
+                "valuesPosition": null
               },
               "revision": 12
             },
@@ -29247,12 +30553,16 @@
                   "calculatedFields": [],
                   "columns": [
                     {
+                      "caption": null,
                       "collapsed": [],
                       "field": "Product",
                       "group": "none",
-                      "sort": "asc"
+                      "numberFormat": null,
+                      "sort": "asc",
+                      "sortBy": null
                     }
                   ],
+                  "enableShowDetails": true,
                   "filters": [],
                   "grandTotalsCols": true,
                   "grandTotalsRows": true,
@@ -29262,10 +30572,13 @@
                   "range": "K20:O25",
                   "rows": [
                     {
+                      "caption": null,
                       "collapsed": [],
                       "field": "Region",
                       "group": "none",
-                      "sort": "asc"
+                      "numberFormat": null,
+                      "sort": "asc",
+                      "sortBy": null
                     }
                   ],
                   "sheet": "Sheet1",
@@ -29281,7 +30594,9 @@
                       "numberFormat": null,
                       "showAs": "normal"
                     }
-                  ]
+                  ],
+                  "valuesOnRows": false,
+                  "valuesPosition": null
                 }
               ],
               "revision": 13
@@ -29372,7 +30687,9 @@
             "body": {
               "requests": [],
               "result": {
-                "cells": 28
+                "cells": 28,
+                "converted": [],
+                "convertedCount": 0
               },
               "revision": 2
             },
@@ -29427,7 +30744,7 @@
                 "name": "Sheet1",
                 "sheet": 1
               },
-              "revision": 6
+              "revision": 5
             },
             "status": 0
           },
@@ -29438,7 +30755,7 @@
                 "range": "A1:D7",
                 "table": "Orders"
               },
-              "revision": 7
+              "revision": 6
             },
             "status": 0
           },
@@ -29459,7 +30776,7 @@
                 "sheet": "Sheet1",
                 "source": "Orders"
               },
-              "revision": 8
+              "revision": 7
             },
             "status": 0
           },
@@ -29471,7 +30788,7 @@
                 "field": "Sales",
                 "range": "F2:F3"
               },
-              "revision": 9
+              "revision": 8
             },
             "status": 0
           },
@@ -29482,7 +30799,7 @@
                 "errors": [],
                 "refreshed": 2
               },
-              "revision": 10
+              "revision": 9
             },
             "status": 0
           },
@@ -29494,6 +30811,7 @@
                   "anchor": "A3",
                   "calculatedFields": [],
                   "columns": [],
+                  "enableShowDetails": true,
                   "filters": [
                     {
                       "field": "Region",
@@ -29509,10 +30827,13 @@
                   "range": "A1:B7",
                   "rows": [
                     {
+                      "caption": null,
                       "collapsed": [],
                       "field": "Product",
                       "group": "none",
-                      "sort": "asc"
+                      "numberFormat": null,
+                      "sort": "asc",
+                      "sortBy": null
                     }
                   ],
                   "sheet": "Sheet2",
@@ -29528,12 +30849,15 @@
                       "numberFormat": null,
                       "showAs": "normal"
                     }
-                  ]
+                  ],
+                  "valuesOnRows": false,
+                  "valuesPosition": null
                 },
                 {
                   "anchor": "F2",
                   "calculatedFields": [],
                   "columns": [],
+                  "enableShowDetails": true,
                   "filters": [],
                   "grandTotalsCols": true,
                   "grandTotalsRows": true,
@@ -29555,10 +30879,12 @@
                       "numberFormat": null,
                       "showAs": "normal"
                     }
-                  ]
+                  ],
+                  "valuesOnRows": false,
+                  "valuesPosition": null
                 }
               ],
-              "revision": 10
+              "revision": 9
             },
             "status": 0
           }
@@ -29716,7 +31042,13 @@
               "text": "2023년 03월 15일"
             }
           ],
-          "colWidths": [],
+          "colWidths": [
+            [
+              2,
+              1,
+              95.25
+            ]
+          ],
           "frozen": null,
           "merges": [],
           "name": "Sheet1",
@@ -29761,7 +31093,9 @@
             "body": {
               "requests": [],
               "result": {
-                "cells": 3
+                "cells": 3,
+                "converted": [],
+                "convertedCount": 0
               },
               "revision": 2
             },

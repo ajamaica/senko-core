@@ -17,15 +17,15 @@ license = "GPL-3.0-only"
 [workspace.dependencies]
 # GridCraft, pinned to one commit (design §2, ruling 1). Bump only in a change of its own that
 # re-runs every conformance test and regenerates the pinned gap files.
-gridcraft-core = { git = "https://github.com/storytold/gridcraft.git", rev = "fb3737aa0308114dc14afd1dc4960a939bc34eed" }
-gridcraft-numfmt = { git = "https://github.com/storytold/gridcraft.git", rev = "fb3737aa0308114dc14afd1dc4960a939bc34eed" }
-gridcraft-formula = { git = "https://github.com/storytold/gridcraft.git", rev = "fb3737aa0308114dc14afd1dc4960a939bc34eed" }
-gridcraft-functions = { git = "https://github.com/storytold/gridcraft.git", rev = "fb3737aa0308114dc14afd1dc4960a939bc34eed" }
-gridcraft-model = { git = "https://github.com/storytold/gridcraft.git", rev = "fb3737aa0308114dc14afd1dc4960a939bc34eed" }
-gridcraft-calc = { git = "https://github.com/storytold/gridcraft.git", rev = "fb3737aa0308114dc14afd1dc4960a939bc34eed" }
-gridcraft-xlsx = { git = "https://github.com/storytold/gridcraft.git", rev = "fb3737aa0308114dc14afd1dc4960a939bc34eed" }
-gridcraft-chart = { git = "https://github.com/storytold/gridcraft.git", rev = "fb3737aa0308114dc14afd1dc4960a939bc34eed" }
-gridcraft-engine = { git = "https://github.com/storytold/gridcraft.git", rev = "fb3737aa0308114dc14afd1dc4960a939bc34eed" }
+gridcraft-core = { git = "https://github.com/storytold/gridcraft.git", rev = "fc9fd456b70041e7beced6d295085b83349c3ea3" }
+gridcraft-numfmt = { git = "https://github.com/storytold/gridcraft.git", rev = "fc9fd456b70041e7beced6d295085b83349c3ea3" }
+gridcraft-formula = { git = "https://github.com/storytold/gridcraft.git", rev = "fc9fd456b70041e7beced6d295085b83349c3ea3" }
+gridcraft-functions = { git = "https://github.com/storytold/gridcraft.git", rev = "fc9fd456b70041e7beced6d295085b83349c3ea3" }
+gridcraft-model = { git = "https://github.com/storytold/gridcraft.git", rev = "fc9fd456b70041e7beced6d295085b83349c3ea3" }
+gridcraft-calc = { git = "https://github.com/storytold/gridcraft.git", rev = "fc9fd456b70041e7beced6d295085b83349c3ea3" }
+gridcraft-xlsx = { git = "https://github.com/storytold/gridcraft.git", rev = "fc9fd456b70041e7beced6d295085b83349c3ea3" }
+gridcraft-chart = { git = "https://github.com/storytold/gridcraft.git", rev = "fc9fd456b70041e7beced6d295085b83349c3ea3" }
+gridcraft-engine = { git = "https://github.com/storytold/gridcraft.git", rev = "fc9fd456b70041e7beced6d295085b83349c3ea3" }
 # WordCraft, pinned to one commit, release v0.22.0 (design §2, ruling 2). The same rules as
 # GridCraft's pin.
 wordcraft-geom = { git = "https://github.com/storytold/wordcraft.git", rev = "e059dd7ec2d5477a367195d7789ad085a39a8368" }
@@ -63,7 +63,7 @@ zeroize = "1"
 
 # Senko's GridCraft patch set (patches/gridcraft, design §5.2): every GridCraft crate in the build
 # comes from the pinned commit with the patches applied, prepared by
-# deps/prepare_gridcraft_patched.sh, which every build and test script runs first. All ten are
+# deps/prepare_gridcraft_patched.sh, which every build and test script runs first. All eleven are
 # redirected together so the build holds one copy of each GridCraft crate.
 [patch."https://github.com/storytold/gridcraft"]
 gridcraft-core = { path = "../../../deps/.cache/gridcraft-patched/crates/core" }
@@ -76,6 +76,7 @@ gridcraft-xlsx = { path = "../../../deps/.cache/gridcraft-patched/crates/xlsx" }
 gridcraft-chart = { path = "../../../deps/.cache/gridcraft-patched/crates/chart" }
 gridcraft-engine = { path = "../../../deps/.cache/gridcraft-patched/crates/engine" }
 gridcraft-pdf = { path = "../../../deps/.cache/gridcraft-patched/crates/pdf" }
+gridcraft-math = { path = "../../../deps/.cache/gridcraft-patched/crates/math" }
 
 # Senko's WordCraft patch set (patches/wordcraft), prepared by deps/prepare_wordcraft_patched.sh,
 # which every build and test script runs first. All ten WordCraft crates in the build are

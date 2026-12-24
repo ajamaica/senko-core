@@ -374,7 +374,7 @@ pub fn outline(wb: &Workbook, name: &str, open: bool, revision: u64, pending: bo
         "format": format,
         "open": open,
         "pending": pending,
-        "active": wb.active_sheet,
+        "active": wb.active_sheet(),
         "sheets": sheets,
         "names": listed,
         "dropped": dropped,
@@ -441,7 +441,7 @@ fn split_sheet(text: &str) -> Result<(Option<String>, &str)> {
 fn target(wb: &Workbook, request: &ReadRequest) -> Result<(usize, Option<RangeRef>)> {
     let asked = request.sheet.as_ref().map(|s| find_sheet(wb, s)).transpose()?;
     let Some(text) = request.range.as_deref() else {
-        return Ok((asked.unwrap_or(wb.active_sheet), None));
+        return Ok((asked.unwrap_or(wb.active_sheet()), None));
     };
     let (sheet, reference) = split_sheet(text)?;
     let mut index = sheet.map(|s| find_sheet(wb, &SheetArg::Name(s))).transpose()?;
@@ -449,7 +449,7 @@ fn target(wb: &Workbook, request: &ReadRequest) -> Result<(usize, Option<RangeRe
         Some(range) => range,
         None => {
             // A defined name: one in the sheet's scope first, then the workbook's.
-            let scope = index.or(asked).unwrap_or(wb.active_sheet);
+            let scope = index.or(asked).unwrap_or(wb.active_sheet());
             let name = wb
                 .names
                 .iter()
@@ -477,7 +477,7 @@ fn target(wb: &Workbook, request: &ReadRequest) -> Result<(usize, Option<RangeRe
     {
         return Err(Error::invalid(format!("`{text}` is on '{}', not on '{}'.", wb.sheets[b].name, wb.sheets[a].name)));
     }
-    Ok((index.or(asked).unwrap_or(wb.active_sheet), Some(range)))
+    Ok((index.or(asked).unwrap_or(wb.active_sheet()), Some(range)))
 }
 
 /// `text` cut at `max` characters with `…`, and whether it was cut. Only what is kept is copied.
@@ -1026,7 +1026,7 @@ pub fn summarize(chain: &[&Workbook], from: u64, revision: u64, pending: bool, l
     if order.windows(2).any(|w| w[0] > w[1]) {
         workbook.push("sheet order");
     }
-    if origin.get(after.active_sheet).copied().flatten() != Some(before.active_sheet) {
+    if origin.get(after.active_sheet()).copied().flatten() != Some(before.active_sheet()) {
         workbook.push("active sheet");
     }
 

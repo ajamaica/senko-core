@@ -8,7 +8,7 @@ has no command for an action, the table says so.
 Each section is backed by a golden ABI case in `senko-core-abi-cases.json`, named
 `edit/<section>`. `edit/the table's other commands` runs the commands no section's case needs
 (`edit.fillSeries`, `edit.pasteSpecial`, `edit.clearClipboard`, `data.sort`, `data.clearFilter`,
-`home.percent`, and `home.accounting` with a `symbol`, which shows that GridCraft ignores it).
+`home.percent`, and `home.accounting` with a `symbol`, which the cell then shows).
 The case replays the steps and pins every answer, the viewport after them, and the sheet list.
 The Rust, Swift and Kotlin conformance tests replay the same file. The case
 `edit/every command of the table is enabled` reads `SS_COMMANDS` for every command id in this
@@ -192,10 +192,10 @@ codes); `code` takes any format code. Dates and times show in the session locale
 | Text | `home.numberFormat` | `{range, format: "Text"}` | `@` | what is typed afterwards stays text (`007`) |
 | Custom | `home.numberFormat` | `{range, code: "0.000"}` | the code | 1234.500 |
 
-The currency symbol is always `$`: GridCraft ignores `home.accounting`'s `symbol` at the pin.
-For another currency, send the code itself, for example `{"code": "\"€\"#,##0.00"}` or the
-accounting code with `"€"` in place of `"$"`. Both are in the golden case. The command
-`home.accounting` (`{range, symbol?}`) sets the dollar accounting code.
+`home.numberFormat`'s `Currency` and `Accounting` use `$`. For another currency, send the code
+itself, for example `{"code": "\"€\"#,##0.00"}` or the accounting code with `"€"` in place of
+`"$"`; both are in the golden case. The command `home.accounting` (`{range, symbol?}`) sets the
+accounting code with its `symbol`, or `$` without one.
 
 **Checked codes (R5).** A code Excel would refuse is refused before GridCraft runs, as `invalid`
 with a `reason` (`home.numberFormat` `code`, or a `format` that isn't one of the named formats

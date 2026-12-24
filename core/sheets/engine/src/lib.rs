@@ -30,7 +30,7 @@ pub use warnings::{Effect, Warning};
 pub use workbook::{Command, SaveOutput, SheetsWorkbook};
 
 /// The GridCraft commit this engine is built and tested against.
-pub const GRIDCRAFT_REV: &str = "fb3737aa0308114dc14afd1dc4960a939bc34eed";
+pub const GRIDCRAFT_REV: &str = "fc9fd456b70041e7beced6d295085b83349c3ea3";
 
 #[cfg(test)]
 mod tests {
@@ -47,9 +47,9 @@ mod tests {
             assert!(line.contains(&rev), "Cargo.toml pins another commit than GRIDCRAFT_REV: {line}");
         }
         let patched: Vec<&str> = manifest.lines().filter(|l| l.contains("deps/.cache/gridcraft-patched/crates/")).collect();
-        assert_eq!(patched.len(), 10, "the ten GridCraft crates in the build, all from the patched tree");
+        assert_eq!(patched.len(), 11, "the eleven GridCraft crates in the build, all from the patched tree");
         let lock = include_str!("../../../Cargo.lock");
         assert!(!lock.contains("gridcraft.git"), "Cargo.lock takes a GridCraft crate from git, not from the patched tree");
-        assert_eq!(lock.matches("name = \"gridcraft-").count(), 10, "Cargo.lock holds the ten GridCraft crates once each");
+        assert_eq!(lock.matches("name = \"gridcraft-").count(), 11, "Cargo.lock holds the eleven GridCraft crates once each");
     }
 }

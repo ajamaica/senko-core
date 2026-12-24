@@ -394,9 +394,13 @@ fn sheet_names_follow_excels_rules_and_formulas_reach_every_sheet() {
     assert_eq!(sheets[0]["name"], "It's Q1");
     assert_eq!(sheets.iter().filter(|s| s["name"].as_str().is_some_and(|n| n.starts_with("📊 Data"))).count(), 2, "{outline}");
     assert_eq!(sheets.iter().find(|s| s["name"] == "Q1 Budget").expect("the sheet")["visibility"], "hidden");
-    // A copy of the 31-character sheet would need a longer name, and a sheet that isn't there
-    // can't be renamed or deleted: each fails without changing anything.
-    fails(&mut wb, json!([c("sheet.move", json!({"sheet": longest, "to": 1, "copy": true}))]), "already a sheet named");
+    // A copy of the 31-character sheet gets a name that still fits: the base is shortened to
+    // make room for " (2)", as Excel does.
+    must(&mut wb, json!([c("sheet.move", json!({"sheet": longest, "to": 1, "copy": true}))]));
+    let copy = ask(&wb, json!({"op": "outline"}))["sheets"][1]["name"].as_str().expect("a name").to_string();
+    assert_eq!(copy, "123456789012345678901234567 (2)");
+    must(&mut wb, json!([c("home.deleteSheet", json!({"sheet": copy}))]));
+    // A sheet that isn't there can't be renamed or deleted: each fails without changing anything.
     fails(&mut wb, json!([c("home.deleteSheet", json!({"sheet": "nope"}))]), "nope");
     fails(&mut wb, json!([c("sheet.rename", json!({"sheet": 99, "name": "x"}))]), "sheet.rename");
 
@@ -484,8 +488,9 @@ fn typed_values_become_what_excel_would_make_of_them() {
     assert_eq!(value(&wb, "Sheet1", "C4"), Cell::Number(7.0));
     assert_eq!(value(&wb, "Sheet1", "C5"), Cell::Number(12345678901234567890.0));
     // Anything else for `input` is still refused, and says what it wanted.
-    fails(&mut wb, json!([c("cell.set", json!({"cell": "C6", "input": [1, 2]}))]), "missing `input`");
-    fails(&mut wb, json!([c("cell.set", json!({"cell": "C6", "input": {"v": 1}}))]), "missing `input`");
+    refused(&mut wb, json!([c("cell.set", json!({"cell": "C6", "input": [1, 2]}))]), "parameters", "missing `input`");
+    refused(&mut wb, json!([c("cell.set", json!({"cell": "C6", "input": {"v": 1}}))]), "parameters", "missing `input`");
+    refused(&mut wb, json!([c("cell.set", json!({"cell": "C6", "value": [1]}))]), "parameters", "missing `input`");
 
     // Text over a cell's 32,767 characters and a formula over 8,192 are refused before they run.
     refused(&mut wb, json!([set("D1", &"x".repeat(32_768))]), "text_length", "longer than 32767 characters");
@@ -629,7 +634,7 @@ fn formulas_of_every_family_calculate() {
         ("=TEXTJOIN(\"-\",TRUE,\"a\",\"\",\"b\")", "\"a-b\""),
         ("=CONCAT(\"a\",1,TRUE)", "\"a1TRUE\""),
         ("=LEN(\"héllo\")", "5"),
-        ("=UPPER(\"straße\")", "\"STRASSE\""),
+        ("=UPPER(\"straße\")", "\"STRAßE\""),
         ("=SUBSTITUTE(\"a-b-c\",\"-\",\"+\",2)", "\"a-b+c\""),
         ("=TRIM(\"  a   b  \")", "\"a b\""),
         ("=FIND(\"b\",\"abc\")", "2"),
@@ -776,13 +781,14 @@ fn formulas_of_every_family_calculate() {
         ("=INDEX(Data!A1:D11,99,1)", "#REF!"),
         ("=VLOOKUP(\"zzz\",Data!A2:D11,2,FALSE)", "#N/A"),
         ("=MATCH(\"q\",Data!A:A,0)", "#N/A"),
-        ("=SUM(Data!C2:Calc!C11)", "#VALUE!"),
         // Volatile functions: only what must hold on any day.
         ("=NOW()>45000", "TRUE"),
         ("=TODAY()=INT(NOW())", "TRUE"),
         ("=AND(RAND()>=0,RAND()<1)", "TRUE"),
         ("=AND(RANDBETWEEN(1,3)>=1,RANDBETWEEN(1,3)<=3)", "TRUE"),
     ];
+    // A range can't start on one sheet and end on another: the formula is refused as typed.
+    fails(&mut wb, json!([set("A1", "=SUM(Data!C2:Calc!C11)")]), "expected a reference after the sheet name");
     // Two batches, as an edit takes at most 256 commands.
     let commands: Vec<Value> = cases.iter().enumerate().map(|(i, (f, _))| set(&format!("A{}", i + 1), f)).collect();
     for batch in commands.chunks(200) {
@@ -1170,7 +1176,7 @@ fn a_command_runs_on_the_sheet_it_names() {
             let data = sheet(&wb, 0);
             must(&mut wb, json!([command.clone()]));
             assert_eq!(sheet(&wb, 1), calc, "{command} changed the active sheet, not the one it names");
-            assert_eq!(wb.workbook().expect("a workbook").active_sheet, 1, "{command} left another sheet active");
+            assert_eq!(wb.workbook().expect("a workbook").active_sheet(), 1, "{command} left another sheet active");
             let same = sheet(&wb, 0) == data;
             let id = command["id"].as_str().expect("an id");
             // Only a repeat of the same setting may leave the sheet as it was.
@@ -1204,7 +1210,7 @@ fn a_command_runs_on_the_sheet_it_names() {
         &mut wb,
         json!([c("sheet.tabColor", json!({"sheet": "Data", "color": "#FF0000"})), c("sheet.activate", json!({"sheet": "Data"}))]),
     );
-    assert_eq!(wb.workbook().expect("a workbook").active_sheet, 0);
+    assert_eq!(wb.workbook().expect("a workbook").active_sheet(), 0);
 }
 
 // ----------------------------------------------------------------------------------- structure
@@ -1390,9 +1396,9 @@ fn csv_and_tsv_hold_one_sheet_and_say_what_they_drop() {
     let text = String::from_utf8(tsv.bytes).expect("UTF-8");
     let first: Vec<&str> = text.lines().next().expect("a line").split('\t').collect();
     assert_eq!(&first[..5], ["Region", "Product", "Units", "Price", "Revenue"]);
-    // Money is written as shown, since that reads back as the same number; `10 u` would not, so
-    // the units stay plain numbers; the date and the time are a date and a time.
-    assert!(text.contains("North\tTea\t10\t$2.50\t$25.00"), "{text}");
+    // Every cell is written as it shows, as Excel writes a text file: money with its sign and
+    // the units with their `u`; the date and the time are a date and a time.
+    assert!(text.contains("North\tTea\t10 u\t$2.50\t$25.00"), "{text}");
     assert!(text.contains("\n3/15/2023\t12:30\t"), "{text}");
     // A field with a line break or a quote is quoted, and reads back as it was.
     let mut odd = SheetsWorkbook::create().expect("create");
@@ -1451,7 +1457,7 @@ fn csv_and_tsv_hold_one_sheet_and_say_what_they_drop() {
     ];
     let bytes = file.prepare_edit(revision, &change).expect("prepare");
     let text = String::from_utf8(bytes).expect("UTF-8");
-    assert!(text.starts_with("Region,Product,Units,Price,Revenue,2") && text.contains("\nNorthwest,Tea,10,$2.50,$25.00"), "{text}");
+    assert!(text.starts_with("Region,Product,Units,Price,Revenue,2") && text.contains("\nNorthwest,Tea,10 u,$2.50,$25.00"), "{text}");
     file.commit_edit(revision).expect("commit");
     assert_eq!(show(&value(&file, "Data", "A2")), "\"Northwest\"");
     // The edit's summary says what of it the text file won't hold.
@@ -1807,6 +1813,10 @@ fn a_paste_as_large_as_an_edit_may_be_lands_whole() {
             set("B1", "=SUM(A:A)+SUM(1:1048576)-SUM(B1:B1)")
         ]),
     );
+    // With cells in both far corners, the whole sheet is more cells than GridCraft lets one
+    // formula read (16 times its cell limit), and it says so before it looks for the loop.
+    assert_eq!(show(&value(&wb, "Edges", "B1")), "#CALC!");
+    must(&mut wb, json!([set("B1", "=SUM(A:A)+SUM(1:1)-SUM(B1:B1)")]));
     assert_eq!(show(&value(&wb, "Edges", "B1")), "#CIRC!");
     must(&mut wb, json!([set("B1", "=SUM(A:A)+SUM(C1:XFD1)+COUNTA(C:XFD)")]));
     assert_eq!(number(&wb, "Edges", "B1"), 7.0 + 8.0 + 1.0);

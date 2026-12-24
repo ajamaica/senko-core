@@ -2,127 +2,126 @@
   "cases": [
     {
       "file": "reader/r01-shared-parts.xlsx",
-      "model": "c9440ffc5ea9c72b",
-      "saved": "91073dab78acb18f",
+      "model": "267bbf23e4cda7b0",
+      "saved": "313a1973cf5534a6",
       "warnings": []
     },
     {
       "file": "reader/r02-cf-hyperlinks.xlsx",
-      "model": "cf568205deaea2e7",
-      "saved": "29814a84ad5fd8db",
+      "model": "3e457fc8ed4a77df",
+      "saved": "3e50f0c5f61f1ec4",
       "warnings": []
     },
     {
       "file": "reader/r03-array-formulas.xlsx",
-      "model": "f3d7927dffe53cce",
-      "saved": "aebc70efe5bc1814",
+      "model": "e4dca65e389e3549",
+      "saved": "6b68df7c3bae5873",
       "warnings": []
     },
     {
       "file": "reader/r04-pivot-cache.xlsx",
-      "model": "13a31292d682cfd4",
-      "saved": "0b8b38a4dcfae6a4",
+      "model": "dfe0b3eec3f0a9e5",
+      "saved": "ef578729be6e62c4",
       "warnings": []
     },
     {
       "file": "reader/r05-comment-authors.xlsx",
-      "model": "ca6a038f944595b3",
-      "saved": "a30fab448fb66a49",
+      "model": "de606aee1b4738d6",
+      "saved": "d736c247b15861fd",
       "warnings": []
     },
     {
       "file": "reader/r06-charts.xlsx",
-      "model": "7085eb641e099f9a",
-      "saved": "0e1b3212fc9a49b3",
+      "model": "ad02f16f246096bb",
+      "saved": "3b21e61c2ae7cff5",
       "warnings": [
-        "chart xl/charts/chart26.xml has no supported plot and was skipped",
         "chart xl/charts/chartEx27.xml has no supported plot and was skipped"
       ]
     },
     {
       "file": "files/f01-values.xlsx",
-      "model": "a59c802aa04acd57",
-      "saved": "456b17744a18aa7c",
+      "model": "99cb688a06b3ac3e",
+      "saved": "e16fac083b6f8298",
       "warnings": []
     },
     {
       "file": "files/f02-formulas.xlsx",
-      "model": "e6923be4f9ddf63d",
-      "saved": "34d1cf77389e4bb8",
+      "model": "abe7291919c7058c",
+      "saved": "3e5dcb5fa9ded1b6",
       "warnings": []
     },
     {
       "file": "files/f03-formats.xlsx",
-      "model": "215bb186b5d2a021",
-      "saved": "459dd75148a33821",
+      "model": "18883836f6baf74d",
+      "saved": "52477dd0e0be00ad",
       "warnings": []
     },
     {
       "file": "files/f04-layout.xlsx",
-      "model": "9e08abb8f2c40e94",
-      "saved": "e82fb34931060bd4",
+      "model": "ec599c277725a037",
+      "saved": "069f52c57588430b",
       "warnings": []
     },
     {
       "file": "files/f05-macro.xlsm",
-      "model": "4c52f14c63af613a",
-      "saved": "80a8396b9d38f0cb",
+      "model": "9468b14ac609aacb",
+      "saved": "caf75761401afa50",
       "warnings": [
         "macros (VBA project) were kept but not executed"
       ]
     },
     {
       "file": "files/f06-names.xlsx",
-      "model": "b685104b5477faa7",
-      "saved": "6042b0cc768d9db6",
+      "model": "3795de8a89d5e2ce",
+      "saved": "51fdbd057a7480e8",
       "warnings": []
     },
     {
       "file": "files/f07-unicode.xlsx",
-      "model": "3a85ab6d5d91cf15",
-      "saved": "4100bb138da58abe",
+      "model": "ebaae0a164da24b4",
+      "saved": "1498d750e9aba0f2",
       "warnings": []
     },
     {
       "file": "files/f08-data.csv",
-      "model": "e6c8cbff0afcbc82",
+      "model": "e1e9ca87b0f3cf24",
       "saved": "a0f6b46930d8f2d6",
       "warnings": []
     },
     {
       "file": "files/f09-styles.xlsx",
-      "model": "c590c54c8e56eb8a",
-      "saved": "3a1c0448e566f5b2",
+      "model": "10149cae57013bde",
+      "saved": "d0987b8bb0429f5d",
       "warnings": []
     },
     {
       "file": "files/f10-sizes.xlsx",
-      "model": "bb00f916096f78bf",
-      "saved": "d775cb8c3a4a8857",
+      "model": "7d89b79d6ad491a6",
+      "saved": "c8e260e7a8fa648f",
       "warnings": []
     },
     {
       "file": "files/f11-row-heights.xlsx",
-      "model": "e218152c22995a1c",
-      "saved": "fc74e6d93effb9b9",
+      "model": "b218ac4eab4b551f",
+      "saved": "800f0e91d2dfa8bf",
       "warnings": []
     },
     {
       "file": "structure/s04-shared-sheet-target.xlsx",
-      "model": "77cc7840ea96e5c4",
-      "saved": "1fd0fc9247e83c14",
+      "model": "17dd7b6cd0cb841f",
+      "saved": "e505b2b7924e1872",
       "warnings": []
     },
     {
       "file": "reader/r01-shared-parts.xlsx with one sheet part",
-      "model": "c9440ffc5ea9c72b",
-      "saved": "91073dab78acb18f",
+      "model": "267bbf23e4cda7b0",
+      "saved": "313a1973cf5534a6",
       "warnings": []
     },
     {
       "file": "reader/r01-shared-parts.xlsx with one sheet part and warnings",
-      "model": "c9440ffc5ea9c72b",
-      "saved": "91073dab78acb18f",
+      "model": "267bbf23e4cda7b0",
+      "saved": "313a1973cf5534a6",
       "warnings": [
         "sheet \"One\": 1 cells or rows outside the 1,048,576 × 16,384 grid were dropped",
         "conditional format type \"futureKind\" is not supported",
@@ -131,8 +130,8 @@
     },
     {
       "file": "reader/r01-shared-parts.xlsx with a sheet named futureKind",
-      "model": "4ca0572075baa48e",
-      "saved": "1e29c75a40058ad2",
+      "model": "254fe21411fd6e5d",
+      "saved": "08b3453b00276467",
       "warnings": [
         "sheet \"futureKind\": 1 cells or rows outside the 1,048,576 × 16,384 grid were dropped",
         "conditional format type \"futureKind\" is not supported",
@@ -141,10 +140,10 @@
     },
     {
       "file": "fields.csv",
-      "model": "59a3bf755fb430cb",
+      "model": "ae906b12d56400e7",
       "saved": "f1cb881541acb853",
       "warnings": []
     }
   ],
-  "gridcraft": "fb3737aa0308114dc14afd1dc4960a939bc34eed"
+  "gridcraft": "fc9fd456b70041e7beced6d295085b83349c3ea3"
 }
