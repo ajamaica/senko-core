@@ -460,3 +460,33 @@ fn a_picture_command_needs_a_picture() {
     assert_eq!(refused(&mut deck, "media.options", json!({"id":picture,"autoplay":true})), format!("Object {picture} is not a video or a sound."));
     run(&mut deck, "picture.crop", json!({"id":picture,"left":0.1}));
 }
+
+#[test]
+fn a_show_range_holds_slides_that_exist() {
+    let mut deck = Deck::create(&json!({})).unwrap();
+    for _ in 0..3 {
+        run(&mut deck, "slide.new", json!({"layout":"blank"}));
+    }
+    let settings = |deck: &mut Deck| deck.inspect().unwrap()["document"]["showSettings"]["range"].clone();
+    for params in [json!({"from":0,"to":2}), json!({"from":3,"to":2}), json!({"from":1,"to":5}), json!({"from":2}), json!({"to":2}), json!({"from":"1","to":"2"})] {
+        let error = refused(&mut deck, "show.setup", params.clone());
+        assert!(error.starts_with("Give both `from` and `to`") && error.contains("slides 1 to 4"), "{params}: {error}");
+    }
+    run(&mut deck, "show.setup", json!({"from":2,"to":4}));
+    assert_eq!(settings(&mut deck), json!([2, 4]));
+    let mut show = deck.start_show(None).unwrap();
+    let mut seen = vec![show.control(&json!({"action":"tick"})).unwrap()["slide"].clone()];
+    for _ in 0..10 {
+        let state = show.control(&json!({"action":"next"})).unwrap();
+        if state["ended"] == true {
+            break;
+        }
+        seen.push(state["slide"].clone());
+    }
+    assert_eq!(seen, [json!(1), json!(2), json!(3)]);
+    run(&mut deck, "show.setup", json!({"from":null,"to":null}));
+    assert_eq!(settings(&mut deck), Value::Null);
+    run(&mut deck, "show.setup", json!({"from":1,"to":1}));
+    run(&mut deck, "show.setup", json!({"all":true}));
+    assert_eq!(settings(&mut deck), Value::Null);
+}

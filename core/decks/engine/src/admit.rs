@@ -17,6 +17,9 @@ impl Deck {
         colors(id, &params)?;
         self.in_range(id, &params)?;
         self.pictures(id, &params)?;
+        if id == "show.setup" {
+            self.show_range(&mut params)?;
+        }
         Ok(params)
     }
 
@@ -100,6 +103,26 @@ impl Deck {
                     "media" => format!("Object {} is not a video or a sound.", shape.id.0),
                     _ => format!("Object {} is not a picture.", shape.id.0),
                 });
+            }
+        }
+        Ok(())
+    }
+
+    /// `from` and `to` are the first and last slide of the show, counted from 1. The engine stores any pair, including
+    /// one that holds no slide, so the show starts and ends at once; it ignores one given without the other; and only
+    /// `all`, which its help does not list, goes back to every slide.
+    fn show_range(&self, params: &mut Value) -> Result<()> {
+        let slides = self.session.doc().map_err(|e| e.to_string())?.doc.slides.len() as u64;
+        let (from, to) = (params.get("from").cloned(), params.get("to").cloned());
+        match (from, to) {
+            (None, None) => {}
+            (Some(Value::Null), Some(Value::Null) | None) | (None, Some(Value::Null)) => params["all"] = json!(true),
+            (Some(from), Some(to)) if from.as_u64().zip(to.as_u64()).is_some_and(|(from, to)| 1 <= from && from <= to && to <= slides) => {}
+            _ => {
+                return Err(format!(
+                    "Give both `from` and `to`, the first and last slide to show, counted from 1. This presentation has slides 1 to {slides}. \
+                     `all: true` shows every slide."
+                ));
             }
         }
         Ok(())
