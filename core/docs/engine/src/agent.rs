@@ -73,6 +73,13 @@ impl DocsDocument {
         self.ids.hashed()
     }
 
+    /// How many times reads and exports have counted the lists' numbers so far: once for as
+    /// long as the document stays the same.
+    #[doc(hidden)]
+    pub fn counted_lists(&self) -> u64 {
+        self.numbers.counts()
+    }
+
     /// SPEC C and B.4: the body as Markdown with block ids, or as canonical JSON; `blocks` picks
     /// some, in document order (any id that isn't current is `stale_ids`).
     pub fn read_blocks(&mut self, request: &ReadRequest) -> Result<Value> {
@@ -113,14 +120,14 @@ impl DocsDocument {
                 // Whole blocks up to the limit, the first one always: a page the agent can carry,
                 // and `next` to continue from.
                 let limit = request.limit.unwrap_or(READ_LIMIT);
-                let numbers = markdown::Numbers::of(doc);
+                let numbers = self.numbers.of(doc);
                 let mut total = 0;
                 let mut kept = 0;
                 for &i in &selected {
                     let piece = if format == "json" {
                         read::json(doc, &doc.body, &ids, &[i]).to_string().chars().count()
                     } else {
-                        read::markdown(doc, &doc.body, &ids, &[i], &numbers).chars().count() + 1
+                        read::markdown(doc, &doc.body, &ids, &[i], numbers).chars().count() + 1
                     };
                     if kept > 0 && total + piece > limit {
                         break;
@@ -133,7 +140,7 @@ impl DocsDocument {
                 let content = if format == "json" {
                     read::json(doc, &doc.body, &ids, shown)
                 } else {
-                    json!(read::markdown(doc, &doc.body, &ids, shown, &numbers))
+                    json!(read::markdown(doc, &doc.body, &ids, shown, numbers))
                 };
                 let mut out = json!({"format": format, "content": content, "ids": ids});
                 if let Some(next) = next {
@@ -157,7 +164,12 @@ impl DocsDocument {
 
     /// The Markdown export of the whole body.
     pub fn markdown(&mut self) -> Result<String> {
-        worker::run(|| guarded(|| Ok(markdown::export(&self.session.doc, &self.session.doc.body))))
+        worker::run(|| {
+            guarded(|| {
+                let doc = &self.session.doc;
+                Ok(markdown::export_numbered(doc, &doc.body, self.numbers.of(doc)))
+            })
+        })
     }
 
     /// What an edit returns: the revision, the body's size and its plain text (for the card).

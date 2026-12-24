@@ -8,6 +8,7 @@ use std::sync::Arc;
 use wordcraft_doc::numbering::{Counters, Level, Numbering};
 use wordcraft_doc::para::{COLUMN_BREAK, LINE_BREAK, PAGE_BREAK};
 use wordcraft_doc::section::NumFormat;
+use wordcraft_doc::styles::StyleSheet;
 use wordcraft_doc::{Block, CharProps, Document, Paragraph, Table};
 
 use super::{MAX_DEPTH, Piece, import, labels, list_info, paragraphs, pieces, symbols};
@@ -49,6 +50,53 @@ impl Numbers {
     /// The number of a numbered item of the document's body; 1 for any other paragraph.
     fn of_item(&self, p: &Paragraph) -> u32 {
         self.0.get(&Self::key(p)).copied().unwrap_or(1)
+    }
+}
+
+/// The [`Numbers`] of a document, kept from one read or export to the next: counting them walks
+/// every paragraph through every list, which paging through a long document would pay again for
+/// each page. They are counted again only when what they depend on is no longer the same: the
+/// body's blocks (the very blocks, which the cache holds, so none is changed in place), the
+/// numbering or the styles.
+#[derive(Default)]
+pub struct NumbersCache {
+    counted: Option<Counted>,
+    counts: u64,
+}
+
+struct Counted {
+    body: Vec<Arc<Block>>,
+    numbering: Numbering,
+    styles: StyleSheet,
+    numbers: Numbers,
+}
+
+impl NumbersCache {
+    pub fn of(&mut self, doc: &Document) -> &Numbers {
+        let current = self.counted.as_ref().is_some_and(|counted| {
+            counted.body.len() == doc.body.len()
+                && counted.body.iter().zip(doc.body.iter()).all(|(a, b)| Arc::ptr_eq(a, b))
+                && counted.numbering == doc.numbering
+                && counted.styles == doc.styles
+        });
+        if !current {
+            self.counts += 1;
+            self.counted = None;
+        }
+        &self
+            .counted
+            .get_or_insert_with(|| Counted {
+                body: doc.body.to_vec(),
+                numbering: doc.numbering.clone(),
+                styles: doc.styles.clone(),
+                numbers: Numbers::of(doc),
+            })
+            .numbers
+    }
+
+    /// How many times the numbers were counted so far.
+    pub fn counts(&self) -> u64 {
+        self.counts
     }
 }
 
@@ -105,7 +153,11 @@ fn indented(text: &str, width: usize) -> String {
 /// The Markdown export of `blocks`: each exported block separated from the one before by a blank
 /// line, two list items by one newline; one final newline, or empty when nothing is exported.
 pub fn export(doc: &Document, blocks: &[Arc<Block>]) -> String {
-    let numbers = Numbers::of(doc);
+    export_numbered(doc, blocks, &Numbers::of(doc))
+}
+
+/// [`export`] with the document's numbers already counted.
+pub fn export_numbered(doc: &Document, blocks: &[Arc<Block>], numbers: &Numbers) -> String {
     let lists_after = lists_after(doc, blocks);
     let mut out = String::new();
     let mut previous_was_list = false;
@@ -127,7 +179,7 @@ pub fn export(doc: &Document, blocks: &[Arc<Block>]) -> String {
         let (text, is_list) = if code.is_empty() {
             at += 1;
             let block = &blocks[at - 1];
-            let Some((text, is_list)) = block_markdown(doc, block, Objects::Omit, &numbers) else {
+            let Some((text, is_list)) = block_markdown(doc, block, Objects::Omit, numbers) else {
                 item = None;
                 continue;
             };

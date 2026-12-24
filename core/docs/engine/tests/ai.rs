@@ -521,6 +521,9 @@ fn reading_on_hashes_only_the_blocks_that_are_new() {
     };
     assert!(reads > 10, "{reads} reads");
     assert_eq!(document.hashed_blocks(), 300, "every block once for {reads} reads");
+    // The lists' numbers are counted once for the document, not once for each read or export.
+    document.markdown().expect("export");
+    assert_eq!(document.counted_lists(), 1);
     assert_eq!(all, senko_docs_engine::ai::ids::ids(&document.document().body));
     document.outline().expect("outline");
     assert_eq!(document.hashed_blocks(), 300);
@@ -536,6 +539,7 @@ fn reading_on_hashes_only_the_blocks_that_are_new() {
     document.run(revision, "text.insert", json!({"text": "typed "})).expect("type");
     let after_typing = ids(&mut document);
     assert_eq!(document.hashed_blocks(), 302);
+    assert_eq!(document.counted_lists(), 3, "once more for each change");
     assert_eq!(after_typing, senko_docs_engine::ai::ids::ids(&document.document().body));
     assert_eq!((after_typing[7] == after_edit[7], after_typing[20] == after_edit[20]), (true, false));
 
