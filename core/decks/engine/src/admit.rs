@@ -17,6 +17,14 @@ impl Deck {
         colors(id, &params)?;
         self.in_range(id, &params)?;
         self.pictures(id, &params)?;
+        // One cell of a table: formatting a selected table formats every cell, so the cell's text is selected instead.
+        if formats_named_objects(id)
+            && let Some(cell) = params.get("cell").filter(|cell| !cell.is_null())
+        {
+            let table = params.get("id").filter(|table| !table.is_null()).ok_or("`cell` goes with the `id` of one table.")?;
+            self.session.execute("text.edit", &json!({"id": table, "cell": cell})).map_err(|e| e.to_string())?;
+            self.session.execute("text.selectAll", &json!({})).map_err(|e| e.to_string())?;
+        }
         if id == "show.setup" {
             self.show_range(&mut params)?;
         }
@@ -55,7 +63,7 @@ impl Deck {
         if let Some(missing) = named.iter().chain(one.iter()).find(|n| state.shape(model::ShapeId(**n)).is_none()) {
             return Err(format!("There is no object {missing} on this slide. Inspect the slide for the ids of its objects."));
         }
-        if id.starts_with("format.") && id != "format.painterApply" || id == "insert.hyperlink" || id == "shape.setDefault" {
+        if formats_named_objects(id) || ["format.painter", "insert.hyperlink", "shape.setDefault"].contains(&id) {
             self.session.execute("edit.select", &json!({"ids": named})).map_err(|e| e.to_string())?;
         } else if one.is_none() {
             if named.len() == 1 {
@@ -235,8 +243,7 @@ impl Deck {
             .or(state.selection.shapes.first().copied())
             .and_then(|table| state.shape(table))
             .and_then(|shape| if let model::ShapeKind::Table(table) = &shape.kind { Some(table) } else { None });
-        if let Some(table) = table.filter(|_| id.starts_with("table.") || id.starts_with("text."))
-        {
+        if let Some(table) = table.filter(|_| ["table.", "text.", "format."].iter().any(|prefix| id.starts_with(prefix))) {
             let (rows, cols) = (table.rows.len(), table.cols.len());
             let size = format!("The table has {rows} rows and {cols} columns, both counted from 0");
             if let Some(row) = count("row").filter(|row| *row >= rows) {
@@ -254,6 +261,11 @@ impl Deck {
         }
         Ok(())
     }
+}
+
+/// The text formatting commands, which in the engine know only the selection. (`format.painterApply` reads `ids`.)
+pub(crate) fn formats_named_objects(id: &str) -> bool {
+    id.starts_with("format.") && !["format.painterApply", "format.painter", "format.state"].contains(&id)
 }
 
 /// Parameters the engine reads as whole numbers. It drops a negative or fractional one, and a number written as text,

@@ -505,3 +505,33 @@ fn a_render_uses_the_slide_and_size_it_is_given_or_refuses() {
     let image = deck.render(&json!({"slide":1.0,"maxSide":640.0})).unwrap();
     assert_eq!((image.width, image.height), (640, 360));
 }
+
+#[test]
+fn formatting_one_table_cell_leaves_the_other_cells() {
+    let mut deck = Deck::create(&json!({})).unwrap();
+    run(&mut deck, "slide.new", json!({"layout":"blank"}));
+    let table = run(&mut deck, "insert.table", json!({"rows":2,"cols":2}))["id"].clone();
+    for (row, col) in [(0, 0), (0, 1), (1, 0), (1, 1)] {
+        run(&mut deck, "text.set", json!({"id":table,"cell":[row, col],"text":format!("r{row}c{col}")}));
+    }
+    let cells = |deck: &Deck| shape(deck, &table)["shape"]["kind"]["rows"].clone();
+    let before = cells(&deck);
+    run(&mut deck, "format.bold", json!({"id":table,"cell":[0, 1],"on":true}));
+    run(&mut deck, "format.color", json!({"id":table,"cell":[0, 1],"color":"#FF0000"}));
+    let after = cells(&deck);
+    assert_ne!(after[0]["cells"][1], before[0]["cells"][1], "{after}");
+    assert!(after[0]["cells"][1].to_string().contains("\"bold\":true"));
+    for (row, col) in [(0, 0), (1, 0), (1, 1)] {
+        assert_eq!(after[row]["cells"][col], before[row]["cells"][col], "cell [{row}, {col}]");
+    }
+    assert_eq!(document(&deck)["selection"]["text"], Value::Null, "the cell is not left open for typing");
+    run(&mut deck, "edit.undo", json!({}));
+    run(&mut deck, "edit.undo", json!({}));
+    assert_eq!(cells(&deck), before);
+    assert!(refused(&mut deck, "format.bold", json!({"id":table,"cell":[5, 5],"on":true})).contains("there is no cell [5, 5]"));
+    let help = deck.commands();
+    let help = help.as_array().unwrap().iter().find(|command| command["id"] == "format.bold").unwrap()["params"].as_str().unwrap();
+    assert_eq!(help, "{on?: bool} + id? | ids?: objects to format, cell?: [row, col] of a table `id`");
+    run(&mut deck, "format.bold", json!({"id":table,"on":true}));
+    assert!((0..2).all(|row| (0..2).all(|col| cells(&deck)[row]["cells"][col].to_string().contains("\"bold\":true"))));
+}

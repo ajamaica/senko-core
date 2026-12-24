@@ -383,6 +383,10 @@ impl Deck {
                     if info.id == "design.background" {
                         value["params"] = json!(format!("{} | pattern?: {{preset, fg, bg}}", info.params));
                     }
+                    // Here these also take the objects to format; the pinned engine only formats the selection.
+                    if admit::formats_named_objects(info.id) {
+                        value["params"] = json!(format!("{} + id? | ids?: objects to format, cell?: [row, col] of a table `id`", info.params));
+                    }
                     if let Some(spec) = deckcraft_engine::find_command(info.id) {
                         value["readOnly"] = json!(!spec.journal && !spec.undoable);
                     }
@@ -447,6 +451,9 @@ impl Deck {
             adapted["text"] = json!(pretty_equation(params["text"].as_str().unwrap_or("")));
         }
         let result = draft.session.execute(id, &adapted).map_err(|e| e.to_string())?;
+        if admit::formats_named_objects(id) && params.get("cell").is_some_and(|cell| !cell.is_null()) && draft.session.doc().is_ok_and(|s| s.selection.text.is_some()) {
+            draft.session.execute("text.exit", &json!({})).map_err(|e| e.to_string())?;
+        }
         if id == "insert.textBox" && params["_equation"] == true {
             for (command, options) in [
                 ("text.exit", json!({})),
