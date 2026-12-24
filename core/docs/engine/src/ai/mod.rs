@@ -45,6 +45,13 @@ pub fn list_info(doc: &Document, p: &Paragraph) -> Option<ListInfo> {
     Some(ListInfo { num: numbering.num, level: numbering.level, bullet: level.format == wordcraft_doc::section::NumFormat::Bullet })
 }
 
+/// A length in points on the twip grid (1/20 pt), as a `.docx` holds it and as WordCraft reads it
+/// back. Lengths Senko puts in a document are snapped to it, so a block is the same block, with
+/// the same id, once the file is saved and opened again.
+pub fn on_twips(points: f32) -> f32 {
+    (wordcraft_geom::to_twips(points) as f64 / 20.0) as f32
+}
+
 /// The first `limit` code points of `text`.
 pub fn cut(text: &str, limit: usize) -> &str {
     match text.char_indices().nth(limit) {

@@ -11,7 +11,7 @@ use wordcraft_doc::props::{Border, BorderStyle, Borders, Highlight, LineSpacing,
 use wordcraft_doc::{Align, Block, CharProps, Document, InlineObject, Paragraph, Rgb, StyleKind, TextColor};
 
 use super::import::{self, ListKind, ListRequest, Target};
-use super::{ListInfo, MAX_DEPTH, carry, ids, is_table, labels, list_info};
+use super::{ListInfo, MAX_DEPTH, carry, ids, is_table, labels, list_info, on_twips};
 use crate::{Error, ErrorCode, Result};
 
 pub const MAX_OPS: usize = 200;
@@ -360,6 +360,16 @@ fn parse_f32_range(v: &Value, range: std::ops::RangeInclusive<f32>) -> Option<f3
     (f.is_finite() && range.contains(&f)).then_some(f)
 }
 
+/// A length in points, in `range`, on the twip grid a `.docx` holds.
+fn parse_points(v: &Value, range: std::ops::RangeInclusive<f32>) -> Option<f32> {
+    parse_f32_range(v, range).map(on_twips)
+}
+
+/// A line spacing multiple, in `range`, in the 240ths of a line a `.docx` holds.
+fn parse_line_multiple(v: &Value, range: std::ops::RangeInclusive<f32>) -> Option<f32> {
+    parse_f32_range(v, range).map(|m| (f64::from((m * 240.0).round()) / 240.0) as f32)
+}
+
 fn optional_dimension(
     object: &serde_json::Map<String, Value>,
     n: usize,
@@ -368,7 +378,7 @@ fn optional_dimension(
 ) -> Result<Option<f32>> {
     match object.get(key) {
         None | Some(Value::Null) => Ok(None),
-        Some(v) => parse_f32_range(v, range.clone())
+        Some(v) => parse_points(v, range.clone())
             .map(Some)
             .ok_or_else(|| invalid(format!("op {n}: \"{key}\" must be a number from {} to {}", range.start(), range.end()))),
     }
@@ -383,12 +393,12 @@ fn para_patch(props: &serde_json::Map<String, Value>, n: usize) -> Result<ParaPa
     };
     Ok(ParaPatch {
         align: field(props, n, "align", "left, center, right, justify or distribute", parse_align)?,
-        space_before: field(props, n, "space_before", "a number from 0 to 1584", |v| parse_f32_range(v, 0.0..=1584.0))?,
-        space_after: field(props, n, "space_after", "a number from 0 to 1584", |v| parse_f32_range(v, 0.0..=1584.0))?,
-        line_spacing: field(props, n, "line_spacing", "a number from 0.5 to 10", |v| parse_f32_range(v, 0.5..=10.0))?,
-        indent_left: field(props, n, "indent_left", "a number from -720 to 720", |v| parse_f32_range(v, -720.0..=720.0))?,
-        indent_right: field(props, n, "indent_right", "a number from -720 to 720", |v| parse_f32_range(v, -720.0..=720.0))?,
-        indent_first: field(props, n, "indent_first", "a number from -720 to 720", |v| parse_f32_range(v, -720.0..=720.0))?,
+        space_before: field(props, n, "space_before", "a number from 0 to 1584", |v| parse_points(v, 0.0..=1584.0))?,
+        space_after: field(props, n, "space_after", "a number from 0 to 1584", |v| parse_points(v, 0.0..=1584.0))?,
+        line_spacing: field(props, n, "line_spacing", "a number from 0.5 to 10", |v| parse_line_multiple(v, 0.5..=10.0))?,
+        indent_left: field(props, n, "indent_left", "a number from -720 to 720", |v| parse_points(v, -720.0..=720.0))?,
+        indent_right: field(props, n, "indent_right", "a number from -720 to 720", |v| parse_points(v, -720.0..=720.0))?,
+        indent_first: field(props, n, "indent_first", "a number from -720 to 720", |v| parse_points(v, -720.0..=720.0))?,
         shading: field(props, n, "shading", "6 hex digits", parse_rgb)?,
         border_bottom: field(props, n, "border_bottom", "6 hex digits or none", parse_border)?,
         border_left: field(props, n, "border_left", "6 hex digits or none", parse_border)?,
@@ -403,7 +413,7 @@ fn table_patch(props: &serde_json::Map<String, Value>, n: usize) -> Result<Table
         Some(Value::Array(items)) if !items.is_empty() => {
             let mut widths = Vec::with_capacity(items.len());
             for item in items {
-                let w = parse_f32_range(item, 12.0..=1440.0)
+                let w = parse_points(item, 12.0..=1440.0)
                     .ok_or_else(|| invalid(format!("op {n}: props.columns entries must be numbers from 12 to 1440")))?;
                 widths.push(w);
             }
@@ -696,6 +706,7 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
                     h *= max_w / w;
                     w = max_w;
                 }
+                let (w, h) = (on_twips(w), on_twips(h));
                 let key = edited.add_media(bytes, ext);
                 let obj = InlineObject::Image { media: key, w, h, alt: alt.clone(), float: Float::default(), crop: [0.0; 4], ole: None };
                 let mut p = Paragraph::new();

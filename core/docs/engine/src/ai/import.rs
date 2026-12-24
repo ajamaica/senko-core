@@ -600,6 +600,11 @@ impl<'t> BlockParser<'t> {
             let line = Border::single(0.5);
             table.props.borders = Some(Borders { between: Some(line), inside_v: Some(line), ..Borders::all(line) });
         }
+        // `Table::new` divides the width evenly; a `.docx` holds whole twips.
+        table.grid.iter_mut().for_each(|w| *w = super::on_twips(*w));
+        for cell in table.rows.iter_mut().flat_map(|r| &mut r.cells) {
+            cell.props.width = cell.props.width.map(super::on_twips);
+        }
         let template = table.rows[0].clone();
         table.rows = rows
             .iter()

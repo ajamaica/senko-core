@@ -204,3 +204,36 @@ fn keep_replaces_the_selected_characters_in_their_look() {
     let again = document.draft_keep(3, &KeepRequest { target, answer: "x".into() }).unwrap_err();
     assert_eq!(again.message, draft::CHANGED_MESSAGE);
 }
+
+/// A.3: the same document saved and opened again gives the same ids. A `.docx` holds lengths in
+/// twips and line spacing in 240ths of a line, so the lengths Senko sets must already be on that
+/// grid: the columns of an imported table (the resume template's text width is 518.4 pt, 51.84 pt
+/// for each of ten columns), and those the edit ops take.
+#[test]
+fn ids_survive_a_save_whatever_lengths_the_ops_give() {
+    let template = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../docs/templates/resume.docx");
+    let mut document = DocsDocument::open("resume.docx", &std::fs::read(template).expect("template"), None).expect("open");
+    let header = "| a | b | c | d | e | f | g | h | i | j |\n|---|---|---|---|---|---|---|---|---|---|\n";
+    document
+        .set_markdown(
+            1,
+            &format!("{header}| 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 |\n\nText\n\n| x | y | z |\n|---|---|---|\n| 1 | 2 | 3 |\n"),
+        )
+        .expect("markdown");
+    let before = ids(&mut document);
+    let png = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==";
+    let ops = json!([
+        {"op": "set_para_props", "id": before[1], "props": {"space_before": 12.3, "space_after": 0.77, "indent_left": 10.01,
+            "indent_right": 3.33, "indent_first": -7.777, "line_spacing": 1.33}},
+        {"op": "set_table_props", "id": before[2], "props": {"columns": [100.33, 200.77, 150.123]}},
+        {"op": "insert_image", "id": before[1], "data": png, "width": 100.01, "height": 33.333},
+        {"op": "insert_image", "id": before[1], "data": png, "width": 77.77},
+    ])
+    .to_string();
+    let revision = document.revision();
+    document.agent_edit(revision, ops.as_bytes()).expect("edit");
+    let edited = ids(&mut document);
+    let saved = document.save_as("docx").expect("save");
+    let mut again = DocsDocument::open("again.docx", &saved.bytes, None).expect("reopen");
+    assert_eq!(ids(&mut again), edited);
+}
