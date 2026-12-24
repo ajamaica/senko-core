@@ -335,6 +335,8 @@ fn sheet_names_follow_excels_rules_and_formulas_reach_every_sheet() {
         ("History", "reserves"),
         ("HISTORY", "reserves"),
         ("", "name"),
+        (" ", "A sheet name can't be"),
+        ("  \u{a0} ", "A sheet name can't be"),
         ("a\nb", "control characters"),
         ("a\tb", "control characters"),
         ("x\u{0}y", "control characters"),

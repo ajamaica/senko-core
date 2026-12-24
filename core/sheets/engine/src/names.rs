@@ -65,6 +65,10 @@ pub fn check(name: &str) -> Result<()> {
     if name.is_empty() {
         return Err(refuse(NameRule::Empty, "A sheet name can't be empty.".into()));
     }
+    // A name of spaces alone shows as no name at all, and GridCraft trims a rename to nothing.
+    if name.chars().all(char::is_whitespace) {
+        return Err(refuse(NameRule::Empty, "A sheet name can't be only spaces.".into()));
+    }
     let units = name.encode_utf16().count();
     if units > MAX_UNITS {
         return Err(refuse(
@@ -236,6 +240,8 @@ mod tests {
     fn each_refusal_names_its_rule() {
         let rule = |name: &str| check(name).unwrap_err().detail;
         assert_eq!(rule(""), Some("empty"));
+        assert_eq!(rule("   "), Some("empty"));
+        assert_eq!(check(" \u{a0}\u{3000}").unwrap_err().message, "A sheet name can't be only spaces.");
         assert_eq!(rule(&"x".repeat(32)), Some("too_long"));
         assert_eq!(rule("a/b"), Some("invalid_char"));
         assert_eq!(rule("a\nb"), Some("invalid_char"));

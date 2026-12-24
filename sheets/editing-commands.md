@@ -151,7 +151,7 @@ Golden cases: `edit/sheets`, and `edit/sheet names` for Senko's name check (spec
 **Names** (add, rename and duplicate, and every other command that makes a sheet). Senko
 refuses a name with `invalid` when it is any of these, and nothing changes:
 
-- empty, or more than 31 UTF-16 units;
+- empty or only spaces, or more than 31 UTF-16 units;
 - holds any of `[ ] : * ? / \`, or a line break, a tab or another control character (a saved
   file can't hold one in a sheet name);
 - starts or ends with `'`;
