@@ -11,7 +11,7 @@ use wordcraft_doc::props::{Border, BorderStyle, Borders, Highlight, LineSpacing,
 use wordcraft_doc::{Align, Block, CharProps, Document, InlineObject, Paragraph, Rgb, StyleKind, TextColor};
 
 use super::import::{self, ListKind, ListRequest, Target};
-use super::{ListInfo, MAX_DEPTH, carry, ids, is_table, labels, list_info, on_twips};
+use super::{ListInfo, MAX_DEPTH, carry, ids, is_table, labels, list_info, markdown, on_twips};
 use crate::{Error, ErrorCode, Result};
 
 pub const MAX_OPS: usize = 200;
@@ -485,6 +485,8 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
     let mut next_uid = body.len();
     let mut removed_by: HashMap<usize, usize> = HashMap::new();
     let mut last_insertion: HashMap<String, usize> = HashMap::new();
+    // The blocks that came to stand before another block when the one after them was deleted.
+    let mut before_deleted: Vec<usize> = Vec::new();
 
     for (offset, op) in ops.iter().enumerate() {
         let n = offset + 1;
@@ -581,6 +583,7 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
                 unprotected(id, "deleted")?;
                 let removed = entries.remove(at);
                 removed_by.insert(index[id.as_str()], n);
+                before_deleted.extend(at.checked_sub(1).map(|i| entries[i].uid));
                 carry_markers(&mut entries, at, &removed.block);
                 if let Some(section) = section_of(&removed.block) {
                     carry_section(&mut entries, at, section, &mut next_uid);
@@ -717,6 +720,24 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
                 entries.insert(at, Entry { uid, original: None, block: Arc::new(Block::Para(p)), changed: true });
                 last_insertion.insert(id.clone(), uid);
             }
+        }
+    }
+
+    // E.2: the lines of a code block sit flush, and its last line has space after it. A line that
+    // was inserted, or that got another block after it, takes the spacing of its place.
+    for i in 0..entries.len() {
+        let moved = entries[i].original.is_none()
+            || entries.get(i + 1).is_some_and(|next| next.original.is_none())
+            || before_deleted.contains(&entries[i].uid);
+        let Some(p) = entries[i].block.as_para().filter(|p| moved && markdown::code_line(p).is_some()) else { continue };
+        let last = !entries.get(i + 1).and_then(|next| next.block.as_para()).is_some_and(|next| markdown::code_line(next).is_some());
+        let space = if last { import::CODE_SPACE_AFTER } else { 0.0 };
+        if p.props.space_after.is_some_and(|now| now != space && (now == 0.0 || now == import::CODE_SPACE_AFTER)) {
+            if let Block::Para(p) = Arc::make_mut(&mut entries[i].block) {
+                p.props.space_after = Some(space);
+                p.touch();
+            }
+            entries[i].changed = true;
         }
     }
 

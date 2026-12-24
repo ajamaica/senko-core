@@ -11,6 +11,8 @@ use wordcraft_doc::{Align, Block, CharProps, Paragraph, Rgb, Table};
 pub const CODE_FONT: &str = "Courier New";
 pub const CODE_SHADING: Rgb = Rgb(0xF3, 0xF4, 0xF6);
 pub const CODE_BLOCK_SHADING: Rgb = Rgb(0xF5, 0xF5, 0xF5);
+/// The space after the last line of a code block, points; its other lines have none.
+pub const CODE_SPACE_AFTER: f32 = 6.0;
 pub const TABLE_HEADER_SHADING: Rgb = Rgb(0xF0, 0xF4, 0xF8);
 pub const MAX_TABLE_ROWS: usize = 200;
 pub const MAX_TABLE_COLUMNS: usize = 10;
@@ -330,7 +332,7 @@ fn table_alignments(line: &[char]) -> Vec<Option<Align>> {
         .collect()
 }
 
-/// Cells split on unescaped `|`, outer pipes dropped, each trimmed.
+/// Cells split on unescaped `|`, outer pipes dropped, each trimmed; `\|` is the cell's `|`.
 fn table_cells(line: &[char]) -> Vec<Vec<char>> {
     let mut s: &[char] = trimmed_leading(line);
     if s.first() == Some(&'|') {
@@ -344,6 +346,8 @@ fn table_cells(line: &[char]) -> Vec<Vec<char>> {
     for (i, c) in s.iter().enumerate() {
         if *c == '|' && !(i > 0 && s[i - 1] == '\\') {
             cells.push(std::mem::take(&mut current));
+        } else if *c == '\\' && s.get(i + 1) == Some(&'|') {
+            // `\|` is a pipe in the cell, in a code span too, where a backslash is no escape.
         } else {
             current.push(*c);
         }
@@ -449,7 +453,7 @@ impl<'t> BlockParser<'t> {
                     };
                     p.props.indent_left = Some(12.0);
                     p.props.shading = Some(CODE_BLOCK_SHADING);
-                    p.props.space_after = Some(if idx + 1 == total { 6.0 } else { 0.0 });
+                    p.props.space_after = Some(if idx + 1 == total { CODE_SPACE_AFTER } else { 0.0 });
                     self.blocks.push(Block::Para(p));
                 }
                 i += 1;
@@ -931,7 +935,13 @@ fn tokenize(s: &[char]) -> Vec<Piece> {
             '`' => {
                 let len = s[i..].iter().take_while(|c| **c == '`').count();
                 if let Some(close) = closing_run(len, i + len) {
-                    pieces.push(Piece { text: s[i + len..close].to_vec(), code: true, ..Piece::default() });
+                    // One space off each side when both have one, so code can start or end with
+                    // a backtick (`` ` `` is a backtick); code that is only spaces stays.
+                    let mut code = &s[i + len..close];
+                    if code.len() >= 2 && code[0] == ' ' && code[code.len() - 1] == ' ' && code.iter().any(|c| *c != ' ') {
+                        code = &code[1..code.len() - 1];
+                    }
+                    pieces.push(Piece { text: code.to_vec(), code: true, ..Piece::default() });
                     i = close + len;
                 } else {
                     literal(&mut pieces, &s[i..i + len]);

@@ -1,12 +1,13 @@
 //! Markdown export ("Export → Markdown", `senko-docs export --to md`, Draft's context and a
 //! `.docx` attachment) and, with chips, the agent's reading of one block (SPEC C). Lossy by
-//! design: only bold, italic and strikethrough set directly on runs survive.
+//! design: of the formatting, only bold, italic and strikethrough set directly on runs survive,
+//! and the code blocks and code spans the import makes.
 use std::sync::Arc;
 
 use wordcraft_doc::para::{COLUMN_BREAK, LINE_BREAK, PAGE_BREAK};
 use wordcraft_doc::{Block, CharProps, Document, Paragraph, Table};
 
-use super::{MAX_DEPTH, Piece, labels, list_info, pieces, symbols};
+use super::{MAX_DEPTH, Piece, import, labels, list_info, pieces, symbols};
 
 /// How objects other than pictures are written: left out (export) or as `[[preserved: LABEL]]`
 /// chips (the agent's read).
@@ -21,8 +22,18 @@ pub enum Objects {
 pub fn export(doc: &Document, blocks: &[Arc<Block>]) -> String {
     let mut out = String::new();
     let mut previous_was_list = false;
-    for block in blocks {
-        let Some((text, is_list)) = block_markdown(doc, block, Objects::Omit) else { continue };
+    let mut at = 0;
+    while at < blocks.len() {
+        // The lines of a code block are one fence.
+        let code: Vec<String> = blocks[at..].iter().map_while(|b| b.as_para().and_then(code_line)).collect();
+        let (text, is_list) = if code.is_empty() {
+            at += 1;
+            let Some(exported) = block_markdown(doc, &blocks[at - 1], Objects::Omit) else { continue };
+            exported
+        } else {
+            at += code.len();
+            (fenced(&code), false)
+        };
         if !out.is_empty() {
             out.push_str(if previous_was_list && is_list { "\n" } else { "\n\n" });
         }
@@ -47,7 +58,56 @@ fn block_markdown(doc: &Document, block: &Block, objects: Objects) -> Option<(St
     }
 }
 
+/// The text of a line of a code block, as the import makes them from a fence (E.2): a paragraph
+/// with the code block's shading, no style and no list, whose text is all in the code font, with
+/// no object and no break in it. Tracked deletions are left out.
+pub fn code_line(p: &Paragraph) -> Option<String> {
+    if p.props.shading != Some(import::CODE_BLOCK_SHADING) || p.props.style.is_some() || p.props.numbering.is_some() {
+        return None;
+    }
+    let mut line = String::new();
+    for piece in pieces(p) {
+        match piece {
+            Piece::Text(_, props) if props.del.is_some() => {}
+            Piece::Text(text, props) if is_code(text, props) && props.link.is_none() => line.push_str(text),
+            _ => return None,
+        }
+    }
+    Some(line)
+}
+
+/// Text in the code font, with nothing a code span or a fence can't hold.
+fn is_code(text: &str, props: &CharProps) -> bool {
+    props.font.as_deref() == Some(import::CODE_FONT) && !text.contains([LINE_BREAK, PAGE_BREAK, COLUMN_BREAK])
+}
+
+/// The longest run of backticks in `text`.
+fn backticks(text: &str) -> usize {
+    text.split(|c| c != '`').map(str::len).max().unwrap_or(0)
+}
+
+/// Code lines in a fence of backticks, longer than any run of them in the code. The code is
+/// written as it is: nothing is escaped and its indent stays.
+fn fenced(lines: &[String]) -> String {
+    let fence = "`".repeat(lines.iter().map(|l| backticks(l)).max().unwrap_or(0).max(2) + 1);
+    format!("{fence}\n{}\n{fence}", lines.join("\n"))
+}
+
+/// Inline code as a code span: backticks, more than any run of them in the code, around the code
+/// as it is. A space pads code that starts or ends with a backtick or with spaces on both sides
+/// (the import takes one space off each side, E.3). In a table cell a `|` is written `\|`.
+fn code_span(text: &str, cell: bool) -> String {
+    let code = if cell { text.replace('|', "\\|") } else { text.to_string() };
+    let ticks = "`".repeat(backticks(&code) + 1);
+    let spaces = code.starts_with(' ') && code.ends_with(' ') && code.chars().any(|c| c != ' ');
+    let pad = if code.starts_with('`') || code.ends_with('`') || spaces { " " } else { "" };
+    format!("{ticks}{pad}{code}{pad}{ticks}")
+}
+
 fn paragraph_markdown(doc: &Document, p: &Paragraph, objects: Objects) -> Option<(String, bool)> {
+    if let Some(line) = code_line(p) {
+        return Some((fenced(&[line]), false));
+    }
     if let Some(list) = list_info(doc, p) {
         let marker = if list.bullet { "- " } else { "1. " };
         return Some(("  ".repeat(list.level as usize) + marker + &inline(p, objects), true));
@@ -106,6 +166,11 @@ pub fn link_target(url: &str) -> String {
 /// `[TEXT](URL)`. Emphasis is nested ([`emphasized`]) and never crosses a link's brackets; a
 /// picture and a chip end it too. Tracked deletions are left out.
 pub fn inline(p: &Paragraph, objects: Objects) -> String {
+    inline_in(p, objects, false)
+}
+
+/// [`inline`], in a table cell or not.
+fn inline_in(p: &Paragraph, objects: Objects, cell: bool) -> String {
     let mut out = String::new();
     // The text since the last link bracket, picture or chip: each run's text and its markers.
     let mut stretch: Vec<(String, u8)> = Vec::new();
@@ -131,7 +196,8 @@ pub fn inline(p: &Paragraph, objects: Objects) -> String {
         match piece {
             Piece::Text(_, props) if props.del.is_some() => {}
             Piece::Text(text, props) => {
-                let text = run_text(text, props.font.as_deref());
+                let code = props.shading == Some(import::CODE_SHADING) && is_code(text, props);
+                let text = if code { code_span(text, cell) } else { run_text(text, props.font.as_deref()) };
                 if text.is_empty() {
                     continue;
                 }
@@ -360,7 +426,7 @@ fn table_markdown(t: &Table, objects: Objects) -> String {
 fn cell_texts(block: &Block, objects: Objects, out: &mut Vec<String>, depth: usize) {
     match block {
         Block::Para(p) => {
-            let text = inline(p, objects);
+            let text = inline_in(p, objects, true);
             if !text.is_empty() {
                 out.push(text);
             }

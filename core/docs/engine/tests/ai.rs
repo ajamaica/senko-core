@@ -309,3 +309,41 @@ fn a_table_without_outer_pipes_is_a_table() {
     let align = table.rows[1].cells[1].blocks[0].as_para().and_then(|p| p.props.align);
     assert_eq!(align, Some(wordcraft_doc::Align::Right));
 }
+
+/// "Markdown export" and C: code reads back as code. A code block is a fence with its lines as
+/// they are (indent, `*`, `_`, `|` and all), a code span is in backticks, and the agent reads each
+/// line of a block as a one-line fence it can replace without the block coming apart.
+#[test]
+fn code_is_exported_as_code_and_edited_line_by_line() {
+    let mut document = DocsDocument::create().expect("create");
+    let md = "Run `x = a_b * c` or `` `tick` `` now:\n\n```python\ndef f(a_b):\n    return a_b * 2  # *not* emphasis\n\nprint(f\"{f(2)} | ```\")\n```\n\n| Call | Result |\n|---|---|\n| `a \\| b` | `**` |\n";
+    document.set_markdown(1, md).expect("markdown");
+    let exported = document.markdown().expect("export");
+    assert_eq!(
+        exported,
+        "Run `x = a_b * c` or `` `tick` `` now:\n\n````\ndef f(a_b):\n    return a_b * 2  # *not* emphasis\n\nprint(f\"{f(2)} | ```\")\n````\n\n| **Call** | **Result** |\n| --- | --- |\n| `a \\| b` | `**` |\n"
+    );
+    let mut again = DocsDocument::create().expect("create");
+    again.set_markdown(1, &exported).expect("markdown");
+    assert_eq!(again.document().body, document.document().body, "the export reads back as the same blocks");
+    // The agent's read of one line, and a replace with what it read.
+    let before = ids(&mut document);
+    let read = document.read_blocks(&ReadRequest { blocks: Some(vec![before[2].clone()]), ..Default::default() }).expect("read");
+    assert_eq!(read["content"], json!(format!("<!-- b:{} -->\n```\n    return a_b * 2  # *not* emphasis\n```\n", before[2])));
+    let ops = json!([
+        {"op": "replace", "id": before[2], "markdown": "```\n    return a_b * 3\n```"},
+        {"op": "insert_after", "id": before[4], "markdown": "```\nprint(1)\n```"},
+        {"op": "delete", "id": before[3]},
+    ])
+    .to_string();
+    let revision = document.revision();
+    document.agent_edit(revision, ops.as_bytes()).expect("edit");
+    let body = &document.document().body;
+    let lines: Vec<(&str, Option<f32>)> =
+        (1..5).map(|i| body[i].as_para().expect("line")).map(|p| (p.text.as_str(), p.props.space_after)).collect();
+    assert_eq!(
+        lines,
+        [("def f(a_b):", Some(0.0)), ("    return a_b * 3", Some(0.0)), ("print(f\"{f(2)} | ```\")", Some(0.0)), ("print(1)", Some(6.0))],
+        "one block still: only its last line has space after it"
+    );
+}
