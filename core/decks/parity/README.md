@@ -4,7 +4,7 @@ Baseline: DeckCraft 0.20.0 at
 `99f845c691382f9d6e38d224cd19b617ac49096d`, 331 engine commands,
 33 frontend commands and nine interaction/host families.
 
-The native integration provides 198 typed forms for 177 upstream operations plus
+The native integration provides 254 224 typed forms for  upstream operations plus
 platform text/cell editors, pickers, clipboard, views, master/layout navigation,
 canvas tools, media playback, presenter, printing, preferences and assistant
 services. The implementation uses the complete shared document model. It does

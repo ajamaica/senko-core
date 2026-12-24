@@ -128,6 +128,7 @@ impl Deck {
         document["masters"] = json!(state.doc.masters.iter().enumerate().map(|(i,m)|json!({"index":i,"name":m.name,"layouts":m.layouts.iter().enumerate().map(|(j,l)|json!({"index":j,"id":l.id,"name":l.name})).collect::<Vec<_>>()})).collect::<Vec<_>>());
         document["customShows"] = json!(state.doc.custom_shows);
         document["showSettings"] = json!(state.doc.show);
+        document["guides"] = json!(state.doc.guides);
         document["media"] = json!(
             state
                 .doc
@@ -361,6 +362,12 @@ impl Deck {
             }
             return Ok(json!(names));
         }
+        if id == "ui.icons" {
+            return Ok(self.icons());
+        }
+        if id == "ui.find" {
+            return self.find(params);
+        }
         if id == "ui.catalog" {
             let mut catalog: Value = serde_json::from_str(include_str!("../controls.json")).map_err(|e| e.to_string())?;
             let themes = self.query("design.themes", &json!({}))?;
@@ -374,6 +381,9 @@ impl Deck {
                 "animations": self.query("animation.list", &json!({}))?,
                 "layouts": state.doc.masters.iter().flat_map(|m| m.layouts.iter().map(move |l| json!({"name":l.name,"label":format!("{} · {}",m.name,l.name),"id":l.id}))).collect::<Vec<_>>()
             });
+            for (name, entries) in self.form_galleries() {
+                catalog["galleries"][name] = entries;
+            }
             return Ok(catalog);
         }
         let spec = deckcraft_engine::find_command(id).ok_or("Unknown presentation query.")?;
@@ -423,6 +433,10 @@ impl Deck {
                             value["enabled"] = json!(false);
                             value["disabled_reason"] = json!(format!("Select a {kind} object."));
                         }
+                    }
+                    if let Some(reason) = self.session.active().and_then(|state| nothing_to_do(state, info.id)) {
+                        value["enabled"] = json!(false);
+                        value["disabled_reason"] = json!(reason);
                     }
                     if let Err(reason) = command_policy(info.id) {
                         value["enabled"] = json!(false);
@@ -517,6 +531,7 @@ impl Deck {
         let id = meta["id"].as_str().ok_or("Choose the media operation.")?;
         if !["insert.picture", "insert.audio", "insert.video", "picture.change", "shape.fill", "design.background", "media.relink"]
             .contains(&id)
+            && !TAKES_A_PRESENTATION_EDIT.contains(&id)
         {
             return Err("Unsupported media operation.".into());
         }
@@ -528,7 +543,15 @@ impl Deck {
             return Err("Choose a shorter media file name.".into());
         }
         let mut draft = self.fork()?;
-        if id == "media.relink" {
+        if TAKES_A_PRESENTATION_EDIT.contains(&id) {
+            // The picked file, with the choices its sheet made (which slides, whose formatting).
+            let mut params = if meta["params"].is_object() { meta["params"].clone() } else { json!({}) };
+            params["name"] = json!(name);
+            params["data"] = json!(deckcraft_engine::cmd::base64_encode(bytes));
+            host_files(id, &params)?;
+            let params = draft.admit(id, &params)?;
+            draft.session.execute(id, &params).map_err(|e| e.to_string())?;
+        } else if id == "media.relink" {
             let content_type = deckcraft_engine::cmd::insert::content_type(name, bytes);
             let media = meta["media"].as_u64().ok_or("Choose the media item to relink.")?;
             draft
@@ -902,6 +925,35 @@ pub fn command_policy(id: &str) -> Result<()> {
 const MOTION_PATH: [&str; 3] = ["animation.add", "animation.set", "animation.options"];
 /// Commands whose `data` is a whole presentation or theme file, which the engine opens with its file readers.
 const TAKES_A_PRESENTATION: [&str; 4] = ["slide.reuse", "slide.reuseList", "review.compare", "design.browseTheme"];
+
+/// The ones of those that edit, which the editors send with the picked file's bytes ([`Deck::import_media`]).
+const TAKES_A_PRESENTATION_EDIT: [&str; 3] = ["slide.reuse", "review.compare", "design.browseTheme"];
+
+/// Why a command the engine lists as available would be refused where the session is now. The engine says so only
+/// when the command is run; the editors grey the entry out and give the reason instead.
+fn nothing_to_do(state: &DocState, id: &str) -> Option<&'static str> {
+    match id {
+        "master.insertPlaceholder" if matches!(state.selection.target, deckcraft_engine::Target::Master { .. }) => {
+            Some("Open one of the master's layouts to add a placeholder.")
+        }
+        "design.applyIdea"
+            if state.selection.target == deckcraft_engine::Target::Slides
+                && deckcraft_engine::cmd::ideas::ideas_for(&state.doc, state.selection.slide).is_empty() =>
+        {
+            Some("Design ideas need a slide with a title and a picture or some text.")
+        }
+        "guide.move" | "guide.delete" if state.doc.guides.is_empty() => Some("Add a guide first."),
+        // A diagram is a group at the top of the slide; its own shapes may be what is selected.
+        _ if id.starts_with("smartArt.") && id != "smartArt.fromText" => {
+            let selected = state.selection.shapes.first().copied();
+            let diagram = selected.is_some_and(|selected| {
+                state.shapes().iter().any(|top| top.diagram.is_some() && model::find_shape(std::slice::from_ref(top), selected).is_some())
+            });
+            (!diagram).then_some("Select a SmartArt graphic.")
+        }
+        _ => None,
+    }
+}
 
 /// The pinned engine reads a file from disk wherever a command or a query gives a `path` in words: for a picture, a
 /// sound, a video, an album's pictures, a theme, or another presentation. No caller here may name a host file, so

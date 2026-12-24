@@ -19,6 +19,18 @@ impl Deck {
                 !["major", "minor"].contains(&key.as_str()) || value.as_str().is_none_or(|name| !name.trim().is_empty())
             });
         }
+        // The diagram's text form indents a sub-point with two spaces; the engine reads a tab a level.
+        if id == "smartArt.setNodes"
+            && let Some(lines) = params.get_mut("lines").and_then(Value::as_array_mut)
+        {
+            for line in lines.iter_mut() {
+                if let Some(text) = line.as_str() {
+                    let rest = text.trim_start_matches(' ');
+                    let level = (text.len() - rest.len()) / 2;
+                    *line = json!(format!("{}{rest}", "\t".repeat(level)));
+                }
+            }
+        }
         whole_numbers(id, &mut params)?;
         choices(id, &mut params)?;
         self.name_targets(id, &mut params)?;
