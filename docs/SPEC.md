@@ -181,7 +181,7 @@ These rulings settle what the sections below leave open.
 ### A. Addressable blocks and ids
 
 1. The **body** is the document's top-level blocks (`Document::body` in WordCraft). WordCraft keeps the last section's properties apart, so every top-level paragraph and table is addressable; a paragraph that ends an earlier section carries that section break with it (D.12).
-2. Body block `i` (0-based) has the id `{i}-{h}`, where `h` is the first 6 lowercase hex digits of SHA-256 over the block's JSON in WordCraft's own serialization (`serde_json` of `wordcraft_doc::Block`: text, runs and their formatting, paragraph properties, inline objects, the section break it ends, tables with their grid, rows and cells). For example: `0-3f2a9c`. Equal blocks hash alike.
+2. Body block `i` (0-based) has the id `{i}-{h}`, where `h` is the first 6 lowercase hex digits of SHA-256 over the block's JSON in WordCraft's own serialization (`serde_json` of `wordcraft_doc::Block`: text, runs and their formatting, paragraph properties, inline objects, the section break it ends, tables with their grid, rows and cells). For example: `0-3f2a9c`. Equal blocks hash alike. An open document keeps the hashes of the blocks it last read, so paging with `--from`, or reading again after an edit, hashes only the blocks that are new (pinned by the core's `reading_on_hashes_only_the_blocks_that_are_new` test).
 3. A document is read **as it is now**:
    - If it is open in a Senko editor, that is the editor's current document (unsaved edits included) with the session's package.
    - Otherwise, it is the file on disk. The same file read twice, or saved and opened again, gives the same ids.

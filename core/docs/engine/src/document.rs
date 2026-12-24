@@ -108,6 +108,8 @@ pub struct DocsDocument {
     pub(crate) pending: Option<(EditSnapshot, bool)>,
     /// Ask Senko's history mark (`WD_HISTORY_MARK`), until a squash or unmark uses it up.
     mark: Option<UndoMark>,
+    /// The digests behind the block ids of the last read or outline.
+    pub(crate) ids: crate::ai::ids::Cache,
 }
 
 pub(crate) fn guarded<T>(f: impl FnOnce() -> Result<T>) -> Result<T> {
@@ -143,7 +145,7 @@ impl DocsDocument {
     }
 
     fn wrap(session: Session, name: String, warnings: Vec<String>) -> DocsDocument {
-        DocsDocument { session, name, revision: 1, warnings, pending: None, mark: None }
+        DocsDocument { session, name, revision: 1, warnings, pending: None, mark: None, ids: Default::default() }
     }
 
     pub fn revision(&self) -> u64 {
@@ -585,7 +587,7 @@ impl Drop for DocsDocument {
     /// none can start; see [`worker::free`]).
     fn drop(&mut self) {
         let session = std::mem::replace(&mut self.session, Session::new(Document::default()));
-        worker::free((session, self.pending.take(), self.mark.take()));
+        worker::free((session, self.pending.take(), self.mark.take(), std::mem::take(&mut self.ids)));
     }
 }
 

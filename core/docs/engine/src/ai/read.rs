@@ -6,7 +6,7 @@ use wordcraft_doc::para::{COLUMN_BREAK, LINE_BREAK, PAGE_BREAK};
 use wordcraft_doc::{Block, Document, Paragraph};
 
 use super::markdown::{self, Numbers, Objects};
-use super::{Piece, canonical, ids, list_info, paragraphs, pieces, symbols};
+use super::{Piece, canonical, list_info, paragraphs, pieces, symbols};
 
 /// Section C: one block's text: its Markdown with chips, or `(empty)` when it exports nothing.
 pub fn block_text(doc: &Document, block: &Block, numbers: &Numbers) -> String {
@@ -50,8 +50,7 @@ pub fn trimmed(text: &str) -> &str {
 
 /// B.5: one entry per body block: `{id, type, style?, list?: {kind, level}, text}`, the text
 /// spaced, trimmed and cut to 80 code points.
-pub fn outline(doc: &Document, body: &[Arc<Block>]) -> Vec<Value> {
-    let ids = ids::ids(body);
+pub fn outline(doc: &Document, body: &[Arc<Block>], ids: Vec<String>) -> Vec<Value> {
     body.iter()
         .zip(ids)
         .map(|(block, id)| {

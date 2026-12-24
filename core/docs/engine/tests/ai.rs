@@ -501,3 +501,49 @@ fn a_quote_holds_lists_and_nested_quotes() {
     again.set_markdown(1, &exported).expect("markdown");
     assert_eq!(again.document().body, document.document().body, "the export reads back as the same blocks");
 }
+
+/// SPEC "Block ids": paging through a document hashes each block once, not once per read, and a
+/// read after a change hashes only the blocks that changed. The ids are the same either way.
+#[test]
+fn reading_on_hashes_only_the_blocks_that_are_new() {
+    let md: String = (0..300).map(|i| format!("Paragraph {i}\n\n")).collect();
+    let mut document = DocsDocument::create().expect("create");
+    document.set_markdown(1, &md).expect("markdown");
+    assert_eq!(document.hashed_blocks(), 0);
+    let (mut reads, mut from) = (0, None);
+    let all = loop {
+        let read = document.read_blocks(&ReadRequest { from: from.clone(), limit: Some(600), ..Default::default() }).expect("read");
+        reads += 1;
+        match read["next"].as_str() {
+            Some(next) => from = Some(next.to_string()),
+            None => break ids(&mut document),
+        }
+    };
+    assert!(reads > 10, "{reads} reads");
+    assert_eq!(document.hashed_blocks(), 300, "every block once for {reads} reads");
+    assert_eq!(all, senko_docs_engine::ai::ids::ids(&document.document().body));
+    document.outline().expect("outline");
+    assert_eq!(document.hashed_blocks(), 300);
+
+    // An agent edit of one block, then typing in another: one block to hash each time.
+    let ops = json!([{"op": "replace", "id": all[7], "markdown": "Seventh, changed"}]).to_string();
+    let revision = document.revision();
+    document.agent_edit(revision, ops.as_bytes()).expect("edit");
+    let after_edit = ids(&mut document);
+    assert_eq!(document.hashed_blocks(), 301);
+    caret(&mut document, 20, 3);
+    let revision = document.revision();
+    document.run(revision, "text.insert", json!({"text": "typed "})).expect("type");
+    let after_typing = ids(&mut document);
+    assert_eq!(document.hashed_blocks(), 302);
+    assert_eq!(after_typing, senko_docs_engine::ai::ids::ids(&document.document().body));
+    assert_eq!((after_typing[7] == after_edit[7], after_typing[20] == after_edit[20]), (true, false));
+
+    // Undone, the blocks are the ones read before the changes.
+    for _ in 0..2 {
+        let revision = document.revision();
+        document.run(revision, "edit.undo", json!({})).expect("undo");
+    }
+    assert_eq!(ids(&mut document), all);
+    assert!(document.hashed_blocks() <= 304, "{}", document.hashed_blocks());
+}

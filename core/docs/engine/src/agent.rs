@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use wordcraft_doc::{Block, Document, Paragraph, Pos, StoryRef};
 use wordcraft_engine::{EditSnapshot, Selection};
 
-use crate::ai::{draft, edits, ids, import, markdown, read};
+use crate::ai::{draft, edits, import, markdown, read};
 use crate::document::{DocsDocument, EDIT_LABEL, guarded};
 use crate::{Error, ErrorCode, Result, worker};
 
@@ -60,8 +60,17 @@ fn moved(pos: &Pos, prefix: usize, old_len: usize, new_len: usize, suffix: usize
 }
 
 impl DocsDocument {
-    fn body_ids(&self) -> Vec<String> {
-        ids::ids(&self.session.doc.body)
+    /// The ids of the body's blocks (SPEC "Block ids"). Only blocks not seen by the call before
+    /// are hashed.
+    fn body_ids(&mut self) -> Vec<String> {
+        self.ids.ids(&self.session.doc.body)
+    }
+
+    /// How many blocks reads and outlines have hashed for their ids so far: a read of the next
+    /// page, or after an edit, hashes only the blocks that are new.
+    #[doc(hidden)]
+    pub fn hashed_blocks(&self) -> u64 {
+        self.ids.hashed()
     }
 
     /// SPEC C and B.4: the body as Markdown with block ids, or as canonical JSON; `blocks` picks
@@ -73,8 +82,8 @@ impl DocsDocument {
         }
         worker::run(|| {
             guarded(|| {
-                let doc = &self.session.doc;
                 let ids = self.body_ids();
+                let doc = &self.session.doc;
                 let mut selected: Vec<usize> = match &request.blocks {
                     None => (0..ids.len()).collect(),
                     Some(wanted) => {
@@ -139,8 +148,9 @@ impl DocsDocument {
     pub fn outline(&mut self) -> Result<Value> {
         worker::run(|| {
             guarded(|| {
+                let ids = self.body_ids();
                 let doc = &self.session.doc;
-                Ok(json!({"blocks": read::outline(doc, &doc.body), "plainText": read::plain_text(&doc.body)}))
+                Ok(json!({"blocks": read::outline(doc, &doc.body, ids), "plainText": read::plain_text(&doc.body)}))
             })
         })
     }
