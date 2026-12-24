@@ -339,17 +339,27 @@ impl SheetsWorkbook {
     /// active for the command and the sheet that was active is active again after it, whether
     /// it succeeded or not. The active sheet is view state, so this alone changes nothing a
     /// file or the history keeps.
+    ///
+    /// Switching the active sheet gives the document a new copy of the workbook, and a new copy
+    /// reads as a change (a revision, a check of what a file can hold, an unsaved file). A
+    /// command that changed nothing itself (a read, a copy) therefore gets the workbook it
+    /// started from back.
     fn execute(&mut self, id: &str, params: &Value) -> Result<Value> {
-        let named = params::other_sheet(self.workbook()?, id, params)?;
-        let home = self.workbook()?.active_sheet;
-        if let Some(sheet) = named {
-            self.session.doc_mut().map_err(Error::engine)?.wb_switch_sheet(sheet);
-        }
+        let Some(sheet) = params::other_sheet(self.workbook()?, id, params)? else {
+            return guarded(|| self.session.execute(id, params.clone()).map_err(Error::engine));
+        };
+        let d = self.session.doc_mut().map_err(Error::engine)?;
+        let (home, kept, saved) = (d.wb.active_sheet, d.wb.clone(), d.saved.clone());
+        d.wb_switch_sheet(sheet);
+        let away = d.wb.clone();
         let result = guarded(|| self.session.execute(id, params.clone()).map_err(Error::engine));
-        if named.is_some()
-            && let Ok(d) = self.session.doc_mut()
-        {
+        if let Ok(d) = self.session.doc_mut() {
+            let untouched = Arc::ptr_eq(&d.wb, &away);
             d.wb_switch_sheet(home);
+            if untouched {
+                d.wb = kept;
+                d.saved = saved;
+            }
         }
         result
     }

@@ -884,3 +884,39 @@ fn pivot_reasons_ignore_the_users_names() {
         assert_eq!(error.detail, Some(want), "{field}: {}", error.message);
     }
 }
+
+/// A command that reads a sheet other than the active one leaves the revision alone: the
+/// editors read cells and copy on the sheet they show while the engine's active sheet is the one
+/// the last command named, and a revision that moved under them would refuse their next edit.
+#[test]
+fn a_read_on_another_sheet_is_not_a_change() {
+    let mut wb = SheetsWorkbook::create().expect("create");
+    wb.run(1, "cell.set", json!({"sheet": 0, "cell": "A1", "input": "Qty"})).expect("set");
+    wb.run(2, "home.insertSheet", json!({})).expect("sheet");
+    let rev = wb.revision();
+    wb.run(rev, "cell.set", json!({"sheet": 1, "cell": "A1", "input": "Other"})).expect("set");
+    let rev = wb.run(wb.revision(), "selection.set", json!({"range": "A1", "active": "A1", "sheet": 0})).expect("select")["revision"]
+        .as_u64()
+        .expect("revision");
+    for (id, params) in [
+        ("cell.get", json!({"sheet": 1, "cell": "A1"})),
+        ("edit.copy", json!({"range": "A1", "html": true, "sheet": 1})),
+        ("cell.get", json!({"cell": "Sheet2!A1"})),
+    ] {
+        let out = wb.run(rev, id, params).unwrap_or_else(|e| panic!("{id}: {e:?}"));
+        assert_eq!(out["revision"], rev, "{id}");
+    }
+    assert_eq!(wb.revision(), rev);
+    // The copy is still there for a paste on the sheet it names, at the revision the caller holds.
+    wb.run(rev, "selection.set", json!({"range": "C1", "active": "C1", "sheet": 1})).expect("select");
+    wb.run(wb.revision(), "edit.pasteSpecial", json!({"what": "values", "at": "C1", "sheet": 1})).expect("paste");
+    let pasted = wb.run(wb.revision(), "cell.get", json!({"sheet": 1, "cell": "C1"})).expect("get");
+    assert_eq!(pasted["result"]["text"], "Other", "{pasted}");
+    // An edit on another sheet is a change, and the active sheet is the same after it.
+    let before = wb.revision();
+    wb.run(before, "selection.set", json!({"range": "A1", "active": "A1", "sheet": 0})).expect("select");
+    let out = wb.run(wb.revision(), "cell.set", json!({"sheet": 1, "cell": "D1", "input": "x"})).expect("set");
+    assert_eq!(out["revision"].as_u64(), Some(wb.revision()));
+    assert!(wb.revision() > before);
+    assert_eq!(wb.inspect().expect("inspect")["active"], 0);
+}
