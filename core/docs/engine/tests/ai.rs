@@ -278,3 +278,18 @@ fn hard_breaks_keep_the_lines_of_a_paragraph_apart() {
     again.set_markdown(1, &exported).expect("markdown");
     assert_eq!(again.markdown().expect("export"), exported);
 }
+
+/// "Markdown export": a paragraph that starts like a numbered item, with `.` or with `)`, is
+/// escaped, so it reads back as the paragraph it is.
+#[test]
+fn a_paragraph_that_starts_like_a_numbered_item_reads_back_as_a_paragraph() {
+    let mut document = DocsDocument::create().expect("create");
+    document.set_markdown(1, "1\\) Scope of work\n\n2\\. Fees\n\n3) a real item").expect("markdown");
+    let lists: Vec<bool> = document.document().body.iter().map(|b| b.as_para().is_some_and(|p| p.props.numbering.is_some())).collect();
+    assert_eq!(lists, [false, false, true]);
+    let exported = document.markdown().expect("export");
+    assert_eq!(exported, "1\\) Scope of work\n\n2\\. Fees\n\n1. a real item\n");
+    let mut again = DocsDocument::create().expect("create");
+    again.set_markdown(1, &exported).expect("markdown");
+    assert_eq!(again.markdown().expect("export"), exported);
+}

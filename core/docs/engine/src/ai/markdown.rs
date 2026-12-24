@@ -314,14 +314,15 @@ pub fn escape(text: &str) -> String {
     out
 }
 
-/// A paragraph that starts like a heading, a list item or an ordered list item is escaped.
+/// A paragraph that starts like a heading, a list item or an ordered list item (`1.` or `1)`) is
+/// escaped.
 fn escape_line_start(text: String) -> String {
     match text.chars().next() {
         None => text,
         Some('#' | '-' | '+') => format!("\\{text}"),
         Some(_) => {
             let digits = text.chars().take_while(char::is_ascii_digit).count();
-            if digits > 0 && text[digits..].starts_with('.') { format!("{}\\{}", &text[..digits], &text[digits..]) } else { text }
+            if digits > 0 && text[digits..].starts_with(['.', ')']) { format!("{}\\{}", &text[..digits], &text[digits..]) } else { text }
         }
     }
 }
