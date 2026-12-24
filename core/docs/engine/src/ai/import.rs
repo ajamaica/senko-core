@@ -622,17 +622,11 @@ impl<'t> BlockParser<'t> {
     /// Rule 5: nesting follows the observed indent stack (2-space, 3-space, 4-space or tab all
     /// step one level at a time). Same-kind nested items share their ancestor's multilevel list id.
     fn append_item(&mut self, item: &ListItem<'_>, text: &[char], allocate: &mut Allocate<'_>) {
-        if self.indent_stack.is_empty() {
+        while self.indent_stack.len() > 1 && self.indent_stack.last().is_some_and(|open| *open > item.indent) {
+            self.indent_stack.pop();
+        }
+        if self.indent_stack.last().is_none_or(|open| *open < item.indent) {
             self.indent_stack.push(item.indent);
-        } else if item.indent > *self.indent_stack.last().unwrap() {
-            self.indent_stack.push(item.indent);
-        } else {
-            while self.indent_stack.len() > 1 && *self.indent_stack.last().unwrap() > item.indent {
-                self.indent_stack.pop();
-            }
-            if *self.indent_stack.last().unwrap() < item.indent {
-                self.indent_stack.push(item.indent);
-            }
         }
         let level = (self.base_level + self.indent_stack.len() - 1).min(8);
         for deeper in self.open.iter_mut().skip(level + 1) {
