@@ -143,7 +143,7 @@ FONTS = {
         ("Hack", "fonts/Hack-Regular.txt", {"Hack-Regular.ttf"}),
         ("Noto Emoji", "fonts/OFL.txt", {"NotoEmoji-Regular.ttf"}),
         ("Ubuntu Light", "fonts/UFL.txt", {"Ubuntu-Light.ttf"}),
-        ("Emoji Icon", "fonts/emoji-icon-font-mit-license.txt", {"emoji-icon-font.ttf"}),
+        ("Emoji Icon", "fonts/emoji-icon-font-mit-license.txt", {"emoji-icon-font.ttf", "egui-icons.ttf"}),
     ],
     "filmcraft-text": [
         ("Inter", "assets/fonts/OFL-Inter.txt",
@@ -346,7 +346,7 @@ def embedded_fonts(directory):
              for match in FONT_FILE.findall(without_test_modules(file.read_text(errors="replace")))}
     build = pathlib.Path(directory, "build.rs")
     if build.is_file():
-        found.update(FONT_NAME.findall(build.read_text(errors="replace")))
+        found.update(FONT_NAME.findall(without_test_modules(build.read_text(errors="replace"))))
     return sorted(found)
 
 
@@ -358,7 +358,7 @@ def embedded_data(directory):
     for file in sorted((directory / "src").rglob("*.rs")):
         if file.name in ("tests.rs", "test.rs") or "tests" in file.relative_to(directory).parts:
             continue
-        for match in INCLUDED.findall(file.read_text(errors="replace")):
+        for match in INCLUDED.findall(without_test_modules(file.read_text(errors="replace"))):
             target = (file.parent / match).resolve()
             if target.is_relative_to(directory) or FONT_NAME.fullmatch(f'"{target.name}"'):
                 continue
@@ -388,7 +388,27 @@ def is_proc_macro(package):
     return any("proc-macro" in target["kind"] for target in package["targets"])
 
 
-def classify(meta, root_name="senko-core"):
+def compiled(target, root_name="senko-core"):
+    """{(name, version)} of the crates cargo builds for the root on one target.
+
+    cargo metadata lists an optional dependency as soon as a feature names it weakly (`name?/feature`
+    turns a feature on only if something else brings the dependency in), and then the features such
+    a crate would ask of others. cargo tree resolves features as a build does, so a crate it leaves
+    out is not compiled and ships nothing.
+    """
+    raw = subprocess.run(
+        ["cargo", "tree", "--locked", "--manifest-path", str(CORE / "Cargo.toml"), "-p", root_name, "--target", target,
+         "-e", "normal,build", "--prefix", "none", "--format", "{p}"],
+        check=True, capture_output=True, text=True).stdout
+    found = set()
+    for line in raw.splitlines():
+        parts = line.split()
+        if len(parts) >= 2 and parts[1].startswith("v"):
+            found.add((parts[0], parts[1][1:]))
+    return found
+
+
+def classify(meta, root_name="senko-core", built=None):
     """{package id: "linked" or "build"} for everything the root needs on one target.
 
     Normal dependencies of linked code are linked, except procedural macros, which run in the
@@ -405,6 +425,8 @@ def classify(meta, root_name="senko-core"):
             continue
         roles[current] = role
         for dep in nodes[current]["deps"]:
+            if built is not None and (by_id[dep["pkg"]]["name"], by_id[dep["pkg"]]["version"]) not in built:
+                continue
             kinds = {kind["kind"] for kind in dep["dep_kinds"]}
             normal = None in kinds and not is_proc_macro(by_id[dep["pkg"]])
             if role == "linked" and normal:
@@ -420,7 +442,7 @@ def linked_packages():
     for target in TARGETS:
         meta = metadata(target)
         by_id = {p["id"]: p for p in meta["packages"]}
-        for i, role in classify(meta).items():
+        for i, role in classify(meta, built=compiled(target)).items():
             key = (by_id[i]["name"], by_id[i]["version"])
             if key not in packages or role == "linked":
                 packages[key] = (by_id[i], role)

@@ -1,7 +1,7 @@
 # Senko Presentations
 
 DeckCraft integration in the existing `senko-core` shared library. Source pin:
-`0ec0cc5e815caea982a7deec51bc437f3ba187ad` (0.6.0). Full desktop parity is the
+`99f845c691382f9d6e38d224cd19b617ac49096d` (0.20.0). Full desktop parity is the
 acceptance target. The native implementation is delivered; exhaustive runtime parity certification remains open.
 
 - `engine`: safe Rust session adapter over the actual DeckCraft model, command

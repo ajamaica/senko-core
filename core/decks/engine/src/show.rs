@@ -1,6 +1,6 @@
 //! Shared presenter clock, navigation and rendering. Native surfaces supply controls and displays.
 use crate::{Deck, Result};
-use deckcraft_anim::{LinkJump, ShowAction, ShowState, Source, Timeline, TriggerPlay};
+use deckcraft_anim::{LinkJump, ShowAction, ShowState, Timeline, TriggerPlay};
 use deckcraft_engine::{model, render};
 use serde_json::{Value, json};
 use std::{sync::Arc, time::Instant};
@@ -397,8 +397,7 @@ impl DeckShow {
                     .collect();
                 return Ok(render::render_blend(
                     doc,
-                    old,
-                    index,
+                    (old, index),
                     morph.mix,
                     &morph.shapes,
                     &text,
@@ -406,9 +405,20 @@ impl DeckShow {
                     &render::RenderOpts { state: Some(&opacity), ..opts },
                 ));
             }
-            let old_image = render::render_slide(doc, old, &render::RenderOpts { scale, threads: 0, ..Default::default() });
+            // Drawn as the engine's own headless frames are: the layers for this slide's shape, composited from the two
+            // slides, or from their backgrounds and contents for the transitions that move those apart.
+            let plain = render::RenderOpts { scale, threads: 0, ..Default::default() };
+            let old_image = render::render_slide(doc, old, &plain);
             let new_image = render::render_slide(doc, index, &opts);
-            return Ok(composite(&old_image, &new_image, &deckcraft_anim::transition_layers(&tr.kind, &tr.option, progress)));
+            let parts = render::uses_slide_parts(&tr.kind, &tr.option).then(|| render::SlideParts {
+                old_back: Some(render::render_slide_part(doc, old, render::SlidePart::Backdrop, &plain)),
+                old_content: Some(render::render_slide_part(doc, old, render::SlidePart::Content, &plain)),
+                new_back: render::render_slide_part(doc, index, render::SlidePart::Backdrop, &opts),
+                new_content: render::render_slide_part(doc, index, render::SlidePart::Content, &opts),
+            });
+            let aspect = doc.slide_size.width / doc.slide_size.height.max(1.0);
+            let layers = render::transition_frame(&tr.kind, &tr.option, progress, aspect);
+            return Ok(render::composite_transition(Some(&old_image), &new_image, parts.as_ref(), &layers));
         }
         Ok(render::render_slide(doc, index, &opts))
     }
@@ -453,65 +463,4 @@ fn state_with(tl: &Timeline, id: model::ShapeId, step: usize, t: f64, triggers: 
             })
             .collect(),
     }
-}
-/// The same textured triangles desktop draws, rasterized for native surfaces without egui.
-fn composite(old: &render::Image, new: &render::Image, layers: &[deckcraft_anim::Layer]) -> render::Image {
-    let mut output = render::Image { width: new.width, height: new.height, pixels: vec![0; new.pixels.len()] };
-    for p in output.pixels.chunks_exact_mut(4) {
-        p[3] = 255;
-    }
-    let w = output.width as usize;
-    let h = output.height as usize;
-    for layer in layers {
-        let min_x = layer.quad.iter().map(|p| p[0]).fold(f64::INFINITY, f64::min).clamp(0.0, 1.0);
-        let max_x = layer.quad.iter().map(|p| p[0]).fold(f64::NEG_INFINITY, f64::max).clamp(0.0, 1.0);
-        let min_y = layer.quad.iter().map(|p| p[1]).fold(f64::INFINITY, f64::min).clamp(0.0, 1.0);
-        let max_y = layer.quad.iter().map(|p| p[1]).fold(f64::NEG_INFINITY, f64::max).clamp(0.0, 1.0);
-        for y in (min_y * h as f64).floor() as usize..(max_y * h as f64).ceil() as usize {
-            for x in (min_x * w as f64).floor() as usize..(max_x * w as f64).ceil() as usize {
-                let p = [(x as f64 + 0.5) / w as f64, (y as f64 + 0.5) / h as f64];
-                let uv = [[0, 1, 2], [0, 2, 3]].into_iter().find_map(|ix| {
-                    barycentric(p, layer.quad[ix[0]], layer.quad[ix[1]], layer.quad[ix[2]]).map(|b| {
-                        [
-                            b[0] * layer.uv[ix[0]][0] + b[1] * layer.uv[ix[1]][0] + b[2] * layer.uv[ix[2]][0],
-                            b[0] * layer.uv[ix[0]][1] + b[1] * layer.uv[ix[1]][1] + b[2] * layer.uv[ix[2]][1],
-                        ]
-                    })
-                });
-                let Some(uv) = uv else { continue };
-                let source = match layer.source {
-                    Source::Black => [0, 0, 0, 255],
-                    Source::White => [255, 255, 255, 255],
-                    Source::Old | Source::New => {
-                        let image = if layer.source == Source::Old { old } else { new };
-                        let sx = (uv[0].clamp(0.0, 1.0) * (image.width.saturating_sub(1)) as f64).round() as usize;
-                        let sy = (uv[1].clamp(0.0, 1.0) * (image.height.saturating_sub(1)) as f64).round() as usize;
-                        let at = (sy * image.width as usize + sx) * 4;
-                        if at + 4 > image.pixels.len() {
-                            continue;
-                        }
-                        [image.pixels[at], image.pixels[at + 1], image.pixels[at + 2], image.pixels[at + 3]]
-                    }
-                };
-                let a = layer.alpha.clamp(0.0, 1.0);
-                let at = (y * w + x) * 4;
-                for (i, channel) in source.iter().enumerate().take(3) {
-                    output.pixels[at + i] = (*channel as f64 * a + output.pixels[at + i] as f64 * (1.0 - source[3] as f64 / 255.0 * a))
-                        .round()
-                        .clamp(0.0, 255.0) as u8;
-                }
-            }
-        }
-    }
-    output
-}
-fn barycentric(p: [f64; 2], a: [f64; 2], b: [f64; 2], c: [f64; 2]) -> Option<[f64; 3]> {
-    let det = (b[1] - c[1]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[1] - c[1]);
-    if det.abs() < 1e-12 {
-        return None;
-    }
-    let u = ((b[1] - c[1]) * (p[0] - c[0]) + (c[0] - b[0]) * (p[1] - c[1])) / det;
-    let v = ((c[1] - a[1]) * (p[0] - c[0]) + (a[0] - c[0]) * (p[1] - c[1])) / det;
-    let z = 1.0 - u - v;
-    (u >= -1e-9 && v >= -1e-9 && z >= -1e-9).then_some([u, v, z])
 }

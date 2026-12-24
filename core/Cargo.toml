@@ -94,12 +94,14 @@ wordcraft-pdf = { path = "../../../deps/.cache/wordcraft-patched/crates/pdf" }
 wordcraft-formats = { path = "../../../deps/.cache/wordcraft-patched/crates/formats" }
 wordcraft-engine = { path = "../../../deps/.cache/wordcraft-patched/crates/engine" }
 
-# WordCraft's PDF writer (craft-libs' craft-pdf) is built against the krilla that craft-libs
-# carries with its own changes, at the same craft-libs commit WordCraft v0.22.0 pins. Cargo doesn't
-# take a dependency's [patch] section over, so it is repeated here, as WordCraft's own manifest
-# says to. Every engine in the workspace that writes PDF gets this one krilla.
+# The PDF writers of all three engines (craft-libs' craft-pdf) are built against the krilla that
+# craft-libs carries with its own changes (vendor/krilla, version 0.8.2). Cargo doesn't take a
+# dependency's [patch] section over, so it is repeated here, as the upstream manifests say to.
+# WordCraft pins the newer craft-libs commit, whose krilla only adds to the older one, so every
+# engine in the workspace gets that copy. Move it with WordCraft's pin.
 [patch.crates-io]
 krilla = { git = "https://github.com/storytold/craft-libs", rev = "c09cc994ba803972cbf7ae7f0c911035a6f43ce4" }
+
 
 [workspace.lints.rust]
 # Engines are safe Rust (they add #![forbid(unsafe_code)]); bridges allow it at the crate root.

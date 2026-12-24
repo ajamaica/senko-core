@@ -19,7 +19,7 @@ pub use playback::DeckPlayback;
 mod native_text;
 pub use show::DeckShow;
 
-pub const UPSTREAM_REV: &str = "0ec0cc5e815caea982a7deec51bc437f3ba187ad";
+pub const UPSTREAM_REV: &str = "99f845c691382f9d6e38d224cd19b617ac49096d";
 pub const MAX_FILE: usize = 128 << 20;
 const MAX_INFLATED: u64 = 256 << 20;
 const MAX_COMMAND: usize = 16 << 20;
@@ -47,6 +47,7 @@ pub struct HistoryMark {
     depth: usize,
     doc: Arc<model::Presentation>,
     selection: deckcraft_engine::Selection,
+    vertex_kind: Option<(model::ShapeId, usize, usize, String)>,
 }
 
 impl HistoryMark {
@@ -80,7 +81,8 @@ impl Deck {
         if bytes.starts_with(b"PK") {
             validate_archive(bytes)?;
         }
-        let document = deckcraft_engine::cmd::file::open_presentation(name, bytes).map_err(|e| e.to_string())?;
+        let mut document = deckcraft_engine::cmd::file::open_presentation(name, bytes).map_err(|e| e.to_string())?;
+        ink::flatten_stepped_runs(&mut document);
         let mut session = Session::new();
         session.add_document(DocState::new(document, None, name.to_owned()));
         session.prefs.undo_limit = 100;
@@ -115,6 +117,7 @@ impl Deck {
         session.default_look = self.session.default_look.clone();
         session.media_status = self.session.media_status.clone();
         session.gif_paused = self.session.gif_paused.clone();
+        session.mac_keys = self.session.mac_keys;
         session.ui_requests = self.session.ui_requests.clone();
         Ok(Self { session, revision: self.revision, clock: self.clock, gif_clock: self.gif_clock.clone() })
     }
@@ -144,7 +147,11 @@ impl Deck {
                     let l = m.layouts.get(layout).ok_or("Layout no longer exists.")?;
                     (&l.shapes, model::resolve::Ctx::for_layout(&state.doc, m, l), l.name.clone())
                 }
-                _ => return Err("Invalid editing target.".into()),
+                page @ (deckcraft_engine::Target::Handout | deckcraft_engine::Target::NotesMaster) => {
+                    let m = deckcraft_engine::page_master(&state.doc, page).ok_or("Master no longer exists.")?;
+                    (&m.shapes, model::resolve::Ctx::for_master(&state.doc, m), m.name.clone())
+                }
+                deckcraft_engine::Target::Slides => return Err("Invalid editing target.".into()),
             };
             json!({"title": name, "shapes": shapes.iter().map(|sh| deckcraft_engine::cmd::inspect::shape_summary(Some(&ctx), sh, 0)).collect::<Vec<_>>()})
         } else if state.doc.slides.is_empty() {
@@ -221,7 +228,7 @@ impl Deck {
             media: doc.media.clone(),
             text: serde_json::from_value(meta["text"].clone()).map_err(|e| e.to_string())?,
             plain: meta["plain"].as_str().unwrap_or("").to_string(),
-            pastes: 0,
+            ..Default::default()
         };
         Ok(())
     }
@@ -277,6 +284,7 @@ impl Deck {
     /// an undo step. Only commands explicitly declared read-only by upstream can use this API.
     pub fn query(&self, id: &str, params: &Value) -> Result<Value> {
         validate_params(params, 0)?;
+        host_files(id, params)?;
         if id == "ui.clipboardText" {
             return Ok(json!({"text":self.session.clipboard.plain}));
         }
@@ -442,10 +450,7 @@ impl Deck {
     ) -> Result<Value> {
         self.check_revision(expected)?;
         command_policy(id)?;
-        // The pinned engine reads `path` from disk wherever it takes media bytes; no command here may name a host file.
-        if params.get("path").is_some() {
-            return Err("Import media through the native file picker.".into());
-        }
+        host_files(id, params)?;
         validate_params(params, 0)?;
         if id == "insert.table"
             && params
@@ -596,15 +601,15 @@ impl Deck {
         let after = self.session.doc_mut().map_err(|e| e.to_string())?;
         if !Arc::ptr_eq(&before.doc, &after.doc) {
             after.history = before.history.clone();
-            after.history.redo.clear();
-            after.history.undo.push(deckcraft_engine::HistoryEntry {
-                label: "Edit presentation".into(),
-                doc: before.doc.clone(),
-                selection: before.selection.clone(),
-            });
-            if after.history.undo.len() > after.history.limit {
-                after.history.undo.remove(0);
-            }
+            push_history(
+                after,
+                deckcraft_engine::HistoryEntry {
+                    label: "Edit presentation".into(),
+                    doc: before.doc.clone(),
+                    selection: before.selection.clone(),
+                    vertex_kind: original.session.tool.vertex_kind.clone(),
+                },
+            );
         }
         Ok(())
     }
@@ -612,7 +617,12 @@ impl Deck {
     /// SD_HISTORY_MARK: the undo depth, document and selection now, for a later `squash_history`. Changes nothing.
     pub fn history_mark(&self) -> Result<HistoryMark> {
         let state = self.session.doc().map_err(|e| e.to_string())?;
-        Ok(HistoryMark { depth: state.history.undo.len(), doc: state.doc.clone(), selection: state.selection.clone() })
+        Ok(HistoryMark {
+            depth: state.history.undo.len(),
+            doc: state.doc.clone(),
+            selection: state.selection.clone(),
+            vertex_kind: self.session.tool.vertex_kind.clone(),
+        })
     }
 
     /// SD_HISTORY_SQUASH. When the deck is still at `expected`, replaces every undo step pushed since `mark` with one step
@@ -636,12 +646,15 @@ impl Deck {
         };
         let next = self.revision.checked_add(1).ok_or("Revision exhausted.")?;
         history.undo.truncate(start);
-        history.undo.push(deckcraft_engine::HistoryEntry {
-            label: label.to_owned(),
-            doc: mark.doc.clone(),
-            selection: mark.selection.clone(),
-        });
-        history.redo.clear();
+        push_history(
+            state,
+            deckcraft_engine::HistoryEntry {
+                label: label.to_owned(),
+                doc: mark.doc.clone(),
+                selection: mark.selection.clone(),
+                vertex_kind: mark.vertex_kind.clone(),
+            },
+        );
         self.revision = next;
         Ok(true)
     }
@@ -793,6 +806,12 @@ impl Deck {
             deckcraft_engine::Target::Slides => render::render_slide(doc, index, &opts),
             deckcraft_engine::Target::Master { master } => render::render_layout(doc, master, None, &opts),
             deckcraft_engine::Target::Layout { master, layout } => render::render_layout(doc, master, Some(layout), &opts),
+            // The handout and notes masters are pages of their own size, drawn as a one-master presentation.
+            page @ (deckcraft_engine::Target::Handout | deckcraft_engine::Target::NotesMaster) => {
+                let page = deckcraft_engine::master_page(doc, page).ok_or("Master no longer exists.")?;
+                let opts = render::RenderOpts { scale: max_side as f64 / page.slide_size.width.max(page.slide_size.height), ..opts };
+                render::render_layout(&page, 0, None, &opts)
+            }
         })
     }
 
@@ -851,13 +870,66 @@ pub fn parse_preferences(params: &Value) -> Result<deckcraft_engine::Prefs> {
     Ok(prefs)
 }
 
+/// Commands that reach past the presentation: the engine's own font list and the user's dictionary file.
+const HOST_OWNED: [&str; 3] = ["font.add", "font.rescan", "review.addToDictionary"];
+/// The pages a presentation prints from. The engine edits them on a page of their own size, which the editors
+/// cannot show yet; nothing else leaves these views, so they stay closed until the editors can.
+const PAGE_MASTERS: [&str; 4] = ["view.handoutMaster", "view.notesMaster", "handout.placeholders", "notes.placeholders"];
+
 /// Host file/window commands use native pickers and bytes APIs instead of upstream paths.
 pub fn command_policy(id: &str) -> Result<()> {
     if id.starts_with("file.") && id != "file.properties" || id.starts_with("window.") {
         return Err("Use the native presentation library, Save or Export control.".into());
     }
+    if HOST_OWNED.contains(&id) {
+        return Err("Fonts and dictionaries come from the device.".into());
+    }
+    if PAGE_MASTERS.contains(&id) {
+        return Err("The handout and notes masters cannot be edited here.".into());
+    }
+    // Edit Points is a mode of the canvas: every touch then moves a point of the outline, and entering it turns a
+    // preset shape into a freeform. The editors have no such mode yet; the point commands work without it.
+    if id == "shape.editPoints" {
+        return Err("Edit the points of a shape with the point commands.".into());
+    }
     if deckcraft_engine::find_command(id).is_none() {
         return Err(format!("Unknown presentation command: {id}"));
+    }
+    Ok(())
+}
+
+/// Commands whose `path` is an animation's motion path, drawn as points or as a path string.
+const MOTION_PATH: [&str; 3] = ["animation.add", "animation.set", "animation.options"];
+/// Commands whose `data` is a whole presentation or theme file, which the engine opens with its file readers.
+const TAKES_A_PRESENTATION: [&str; 4] = ["slide.reuse", "slide.reuseList", "review.compare", "design.browseTheme"];
+
+/// The pinned engine reads a file from disk wherever a command or a query gives a `path` in words: for a picture, a
+/// sound, a video, an album's pictures, a theme, or another presentation. No caller here may name a host file, so
+/// such a `path` is refused wherever it sits in the parameters. A number is the outline a point belongs to, and an
+/// animation's own `path` is the line it moves along. A presentation handed over as `data` gets the checks an
+/// opened one gets.
+fn host_files(id: &str, params: &Value) -> Result<()> {
+    fn names_a_file(value: &Value, motion_path: bool, depth: usize) -> bool {
+        match value {
+            Value::Object(map) if depth <= 24 => map.iter().any(|(key, item)| {
+                key == "path" && !motion_path && !item.is_number() && !item.is_null() || names_a_file(item, false, depth + 1)
+            }),
+            Value::Array(items) if depth <= 24 => items.iter().any(|item| names_a_file(item, false, depth + 1)),
+            _ => false,
+        }
+    }
+    if names_a_file(params, MOTION_PATH.contains(&id), 0) {
+        return Err("Import media through the native file picker.".into());
+    }
+    if TAKES_A_PRESENTATION.contains(&id)
+        && let Some(bytes) = params.get("data").and_then(Value::as_str).and_then(deckcraft_engine::cmd::base64_decode)
+    {
+        if bytes.len() > MAX_FILE {
+            return Err("Presentation exceeds the 128 MiB import budget.".into());
+        }
+        if bytes.starts_with(b"PK") {
+            validate_archive(&bytes)?;
+        }
     }
     Ok(())
 }
@@ -916,6 +988,37 @@ fn validate_archive(bytes: &[u8]) -> Result<()> {
         }
     }
     Ok(())
+}
+
+/// The theme, colours and placeholders in force where the session is editing: a slide, a master, a layout, or the
+/// handout or notes master.
+pub(crate) fn target_ctx(state: &DocState) -> Option<model::resolve::Ctx<'_>> {
+    use deckcraft_engine::Target;
+    use model::resolve::Ctx;
+    let doc = &state.doc;
+    match state.selection.target {
+        Target::Slides => state.current_slide().and_then(|slide| Ctx::for_slide(doc, slide)),
+        Target::Master { master } => doc.masters.get(master).map(|master| Ctx::for_master(doc, master)),
+        Target::Layout { master, layout } => {
+            doc.masters.get(master).and_then(|master| master.layouts.get(layout).map(|layout| Ctx::for_layout(doc, master, layout)))
+        }
+        page @ (Target::Handout | Target::NotesMaster) => {
+            deckcraft_engine::page_master(doc, page).map(|master| Ctx::for_master(doc, master))
+        }
+    }
+}
+
+/// Adds an undo step the way the engine adds its own: its estimated memory is recorded for the engine's undo budget,
+/// redo is cleared and the oldest step goes when the count passes the limit.
+pub(crate) fn push_history(state: &mut DocState, entry: deckcraft_engine::HistoryEntry) {
+    let cost = deckcraft_engine::undo_cost(&entry.doc, &state.doc);
+    let history = &mut state.history;
+    history.costs.insert(Arc::as_ptr(&entry.doc) as usize, cost);
+    history.undo.push(entry);
+    history.redo.clear();
+    if history.undo.len() > history.limit.max(1) {
+        history.undo.remove(0);
+    }
 }
 
 fn picked_shape<'a>(state: &'a DocState, params: &Value) -> Result<&'a model::Shape> {

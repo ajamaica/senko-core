@@ -8,19 +8,7 @@ impl Deck {
             style::{Gradient, GradientShape, GradientStop},
         };
         let state = self.session.doc().map_err(|e| e.to_string())?;
-        let ctx = match state.selection.target {
-            deckcraft_engine::Target::Slides => {
-                state.current_slide().and_then(|s| deckcraft_engine::model::resolve::Ctx::for_slide(&state.doc, s))
-            }
-            deckcraft_engine::Target::Master { master } => {
-                state.doc.masters.get(master).map(|m| deckcraft_engine::model::resolve::Ctx::for_master(&state.doc, m))
-            }
-            deckcraft_engine::Target::Layout { master, layout } => state
-                .doc
-                .masters
-                .get(master)
-                .and_then(|m| m.layouts.get(layout).map(|l| deckcraft_engine::model::resolve::Ctx::for_layout(&state.doc, m, l))),
-        };
+        let ctx = crate::target_ctx(state);
         let fill = ctx.as_ref().and_then(|ctx| {
             if p["id"] == "design.background" {
                 Some(deckcraft_engine::model::resolve::background(ctx, state.current_slide()).0)
@@ -51,7 +39,9 @@ impl Deck {
         let make = |colors: Vec<(f64, ColorRef)>, shape| Gradient {
             stops: colors.into_iter().map(|(pos, color)| GradientStop { pos, color }).collect(),
             shape,
+            flip: None,
             rotate_with_shape: true,
+            tile: [0.0; 4],
         };
         let linear = |angle| GradientShape::Linear { angle, scaled: false };
         let variants = [
@@ -236,17 +226,7 @@ impl Deck {
                 values["color"] = summary["fill"].clone();
             }
         }
-        let property_ctx = match state.selection.target {
-            deckcraft_engine::Target::Slides => slide.and_then(|s| deckcraft_engine::model::resolve::Ctx::for_slide(&state.doc, s)),
-            deckcraft_engine::Target::Master { master } => {
-                state.doc.masters.get(master).map(|m| deckcraft_engine::model::resolve::Ctx::for_master(&state.doc, m))
-            }
-            deckcraft_engine::Target::Layout { master, layout } => state
-                .doc
-                .masters
-                .get(master)
-                .and_then(|m| m.layouts.get(layout).map(|l| deckcraft_engine::model::resolve::Ctx::for_layout(&state.doc, m, l))),
-        };
+        let property_ctx = crate::target_ctx(state);
         if let Some(ctx) = &property_ctx {
             use deckcraft_engine::model::{
                 Fill, ShapeKind, resolve,
@@ -424,17 +404,7 @@ impl Deck {
             }
         }
         if let Some(shape) = state.selection.shapes.first().and_then(|id| state.shape(*id)) {
-            let ctx = match state.selection.target {
-                deckcraft_engine::Target::Slides => {
-                    slide.and_then(|slide| deckcraft_engine::model::resolve::Ctx::for_slide(&state.doc, slide))
-                }
-                deckcraft_engine::Target::Master { master } => {
-                    state.doc.masters.get(master).map(|master| deckcraft_engine::model::resolve::Ctx::for_master(&state.doc, master))
-                }
-                deckcraft_engine::Target::Layout { master, layout } => state.doc.masters.get(master).and_then(|master| {
-                    master.layouts.get(layout).map(|layout| deckcraft_engine::model::resolve::Ctx::for_layout(&state.doc, master, layout))
-                }),
-            };
+            let ctx = crate::target_ctx(state);
             if let Some(ctx) = ctx
                 && let Some(effects) = &shape.effects
             {
@@ -463,15 +433,7 @@ impl Deck {
             return Ok(());
         }
         let before = original.session.doc().map_err(|e| e.to_string())?;
-        let ctx = match before.selection.target {
-            Target::Slides => before.current_slide().and_then(|slide| resolve::Ctx::for_slide(&before.doc, slide)),
-            Target::Master { master } => before.doc.masters.get(master).map(|master| resolve::Ctx::for_master(&before.doc, master)),
-            Target::Layout { master, layout } => before
-                .doc
-                .masters
-                .get(master)
-                .and_then(|master| master.layouts.get(layout).map(|layout| resolve::Ctx::for_layout(&before.doc, master, layout))),
-        };
+        let ctx = crate::target_ctx(before);
         let Some(ctx) = ctx else { return Ok(()) };
         let background = command == "design.background";
         let original_background = background.then(|| resolve::background(&ctx, before.current_slide()).0);
@@ -544,6 +506,11 @@ impl Deck {
                         update(&mut layout.background);
                     }
                 }
+                page @ (Target::Handout | Target::NotesMaster) => {
+                    if let Some(master) = deckcraft_engine::page_master_mut(doc, page) {
+                        update(&mut std::sync::Arc::make_mut(master).background);
+                    }
+                }
             }
         } else if !background {
             let shapes = deckcraft_engine::shapes_mut(doc, &current.selection).ok_or("No shapes on this target.")?;
@@ -560,17 +527,7 @@ impl Deck {
             return Ok(());
         }
         let before = original.session.doc().map_err(|e| e.to_string())?;
-        let ctx = match before.selection.target {
-            deckcraft_engine::Target::Slides => {
-                before.current_slide().and_then(|slide| deckcraft_engine::model::resolve::Ctx::for_slide(&before.doc, slide))
-            }
-            deckcraft_engine::Target::Master { master } => {
-                before.doc.masters.get(master).map(|master| deckcraft_engine::model::resolve::Ctx::for_master(&before.doc, master))
-            }
-            deckcraft_engine::Target::Layout { master, layout } => before.doc.masters.get(master).and_then(|master| {
-                master.layouts.get(layout).map(|layout| deckcraft_engine::model::resolve::Ctx::for_layout(&before.doc, master, layout))
-            }),
-        };
+        let ctx = crate::target_ctx(before);
         let Some(ctx) = ctx else { return Ok(()) };
         let mut colors = Vec::new();
         for id in &before.selection.shapes {

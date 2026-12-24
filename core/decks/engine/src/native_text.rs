@@ -22,17 +22,8 @@ impl Deck {
         } else {
             shape.text.clone().unwrap_or_default()
         };
-        use deckcraft_engine::{
-            Target,
-            model::resolve::{self, Ctx},
-        };
-        let ctx = match state.selection.target {
-            Target::Slides => state.doc.slides.get(state.selection.slide).and_then(|s| Ctx::for_slide(&state.doc, s)),
-            Target::Master { master } => state.doc.masters.get(master).map(|m| Ctx::for_master(&state.doc, m)),
-            Target::Layout { master, layout } => {
-                state.doc.masters.get(master).and_then(|m| m.layouts.get(layout).map(|l| Ctx::for_layout(&state.doc, m, l)))
-            }
-        };
+        use deckcraft_engine::model::resolve;
+        let ctx = crate::target_ctx(state);
         let mut runs = Vec::new();
         for (index, p) in body.paragraphs.iter().enumerate() {
             if index > 0 {

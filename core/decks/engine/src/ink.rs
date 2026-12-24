@@ -1,5 +1,6 @@
-//! A whole ink stroke in one edit, with optional pressure. The pointer path stores a constant width and can't carry
-//! pressure; `InkStroke` has one width, so a Pen stroke with pressure becomes consecutive runs of equal width.
+//! A whole ink stroke in one edit, with optional pressure. The engine stores a pressure with every point and draws
+//! the stroke at its width times that pressure; a stroke whose every pressure is 0.5 was saved before the engine knew
+//! pressure, and is drawn at its width.
 use crate::{Deck, Result};
 use deckcraft_engine::{HistoryEntry, ToolKind, model, shapes_mut};
 use model::{InkStroke, Shape, ShapeId, ShapeKind, Xfrm};
@@ -7,24 +8,13 @@ use serde_json::Value;
 use std::sync::Arc;
 
 const MAX_POINTS: usize = 8000;
-/// What the pointer path stores for every point.
-const DEFAULT_PRESSURE: f32 = 0.5;
-/// Pressure steps, and the width they span as a share of the tool's.
-const LEVELS: u32 = 8;
+/// What the pointer path stores for a point with no reading: the tool's full width.
+const NO_PRESSURE: f32 = 1.0;
+/// The width a Pen stroke spans, as a share of the tool's: no pressure at all to full pressure.
 const THINNEST: f64 = 0.5;
 const THICKEST: f64 = 1.75;
-/// A shorter run joins the one before it, so jitter around a step doesn't cut the stroke into dots.
-const MIN_RUN: usize = 3;
 
 type InkPoint = (f64, f64, f32);
-
-fn level(pressure: f32) -> u32 {
-    (pressure.clamp(0.0, 1.0) * (LEVELS - 1) as f32).round() as u32
-}
-
-fn run_width(base: f64, level: u32) -> f64 {
-    base * (THINNEST + (THICKEST - THINNEST) * f64::from(level) / f64::from(LEVELS - 1))
-}
 
 /// `[[x, y, pressure?], …]`, with whether every point has a pressure.
 fn parse(points: &[Value]) -> Result<(Vec<InkPoint>, bool)> {
@@ -42,46 +32,63 @@ fn parse(points: &[Value]) -> Result<(Vec<InkPoint>, bool)> {
         }
         let pressure = values.get(2).map(|p| p.as_f64().filter(|p| p.is_finite()).ok_or_else(invalid)).transpose()?;
         pressed &= pressure.is_some();
-        out.push((x, y, pressure.map_or(DEFAULT_PRESSURE, |p| p.clamp(0.0, 1.0) as f32)));
+        out.push((x, y, pressure.map_or(NO_PRESSURE, |p| p.clamp(0.0, 1.0) as f32)));
     }
     Ok((out, pressed))
 }
 
-/// The point ranges of the runs (`start..end`, with the level), every point in exactly one.
-fn runs(points: &[InkPoint]) -> Vec<(usize, usize, u32)> {
-    let mut plain: Vec<(usize, usize, u32)> = Vec::new();
-    for (i, point) in points.iter().enumerate() {
-        let step = level(point.2);
-        match plain.last_mut() {
-            Some(run) if run.2 == step => run.1 = i + 1,
-            _ => plain.push((i, i + 1, step)),
-        }
+/// A Pen stroke with pressure, as the engine stores one: its width is the widest the stroke gets, and a point's
+/// pressure is its share of that. The Pen draws from half the tool's width to 1.75 times it.
+fn pressed_stroke(stroke: InkStroke) -> InkStroke {
+    let share = |pressure: f32| ((THINNEST + (THICKEST - THINNEST) * f64::from(pressure)) / THICKEST) as f32;
+    let points: Vec<InkPoint> = stroke.points.iter().map(|p| (p.0, p.1, share(p.2))).collect();
+    let width = stroke.width * THICKEST;
+    // Shares that are all 0.5 would be read as a stroke saved without pressure and drawn at the full width.
+    if model::ink_pressure_is_legacy(&points) {
+        return constant(InkStroke { points, width: width * 0.5, ..stroke });
     }
-    let mut merged: Vec<(usize, usize, u32)> = Vec::new();
-    for run in plain {
-        match merged.last_mut() {
-            Some(last) if run.1 - run.0 < MIN_RUN => last.1 = run.1,
-            _ => merged.push(run),
-        }
-    }
-    if merged.len() > 1 && merged[0].1 - merged[0].0 < MIN_RUN {
-        merged[1].0 = 0;
-        merged.remove(0);
-    }
-    merged
+    InkStroke { points, width, ..stroke }
 }
 
-/// A Pen stroke with pressure: each run also holds the next run's first point, so their round caps meet.
-fn pressed_strokes(stroke: &InkStroke) -> Vec<InkStroke> {
-    runs(&stroke.points)
-        .into_iter()
-        .map(|(start, end, step)| InkStroke {
-            points: stroke.points[start..(end + 1).min(stroke.points.len())].to_vec(),
-            width: run_width(stroke.width, step),
-            color: stroke.color,
-            highlighter: stroke.highlighter,
-        })
-        .collect()
+/// The stroke drawn at its own width from end to end.
+fn constant(mut stroke: InkStroke) -> InkStroke {
+    stroke.points.iter_mut().for_each(|point| point.2 = NO_PRESSURE);
+    stroke
+}
+
+/// Before the engine drew pressure, the Pen cut a stroke with pressure into runs of one width each: every run held
+/// the next run's first point, and its points kept the pressures they were drawn with. The engine now draws those
+/// pressures on top of the run's width, so a presentation saved then would show its ink thinner than it was drawn.
+/// Such runs are given back the one width they were saved with. They are told by the point two strokes of an ink
+/// layer share exactly, which neither the pointer nor one stroke after another leaves.
+pub(crate) fn flatten_stepped_runs(doc: &mut model::Presentation) {
+    let stepped = |strokes: &[InkStroke]| -> Vec<usize> {
+        let joined = |a: &InkStroke, b: &InkStroke| {
+            !a.highlighter && !b.highlighter && a.color == b.color && a.points.last().is_some_and(|end| b.points.first() == Some(end))
+        };
+        let mut found = Vec::new();
+        for (index, pair) in strokes.windows(2).enumerate() {
+            if joined(&pair[0], &pair[1]) {
+                found.extend([index, index + 1]);
+            }
+        }
+        found.dedup();
+        found.retain(|index| !model::ink_pressure_is_legacy(&strokes[*index].points));
+        found
+    };
+    for slide in &mut doc.slides {
+        let any = slide.shapes.iter().any(|shape| matches!(&shape.kind, ShapeKind::Ink { strokes } if !stepped(strokes).is_empty()));
+        if !any {
+            continue;
+        }
+        for shape in &mut Arc::make_mut(slide).shapes {
+            if let ShapeKind::Ink { strokes } = &mut shape.kind {
+                for index in stepped(strokes) {
+                    strokes[index].points.iter_mut().for_each(|point| point.2 = 0.5);
+                }
+            }
+        }
+    }
 }
 
 impl Deck {
@@ -99,12 +106,13 @@ impl Deck {
             return Ok(());
         }
         let highlighter = mode == "highlighter";
-        // Overlapping translucent runs would darken at each joint, so the Highlighter stays one stroke.
+        // The Highlighter has one width, and so does a stroke only part of which has a pressure.
         let stroke = InkStroke { points, color, width, highlighter };
-        let strokes = if pressed && !highlighter { pressed_strokes(&stroke) } else { vec![stroke] };
+        let stroke = if pressed && !highlighter { pressed_stroke(stroke) } else { constant(stroke) };
         let mut draft = self.fork()?;
         let state = draft.session.doc().map_err(|e| e.to_string())?;
         let (before, selection) = (Arc::clone(&state.doc), state.selection.clone());
+        let vertex_kind = draft.session.tool.vertex_kind.clone();
         // Strokes join the slide's ink layer (one ink shape per slide), as the pointer's do.
         let existing = state.shapes().iter().rev().find(|s| matches!(s.kind, ShapeKind::Ink { .. })).map(|s| s.id);
         let added = draft
@@ -113,7 +121,9 @@ impl Deck {
                 let id = match existing {
                     Some(id) => id,
                     None => {
-                        let id = ShapeId(doc.alloc_id());
+                        let Some(id) = doc.alloc_id().map(ShapeId) else {
+                            return Err(deckcraft_engine::EngineError::Other("This presentation cannot hold more objects.".into()));
+                        };
                         let size = doc.slide_size;
                         let Some(list) = shapes_mut(doc, sel) else { return Ok(false) };
                         list.push(Shape {
@@ -128,7 +138,7 @@ impl Deck {
                 };
                 let Some(shape) = shapes_mut(doc, sel).and_then(|list| model::find_shape_mut(list, id)) else { return Ok(false) };
                 let ShapeKind::Ink { strokes: list } = &mut shape.kind else { return Ok(false) };
-                list.extend(strokes);
+                list.push(stroke);
                 Ok(true)
             })
             .map_err(|e| e.to_string())?;
@@ -136,11 +146,7 @@ impl Deck {
             return Err("Add a slide first.".into());
         }
         let state = draft.session.doc_mut().map_err(|e| e.to_string())?;
-        state.history.undo.push(HistoryEntry { label: "Ink".into(), doc: before, selection });
-        state.history.redo.clear();
-        if state.history.undo.len() > state.history.limit.max(1) {
-            state.history.undo.remove(0);
-        }
+        crate::push_history(state, HistoryEntry { label: "Ink".into(), doc: before, selection, vertex_kind });
         draft.validate_document()?;
         draft.revision = self.revision.checked_add(1).ok_or("Revision exhausted.")?;
         *self = draft;
@@ -185,32 +191,36 @@ mod tests {
         line(&[[0.1; 8], [0.5; 8], [1.0; 8]].concat())
     }
 
-    #[test]
-    fn pressure_splits_a_pen_stroke_into_runs_sharing_their_joints() {
-        let mut deck = deck("pen");
-        deck.ink(&stepped(), deck.revision()).unwrap();
-        let strokes = strokes(&deck);
-        assert_eq!(strokes.len(), 3);
-        assert!(strokes[0].width < strokes[1].width && strokes[1].width < strokes[2].width);
-        assert!((strokes[0].width - 2.0 * 0.75).abs() < 0.2 && strokes[2].width == 2.0 * THICKEST);
-        for pair in strokes.windows(2) {
-            let (end, start) = (pair[0].points.last().unwrap(), pair[1].points[0]);
-            assert_eq!((end.0, end.1), (start.0, start.1));
-        }
-        assert_eq!(strokes.iter().map(|s| s.points.len()).sum::<usize>(), 24 + 2, "each joint held twice, nothing dropped");
-        assert_eq!(strokes[0].points[0].2, 0.1, "real pressure is stored");
-        assert_eq!(strokes[2].points.last().unwrap().2, 1.0);
+    /// The width the engine draws a stored point at.
+    fn drawn(stroke: &InkStroke, index: usize) -> f64 {
+        model::ink_sample_width(stroke.width, stroke.points[index].2, model::ink_pressure_is_legacy(&stroke.points))
     }
 
     #[test]
-    fn jitter_around_a_step_merges_into_one_run() {
-        let jitter: Vec<f64> = (0..40).map(|i| if i % 2 == 0 { 0.49 } else { 0.51 }).collect();
-        let points: Vec<InkPoint> = jitter.iter().map(|p| (0.0, 0.0, *p as f32)).collect();
-        assert_ne!(level(0.49), level(0.51), "the two sit either side of a step");
-        assert_eq!(runs(&points), vec![(0, 40, level(0.49))]);
-        let short_first = [(0.0, 0.0, 0.0), (0.0, 0.0, 1.0), (0.0, 0.0, 1.0), (0.0, 0.0, 1.0)];
-        assert_eq!(runs(&short_first), vec![(0, 4, level(1.0))]);
-        assert_eq!(runs(&[(0.0, 0.0, 0.0), (1.0, 0.0, 1.0)]).len(), 1);
+    fn a_pen_stroke_with_pressure_is_one_stroke_drawn_from_half_to_one_and_three_quarters_of_the_tool() {
+        let mut deck = deck("pen");
+        deck.ink(&stepped(), deck.revision()).unwrap();
+        let strokes = strokes(&deck);
+        assert_eq!(strokes.len(), 1);
+        assert_eq!(strokes[0].points.len(), 24, "nothing dropped");
+        assert_eq!(strokes[0].width, 2.0 * THICKEST);
+        for (index, pressure) in [(0, 0.1), (8, 0.5), (23, 1.0)] {
+            let width = 2.0 * (THINNEST + (THICKEST - THINNEST) * pressure);
+            assert!((drawn(&strokes[0], index) - width).abs() < 1e-6, "pressure {pressure}: {} not {width}", drawn(&strokes[0], index));
+        }
+        deck.ink(&line(&[0.0, 0.0, 1.0]), deck.revision()).unwrap();
+        let light = &self::strokes(&deck)[1];
+        assert!((drawn(light, 0) - 2.0 * THINNEST).abs() < 1e-6 && (drawn(light, 2) - 2.0 * THICKEST).abs() < 1e-6);
+    }
+
+    #[test]
+    fn a_steady_pressure_is_not_taken_for_a_stroke_saved_without_one() {
+        // At this pressure every point is half the widest: what the engine reads as a stroke saved without pressure.
+        let steady = (THICKEST * 0.5 - THINNEST) / (THICKEST - THINNEST);
+        let mut deck = deck("pen");
+        deck.ink(&line(&[steady; 6]), deck.revision()).unwrap();
+        let stroke = &strokes(&deck)[0];
+        assert!((0..6).all(|index| (drawn(stroke, index) - 2.0 * THICKEST * 0.5).abs() < 1e-6), "{stroke:?}");
     }
 
     #[test]
@@ -222,8 +232,9 @@ mod tests {
         let strokes = strokes(&deck);
         assert_eq!(strokes.len(), 2);
         assert_eq!(strokes[0].width, 2.0);
-        assert_eq!(strokes[0].points[1], (10.0, 0.0, DEFAULT_PRESSURE));
-        assert_eq!(strokes[1].width, 2.0, "a stroke only partly pressed stays constant");
+        assert_eq!(strokes[0].points[1], (10.0, 0.0, NO_PRESSURE));
+        assert_eq!(strokes[1].width, 2.0);
+        assert!((0..3).all(|index| drawn(&strokes[1], index) == 2.0), "a stroke only partly pressed stays constant");
     }
 
     #[test]
@@ -235,22 +246,65 @@ mod tests {
         assert!(strokes[0].highlighter);
         assert_eq!(strokes[0].width, 2.0);
         assert_eq!(strokes[0].points.len(), 24);
+        assert!((0..24).all(|index| drawn(&strokes[0], index) == 2.0));
     }
 
     #[test]
-    fn undo_removes_every_run_and_redo_restores_them() {
+    fn undo_removes_the_stroke_and_redo_restores_it() {
         let mut deck = deck("pen");
         let revision = deck.revision();
         deck.ink(&stepped(), revision).unwrap();
         assert_eq!(deck.revision(), revision + 1, "one revision");
         deck.ink(&stepped(), deck.revision()).unwrap();
-        assert_eq!(strokes(&deck).len(), 6, "a second stroke joins the same ink shape");
+        assert_eq!(strokes(&deck).len(), 2, "a second stroke joins the same ink shape");
         deck.execute("edit.undo", &json!({}), deck.revision()).unwrap();
-        assert_eq!(strokes(&deck).len(), 3);
+        assert_eq!(strokes(&deck).len(), 1);
         deck.execute("edit.undo", &json!({}), deck.revision()).unwrap();
         assert!(strokes(&deck).is_empty());
         deck.execute("edit.redo", &json!({}), deck.revision()).unwrap();
-        assert_eq!(strokes(&deck).len(), 3);
+        assert_eq!(strokes(&deck).len(), 1);
+    }
+
+    /// A presentation saved while the Pen cut a stroke into runs of one width opens with every run at that width.
+    #[test]
+    fn runs_saved_before_the_engine_drew_pressure_keep_their_widths() {
+        let mut deck = deck("pen");
+        deck.ink(&stepped(), deck.revision()).unwrap();
+        let color = strokes(&deck)[0].color;
+        let run = |from: usize, to: usize, pressure: f32, width: f64| InkStroke {
+            points: (from..=to).map(|i| (i as f64 * 4.0, 10.0, if i == to && to < 23 { pressure + 0.4 } else { pressure })).collect(),
+            color,
+            width,
+            highlighter: false,
+        };
+        // Three joined runs as they were saved, a stroke of its own after them, and a highlighter stroke.
+        let own = InkStroke { points: vec![(0.0, 50.0, 0.2), (40.0, 50.0, 0.9)], color, width: 3.0, highlighter: false };
+        let marker = InkStroke { points: vec![(40.0, 50.0, 0.9), (80.0, 50.0, 0.3)], color, width: 12.0, highlighter: true };
+        let saved = vec![run(0, 8, 0.1, 1.36), run(8, 16, 0.5, 2.43), run(16, 23, 0.9, 3.5), own.clone(), marker.clone()];
+        assert_eq!(saved[0].points.last(), saved[1].points.first());
+        deck.session
+            .edit(|doc, sel| {
+                let shapes = shapes_mut(doc, sel).unwrap();
+                let ShapeKind::Ink { strokes } = &mut shapes.last_mut().unwrap().kind else { unreachable!() };
+                *strokes = saved.clone();
+                Ok(())
+            })
+            .unwrap();
+        let reopened = Deck::open("ink.deckcraft", &deck.native_bytes().unwrap()).unwrap();
+        let strokes = strokes(&reopened);
+        assert_eq!(strokes.len(), 5);
+        for (stroke, was) in strokes.iter().zip(&saved).take(3) {
+            assert_eq!(stroke.width, was.width);
+            assert!((0..stroke.points.len()).all(|index| drawn(stroke, index) == was.width), "{stroke:?}");
+        }
+        assert_eq!(strokes[3], own, "a stroke that shares no point keeps its pressures");
+        assert_eq!(strokes[4], marker);
+        // What is drawn now has nothing to give back.
+        let mut deck = self::deck("pen");
+        deck.ink(&stepped(), deck.revision()).unwrap();
+        deck.ink(&stepped(), deck.revision()).unwrap();
+        let drawn_now = self::strokes(&deck);
+        assert_eq!(self::strokes(&Deck::open("ink.deckcraft", &deck.native_bytes().unwrap()).unwrap()), drawn_now);
     }
 
     #[test]
@@ -280,7 +334,9 @@ mod tests {
     fn pressure_is_clamped_and_a_full_stroke_fits() {
         let mut deck = deck("pen");
         deck.ink(&[json!([0, 0, -1.0]), json!([1, 0, 9.0])], deck.revision()).unwrap();
-        assert_eq!(strokes(&deck)[0].points, vec![(0.0, 0.0, 0.0), (1.0, 0.0, 1.0)]);
+        let stroke = &strokes(&deck)[0];
+        let off = (drawn(stroke, 0) - 2.0 * THINNEST).abs().max((drawn(stroke, 1) - 2.0 * THICKEST).abs());
+        assert!(off < 1e-6, "below 0 is no pressure, above 1 is full: {stroke:?}");
         let long: Vec<Value> = (0..MAX_POINTS).map(|i| json!([(i % 900) as f64, 10.0, (i % 100) as f64 / 100.0])).collect();
         deck.ink(&long, deck.revision()).unwrap();
     }
@@ -295,6 +351,6 @@ mod tests {
         let strokes = strokes(&deck);
         assert_eq!(strokes.len(), 1);
         assert_eq!(strokes[0].width, 2.0);
-        assert!(strokes[0].points.iter().all(|p| p.2 == DEFAULT_PRESSURE));
+        assert!(strokes[0].points.iter().all(|p| p.2 == NO_PRESSURE));
     }
 }
