@@ -99,13 +99,14 @@ impl Deck {
         self.revision
     }
 
-    /// Copy-on-write fork retains selection, clipboard, history and active pointer interaction.
+    /// Copy-on-write fork retains selection, clipboard, history and active pointer interaction. It leaves the
+    /// engine's journal behind: a list of every command run with its parameters, a pasted picture's bytes included,
+    /// which nothing here reads and every edit and every query would otherwise copy.
     pub fn fork(&self) -> Result<Self> {
         let mut session = Session::new();
         session.add_document(self.session.doc().map_err(|e| e.to_string())?.clone());
         session.prefs = self.session.prefs.clone();
         session.clipboard = self.session.clipboard.clone();
-        session.journal = self.session.journal.clone();
         session.tool = self.session.tool.clone();
         session.painter = self.session.painter.clone();
         session.anim_painter = self.session.anim_painter.clone();
@@ -949,4 +950,41 @@ fn pretty_equation(text: &str) -> String {
         }
     }
     output.replace("sqrt", "√").replace("<=", "≤").replace(">=", "≥").replace("!=", "≠").replace("pi", "π").replace("+-", "±")
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// An edit and a query each start from a fork. What a fork copies does not grow with the edits already made, nor
+    /// with the pictures they carried.
+    #[test]
+    fn a_fork_does_not_carry_the_commands_already_run() {
+        let mut deck = Deck::create(&json!({})).unwrap();
+        let mut bytes = Vec::new();
+        image::DynamicImage::ImageRgb8(image::RgbImage::from_fn(512, 512, |x, y| image::Rgb([x as u8, y as u8, (x ^ y) as u8])))
+            .write_to(&mut Cursor::new(&mut bytes), image::ImageFormat::Bmp)
+            .unwrap();
+        let data = deckcraft_engine::cmd::base64_encode(&bytes);
+        assert!(data.len() > 1 << 20);
+        for index in 0..12 {
+            let revision = deck.revision();
+            deck.execute("insert.picture", &json!({"name":format!("p{index}.bmp"),"data":data}), revision).unwrap();
+            let revision = deck.revision();
+            deck.import_media(&json!({"id":"insert.picture","name":format!("q{index}.bmp")}), &bytes, revision).unwrap();
+            deck.query("slide.inspect", &json!({})).unwrap();
+        }
+        let held = |deck: &Deck| deck.session.journal.iter().map(|(_, params)| params.to_string().len()).sum::<usize>();
+        assert!(deck.fork().unwrap().session.journal.is_empty());
+        assert!(
+            deck.session.journal.len() <= 1 && held(&deck) <= 2 * data.len(),
+            "{} commands, {} bytes",
+            deck.session.journal.len(),
+            held(&deck)
+        );
+        // The pictures themselves are shared with the fork, not copied.
+        let fork = deck.fork().unwrap();
+        let (ours, theirs) = (&deck.session.doc().unwrap().doc, &fork.session.doc().unwrap().doc);
+        assert!(Arc::ptr_eq(ours, theirs));
+    }
 }
