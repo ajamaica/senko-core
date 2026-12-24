@@ -1,0 +1,337 @@
+//! Command parameters as callers naturally write them, and the ones GridCraft would take without
+//! a word and then do something else with.
+//!
+//! GridCraft reads a parameter only in the one shape it expects and treats any other as absent:
+//! a number for `cell.set`'s `input` is "missing", `rows: "3"` is "not a range", a conditional
+//! format written flat (as `senko-sheets --help` shows it) opens the desktop dialog instead of
+//! making a rule, and a validation whose `type` or bound it can't read is stored as one that
+//! refuses every entry. [`normalized`] rewrites the first kind into GridCraft's shape before a
+//! command runs; [`check`] refuses the second kind as `invalid` before anything changes.
+use std::borrow::Cow;
+
+use gridcraft_core::{DateSystem, Value as Cell};
+use serde_json::{Map, Value, json};
+
+use crate::{Error, Reason, Result};
+
+/// Commands whose `rows` names whole rows.
+const ROW_COMMANDS: [&str; 6] =
+    ["home.insertRows", "home.deleteRows", "home.hideRows", "home.unhideRows", "home.rowHeight", "home.autofitRowHeight"];
+/// Commands whose `cols` names whole columns.
+const COLUMN_COMMANDS: [&str; 6] =
+    ["home.insertColumns", "home.deleteColumns", "home.hideColumns", "home.unhideColumns", "home.columnWidth", "home.autofitColumnWidth"];
+
+/// `data.validation`'s `type` values.
+const VALIDATION_TYPES: [&str; 8] = ["any", "whole", "decimal", "list", "date", "time", "textLength", "custom"];
+/// `data.validation`'s `operator` values, as GridCraft reads them.
+const VALIDATION_OPERATORS: [&str; 12] = [
+    "between",
+    "notBetween",
+    "equal",
+    "notEqual",
+    "greater",
+    "greaterThan",
+    "less",
+    "lessThan",
+    "greaterOrEqual",
+    "greaterThanOrEqual",
+    "lessOrEqual",
+    "lessThanOrEqual",
+];
+/// `home.borders`' `preset` values.
+const BORDER_PRESETS: [&str; 18] = [
+    "bottom",
+    "top",
+    "left",
+    "right",
+    "none",
+    "all",
+    "outside",
+    "thickOutside",
+    "thickBottom",
+    "doubleBottom",
+    "topBottom",
+    "topThickBottom",
+    "topDoubleBottom",
+    "insideHorizontal",
+    "insideVertical",
+    "inside",
+    "diagonalDown",
+    "diagonalUp",
+];
+
+fn refuse(message: String) -> Error {
+    Error::invalid(message).because(Reason::Parameters)
+}
+
+/// A JSON number or boolean as the text a user would type for it in en-US.
+fn typed(value: &Value) -> Option<String> {
+    match value {
+        Value::Number(n) => Some(n.to_string()),
+        Value::Bool(b) => Some(if *b { "TRUE" } else { "FALSE" }.to_string()),
+        _ => None,
+    }
+}
+
+/// `"3"` or `3` as `"3:3"`, and `"B"` as `"B:B"`: one whole row or column, as GridCraft's range
+/// parser wants it. Anything else is left for GridCraft to read or refuse.
+fn whole_line(value: &Value, rows: bool) -> Option<String> {
+    let text = match value {
+        Value::Number(n) if rows => n.as_u64()?.to_string(),
+        Value::String(s) => s.trim().to_string(),
+        _ => return None,
+    };
+    let fits =
+        if rows { text.bytes().all(|b| b.is_ascii_digit()) } else { text.len() <= 3 && text.bytes().all(|b| b.is_ascii_alphabetic()) };
+    (!text.is_empty() && fits).then(|| format!("{text}:{text}"))
+}
+
+/// A date or time typed as a validation bound (`1/1/2024`, `9:00`), as the serial number Excel's
+/// dialog stores for it. Left as written, GridCraft and Excel would both read `1/1/2024` as a
+/// division. Formulas (`=TODAY()`), numbers and cell references stay as they are.
+fn date_bound(text: &str, dates: DateSystem) -> Option<String> {
+    let text = text.trim();
+    if text.is_empty() || text.starts_with('=') || text.parse::<f64>().is_ok() {
+        return None;
+    }
+    let parsed = gridcraft_core::parse::parse_input(text, dates);
+    match (parsed.value, parsed.format) {
+        (Cell::Number(n), Some(_)) => Some(n.to_string()),
+        _ => None,
+    }
+}
+
+/// `params` in the shape GridCraft reads, when the caller sent another natural one:
+/// - `cell.set`: a JSON number or boolean `input` (or `value`) becomes the text typed for it;
+/// - the whole-row and whole-column commands: `rows: "3"` (or `3`) and `cols: "B"` become `"3:3"`
+///   and `"B:B"`;
+/// - `home.conditionalFormat`: a rule written flat (`{range, type, operator, value, preset}`)
+///   moves under `rule`;
+/// - `data.validation`: numeric `formula1` and `formula2` become text, and a `date` or `time`
+///   bound typed as a date or time becomes its serial number.
+pub fn normalized<'a>(id: &str, params: &'a Value, dates: DateSystem) -> Cow<'a, Value> {
+    let Value::Object(map) = params else { return Cow::Borrowed(params) };
+    let mut changes: Vec<(&str, Value)> = Vec::new();
+    match id {
+        "cell.set" => {
+            // GridCraft reads `input`, else `value`.
+            let key = if map.contains_key("input") { "input" } else { "value" };
+            if let Some(text) = map.get(key).and_then(typed) {
+                changes.push((key, json!(text)));
+            }
+        }
+        "home.conditionalFormat" if !map.get("rule").is_some_and(Value::is_object) && map.get("type").is_some_and(Value::is_string) => {
+            let rule: Map<String, Value> = map
+                .iter()
+                .filter(|(k, _)| !matches!(k.as_str(), "range" | "sheet" | "rule"))
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect();
+            changes.push(("rule", Value::Object(rule)));
+        }
+        "data.validation" => {
+            let kind = map.get("type").and_then(Value::as_str);
+            for key in ["formula1", "formula2"] {
+                let Some(value) = map.get(key) else { continue };
+                if let Some(text) = typed(value).filter(|_| value.is_number()) {
+                    changes.push((key, json!(text)));
+                } else if let Some(serial) =
+                    value.as_str().filter(|_| matches!(kind, Some("date" | "time"))).and_then(|text| date_bound(text, dates))
+                {
+                    changes.push((key, json!(serial)));
+                }
+            }
+        }
+        _ => {}
+    }
+    for (key, rows, commands) in [("rows", true, &ROW_COMMANDS), ("cols", false, &COLUMN_COMMANDS)] {
+        if commands.contains(&id)
+            && let Some(line) = map.get(key).and_then(|v| whole_line(v, rows))
+        {
+            changes.push((key, json!(line)));
+        }
+    }
+    if changes.is_empty() {
+        return Cow::Borrowed(params);
+    }
+    let mut map = map.clone();
+    for (key, value) in changes {
+        map.insert(key.to_string(), value);
+    }
+    Cow::Owned(Value::Object(map))
+}
+
+fn listed(values: &[&str]) -> String {
+    values.join(", ")
+}
+
+/// Refuses, as `invalid` (reason `parameters`), parameters GridCraft would accept and then store
+/// as something else:
+/// - `data.validation` with a `type` (without one GridCraft asks for its dialog): a `type` or
+///   `operator` it doesn't know (it would store `any`, removing the range's validation, or
+///   `between`); no `formula1` for any type but `any` (a list of nothing, a bound of nothing:
+///   every entry is refused); no `formula2` for `between` and `notBetween`;
+/// - `home.borders` with a `preset` it doesn't know (it would draw nothing).
+///
+/// Call it on [`normalized`] parameters.
+pub fn check(id: &str, params: &Value) -> Result<()> {
+    let text = |key: &str| params.get(key).and_then(Value::as_str);
+    match id {
+        "data.validation" => {
+            if params.get("clear").and_then(Value::as_bool) == Some(true) {
+                return Ok(());
+            }
+            let Some(kind) = text("type") else { return Ok(()) };
+            if !VALIDATION_TYPES.contains(&kind) {
+                return Err(refuse(format!("`data.validation` has no type `{kind}`. Use one of: {}.", listed(&VALIDATION_TYPES))));
+            }
+            if let Some(operator) = params.get("operator").filter(|o| !o.is_null()) {
+                let known = operator.as_str().is_some_and(|o| VALIDATION_OPERATORS.contains(&o));
+                if !known {
+                    return Err(refuse(format!(
+                        "`data.validation` has no operator {operator}. Use one of: {}.",
+                        listed(&VALIDATION_OPERATORS[..2]) + ", equal, notEqual, greater, less, greaterOrEqual, lessOrEqual"
+                    )));
+                }
+            }
+            if kind == "any" {
+                return Ok(());
+            }
+            let given = |key: &str| text(key).is_some_and(|f| !f.trim().is_empty());
+            if !given("formula1") {
+                let what = match kind {
+                    "list" => "the list as `formula1`: \"Tea,Coffee\" or a range such as \"=$A$1:$A$5\"",
+                    "custom" => "the formula as `formula1`: \"=A1>0\"",
+                    _ => "its bound as `formula1`",
+                };
+                return Err(refuse(format!("A `{kind}` validation needs {what}.")));
+            }
+            let between = matches!(text("operator").unwrap_or("between"), "between" | "notBetween");
+            if between && !matches!(kind, "list" | "custom") && !given("formula2") {
+                return Err(refuse(format!(
+                    "A `{kind}` validation with `between` or `notBetween` (the default operator) needs both bounds: `formula1` and `formula2`."
+                )));
+            }
+            Ok(())
+        }
+        "home.borders" => match params.get("preset").filter(|p| !p.is_null()) {
+            Some(preset) if !preset.as_str().is_some_and(|p| BORDER_PRESETS.contains(&p)) => {
+                Err(refuse(format!("`home.borders` has no preset {preset}. Use one of: {}.", listed(&BORDER_PRESETS))))
+            }
+            _ => Ok(()),
+        },
+        _ => Ok(()),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn shaped(id: &str, params: Value) -> Value {
+        normalized(id, &params, DateSystem::default()).into_owned()
+    }
+
+    #[test]
+    fn numbers_and_booleans_are_typed_for_cell_set() {
+        assert_eq!(shaped("cell.set", json!({"cell": "A1", "input": 5})), json!({"cell": "A1", "input": "5"}));
+        assert_eq!(shaped("cell.set", json!({"cell": "A1", "input": -1234.5})), json!({"cell": "A1", "input": "-1234.5"}));
+        assert_eq!(shaped("cell.set", json!({"cell": "A1", "input": true})), json!({"cell": "A1", "input": "TRUE"}));
+        assert_eq!(shaped("cell.set", json!({"cell": "A1", "value": false})), json!({"cell": "A1", "value": "FALSE"}));
+        // Text, a missing input and null are GridCraft's to read or refuse.
+        for same in [json!({"cell": "A1", "input": "5"}), json!({"cell": "A1"}), json!({"cell": "A1", "input": null})] {
+            assert!(matches!(normalized("cell.set", &same, DateSystem::default()), Cow::Borrowed(_)), "{same}");
+        }
+        // Only cell.set's input: another command's number stays a number.
+        assert_eq!(shaped("home.fontSize", json!({"range": "A1", "size": 14})), json!({"range": "A1", "size": 14}));
+    }
+
+    #[test]
+    fn one_row_or_column_is_a_whole_line() {
+        assert_eq!(shaped("home.insertRows", json!({"rows": "3"})), json!({"rows": "3:3"}));
+        assert_eq!(shaped("home.rowHeight", json!({"rows": 3, "height": 20})), json!({"rows": "3:3", "height": 20}));
+        assert_eq!(shaped("home.deleteColumns", json!({"cols": "b"})), json!({"cols": "b:b"}));
+        assert_eq!(shaped("home.columnWidth", json!({"cols": "XFD", "width": 80})), json!({"cols": "XFD:XFD", "width": 80}));
+        for same in [
+            ("home.insertRows", json!({"rows": "2:3"})),
+            ("home.insertRows", json!({"rows": "B"})),
+            ("home.insertRows", json!({"rows": ""})),
+            ("home.insertColumns", json!({"cols": "3"})),
+            ("home.insertColumns", json!({"cols": "ABCD"})),
+            ("home.bold", json!({"rows": "3"})),
+        ] {
+            assert_eq!(shaped(same.0, same.1.clone()), same.1);
+        }
+    }
+
+    #[test]
+    fn a_flat_conditional_format_moves_under_rule() {
+        let flat =
+            json!({"range": "C2:C9", "sheet": "Data", "type": "cellIs", "operator": "greaterThan", "value": 50, "preset": "lightRedFill"});
+        assert_eq!(
+            shaped("home.conditionalFormat", flat),
+            json!({"range": "C2:C9", "sheet": "Data", "type": "cellIs", "operator": "greaterThan", "value": 50, "preset": "lightRedFill",
+                "rule": {"type": "cellIs", "operator": "greaterThan", "value": 50, "preset": "lightRedFill"}})
+        );
+        // A rule that is already there, and a command with neither (GridCraft's dialog), stay.
+        for same in [json!({"range": "A1", "rule": {"type": "duplicate"}, "type": "unique"}), json!({"range": "A1"})] {
+            assert_eq!(shaped("home.conditionalFormat", same.clone()), same);
+        }
+    }
+
+    #[test]
+    fn validation_bounds_are_text_and_dates_are_serials() {
+        let whole = shaped("data.validation", json!({"range": "A1", "type": "whole", "formula1": 0, "formula2": 1000}));
+        assert_eq!((&whole["formula1"], &whole["formula2"]), (&json!("0"), &json!("1000")));
+        let date = shaped("data.validation", json!({"range": "A1", "type": "date", "operator": "greater", "formula1": "1/1/2024"}));
+        assert_eq!(date["formula1"], "45292");
+        let time = shaped("data.validation", json!({"range": "A1", "type": "time", "operator": "less", "formula1": "12:00"}));
+        assert_eq!(time["formula1"], "0.5");
+        // A formula, a number and a reference are not dates; a list's text is never one.
+        for (kind, bound) in [("date", "=TODAY()"), ("date", "45292"), ("date", "$B$1"), ("list", "1/1/2024"), ("whole", "1/2")] {
+            let same = json!({"range": "A1", "type": kind, "formula1": bound});
+            assert_eq!(shaped("data.validation", same.clone()), same);
+        }
+    }
+
+    #[test]
+    fn a_validation_gridcraft_would_store_wrong_is_refused() {
+        let refused = |params: Value| {
+            let error = check("data.validation", &params).expect_err(&params.to_string());
+            assert_eq!((error.code, error.reason), (crate::ErrorCode::Invalid, Some(Reason::Parameters)), "{params}");
+            error.message
+        };
+        assert!(refused(json!({"range": "A1", "type": "integer", "formula1": "0"})).contains("no type `integer`"));
+        assert!(
+            refused(json!({"range": "A1", "type": "whole", "operator": "atLeast", "formula1": "0"})).contains("no operator \"atLeast\"")
+        );
+        assert!(refused(json!({"range": "A1", "type": "list", "values": ["Tea", "Coffee"]})).contains("the list as `formula1`"));
+        assert!(refused(json!({"range": "A1", "type": "list", "formula1": " "})).contains("the list as `formula1`"));
+        assert!(refused(json!({"range": "A1", "type": "custom"})).contains("the formula as `formula1`"));
+        assert!(refused(json!({"range": "A1", "type": "whole", "formula1": "0"})).contains("needs both bounds"));
+        assert!(
+            refused(json!({"range": "A1", "type": "decimal", "operator": "notBetween", "formula1": "0"})).contains("needs both bounds")
+        );
+        for fine in [
+            json!({"range": "A1", "type": "list", "formula1": "Tea,Coffee"}),
+            json!({"range": "A1", "type": "whole", "formula1": "0", "formula2": "9"}),
+            json!({"range": "A1", "type": "whole", "operator": "greaterThan", "formula1": "0"}),
+            json!({"range": "A1", "type": "custom", "formula1": "=A1>0"}),
+            json!({"range": "A1", "type": "any"}),
+            json!({"range": "A1", "clear": true, "type": "nonsense"}),
+            // Without a type GridCraft asks for its dialog.
+            json!({"range": "A1"}),
+        ] {
+            assert_eq!(check("data.validation", &fine), Ok(()), "{fine}");
+        }
+    }
+
+    #[test]
+    fn a_border_preset_gridcraft_would_ignore_is_refused() {
+        let error = check("home.borders", &json!({"range": "A1", "preset": "box"})).expect_err("refused");
+        assert_eq!(error.reason, Some(Reason::Parameters));
+        assert!(error.message.contains("no preset \"box\"") && error.message.contains("outside"), "{}", error.message);
+        for fine in [json!({"range": "A1", "preset": "outside"}), json!({"range": "A1"}), json!({"range": "A1", "preset": null})] {
+            assert_eq!(check("home.borders", &fine), Ok(()), "{fine}");
+        }
+    }
+}

@@ -33,6 +33,25 @@ file's tables, after an edit, an undo and a copy, and finds each one present and
     refusals, `invalid` for Senko's, or `stale`.
 - **A1 references.** Ranges are `"B2"`, `"A1:C3"`, or several separated by commas. `rows` takes
   `"2:5"`, `cols` takes `"B:D"`, and `sheet` takes a 0-based index or a sheet name.
+- **Shapes Senko also reads.** Before a command runs, Senko rewrites these to the shape
+  GridCraft takes, and the result is the same as for that shape:
+  - `cell.set` with a number or a boolean as `input` (`42`, `true`): the text GridCraft would
+    be typed (`"42"`, `"TRUE"`).
+  - one row or column as `rows: 3`, `rows: "3"` or `cols: "B"`: `"3:3"`, `"B:B"`.
+  - `home.conditionalFormat` with the rule's fields beside `range` instead of inside `rule`.
+  - `data.validation` bounds: a number as `formula1` or `formula2` is its text, and for the
+    `date` and `time` types a date or a time (`"1/31/2026"`, `"12:30"`) is its serial.
+- **Parameters Senko refuses** (`invalid`, reason `parameters`, nothing changes): a
+  `data.validation` whose `type` or `operator` GridCraft doesn't know (it would store a rule
+  that allows anything, or `between`), or that lacks the `formula1` or `formula2` its operator
+  needs, and a `home.borders` preset GridCraft doesn't know (it would do nothing). The message
+  lists the values the parameter takes.
+- **In a batch, a command that only opens a dialog fails.** Sent without the parameters it
+  needs (`home.conditionalFormat` without a rule, `data.sort` without `keys`, `data.validation`
+  without `type`, `formulas.defineName` without `name`), a GridCraft command asks its UI for a
+  dialog and answers `null`. `SS_RUN` passes that request on; in `SS_EDIT` and
+  `SS_PREPARE_EDIT` nobody can answer it, so the command fails as `invalid` ("needs more
+  parameters") and the batch changes nothing.
 - **Sizes.** GridCraft's size commands take its model unit, 1/96 inch, which GridCraft calls
   "points". `SS_VIEWPORT` and `SS_LAYOUT` report real points (1/72 inch). Send **points × 4/3**:
   `home.rowHeight` with `height: 40` shows as 30 pt.

@@ -88,6 +88,9 @@ pub enum Reason {
     NumberFormat,
     /// An `edit.fillSeries` too long to fill or past Excel's numbers or dates (`series`).
     Series,
+    /// Parameters GridCraft would take and then store as something else, or that only ask for a
+    /// desktop dialog (`params`).
+    Parameters,
     /// A command that adds a sheet to a `.csv` or `.tsv` file in an agent edit (`agent`).
     OneSheet,
 }

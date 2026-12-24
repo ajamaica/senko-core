@@ -756,6 +756,7 @@ fn refusal(command: &Command, text_format: Option<&str>) -> Option<(ErrorCode, &
         Some(Reason::TextLength) => "text_length",
         Some(Reason::SheetName) => "sheet_name",
         Some(Reason::NumberFormat) => "number_format",
+        Some(Reason::Parameters) => "parameters",
         _ => "blocked",
     };
     Some((error.code, reason, error.message))

@@ -8,7 +8,7 @@ use std::collections::VecDeque;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use gridcraft_engine::{DocState, HistoryEntry, Selection, Session, io};
+use gridcraft_engine::{DocState, HistoryEntry, Selection, Session, UiRequest, io};
 use gridcraft_model::Workbook;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -19,7 +19,7 @@ use crate::layout::{LayoutRequest, layout, sheet_at};
 use crate::locale::SheetLocale;
 use crate::viewport::{ViewportRequest, viewport};
 use crate::warnings::{self, Warning};
-use crate::{Error, ErrorCode, Reason, Result, agent, commands, names, pivots, policy, series, stored, worker};
+use crate::{Error, ErrorCode, Reason, Result, agent, commands, names, params, pivots, policy, series, stored, worker};
 
 /// Most commands in one EDIT or PREPARE_EDIT batch.
 pub const MAX_BATCH: usize = 256;
@@ -89,6 +89,15 @@ pub struct SheetsWorkbook {
 
 /// Each sheet's layout for one workbook version (see `SheetsWorkbook::layout`).
 type Layouts = (Option<Arc<Workbook>>, std::collections::HashMap<usize, Value>);
+
+/// The refusal of a batch command that ran without the parameters it needs: GridCraft then asks
+/// its desktop app for a dialog and changes nothing, which a batch would report as done.
+fn needs_parameters(id: &str) -> Error {
+    Error::invalid(format!(
+        "`{id}` needs more parameters: without them it only opens a dialog, which an edit can't answer. See the command's parameters in senko-sheets --help."
+    ))
+    .because(Reason::Parameters)
+}
 
 fn guarded<T>(f: impl FnOnce() -> Result<T>) -> Result<T> {
     catch_unwind(AssertUnwindSafe(f)).unwrap_or_else(|_| Err(Error::engine("GridCraft stopped unexpectedly; nothing was changed.")))
@@ -293,11 +302,10 @@ impl SheetsWorkbook {
 
     fn run_here(&mut self, id: &str, params: Value) -> Result<Value> {
         let before = self.snapshot()?;
+        let params = params::normalized(id, &params, before.wb.date_system).into_owned();
         names::check_command(&before.wb, id, &params)?;
         series::check(&before.wb, id, &params, before.selection.ranges.first().copied())?;
-        let result = guarded(|| self.session.execute(id, params.clone()).map_err(Error::engine))
-            .map_err(|e| stored::classify(e, &params))
-            .map_err(|e| pivots::with_reason(id, e));
+        let result = self.execute(id, &params).map_err(|e| stored::classify(e, &params)).map_err(|e| pivots::with_reason(id, e));
         let requests = self.session.take_ui_requests();
         // Checked whether the command succeeded or not, so a restore goes into this workbook.
         let documents = self.keep_one_document(before.uid, id);
@@ -314,6 +322,11 @@ impl SheetsWorkbook {
                 Err(error)
             }
         }
+    }
+
+    /// Runs one command, a panic in GridCraft caught as an error.
+    fn execute(&mut self, id: &str, params: &Value) -> Result<Value> {
+        guarded(|| self.session.execute(id, params.clone()).map_err(Error::engine))
     }
 
     /// [`series::check`] against the session's workbook and selection.
@@ -338,17 +351,20 @@ impl SheetsWorkbook {
             } else {
                 None
             };
+            let params = params::normalized(&c.id, &c.params, before.wb.date_system);
             let result = self
                 .workbook()
-                .and_then(|wb| names::check_command(wb, &c.id, &c.params))
-                .and_then(|()| self.check_series(&c.id, &c.params))
-                .and_then(|()| guarded(|| self.session.execute(&c.id, c.params.clone()).map_err(Error::engine)))
-                .map_err(|e| stored::classify(e, &c.params))
+                .and_then(|wb| names::check_command(wb, &c.id, &params))
+                .and_then(|()| self.check_series(&c.id, &params))
+                .and_then(|()| self.execute(&c.id, &params))
+                .map_err(|e| stored::classify(e, &params))
                 .map_err(|e| pivots::with_reason(&c.id, e));
             if aside.is_some() {
                 self.session.clipboard = aside;
             }
-            self.session.take_ui_requests();
+            // A command that only asked for a dialog did nothing: a batch has nobody to answer.
+            let asked = self.session.take_ui_requests().iter().any(|request| matches!(request, UiRequest::Dialog(..)));
+            let result = result.and_then(|value| if asked { Err(needs_parameters(&c.id)) } else { Ok(value) });
             let documents = self.keep_one_document(before.uid, &c.id);
             let result = result.and_then(|value| documents.map(|()| value));
             match result {
@@ -411,6 +427,11 @@ impl SheetsWorkbook {
         }
     }
 
+    /// `csv` or `tsv` when the file is saved back as one: a text file of one sheet's values.
+    fn text_format(&self) -> Option<&'static str> {
+        Some(self.source_format()).filter(|format| matches!(*format, "csv" | "tsv"))
+    }
+
     /// Applies a batch and returns the file's bytes, in its own format
     /// ([`source_format`](Self::source_format)), for the host to save before calling
     /// [`commit_edit`](Self::commit_edit). Until then only reads, `SS_SAVE_AS`, commit and cancel
@@ -425,6 +446,10 @@ impl SheetsWorkbook {
         }
         Self::authorize_batch(commands)?;
         let format = self.source_format();
+        // A .csv or .tsv keeps its one sheet (agent.md): the prepared bytes hold the active one.
+        if let Some(error) = self.text_format().and_then(|text| commands.iter().find_map(|c| agent::one_sheet_refusal(c, text))) {
+            return Err(error);
+        }
         worker::run(|| {
             let (before, results) = self.apply_batch(commands)?;
             match self.save_here(format) {
@@ -441,11 +466,6 @@ impl SheetsWorkbook {
         })
     }
 
-    /// `csv` or `tsv` when the file is saved back as one: a text file of one sheet's values.
-    fn text_format(&self) -> Option<&'static str> {
-        Some(self.source_format()).filter(|format| matches!(*format, "csv" | "tsv"))
-    }
-
     /// Keeps the pending edit: `{"revision", "results"}`, with the batch's per-command results
     /// (capped at [`agent::MAX_RESULTS_BYTES`]). Once the revision matches it can't fail: the
     /// answer is small enough for the room the bridge reserves before any call.
@@ -459,10 +479,6 @@ impl SheetsWorkbook {
         }
         if self.changed_since(&before)? {
             self.bump(before.wb.clone());
-        }
-        // A .csv or .tsv keeps its one sheet (agent.md): the prepared bytes hold the active one.
-        if let Some(error) = self.text_format().and_then(|text| commands.iter().find_map(|c| agent::one_sheet_refusal(c, text))) {
-            return Err(error);
         }
         // The snapshot can hold the last reference to the workbook as it was before the edit.
         worker::free(before);
