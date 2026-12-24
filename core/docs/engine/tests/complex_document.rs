@@ -197,8 +197,8 @@ const EXPORTED: [&str; 38] = [
     "| **A** | **B** | **C** | **D** | **E** | **F** | **G** | **H** | **I** | **J \\| K \\| L** |\n",
     "| 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 \\| 11 \\| 12 |\n",
     "\n---\n",
-    // A picture by URL is dropped (E.3); footnotes and HTML stay as text.
-    "Footnote reference\\[^1\\] and image  and \\<b\\>html\\</b\\> \\<span style=\"color:red\"\\>span\\</span\\>.",
+    // A picture by URL leaves its alt text (E.3); footnotes and HTML stay as text.
+    "Footnote reference\\[^1\\] and image Alt text and \\<b\\>html\\</b\\> \\<span style=\"color:red\"\\>span\\</span\\>.",
     "\\[^1\\]: The footnote text.",
     "Auto link \\<https://example.com\\> and bare https://example.com/path?a=1\\&b=2.",
     "1. foo is not a list in prose? 2024. A year.\n",

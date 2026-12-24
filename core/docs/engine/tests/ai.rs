@@ -451,3 +451,16 @@ fn a_property_the_op_does_not_know_is_refused_by_name() {
     let ops = json!([{"op": "set_run_props", "id": before[0], "props": {"bold": true}, "note": "why"}]).to_string();
     document.agent_edit(2, ops.as_bytes()).expect("edit");
 }
+
+/// E.3: a picture by URL isn't inserted; its alt text stays as text and no gap is left.
+#[test]
+fn a_picture_by_url_leaves_its_alt_text() {
+    let mut document = DocsDocument::create().expect("create");
+    document
+        .set_markdown(1, "See ![Q3 *revenue* \\[draft\\]](https://example.com/q3.png \"Chart\") for growth and ![](https://example.com/x.png) nothing else.\n\n![](a.png) Leading.\n\n![Only a chart](a.png)")
+        .expect("markdown");
+    assert_eq!(
+        document.markdown().expect("export"),
+        "See Q3 \\*revenue\\* \\[draft\\] for growth and nothing else.\n\nLeading.\n\nOnly a chart\n"
+    );
+}

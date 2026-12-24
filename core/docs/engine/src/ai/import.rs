@@ -975,7 +975,15 @@ fn tokenize(s: &[char]) -> Vec<Piece> {
                 }
             }
             '!' if i + 1 < n && s[i + 1] == '[' && link(i + 1).is_some() => {
-                i = link(i + 1).map_or(i + 1, |(_, end)| end);
+                // A picture by URL can't be fetched: its alt text stays, as plain text. With no
+                // alt text nothing stays, and of a space on each side only one.
+                let (close, end) = link(i + 1).unwrap_or((i + 1, i + 1));
+                let alt: Vec<char> = unescape(&s[i + 2..close]).chars().collect();
+                let after_space = pieces.last().is_none_or(|p| p.text.last() == Some(&' '));
+                i = if alt.is_empty() && after_space && s.get(end) == Some(&' ') { end + 1 } else { end };
+                if !alt.is_empty() {
+                    literal(&mut pieces, &alt);
+                }
             }
             '[' => {
                 if let Some((close, end)) = link(i) {
