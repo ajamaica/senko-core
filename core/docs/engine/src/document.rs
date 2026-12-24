@@ -251,7 +251,7 @@ impl DocsDocument {
         let (to_rebuild, before) = (self.session.edit_snapshot(), self.session.edit_snapshot());
         let (rev, document, depth) = (self.session.rev(), self.session.document_id(), self.session.undo_depth());
         let mut results = Vec::with_capacity(commands.len());
-        for c in commands {
+        for (index, c) in commands.iter().enumerate() {
             // At most one undo step for the batch while it runs, so a long batch never pushes
             // older steps out of a full undo stack.
             if self.session.undo_depth() > depth {
@@ -271,7 +271,13 @@ impl DocsDocument {
                 Err(error) => {
                     self.session.restore(before);
                     self.session.relayout();
-                    let message = format!("`{}` failed, so nothing was changed: {}", c.id, error.message);
+                    let message = format!(
+                        "Command {} of {} (`{}`) failed, so nothing was changed: {}",
+                        index + 1,
+                        commands.len(),
+                        c.id,
+                        error.message
+                    );
                     return Err(Error { message, ..error });
                 }
             }
