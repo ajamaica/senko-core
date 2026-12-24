@@ -8,6 +8,7 @@ pub mod ai;
 pub mod commands;
 pub mod display;
 pub mod document;
+pub mod editor;
 pub mod error;
 pub mod fontneeds;
 pub mod fonts;

@@ -12,7 +12,7 @@ use wordcraft_doc::{Document, StoryRef};
 use wordcraft_engine::{CmdError, EditSnapshot, Password, Session};
 use wordcraft_layout::display::{DisplayOptions, page_display};
 
-use crate::{Error, ErrorCode, Reason, Result, commands, display, policy, worker};
+use crate::{Error, ErrorCode, Reason, Result, commands, display, editor, policy, worker};
 
 /// Most commands in one EDIT or PREPARE_EDIT batch.
 pub const MAX_BATCH: usize = 256;
@@ -225,6 +225,7 @@ impl DocsDocument {
                 if self.session.rev() != rev {
                     self.revision += 1;
                 }
+                editor::size_reading_page(&mut self.session);
                 Ok(json!({"result": value, "revision": self.revision, "requests": requests}))
             }
             Err(error) => {
@@ -448,6 +449,7 @@ impl DocsDocument {
             guarded(|| {
                 let document = self.session.run("document.inspect", &json!({})).map_err(command_error)?;
                 self.session.ui_requests.clear();
+                let editor = editor::context(&mut self.session, &document);
                 let pages = self.session.layout().pages.len();
                 Ok(json!({
                     "name": self.name,
@@ -460,6 +462,7 @@ impl DocsDocument {
                     "selection": {"anchor": self.session.sel.anchor, "focus": self.session.sel.focus},
                     "undo": self.session.undo_label(),
                     "redo": self.session.redo_label(),
+                    "editor": editor,
                     "document": document,
                 }))
             })
@@ -476,9 +479,12 @@ impl DocsDocument {
         Ok(Value::Array(list))
     }
 
-    fn display_options(&self) -> DisplayOptions {
+    /// `in_header`: the caret is in a header or footer, so the body is dimmed instead of them, as in Word.
+    fn display_options(&self, in_header: bool) -> DisplayOptions {
         let view = &self.session.view;
         DisplayOptions {
+            dim_header: !in_header,
+            dim_body: in_header,
             marks: view.marks,
             markup: view.show_markup,
             hide_ink: view.hide_ink,
@@ -507,7 +513,11 @@ impl DocsDocument {
                     .pages
                     .get(request.page)
                     .ok_or_else(|| Error::invalid(format!("The document has {pages} pages; page {} doesn't exist.", request.page)))?;
-                let options = self.display_options();
+                let in_header = match self.session.sel.focus.story {
+                    StoryRef::Part(id) => layout.pages.iter().any(|p| p.header_story == Some(id) || p.footer_story == Some(id)),
+                    StoryRef::Body => false,
+                };
+                let options = self.display_options(in_header);
                 match &request.raster {
                     None => {
                         let draws = page_display(&self.session.doc, page, &options);
@@ -521,9 +531,12 @@ impl DocsDocument {
                         })))
                     }
                     Some(r) => {
+                        // The reading view's paper: sepia, or the page drawn dark for inverse.
+                        let reading = self.session.view.read_mode.then(|| editor::read_page_color(&self.session));
                         let render = wordcraft_render::RenderOptions {
                             display: options,
-                            dark: self.session.view.dark_mode,
+                            dark: self.session.view.dark_mode || reading.as_deref() == Some("inverse"),
+                            read_paper: (reading.as_deref() == Some("sepia")).then_some(wordcraft_render::SEPIA_PAPER),
                             ..wordcraft_render::RenderOptions::default()
                         };
                         let image = wordcraft_render::render_area(
@@ -559,14 +572,35 @@ impl DocsDocument {
                             Some(s) => {
                                 serde_json::from_value::<StoryRef>(s.clone()).map_err(|e| Error::invalid(format!("`story`: {e}")))?
                             }
-                            None => StoryRef::Body,
+                            // No story given: the header or footer being edited, over its own band of the
+                            // page; else the text box under the point; else the body.
+                            None => {
+                                let edited = match self.session.sel.focus.story {
+                                    StoryRef::Part(id) => layout.pages.get(*page).and_then(|p| {
+                                        let header = p.header_story == Some(id) && *y < p.body.y;
+                                        let footer = p.footer_story == Some(id) && *y > p.body.y + p.body.h;
+                                        (header || footer).then_some(StoryRef::Part(id))
+                                    }),
+                                    StoryRef::Body => None,
+                                };
+                                edited
+                                    .or_else(|| layout.story_at(*page, *x, *y).filter(|s| matches!(s, StoryRef::Part(_))))
+                                    .unwrap_or(StoryRef::Body)
+                            }
                         };
                         let pos = layout.hit(*page, *x, *y, story);
-                        // D2 (review I-9): the picture or shape under the point, so a tap selects it (its U+FFFC).
-                        let object = layout.object_at(*page, *x, *y, 0.0).filter(|o| o.text_box.is_none()).and_then(|o| {
+                        // D2 (review I-9): the picture, chart, diagram or shape under the point, so a tap
+                        // selects it (its U+FFFC).
+                        let object = layout.object_at_in(*page, *x, *y, 0.0, story).filter(|o| o.text_box.is_none()).and_then(|o| {
                             let at = wordcraft_doc::Pos { story: o.story, path: o.path.clone(), off: o.off };
                             let (kind, alt) = match self.session.doc.para_at(&at)?.object_at(o.off)? {
                                 wordcraft_doc::InlineObject::Image { alt, .. } => ("picture", alt.clone()),
+                                wordcraft_doc::InlineObject::Graphic { graphic, alt, .. } if graphic.chart.is_some() => {
+                                    ("chart", alt.clone())
+                                }
+                                wordcraft_doc::InlineObject::Graphic { graphic, alt, .. } if graphic.smart_art.is_some() => {
+                                    ("diagram", alt.clone())
+                                }
                                 _ => ("shape", String::new()),
                             };
                             Some(json!({"pos": at, "kind": kind, "alt": alt, "page": o.page, "x": o.rect.x, "y": o.rect.y,
