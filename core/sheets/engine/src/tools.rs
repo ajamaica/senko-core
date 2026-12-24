@@ -30,7 +30,9 @@ fn reason(id: &str, message: &str) -> Option<&'static str> {
                 None
             }
         }
-        "data.solverSaveModel" => (message.starts_with("The range ") && message.contains(" already holds data (")).then_some(WOULD_OVERWRITE),
+        "data.solverSaveModel" => {
+            (message.starts_with("The range ") && message.contains(" already holds data (")).then_some(WOULD_OVERWRITE)
+        }
         "data.validationList" => message.ends_with(" has no list validation").then_some(NO_LIST),
         "formulas.selectPrecedents" => message.ends_with(": No precedent cells.").then_some(NO_CELLS),
         "formulas.selectDependents" => message.ends_with(": No dependent cells.").then_some(NO_CELLS),
@@ -61,7 +63,10 @@ mod tests {
             reason("range.move", "confirm: There's already data here. Do you want to replace it? (run again with `overwrite: true`)"),
             Some(WOULD_OVERWRITE)
         );
-        assert_eq!(reason("analysis.addTotal", "The cells next to the selection already hold data; clear them first."), Some(WOULD_OVERWRITE));
+        assert_eq!(
+            reason("analysis.addTotal", "The cells next to the selection already hold data; clear them first."),
+            Some(WOULD_OVERWRITE)
+        );
         assert_eq!(reason("analysis.addSparklines", "The selection holds no numbers."), Some(NO_NUMBERS));
         assert_eq!(reason("analysis.addTotal", "There is no data to analyse in the selection."), Some(NO_NUMBERS));
         assert_eq!(

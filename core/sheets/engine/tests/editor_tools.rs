@@ -92,7 +92,10 @@ fn a_list_validation_gives_its_entries_and_searches_them() {
     let mut wb = sales();
     run(&mut wb, "data.validation", json!({"range": "E1", "type": "list", "formula1": "Red,Green,Dark Red"}));
     run(&mut wb, "data.validation", json!({"range": "E2", "type": "list", "formula1": "=$A$2:$A$3"}));
-    assert_eq!(run(&mut wb, "data.validationList", json!({"cell": "E1"})), json!({"items": ["Red", "Green", "Dark Red"], "truncated": false}));
+    assert_eq!(
+        run(&mut wb, "data.validationList", json!({"cell": "E1"})),
+        json!({"items": ["Red", "Green", "Dark Red"], "truncated": false})
+    );
     assert_eq!(run(&mut wb, "data.validationList", json!({"cell": "E1", "search": "re"}))["items"], json!(["Red", "Dark Red"]));
     assert_eq!(run(&mut wb, "data.validationList", json!({"cell": "E2"}))["items"], json!(["Tea", "Milk"]));
     assert_eq!(refused(&mut wb, "data.validationList", json!({"cell": "E3"})), (ErrorCode::Engine, Some(tools::NO_LIST)));
@@ -114,10 +117,7 @@ fn outline_levels_hide_and_show_groups_and_the_layout_names_the_outline() {
     let layout = wb.layout(&Default::default()).expect("layout");
     assert_eq!(layout["rowHeights"], json!([]));
     assert_eq!(layout["colWidths"], json!([[1, 2, 48.0, true]]));
-    assert_eq!(
-        run(&mut wb, "data.outlineSettings", json!({"summaryBelow": false})),
-        json!({"summaryBelow": false, "summaryRight": true})
-    );
+    assert_eq!(run(&mut wb, "data.outlineSettings", json!({"summaryBelow": false})), json!({"summaryBelow": false, "summaryRight": true}));
     assert_eq!(wb.layout(&Default::default()).expect("layout")["outline"]["summaryBelow"], false);
     assert_eq!(refused(&mut wb, "data.showLevels", json!({})).0, ErrorCode::Engine);
 }
@@ -152,7 +152,8 @@ fn a_solver_model_is_saved_to_cells_reset_and_loaded_back() {
     run(&mut wb, "range.setValues", json!({"range": "A1", "values": [[1], [1]]}));
     run(&mut wb, "cell.set", json!({"cell": "A3", "input": "=3*A1+2*A2"}));
     run(&mut wb, "cell.set", json!({"cell": "A4", "input": "=A1+A2"}));
-    let model = json!({"objective": "A3", "goal": "max", "variables": "A1:A2", "constraints": ["A4 <= 10", "A1 <= 6"], "method": "simplex"});
+    let model =
+        json!({"objective": "A3", "goal": "max", "variables": "A1:A2", "constraints": ["A4 <= 10", "A1 <= 6"], "method": "simplex"});
     let solved = run(&mut wb, "data.solver", model);
     assert_eq!((solved["status"].clone(), solved["objective"].clone()), (json!("optimal"), json!(26.0)));
     assert_eq!(solved["values"], json!({"A1": 6.0, "A2": 4.0}));
@@ -163,7 +164,10 @@ fn a_solver_model_is_saved_to_cells_reset_and_loaded_back() {
     assert_eq!(run(&mut wb, "data.solver", json!({}))["model"], Value::Null, "the sheet's model is gone");
     let loaded = run(&mut wb, "data.solverLoadModel", json!({"from": "C1"}))["model"].clone();
     assert_eq!(loaded["constraints"], json!(["A4 <= 10", "A1 <= 6"]));
-    assert_eq!((loaded["objective"].clone(), loaded["variables"].clone(), loaded["method"].clone()), (json!("A3"), json!("A1:A2"), json!("simplex")));
+    assert_eq!(
+        (loaded["objective"].clone(), loaded["variables"].clone(), loaded["method"].clone()),
+        (json!("A3"), json!("A1:A2"), json!("simplex"))
+    );
     assert_eq!(run(&mut wb, "data.solver", json!({}))["model"], loaded);
     let report = run(&mut wb, "data.solverReport", json!({"reports": ["answer"]}));
     assert_eq!(report["sheets"], json!(["Answer Report 1"]));

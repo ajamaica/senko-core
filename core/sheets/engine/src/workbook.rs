@@ -379,7 +379,10 @@ impl SheetsWorkbook {
         let params = params::normalized(id, &params, before.wb.date_system).into_owned();
         names::check_command(&before.wb, id, &params)?;
         series::check(&before.wb, id, &params, before.selection.ranges.first().copied())?;
-        let result = self.execute(id, &params).map_err(|e| stored::classify(e, &params)).map_err(|e| tools::with_reason(id, pivots::with_reason(id, e)));
+        let result = self
+            .execute(id, &params)
+            .map_err(|e| stored::classify(e, &params))
+            .map_err(|e| tools::with_reason(id, pivots::with_reason(id, e)));
         let requests = self.session.take_ui_requests();
         // Checked whether the command succeeded or not, so a restore goes into this workbook.
         let documents = self.keep_one_document(before.uid, id);

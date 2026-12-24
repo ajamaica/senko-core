@@ -1437,12 +1437,8 @@ fn check_editing(cases: &[Value]) {
     );
     assert_eq!(refusals("edit/solver models"), [json!("would_overwrite"), Value::Null]);
     assert_eq!(refusals("edit/pivot tables: show details"), [json!("details_off"), json!("no_value_cell")]);
-    let outlines: Vec<Value> = case("edit/outlines")["expect"]["steps"]
-        .as_array()
-        .expect("steps")
-        .iter()
-        .filter_map(|s| s.get("outline").cloned())
-        .collect();
+    let outlines: Vec<Value> =
+        case("edit/outlines")["expect"]["steps"].as_array().expect("steps").iter().filter_map(|s| s.get("outline").cloned()).collect();
     assert_eq!(outlines.first(), Some(&Value::Null), "a sheet without groups has no outline");
     assert_eq!(outlines[1], json!({"rows": 2, "cols": 1, "summaryBelow": true, "summaryRight": true}));
     assert_eq!(outlines.last(), Some(&Value::Null), "every group was removed");
