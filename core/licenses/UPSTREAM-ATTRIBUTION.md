@@ -2,74 +2,66 @@
 
 ## GridCraft
 
-- Source: https://github.com/storytold/gridcraft at `fb3737aa0308114dc14afd1dc4960a939bc34eed`
-  (2026-10-11), with Senko's patch set applied (below). `deps/prepare_gridcraft_patched.sh`
+- Source: https://github.com/storytold/gridcraft at `fc9fd456b70041e7beced6d295085b83349c3ea3`
+  (v0.20.0, 2026-11-29), with Senko's patch set applied (below). `deps/prepare_gridcraft_patched.sh`
   checks the pin out and applies the patches; cargo builds the crates from that tree.
-- Modified: twenty-four patches in `src/shared/core/patches/gridcraft/`. The first seven make the reader
-  do less redundant work and keep the model, the values, the warnings and the saved bytes the same
-  (one difference at GridCraft's 1 GB package total: a part read once counts once); 0008 and 0009
-  change which formulas parse and how LET parameters read back, 0010 how a workbook's Normal
-  font and column widths read, 0011 publishes the `.xls` reader's stream for Senko's
-  pre-scan without changing what the reader does, and 0012 to 0024 fix editing, formula,
-  CSV and calculation behaviour (below). They carry
-  GridCraft's license (MIT OR Apache-2.0)
-  like the code they change, and the patched files keep their upstream form apart from the
-  patched lines (GridCraft's files have no per-file license headers).
-  - `0001-read-parts-once`: a drawing, chart, table, comments or threaded-comments part, or a
-    worksheet part, reached by several references is read and parsed once, and kept only until
-    its last use.
-  - `0002-share-pivot-caches`: a parsed pivot cache is shared by its PivotTables.
-  - `0003-share-conditional-format-ranges-and-dxfs`: conditional-format rules share their
-    ranges and dxf styles.
-  - `0004-share-hyperlink-records`: the cells of one hyperlink share one record.
-  - `0005-share-comment-author-names`: comments and replies share their authors' names.
-  - `0006-index-array-formula-ranges`: an array-range check indexed by row and column instead
-    of a scan per cell.
-  - `0007-csv-fields-without-empty-strings`: CSV records without a `String` per empty field.
-  - `0008-formula-length-limit-and-iterative-chains`: formulas are held to 8,192 characters as
-    shown, operator chains are evaluated in a loop, and formula trees are freed without recursion.
-  - `0009-xlsx-read-let-parameters-without-file-prefix`: the reader takes Excel's `_xlpm.` prefix
-    off LET and LAMBDA parameters in cell formulas, so a formula reads back as it was saved.
-  - `0010-xlsx-keep-the-normal-style-font`: the reader keeps the workbook's Normal style as the
-    default style, and column widths are read and written in its font's digits.
-  - `0011-xlsx-publish-the-xls-workbook-stream`: `xls_workbook_stream` returns the `.xls`
-    `Workbook` stream exactly as the reader reads it, so the open policy can bound the reader's
-    work first.
-  - `0012-engine-store-a-typed-validation-list-in-quotes`: a validation list typed as its
-    entries is stored quoted, so a saved file still holds a list.
-  - `0013-engine-rule-formulas-follow-structural-edits`: the formulas of conditional formats and
-    data validations adjust with inserted and deleted rows and columns and with sheet renames.
-  - `0014-calc-large-edits-skip-the-blocked-spill-search`: an edit of many cells searches for
-    blocked spills only on sheets that have one.
-  - `0015-formula-report-the-problem-in-the-formula-as-typed`: a formula error is about the text
-    as typed, and names tokens by their text.
-  - `0016-formula-read-a-range-with-its-sheet-on-both-corners`: `Data!A1:Data!B2` parses as a
-    range.
-  - `0017-core-dotted-numbers-are-dates-only-with-a-full-year`: `1.2.3` stays text.
-  - `0018-csv-write-dates-and-formatted-numbers-as-they-read`: CSV and TSV keep dates, times,
-    currency and percentages as text that reads back as the same number.
-  - `0019-engine-a-refused-name-says-which-rule-it-broke`: a defined name or table name that is
-    refused says which rule it broke.
-  - `0020-engine-comments-notes-and-links-travel-in-a-sort`: comments, notes and hyperlinks move
-    with their cells when a range is sorted.
-  - `0021-engine-rules-and-charts-follow-cut-and-paste`: chart series, sparklines and the
-    formulas of conditional formats and validations follow cells moved by a cut and paste.
-  - `0022-engine-cell-get-gives-text-its-apostrophe`: `cell.get`'s `input` has a leading
-    apostrophe on text that would otherwise be read back as a number, a date or a formula.
-  - `0023-engine-refuse-pasted-text-past-the-sheet-edge`: a text paste that does not fit on the
-    sheet is refused instead of cut off.
-  - `0024-calc-keep-the-array-of-a-block-read-again`: one recalculation copies a block that
-    several formulas read as an array at most twice.
+- Modified: eighteen patches in `src/shared/core/patches/gridcraft/`. 0001 to 0004 add items
+  Senko calls and change nothing a file reads as (`api-only.txt` lists them); 0005 to 0011 fix
+  editing, formula and calculation behaviour; 0012 to 0016 change how the reader measures column
+  widths and bound the memory a hostile workbook can make it copy (0018 too); 0017 carries an upstream
+  fix made after the pin. `patches/gridcraft/UPSTREAM.md` has the reason and the test for each, and
+  what became of the patches the earlier pin carried. They carry GridCraft's license
+  (MIT OR Apache-2.0) like the code they change, and the patched files keep their upstream form
+  apart from the patched lines (GridCraft's files have no per-file license headers).
+  - `0001`: `xls_workbook_stream` returns the `.xls` `Workbook` stream exactly as the reader
+    reads it, so the open policy can bound the reader's work first.
+  - `0002`: an optional `read-stats` feature counts part reads, for Senko's tests only.
+  - `0003`: the reader's built-in number format table is public (`builtin_format`).
+  - `0004`: `io::open_bytes_as_stored` opens a file with the row heights it stores, without
+    fitting rows to their text.
+  - `0005`: dotted numbers are a date only with a four-digit year, so `1.2.3` stays text.
+  - `0006`: a formula's parse error names a token by its text.
+  - `0007`: a defined name or table name that is refused says which rule it broke.
+  - `0008`: `cell.get`'s `input` has a leading apostrophe on text that would otherwise be read
+    back as a number, a date or a formula.
+  - `0009`: a text paste that does not fit on the sheet is refused instead of cut off.
+  - `0010`: formulas are held to 8,192 characters as shown (`display_chars`), and unions are
+    evaluated in a loop.
+  - `0011`: one recalculation copies a block that several formulas read as an array at most
+    twice.
+  - `0012`: column widths are read and written in the digits of the workbook's Normal font.
+  - `0013`: a parsed pivot cache is shared by its PivotTables.
+  - `0014`: the copies of conditional-format ranges are capped for the whole workbook.
+  - `0015`: the copies of a hyperlink over a range are charged to one budget for the workbook.
+  - `0016`: comment author and person names are cut to 255 characters.
+  - `0017`: a chart made by a command takes Excel's default style 2 instead of the greyscale
+    style 1 (upstream commit `07275e86`, after the pin).
+  - `0018`: a table part a sheet names many times is read once, and table columns are held to
+    one budget for the workbook.
 - Crates linked: gridcraft-core, gridcraft-numfmt, gridcraft-formula, gridcraft-functions,
   gridcraft-model, gridcraft-calc, gridcraft-xlsx, gridcraft-chart, gridcraft-engine, and
-  gridcraft-pdf through the engine. Not used: gridcraft-ui-egui, gridcraft-mcp and the apps.
+  gridcraft-pdf and gridcraft-math through the engine. Not used: gridcraft-ui-egui,
+  gridcraft-mcp and the apps.
+- craft-libs: at this pin GridCraft reads and writes files through the craft-* crates of
+  https://github.com/storytold/craft-libs at `8fa4db64a9bb943520259ea95331a303ba788f21`
+  (MIT OR Apache-2.0, unmodified; the same project family). `DEPENDENCIES.md` lists each one.
+  Senko's patches cannot reach that code, so its limits are GridCraft's own and Senko's open
+  policy, which runs before it.
+- Equations: gridcraft-math lays equations out with the RaTeX crates (MIT). Their published
+  archives have no license text, so the repository's is committed under `licenses/native/`;
+  ratex-font holds glyph metrics that follow KaTeX's (MIT, text attached), and no font file.
+- Data: GridCraft's regional formats (`crates/core/src/region.rs`) follow Unicode CLDR under
+  the Unicode License v3, and its PDF writer holds advance widths from Adobe's Core 14 font
+  metrics; both are numbers typed into the source. The Unicode license is in `NOTICE-GridCraft` and
+  Adobe's terms are in `ATTRIBUTION-GridCraft.md`; both files ship.
 - License: MIT OR Apache-2.0, at the licensee's option. Senko (GPL-3.0) takes it under MIT and
   ships both texts (`LICENSE-MIT`, `LICENSE-APACHE`) and GridCraft's `NOTICE`
   (`NOTICE-GridCraft`).
 - Brand: the ArtCraft name, wordmark and logos in upstream `docs/brand/` are trademarks of the
   ArtCraft Team, are not covered by the license, and are not used in Senko. No bundled
-  upstream assets are used; craft-fonts is never embedded (`CRAFT_FONTS_DIR` is unset by
-  `scripts/env.sh`, and `senko-core` refuses to compile with it set).
+  upstream assets are used: the fonts GridCraft's `NOTICE` lists belong to its desktop UI
+  (egui), which Senko does not build, and craft-fonts is never embedded (`CRAFT_FONTS_DIR` is
+  unset by `scripts/env.sh`, and `senko-core` refuses to compile with it set).
 
 ## FilmCraft
 
