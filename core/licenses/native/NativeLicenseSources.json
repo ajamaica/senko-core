@@ -4,6 +4,11 @@
     "sha256": "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae",
     "source": "https://raw.githubusercontent.com/dropbox/rust-alloc-no-stdlib/ae42d22078b98549e987d2f03d12df7b984fde47/LICENSE"
   },
+  "alloc-stdlib 0.3.0": {
+    "file": "LICENSE-native-c0c56f26d9c0.txt",
+    "sha256": "c0c56f26d9c051cac4d200c34c84e7ae9aaa853e01a982a1df08b09931e518ae",
+    "source": "https://raw.githubusercontent.com/dropbox/rust-alloc-no-stdlib/0a81fd6928ea3b33c8cd484aa4575d50ffb98012/LICENSE"
+  },
   "block2 0.6.2": {
     "also": [
       {
@@ -98,6 +103,13 @@
     "source": "https://raw.githubusercontent.com/vstroebel/jpeg-encoder/d85bc4c329b1d9060e1c87ac8fff79a48cc4c734/src/fdct.rs",
     "supplement": true
   },
+  "jpeg-encoder 0.7.1": {
+    "file": "LICENSE-native-e3f0fc38274c.txt",
+    "note": "Its forward DCT is ported from libjpeg-turbo and mozjpeg under the IJG terms (from the header of src/fdct.rs, attached here): this software is based in part on the work of the Independent JPEG Group.",
+    "sha256": "e3f0fc38274c240548ac4604d5dca4107a4f0fe7cd6d617e3ce458dc061beafa",
+    "source": "https://raw.githubusercontent.com/vstroebel/jpeg-encoder/baf40191ae25a32e56a884fa6e001c4fe938d451/src/fdct.rs",
+    "supplement": true
+  },
   "khronos_api 3.1.0": {
     "file": "LICENSE-native-cfc7749b96f6.txt",
     "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
@@ -119,7 +131,8 @@
     "file": "LICENSE-krilla-0.8.2-MIT.txt",
     "sha256": "9d1eb142840c7acfd5511b4dd298cece3f0053f5809228906445cd8a3365592f",
     "source": "https://raw.githubusercontent.com/LaurenzV/krilla/3ffdf0588cf98050aad6edba51ca70162e1fb5b5/LICENSE_MIT",
-    "note": "krilla's published crate leaves out its license texts; these are its repository's at the crate's commit 3ffdf058, with its NOTICE, which lists code adapted from resvg (MPL-2.0), typst, svg2pdf and vello (Apache-2.0)."
+    "note": "Built from craft-libs' patched copy of krilla 0.8.2 (vendor/krilla), which like the published crate has no license texts beside it; these are krilla's repository's at the crate's commit 3ffdf058, with its NOTICE, which lists code adapted from resvg (MPL-2.0), typst, svg2pdf and vello (Apache-2.0).",
+    "supplement": true
   },
   "lapce-xi-rope 0.3.2": {
     "file": "LICENSE-native-cfc7749b96f6.txt",
@@ -537,6 +550,11 @@
     "file": "LICENSE-native-c16f8dcf1a36.txt",
     "sha256": "c16f8dcf1a368b83be78d826ea23de4079fe1b4469a0ab9ee20563f37ff3d44b",
     "source": "https://raw.githubusercontent.com/microsoft/windows-rs/d468916ac27a36fb8a12bafc1bf5c0ec2fe92238/license-apache-2.0"
+  },
+  "wuff 0.2.10": {
+    "file": "LICENSE-native-4b373ba4395e.txt",
+    "sha256": "4b373ba4395e35d44ba1f41202c179b57ca3c5ba5e4a1aaafa1547aede7e1eb7",
+    "source": "https://raw.githubusercontent.com/nicoburns/wuff/0bb77cb3448100b8f560abf796014c8b85d75e23/LICENSE"
   },
   "zune-core 0.4.12": {
     "file": "LICENSE-native-7fa429541e55.txt",
