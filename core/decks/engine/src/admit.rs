@@ -14,6 +14,7 @@ impl Deck {
         choices(id, &mut params)?;
         self.name_targets(id, &mut params)?;
         colors(id, &params)?;
+        self.in_range(id, &params)?;
         Ok(params)
     }
 
@@ -61,6 +62,102 @@ impl Deck {
         Ok(())
     }
 
+    /// The engine clamps an index that is past the end, or skips the edit and reports success. Either way the caller
+    /// is told its edit landed when it did not, or it landed on another slide, row or column.
+    fn in_range(&self, id: &str, params: &Value) -> Result<()> {
+        let state = self.session.doc().map_err(|e| e.to_string())?;
+        let doc = &state.doc;
+        let count = |key: &str| params.get(key).and_then(Value::as_u64).and_then(|n| usize::try_from(n).ok());
+        let slide = |index: usize| match doc.slides.len() {
+            _ if index < doc.slides.len() => Ok(()),
+            0 => Err("This presentation has no slides yet.".to_owned()),
+            slides => Err(format!("There is no slide {index}. The slides are numbered 0 to {}.", slides - 1)),
+        };
+        if id.starts_with("slide.") || id.starts_with("transition.") || id == "animation.clear" || id == "design.background" {
+            count("index").map_or(Ok(()), slide)?;
+        }
+        if id == "slide.move" {
+            count("to").map_or(Ok(()), slide)?;
+        }
+        let listed = if id == "show.customShow" { params.get("slides") } else { params.get("indices").filter(|_| id == "slide.selectSlides") };
+        for index in listed.and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_u64) {
+            slide(index as usize)?;
+        }
+        if id == "show.customShow"
+            && params["delete"] == true
+            && let Some(name) = params["name"].as_str()
+            && !doc.custom_shows.iter().any(|show| show.name == name)
+        {
+            return Err(format!("There is no custom show named `{name}`."));
+        }
+        if id == "view.slideMaster" {
+            let master = count("master");
+            let layouts = match master {
+                Some(index) => doc.masters.get(index).ok_or_else(|| format!("There is no slide master {index}."))?.layouts.len(),
+                None => usize::MAX,
+            };
+            if let Some(layout) = count("layout").filter(|layout| *layout >= layouts) {
+                return Err(format!("That slide master has no layout {layout}. Its layouts are numbered 0 to {}.", layouts.saturating_sub(1)));
+            }
+        }
+        if id == "design.background" && count("style").is_some_and(|style| !(1..=12).contains(&style)) {
+            return Err("`style` is one of the theme's backgrounds, 1 to 12.".into());
+        }
+        if id == "shape.quickStyle" && count("index").is_some_and(|index| index > 41) {
+            return Err("`index` is one of the theme's quick styles, 0 to 41.".into());
+        }
+        if id == "insert.table" && (count("rows") == Some(0) || count("cols") == Some(0)) {
+            return Err("A table needs at least one row and one column.".into());
+        }
+        // What the command will act on: the objects it names, else the selection.
+        let named = |key: &str| params.get(key).and_then(Value::as_u64).and_then(|n| u32::try_from(n).ok()).map(model::ShapeId);
+        let mut targets: Vec<model::ShapeId> = params.get("ids").and_then(Value::as_array).into_iter().flatten().filter_map(Value::as_u64).map(|n| model::ShapeId(n as u32)).collect();
+        if targets.is_empty() {
+            targets = named("id").map_or_else(|| state.selection.shapes.clone(), |one| vec![one]);
+        }
+        let targets: Vec<&model::Shape> = targets.into_iter().filter_map(|target| state.shape(target)).collect();
+        if id == "shape.adjust"
+            && let Some(index) = count("index")
+        {
+            for shape in &targets {
+                let handles = match &shape.geom {
+                    model::Geom::Preset { name, .. } => deckcraft_engine::geom::preset::info(name).map_or(0, |info| info.defaults.len()),
+                    _ => 0,
+                };
+                if index >= handles {
+                    return Err(match handles {
+                        0 => format!("Object {} has no shape adjustments.", shape.id.0),
+                        _ => format!("Object {} has no adjustment {index}. Its adjustments are numbered 0 to {}.", shape.id.0, handles - 1),
+                    });
+                }
+            }
+        }
+        // A table edit names the table, or it is the one being edited.
+        let table = named("id")
+            .or_else(|| state.selection.text.as_ref().filter(|text| text.cell.is_some()).map(|text| text.shape))
+            .or(state.selection.cells.map(|cells| cells.0))
+            .or(state.selection.shapes.first().copied())
+            .and_then(|table| state.shape(table))
+            .and_then(|shape| if let model::ShapeKind::Table(table) = &shape.kind { Some(table) } else { None });
+        if let Some(table) = table.filter(|_| id.starts_with("table.") || id.starts_with("text."))
+        {
+            let (rows, cols) = (table.rows.len(), table.cols.len());
+            let size = format!("The table has {rows} rows and {cols} columns, both counted from 0");
+            if let Some(row) = count("row").filter(|row| *row >= rows) {
+                return Err(format!("{size}; there is no row {row}."));
+            }
+            if let Some(col) = count("col").filter(|col| *col >= cols) {
+                return Err(format!("{size}; there is no column {col}."));
+            }
+            let pair = |cell: &Value| Some((cell.get(0)?.as_u64()? as usize, cell.get(1)?.as_u64()? as usize));
+            let single = ["cell", "from", "to"].iter().filter_map(|key| params.get(*key)).filter(|cell| cell.is_array());
+            let many = params.get("cells").and_then(Value::as_array).into_iter().flatten();
+            if let Some((row, col)) = single.chain(many).filter_map(pair).find(|(row, col)| *row >= rows || *col >= cols) {
+                return Err(format!("{size}; there is no cell [{row}, {col}]."));
+            }
+        }
+        Ok(())
+    }
 }
 
 /// Parameters the engine reads as whole numbers. It drops a negative or fractional one, and a number written as text,

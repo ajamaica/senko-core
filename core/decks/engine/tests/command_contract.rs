@@ -305,3 +305,50 @@ fn a_color_the_engine_cannot_read_is_refused() {
     }
     run(&mut deck, "design.colors", json!({"colors":{"accent1":"#C26742"}}));
 }
+
+#[test]
+fn an_index_past_the_end_is_refused() {
+    let (mut deck, first, second) = two_boxes();
+    let table = run(&mut deck, "insert.table", json!({"rows":2,"cols":3}))["id"].clone();
+    let group = run(&mut deck, "arrange.group", json!({"ids":[first, second]}));
+    let _ = group;
+    for (id, params, error) in [
+        ("slide.duplicate", json!({"index":9}), "There is no slide 9. The slides are numbered 0 to 1."),
+        ("slide.hide", json!({"index":2,"hidden":true}), "There is no slide 2. The slides are numbered 0 to 1."),
+        ("slide.notes", json!({"index":9,"text":"n"}), "There is no slide 9. The slides are numbered 0 to 1."),
+        ("slide.move", json!({"from":0,"to":9}), "There is no slide 9. The slides are numbered 0 to 1."),
+        ("transition.set", json!({"kind":"fade","index":9}), "There is no slide 9. The slides are numbered 0 to 1."),
+        ("design.background", json!({"color":"#FF0000","index":9}), "There is no slide 9. The slides are numbered 0 to 1."),
+        ("show.customShow", json!({"name":"Short","slides":[0, 9]}), "There is no slide 9. The slides are numbered 0 to 1."),
+        ("show.customShow", json!({"name":"Missing","delete":true}), "There is no custom show named `Missing`."),
+        ("view.slideMaster", json!({"master":7}), "There is no slide master 7."),
+        ("view.slideMaster", json!({"master":0,"layout":99}), "That slide master has no layout 99. Its layouts are numbered 0 to 10."),
+        ("design.background", json!({"style":0}), "`style` is one of the theme's backgrounds, 1 to 12."),
+        ("design.background", json!({"style":13}), "`style` is one of the theme's backgrounds, 1 to 12."),
+        ("shape.quickStyle", json!({"id":table,"index":42}), "`index` is one of the theme's quick styles, 0 to 41."),
+        ("insert.table", json!({"rows":0,"cols":3}), "A table needs at least one row and one column."),
+        ("table.insertRowBelow", json!({"id":table,"row":2}), "The table has 2 rows and 3 columns, both counted from 0; there is no row 2."),
+        ("table.deleteColumn", json!({"id":table,"col":3}), "The table has 2 rows and 3 columns, both counted from 0; there is no column 3."),
+        ("table.columnWidth", json!({"id":table,"col":5,"width":80}), "The table has 2 rows and 3 columns, both counted from 0; there is no column 5."),
+        ("table.rowHeight", json!({"id":table,"row":5,"height":80}), "The table has 2 rows and 3 columns, both counted from 0; there is no row 5."),
+        ("table.cellFill", json!({"id":table,"color":"#FF0000","cells":[[0, 0], [2, 0]]}), "The table has 2 rows and 3 columns, both counted from 0; there is no cell [2, 0]."),
+        ("table.merge", json!({"id":table,"from":[0, 0],"to":[1, 3]}), "The table has 2 rows and 3 columns, both counted from 0; there is no cell [1, 3]."),
+        ("text.set", json!({"id":table,"cell":[2, 2],"text":"x"}), "The table has 2 rows and 3 columns, both counted from 0; there is no cell [2, 2]."),
+    ] {
+        assert_eq!(refused(&mut deck, id, params.clone()), error, "{id} {params}");
+    }
+    run(&mut deck, "table.insertRowBelow", json!({"id":table,"row":1}));
+    run(&mut deck, "text.set", json!({"id":table,"cell":[2, 2],"text":"new row"}));
+}
+
+#[test]
+fn a_shape_adjustment_must_exist_on_the_shape() {
+    let mut deck = Deck::create(&json!({})).unwrap();
+    let rounded = run(&mut deck, "shape.insert", json!({"preset":"roundRect","rect":[10, 10, 200, 100]}))["id"].clone();
+    let plain = run(&mut deck, "shape.insert", json!({"preset":"rect","rect":[10, 200, 200, 100]}))["id"].clone();
+    run(&mut deck, "shape.adjust", json!({"id":rounded,"index":0,"value":30000}));
+    let error = refused(&mut deck, "shape.adjust", json!({"id":rounded,"index":99,"value":30000}));
+    assert_eq!(error, format!("Object {rounded} has no adjustment 99. Its adjustments are numbered 0 to 0."));
+    let error = refused(&mut deck, "shape.adjust", json!({"id":plain,"index":0,"value":30000}));
+    assert_eq!(error, format!("Object {plain} has no shape adjustments."));
+}
