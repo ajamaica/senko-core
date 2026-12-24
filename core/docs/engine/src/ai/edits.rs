@@ -730,7 +730,7 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
             || entries.get(i + 1).is_some_and(|next| next.original.is_none())
             || before_deleted.contains(&entries[i].uid);
         let Some(p) = entries[i].block.as_para().filter(|p| moved && markdown::code_line(p).is_some()) else { continue };
-        let last = !entries.get(i + 1).and_then(|next| next.block.as_para()).is_some_and(|next| markdown::code_line(next).is_some());
+        let last = entries.get(i + 1).and_then(|next| next.block.as_para()).is_none_or(|next| markdown::code_line(next).is_none());
         let space = if last { import::CODE_SPACE_AFTER } else { 0.0 };
         if p.props.space_after.is_some_and(|now| now != space && (now == 0.0 || now == import::CODE_SPACE_AFTER)) {
             if let Block::Para(p) = Arc::make_mut(&mut entries[i].block) {
