@@ -39,7 +39,7 @@ fn is_param(name: &str) -> bool {
 }
 
 /// The length `policy::open` measures for this formula once GridCraft's writer has saved it: the
-/// characters it shows (Senko patch 0008, `display_chars`), where a `_xlpm.` typed in front of a
+/// characters it shows (Senko patch 0010, `display_chars`), where a `_xlpm.` typed in front of a
 /// name counts as shown. The writer puts its own `_xlpm.` in front of every LET and LAMBDA
 /// parameter, so a typed one is saved as `_xlpm._xlpm.x`, and only the writer's is left out of
 /// the count. Counted in full outside a LET or LAMBDA too (where the writer adds nothing and
@@ -240,14 +240,19 @@ pub fn check(before: &Workbook, after: &Workbook) -> Result<()> {
 /// which is a `limit`, not an engine failure. It is relabelled only when that length check is
 /// what failed: the parser's message says so, or the command reports only "There's a problem
 /// with this formula." (`formulas.defineName`) and a formula it was sent fails the parser's
-/// length check. Any other error (a bad cell address, say) is reported as it is.
+/// length check. GridCraft's Replace refuses text grown past the cell limit in the same way, and
+/// that is a `limit` too. Any other error (a bad cell address, say) is reported as it is.
 pub fn classify(error: Error, params: &Json) -> Error {
     if error.code != ErrorCode::Engine {
         return error;
     }
-    let length = format!("formula is longer than {} characters", gridcraft_formula::MAX_FORMULA_CHARS);
+    let length = format!("formula is longer than {} characters", gridcraft_formula::MAX_FORMULA_LEN);
     if error.message.contains(&length) || (error.message == GENERIC && sends_long_formula(params, &length, 0)) {
         return formula_too_long();
+    }
+    // `edit.replace` refuses a replacement that grows a cell's text past the cell limit.
+    if error.message.starts_with("The replacement makes the text of ") && error.message.ends_with(" too long.") {
+        return text_too_long();
     }
     error
 }

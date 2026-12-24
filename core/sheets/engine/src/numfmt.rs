@@ -537,7 +537,7 @@ mod code_tests {
     #[test]
     fn every_built_in_code_passes() {
         for id in 0..=49 {
-            if let Some(code) = gridcraft_numfmt::builtin_format(id) {
+            if let Some(code) = gridcraft_xlsx::builtin_format(id) {
                 assert_eq!(check_code(code), Ok(()), "{id}: {code}");
             }
         }

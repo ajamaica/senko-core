@@ -120,7 +120,7 @@ const RULES: &[Rule] = &[
     rule("date_filters", "date filters in AutoFilters are not supported", Dropped, "Date filters"),
     rule(
         "conditional_format_extensions",
-        "some Excel 2010 conditional format extensions were skipped",
+        "Excel 2010 conditional format extension \"{}\" was skipped",
         Dropped,
         "Some conditional formatting",
     ),
@@ -130,18 +130,23 @@ const RULES: &[Rule] = &[
     rule("chart_unsupported", "chart {part} has no supported plot and was skipped", Dropped, "Unsupported charts"),
     rule(
         "chartex_skipped",
-        "a histogram, waterfall, treemap… chart without its chart part was skipped",
+        "a histogram, waterfall, treemap… chart without its chart part was skipped ({part}, object {})",
         Dropped,
         "Histogram, waterfall and treemap charts",
     ),
-    rule("embedded_object_skipped", "an embedded object (SmartArt, OLE…) was skipped", Dropped, "SmartArt and embedded objects"),
-    rule("grouped_shapes", "grouped shapes are not supported and were skipped", Dropped, "Grouped shapes"),
+    rule(
+        "embedded_object_skipped",
+        "an embedded object (SmartArt, OLE…) was skipped ({part}, object {})",
+        Dropped,
+        "SmartArt and embedded objects",
+    ),
+    rule("grouped_shapes", "grouped shapes are not supported and were skipped ({part}, object {})", Dropped, "Grouped shapes"),
     // PivotTables (xlsx/src/pivot.rs).
     rule("pivot_cache_invalid", "{part} is not a pivot cache definition; its PivotTable was kept as plain cells", Changed, PIVOT_CELLS),
-    rule("pivot_source_type", "PivotTables with a {} data source are not supported; kept as plain cells", Changed, PIVOT_CELLS),
+    rule("pivot_source_type", "PivotTables with a data source of type \"{}\" are not supported; kept as plain cells", Changed, PIVOT_CELLS),
     rule(
         "pivot_external_source",
-        "a PivotTable's source is in another workbook; its source reference may not resolve",
+        "PivotTable \"{}\" on sheet \"{part}\" gets its data from {}: it is kept for saving as it is, but can't be edited or refreshed here",
         Kept,
         "PivotTables based on other workbooks",
     ),
@@ -165,6 +170,14 @@ const RULES: &[Rule] = &[
     rule("pivot_show_values_as", "PivotTable show-values-as {} is not supported", Dropped, "PivotTable “Show Values As” settings"),
     // Content GridCraft keeps unmodelled (xlsx/src/passthrough.rs). Sheet patterns first: the
     // package-root `{} was dropped: {}` would match them too.
+    // The Data Model first: `{} was dropped: {}` below would match its second message too.
+    rule(
+        "data_model_kept",
+        "the workbook's Data Model is kept for saving as it is; it can't be viewed, edited or refreshed here",
+        Kept,
+        "The data model",
+    ),
+    rule("data_model_dropped", "the workbook's Data Model was dropped: {}", Dropped, "The data model"),
     rule(
         "strict_content",
         "unmodelled content of a Strict Open XML workbook (custom XML, links, controls…) is not kept on save",
@@ -238,16 +251,16 @@ const RULES: &[Rule] = &[
         CELL_PICTURES,
     ),
     // XLSB and ODS imports (xlsx/src/xlsb.rs, ods.rs).
-    rule("xlsb_import", "XLSB data-only import: {}", Dropped, "Formulas, formatting, charts and pictures (read as values only)"),
-    rule("xlsb_module_sheets", "XLSB module sheets were skipped.", Dropped, "Macro sheets"),
+    rule("xlsb_import", "XLSB import: {}", Dropped, "Formulas, formatting, charts and pictures (read as values only)"),
+    rule("xlsb_module_sheets", "XLSB module sheets were skipped", Dropped, "Macro sheets"),
     rule("xlsb_other_sheets", "XLSB non-worksheet sheets were skipped.", Dropped, "Chart sheets and other non-worksheet sheets"),
     rule(
         "xlsb_future_records",
-        "Unsupported XLSB future-record and alternate-content blocks were skipped.",
+        "unsupported XLSB future-record and alternate-content blocks were skipped",
         Dropped,
         "Content from newer versions of Excel",
     ),
-    rule("xlsb_invalid_merges", "Invalid XLSB merged ranges were skipped.", Dropped, "Invalid merged cells"),
+    rule("xlsb_invalid_merges", "invalid XLSB merged ranges were skipped", Dropped, "Invalid merged cells"),
     rule("ods_import", "ODS data-only import: {}", Dropped, "Formulas, formatting, charts and pictures (read as values only)"),
     rule(
         "ods_sheet_names",
@@ -288,9 +301,14 @@ const RULES: &[Rule] = &[
         "What-if data tables (kept as values)",
     ),
     rule("xls_comments", "Cell comments in .xls files are not imported yet.", Dropped, "Notes"),
-    rule("xls_drawings", "Pictures, charts and shapes in .xls files are not imported yet.", Dropped, "Pictures, charts and shapes"),
-    rule("xls_conditional_formats", "Conditional formatting in .xls files is not imported yet.", Dropped, "Conditional formatting"),
-    rule("xls_validation", "Data validation in .xls files is not imported yet.", Dropped, "Data validation"),
+    rule(
+        "xls_drawings",
+        "Some comments or drawing objects in .xls files could not be read and were skipped.",
+        Dropped,
+        "Pictures, charts and shapes",
+    ),
+    rule("xls_conditional_formats", "Some conditional formatting in .xls files was not imported.", Dropped, "Conditional formatting"),
+    rule("xls_validation", "Some data validation rules in .xls files could not be read and were skipped.", Dropped, "Data validation"),
     rule("xls_hyperlinks", "Hyperlinks in .xls files are not imported yet.", Dropped, "Links"),
     rule(
         "xls_pivots",
@@ -300,6 +318,268 @@ const RULES: &[Rule] = &[
     ),
     rule("xls_names", "Some defined names use {} and were skipped.", Dropped, "Some defined names"),
     rule("xls_macro_names", "Macro names were skipped.", Dropped, "Macro names"),
+    // Messages GridCraft v0.20.0 added. Each has a code of its own and the summary of the content
+    // it is about, which the hosts already translate.
+    // The workbook (xlsx/src/read.rs, python_part.rs, extlist.rs).
+    rule(
+        "phonetic_readings_dropped",
+        "shared strings: {} phonetic readings were dropped because another <si> with the same text already had one",
+        Dropped,
+        "Text that couldn't be read",
+    ),
+    rule(
+        "phonetic_runs_dropped",
+        "shared strings: {} phonetic runs were dropped (bad sb/eb or no reading)",
+        Dropped,
+        "Text that couldn't be read",
+    ),
+    rule(
+        "python_part_too_large",
+        "the Python part is too large ({}); Python cells kept only their values",
+        Changed,
+        "Some formulas (kept as values)",
+    ),
+    rule(
+        "python_part_damaged",
+        "the Python part is damaged ({}); Python cells kept only their values",
+        Changed,
+        "Some formulas (kept as values)",
+    ),
+    rule(
+        "python_part_root",
+        "the Python part has the root <{}>; Python cells kept only their values",
+        Changed,
+        "Some formulas (kept as values)",
+    ),
+    rule("python_scripts_damaged", "the Python part is damaged ({}); kept {} scripts", Dropped, "Parts of the file that couldn't be read"),
+    rule(
+        "python_scripts_limit",
+        "the Python part holds more than {} scripts; {} were not read",
+        Dropped,
+        "Parts of the file that couldn't be read",
+    ),
+    rule(
+        "extensions_dropped",
+        "{part}: {} Excel extension{} GridCraft does not model {} dropped ({})",
+        Dropped,
+        "Content from newer versions of Excel",
+    ),
+    // A sheet (xlsx/src/sheet_read.rs, sheet_read/rules.rs).
+    // The merge-cell limit first: the cell limit's pattern would match its message too.
+    rule("sheet_merge_limit", "sheet \"{part}\" is damaged: more than {} merge cells", Dropped, "Damaged rows"),
+    rule("sheet_cell_limit", "sheet \"{part}\" is damaged: more than {} cells", Dropped, "Damaged rows"),
+    rule("note_drawing_unreadable", "sheet \"{part}\": note drawing could not be read ({})", Dropped, "Notes"),
+    rule("hyperlink_too_long", "sheet \"{part}\": hyperlinks longer than {} characters were dropped", Dropped, "Links"),
+    rule("hyperlink_copies_limit", "sheet \"{part}\": hyperlink targets copied over ranges past {} bytes were dropped", Dropped, "Links"),
+    rule("hyperlink_cell_limit", "sheet \"{part}\": hyperlinks past the first {} cells were dropped", Dropped, "Links"),
+    rule(
+        "table_part_repeats",
+        "sheet \"{part}\": {} repeated table parts were read once",
+        Dropped,
+        "Parts of the file that couldn't be read",
+    ),
+    rule(
+        "table_columns_limit",
+        "sheet \"{part}\": tables past {} table columns in the workbook were dropped",
+        Dropped,
+        "Parts of the file that couldn't be read",
+    ),
+    rule("hyperlink_bytes_limit", "sheet \"{part}\": hyperlink targets past {} bytes were dropped", Dropped, "Links"),
+    rule(
+        "shared_formula_too_long",
+        "a shared formula is longer than {} characters; kept the cached values of the cells that share it",
+        Changed,
+        "Some formulas (kept as values)",
+    ),
+    rule(
+        "shared_formulas_limit",
+        "shared formulas expand to too much data; kept the cached values of the remaining cells that share them",
+        Changed,
+        "Some formulas (kept as values)",
+    ),
+    rule("conditional_format_limit", "conditional formats past {} kept ranges were dropped", Dropped, "Some conditional formatting"),
+    rule(
+        "conditional_format_extension_partial",
+        "Excel 2010 conditional format extension \"{}\" was partly skipped (only its solid fill is kept)",
+        Changed,
+        "Some conditional formatting",
+    ),
+    // Drawings (xlsx/src/drawing.rs).
+    rule(
+        "chart_part_missing",
+        "a chart without its chart part was skipped ({part}, object {})",
+        Dropped,
+        "References to missing parts of the file",
+    ),
+    rule(
+        "chart_missing",
+        "chart {} is missing from the package and was skipped ({part}, object {})",
+        Dropped,
+        "References to missing parts of the file",
+    ),
+    rule(
+        "chart_points_limit",
+        "cached chart points were dropped after the workbook's chart import budget was exceeded",
+        Dropped,
+        "Parts of the file that couldn't be read",
+    ),
+    // PivotTables (xlsx/src/pivot/read.rs).
+    rule(
+        "pivot_cache_missing",
+        "a PivotTable's cache {part} is missing or could not be read; kept as plain cells",
+        Changed,
+        "PivotTables (kept as plain cells)",
+    ),
+    rule(
+        "pivot_cache_too_large",
+        "a PivotTable's cache is too large to read ({}); kept as plain cells",
+        Changed,
+        "PivotTables (kept as plain cells)",
+    ),
+    rule(
+        "pivot_cache_unreadable",
+        "a PivotTable's cache could not be read ({}); kept as plain cells",
+        Changed,
+        "PivotTables (kept as plain cells)",
+    ),
+    rule(
+        "pivot_connection_missing",
+        "a PivotTable's data connection is not in the workbook; kept as plain cells",
+        Changed,
+        "PivotTables (kept as plain cells)",
+    ),
+    rule(
+        "pivot_external_unnamed",
+        "a PivotTable's source is in another workbook that its cache doesn't name; kept as plain cells",
+        Changed,
+        "PivotTables (kept as plain cells)",
+    ),
+    rule(
+        "pivot_cache_fields_limit",
+        "{part}: cache fields past {} were dropped; its PivotTables may be incomplete",
+        Dropped,
+        "PivotTables that couldn't be read",
+    ),
+    rule(
+        "pivot_custom_subtotals",
+        "PivotTable field \"{}\": custom subtotal functions are not supported; it shows the automatic subtotal",
+        Changed,
+        "PivotTable summaries (changed to Sum)",
+    ),
+    rule(
+        "pivot_sort_scope",
+        "PivotTable \"{}\": a sort by value of \"{}\" has a scope that is not supported; it sorts by the label",
+        Changed,
+        "PivotTable layout (values on rows)",
+    ),
+    rule(
+        "pivot_field_list_limit",
+        "PivotTable \"{}\": field lists past {} entries were dropped; the table is incomplete",
+        Dropped,
+        "PivotTables that couldn't be read",
+    ),
+    // Content GridCraft keeps unmodelled (xlsx/src/passthrough/read.rs).
+    rule(
+        "chart_sheet_skipped",
+        "chart sheet \"{part}\" was skipped and is not kept on save",
+        Dropped,
+        "Chart sheets and other non-worksheet sheets",
+    ),
+    rule(
+        "pivot_cache_unlisted",
+        "the cache {} of a PivotTable on {} is not in the workbook's list; the PivotTable was dropped",
+        Dropped,
+        "PivotTables",
+    ),
+    rule("pivot_cache_dropped", "the cache of a PivotTable on {} was dropped with its PivotTables: {}", Dropped, "PivotTables"),
+    rule(
+        "pivot_caches_without_connections",
+        "{} PivotTable cache(s) on a data connection or the Data Model were dropped with their PivotTables (kept as plain cells): the workbook's data connections were not kept",
+        Changed,
+        "PivotTables (kept as plain cells)",
+    ),
+    rule(
+        "pivot_caches_without_model",
+        "{} PivotTable cache(s) on the workbook's Data Model were dropped with their PivotTables (kept as plain cells): the Data Model was not kept",
+        Changed,
+        "PivotTables (kept as plain cells)",
+    ),
+    rule(
+        "pivots_not_kept",
+        "sheet \"{part}\": PivotTables on another workbook, a data connection or the Data Model are not kept on save in this file",
+        Dropped,
+        "PivotTables",
+    ),
+    rule(
+        "header_pictures_kept",
+        "sheet \"{part}\": pictures in the header and footer are not shown; they are kept for saving",
+        Kept,
+        "Form controls and embedded objects",
+    ),
+    // XLSB imports (xlsx/src/xlsb.rs, and craft-xlsx, whose warnings an XLSB import passes on).
+    // CSV imports (xlsx/src/csv.rs).
+    rule(
+        "xlsb_links_unresolved",
+        "XLSB: unresolved or non-workbook external links kept their cached values; their targets could not be preserved",
+        Dropped,
+        "Links to other workbooks",
+    ),
+    rule("xlsb_link_unreadable", "XLSB: an external link reference could not be read", Dropped, "Links to other workbooks"),
+    rule(
+        "xlsb_links_unmatched",
+        "XLSB: the external links could not be matched to their parts; formulas through them keep their saved results",
+        Dropped,
+        "Links to other workbooks",
+    ),
+    rule("xlsb_link_relationship_missing", "external link {}: the relationship is missing", Dropped, "Links to other workbooks"),
+    rule(
+        "xlsb_formulas_unresolved_links",
+        "XLSB: formulas referencing unresolved external links were replaced with their cached values",
+        Changed,
+        "Some formulas (kept as values)",
+    ),
+    rule(
+        "xlsb_sheet_links_unreadable",
+        "XLSB: the workbook's sheet links or names could not be read; formulas keep their saved results",
+        Changed,
+        "Some formulas (kept as values)",
+    ),
+    rule("xlsb_formulas_as_values", "XLSB: some formulas were kept as their saved results ({})", Changed, "Some formulas (kept as values)"),
+    rule("xlsb_names_left_out", "XLSB: some defined names were left out ({})", Dropped, "Some defined names"),
+    rule("xlsb_invalid_columns", "invalid XLSB column ranges were skipped", Dropped, "Parts of the file that couldn't be read"),
+    rule(
+        "csv_dates_ambiguous",
+        "column {}: every date is ambiguous, so it was read month first ({})",
+        Changed,
+        "Dates that couldn't be read",
+    ),
+    rule(
+        "csv_dates_mixed",
+        "column {}: it holds both day-first and month-first dates ({} and {}), so its dates stay text",
+        Changed,
+        "Dates that couldn't be read",
+    ),
+    // Excel 97-2003 (xlsx/src/xls.rs).
+    rule(
+        "xls_short_formatting",
+        "Some cell formatting records were shorter than expected; the formatting present was kept.",
+        Dropped,
+        "Fonts, fills, borders, charts and pictures",
+    ),
+    rule(
+        "xls_short_number_format",
+        "Some number formats were shorter than their declared length; the characters present were kept.",
+        Dropped,
+        "Fonts, fills, borders, charts and pictures",
+    ),
+    rule("xls_charts", "Charts in .xls files are not imported yet.", Dropped, "Pictures, charts and shapes"),
+    rule("xls_pictures_skipped", "Some pictures in .xls files were skipped.", Dropped, "Pictures, charts and shapes"),
+    rule(
+        "xls_validation_ignored",
+        "Some data validation records in .xls files were ignored, as Excel ignores them: {}",
+        Dropped,
+        "Data validation",
+    ),
 ];
 
 /// A warning no rule knows (a GridCraft upgrade added it): dropped, to be safe.

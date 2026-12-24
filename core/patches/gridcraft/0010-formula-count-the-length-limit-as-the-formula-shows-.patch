@@ -1,0 +1,337 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Sun, 11 Oct 2026 21:00:00 -0600
+Subject: [PATCH 10/18] formula: count the length limit as the formula shows;
+ unions evaluate in a loop
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+What: the parser's limit of 8,192 characters counts a formula as it is shown (`display_chars`,
+exported): the `_xlfn.`, `_xlws.` and `_xlpm.` prefixes files add don't count, and
+`_xlfn.ANCHORARRAY(x)` and `_xlfn.SINGLE(x)` count as `x#` and `@x`. Text over eight times the
+limit is refused before it is tokenized. The evaluator folds a chain of unions inside
+parentheses in a loop, as it already folds arithmetic chains.
+
+Why: the limit counted the text as a file holds it, and the writer adds those prefixes, so a
+formula typed at the limit with newer functions (`XLOOKUP`) was saved longer than the limit and
+read back unparsed, as `#NAME?`. A union of more than about 400 references (`SUM((A1,A2,…))`)
+nested one evaluator level per comma and gave `#NUM!`.
+
+Test: formula tests count the shown form (an 8,189-character formula of `XLOOKUP` calls parses
+with and without `_xlfn.`; `SORT`, `LET` parameters, `A1#` and `@` are counted as shown; `_xlfn.`
+inside a string counts) and refuse a 100,000-term formula by its length. Engine tests: a
+100,000-term formula through `cell.set`, `data.fromTextCsv` and a Replace, on a 512 KiB thread,
+is refused each time; the longest chain of each binary operator and a union of 2,728 references
+are set, evaluated, recalculated, filled down, shifted by a row insert, saved and read back with
+the same formula and value on a 16 MiB thread, then freed on a 512 KiB thread; the 8,189-character
+`XLOOKUP` formula saves with its prefixes and reads back parsed.
+
+Senko patch set over GridCraft fc9fd456. License: MIT OR Apache-2.0, as GridCraft.
+---
+ crates/calc/src/eval.rs      |  34 +++++++---
+ crates/engine/src/tests.rs   | 128 +++++++++++++++++++++++++++++++++++
+ crates/formula/src/lib.rs    |   2 +-
+ crates/formula/src/parser.rs |  48 ++++++++++++-
+ crates/formula/src/tests.rs  |  27 ++++++++
+ 5 files changed, 225 insertions(+), 14 deletions(-)
+
+diff --git a/crates/calc/src/eval.rs b/crates/calc/src/eval.rs
+index a70a2340..2d8ad6bf 100644
+--- a/crates/calc/src/eval.rs
++++ b/crates/calc/src/eval.rs
+@@ -700,19 +700,31 @@ impl<'h> Evaluator<'h> {
+                 Ev::R(vec![Area { sheet: first.sheet, range: r }])
+             }
+             BinOp::Union => {
+-                let (x, y) = (self.eval(a), self.eval(b));
+-                match (x, y) {
+-                    (Ev::R(mut xa), Ev::R(ya)) => {
+-                        // A union reused through LET doubles at each step: its areas count.
+-                        if !self.spend((xa.len() as u64).saturating_add(ya.len() as u64)) {
+-                            return err(CellError::Calc);
++                // A long union such as (A1,A2,…,A500) nests to the left, like an arithmetic
++                // chain: fold it in a loop instead of one level of recursion per comma.
++                let mut rest = vec![b];
++                let mut left = a;
++                while let Expr::Binary(BinOp::Union, l, r) = left {
++                    rest.push(r.as_ref());
++                    left = l.as_ref();
++                }
++                let mut acc = self.eval(left);
++                while let Some(r) = rest.pop() {
++                    let y = self.eval(r);
++                    acc = match (acc, y) {
++                        (Ev::R(mut xa), Ev::R(ya)) => {
++                            // A union reused through LET doubles at each step: its areas count.
++                            if !self.spend((xa.len() as u64).saturating_add(ya.len() as u64)) {
++                                return err(CellError::Calc);
++                            }
++                            xa.extend(ya);
++                            Ev::R(xa)
+                         }
+-                        xa.extend(ya);
+-                        Ev::R(xa)
+-                    }
+-                    (Ev::V(Value::Error(e)), _) | (_, Ev::V(Value::Error(e))) => err(e),
+-                    _ => err(CellError::Value),
++                        (Ev::V(Value::Error(e)), _) | (_, Ev::V(Value::Error(e))) => return err(e),
++                        _ => return err(CellError::Value),
++                    };
+                 }
++                acc
+             }
+             BinOp::Intersect => {
+                 let (x, y) = (self.eval(a), self.eval(b));
+diff --git a/crates/engine/src/tests.rs b/crates/engine/src/tests.rs
+index 4aa4b144..faaff8ef 100644
+--- a/crates/engine/src/tests.rs
++++ b/crates/engine/src/tests.rs
+@@ -8613,3 +8613,131 @@ fn pasted_text_that_does_not_fit_on_the_sheet_is_refused() {
+     assert_eq!(s.execute("edit.paste", json!({"at": "XFC1048575", "text": "a\tb\nc\td"})).unwrap(), json!({"rows": 2, "cols": 2}));
+     assert_eq!((v(&s, "XFC1048575"), v(&s, "XFD1048576")), (Value::text("a"), Value::text("d")));
+ }
++
++
++/// Runs `f` on a thread with a 512 KiB stack (the iOS default for secondary threads).
++fn on_small_stack<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> T {
++    std::thread::Builder::new().stack_size(512 << 10).spawn(f).unwrap().join().unwrap()
++}
++
++fn has_formula(s: &Session, a: &str) -> bool {
++    s.doc().unwrap().wb.active().unwrap().cell(CellRef::parse(a).unwrap()).is_some_and(|c| c.formula.is_some())
++}
++
++/// Runs `f` on a thread with the 16 MiB stack Senko gives every GridCraft call.
++fn on_worker_stack<T: Send + 'static>(f: impl FnOnce() -> T + Send + 'static) -> T {
++    std::thread::Builder::new().stack_size(16 << 20).spawn(f).unwrap().join().unwrap()
++}
++
++#[test]
++fn a_100000_term_formula_is_refused_on_a_small_stack_however_it_arrives() {
++    on_small_stack(|| {
++        let chain = format!("={}1", "1+".repeat(99_999));
++        // Typed or sent in a command.
++        let mut s = s();
++        assert!(s.execute("cell.set", json!({"cell": "A1", "input": chain})).is_err());
++        assert!(!has_formula(&s, "A1"));
++        // Imported from CSV text: the import fails, and no sheet holds a formula.
++        assert!(s.execute("data.fromTextCsv", json!({"text": format!("a,b\n1,{chain}\n")})).is_err());
++        assert!(s.doc().unwrap().wb.sheets.iter().all(|sh| sh.cells.iter().all(|(_, c)| c.formula.is_none())));
++        // Grown by Replace: 200 terms with each `1` replaced by 500 terms. The replacement is
++        // refused and the cell keeps its formula.
++        let short = format!("={}1", "1+".repeat(199));
++        s.execute("cell.set", json!({"cell": "A1", "input": short})).unwrap();
++        assert!(has_formula(&s, "A1"));
++        let with = format!("{}1", "1+".repeat(499));
++        assert!(s.execute("edit.replace", json!({"what": "1", "with": with})).is_err());
++        assert!(has_formula(&s, "A1"));
++        assert_eq!(v(&s, "A1"), Value::Number(200.0));
++    });
++}
++
++/// The deepest formulas the limits let through: a chain of binary operators is as deep as it is
++/// long, and printing, saving, reading and adjusting a formula recurse over it. (A chain of
++/// postfix `%` counts as nesting, which the parser holds to 256 levels.)
++fn longest_chains() -> Vec<(String, Value)> {
++    let fill = |unit: &str, last: &str| {
++        let n = (gridcraft_formula::MAX_FORMULA_LEN - last.len()) / unit.len();
++        format!("={}{last}", unit.repeat(n))
++    };
++    let a1 = fill("A1+", "A1");
++    let terms = (a1.len() - 1).div_ceil(3) as f64;
++    vec![
++        (a1, Value::Number(terms * 2.0)),
++        (fill("1+", "1"), Value::Number(4_096.0)),
++        (fill("1-", "1"), Value::Number(1.0 - 4_095.0)),
++        (fill("1*", "1"), Value::Number(1.0)),
++        (fill("1^", "1"), Value::Number(1.0)),
++        (fill("1&", "1"), Value::text("1".repeat(4_096))),
++        (fill("1=", "1"), Value::Bool(false)),
++        (format!("=1{}", "%".repeat(250)), Value::Number(0.0)),
++        (format!("=SUM(({}A1))", "A1,".repeat((gridcraft_formula::MAX_FORMULA_LEN - 9) / 3)), Value::Number(2.0 * 2_728.0)),
++    ]
++}
++
++#[test]
++fn the_longest_chains_evaluate_save_reopen_and_adjust_on_a_worker_stack() {
++    let cases = longest_chains();
++    on_worker_stack(move || {
++        for (formula, value) in cases {
++            assert!(formula.chars().count() <= gridcraft_formula::MAX_FORMULA_LEN + 1, "{}", formula.len());
++            let head = formula.chars().take(12).collect::<String>();
++            let mut s = s();
++            s.execute("cell.set", json!({"cell": "A1", "input": "2"})).unwrap();
++            s.execute("cell.set", json!({"cell": "B1", "input": formula})).unwrap_or_else(|e| panic!("{head}: {e}"));
++            assert!(has_formula(&s, "B1"), "{head}");
++            assert_eq!(v(&s, "B1"), value, "{head}");
++            // Recalculation after a change, then a fill and a row insert (references adjust).
++            s.execute("cell.set", json!({"cell": "A1", "input": "2"})).unwrap();
++            s.execute("edit.fillDown", json!({"range": "B1:B2"})).unwrap();
++            s.execute("home.insertRows", json!({"range": "A1"})).unwrap();
++            assert!(has_formula(&s, "B2") && has_formula(&s, "B3"), "{head}");
++            assert_eq!(v(&s, "B2"), value, "{head}");
++            // Saved and read back, with the same formula and value.
++            let wb = s.doc().unwrap().wb.clone();
++            let bytes = crate::io::save_bytes(&wb, "chain.xlsx").unwrap();
++            let (back, _) = crate::io::open_bytes("chain.xlsx", &bytes).unwrap();
++            let at = CellRef::parse("B2").unwrap();
++            let (cell, again) = (wb.active().unwrap().cell(at).unwrap(), back.active().unwrap().cell(at).unwrap());
++            assert_eq!(again.formula.as_ref().map(|f| &f.text), cell.formula.as_ref().map(|f| &f.text), "{head}");
++            let mut reopened = Session::new();
++            reopened.add_document(crate::DocState::new(back, None, "chain".into(), crate::Trust::FromFile));
++            assert_eq!(reopened.doc().unwrap().wb.active().unwrap().value(at), value, "{head}");
++            // Freed on a 512 KiB thread (the iOS default for secondary threads).
++            on_small_stack(move || drop((s, reopened, wb)));
++        }
++    });
++}
++
++#[test]
++fn a_300_term_sum_from_a_file_opens_and_evaluates() {
++    let formula = format!("={}A1", "A1+".repeat(299));
++    let mut s = s();
++    s.execute("cell.set", json!({"cell": "A1", "input": "3"})).unwrap();
++    s.execute("cell.set", json!({"cell": "B1", "input": formula})).unwrap();
++    let bytes = crate::io::save_bytes(&s.doc().unwrap().wb, "sum.xlsx").unwrap();
++    let (wb, warnings) = crate::io::open_bytes("sum.xlsx", &bytes).unwrap();
++    assert!(warnings.is_empty(), "{warnings:?}");
++    let mut opened = Session::new();
++    opened.add_document(crate::DocState::new(wb, None, "sum".into(), crate::Trust::FromFile));
++    assert_eq!(v(&opened, "B1"), Value::Number(900.0));
++    assert!(has_formula(&opened, "B1"));
++}
++
++#[test]
++fn a_formula_at_the_limit_with_newer_functions_saves_and_reads_back() {
++    // `_xlfn.` makes the file text longer than the formula shows; the limit counts the shown form.
++    let formula = format!("={}1", "XLOOKUP(1,A1:A2,B1:B2)+".repeat(356));
++    assert_eq!(formula.len() - 1, 8_189);
++    on_worker_stack(move || {
++        let mut s = s();
++        s.execute("cell.set", json!({"cell": "C1", "input": formula})).unwrap();
++        let wb = s.doc().unwrap().wb.clone();
++        let bytes = crate::io::save_bytes(&wb, "x.xlsx").unwrap();
++        let (back, _) = crate::io::open_bytes("x.xlsx", &bytes).unwrap();
++        let at = CellRef::parse("C1").unwrap();
++        let read = back.active().unwrap().cell(at).and_then(|c| c.formula.clone()).unwrap();
++        assert!(read.expr.is_some(), "the formula parsed when read back");
++        assert_eq!(read.text, formula[1..]);
++    });
++}
+diff --git a/crates/formula/src/lib.rs b/crates/formula/src/lib.rs
+index 7cae66aa..e8aaac31 100644
+--- a/crates/formula/src/lib.rs
++++ b/crates/formula/src/lib.rs
+@@ -12,7 +12,7 @@ pub mod printer;
+ 
+ pub use ast::{Anchor, BinOp, Expr, RefKind, Reference, SheetSel, StructItem, StructRef, TrimMode, UnOp};
+ pub use input::{FormulaLocale, parse_input, print_input};
+-pub use parser::{MAX_FORMULA_LEN, ParseError, normalize_function_name, parse, parse_closing_parens, parse_name};
++pub use parser::{MAX_FORMULA_LEN, ParseError, display_chars, normalize_function_name, parse, parse_closing_parens, parse_name};
+ pub use printer::{print, print_r1c1, quote_sheet};
+ 
+ /// Whether two LET/LAMBDA names are the same: case-insensitive in any script, as in Excel
+diff --git a/crates/formula/src/parser.rs b/crates/formula/src/parser.rs
+index 5c1b948c..7d09e56a 100644
+--- a/crates/formula/src/parser.rs
++++ b/crates/formula/src/parser.rs
+@@ -22,6 +22,47 @@ pub(crate) const MAX_DEPTH: usize = 256;
+ /// walk recursively; without it a formula of a few hundred kilobytes in a file overflows the stack.
+ pub const MAX_FORMULA_LEN: usize = 8_192;
+ 
++/// Longest formula text read at all, in characters: files spell some functions longer than
++/// they show (`_xlfn._xlws.SORT(` for `SORT(`, `_xlfn.ANCHORARRAY(A1)` for `A1#`), at most about
++/// seven times. Bounds the tokenizer's work before [`display_chars`] is known.
++const MAX_FORMULA_TEXT_LEN: usize = 8 * MAX_FORMULA_LEN;
++
++/// Characters `src` shows as, without its `=`: its text less what files add to it. The
++/// `_xlfn.` and `_xlws.` prefixes of function names and the `_xlpm.` prefix of LET/LAMBDA
++/// parameters don't count, and `_xlfn.ANCHORARRAY(x)` and `_xlfn.SINGLE(x)` count as
++/// `x#` and `@x`. [`MAX_FORMULA_LEN`] is held against this count, so a formula typed at the limit
++/// with newer functions still parses when a file gives it back with their prefixes. Text that
++/// doesn't tokenize counts in full.
++pub fn display_chars(src: &str) -> usize {
++    let body = src.strip_prefix('=').unwrap_or(src);
++    let chars = body.chars().count();
++    match tokenize_locale(body, crate::FormulaLocale::En) {
++        Ok(toks) => chars.saturating_sub(file_only_chars(&toks)),
++        Err(_) => chars,
++    }
++}
++
++/// Characters of `toks` that files add and the formula doesn't show.
++fn file_only_chars(toks: &[Token]) -> usize {
++    let param = |w: &str| w.get(..6).is_some_and(|p| p.eq_ignore_ascii_case("_xlpm.")) as usize * 6;
++    toks.iter()
++        .map(|t| match &t.tok {
++            Tok::Func(name) => {
++                let shown = normalize_function_name(name);
++                let prefix = name.len().saturating_sub(shown.len()) + param(&shown);
++                // `NAME(x)` shows as `x#` or `@x`: the name and both parentheses go, one sign comes.
++                if shown == "ANCHORARRAY" || shown == "SINGLE" { prefix + shown.len() + 1 } else { prefix }
++            }
++            Tok::Word(w) => param(w),
++            _ => 0,
++        })
++        .sum()
++}
++
++fn too_long() -> ParseError {
++    ParseError { msg: format!("formula is longer than {MAX_FORMULA_LEN} characters"), pos: 0 }
++}
++
+ /// Parses formula text. A leading `=` (or `+`/`-` as Lotus users type) is accepted and skipped
+ /// for `=`.
+ pub fn parse(src: &str) -> Result<Expr, ParseError> {
+@@ -61,10 +102,13 @@ pub(crate) fn parse_syntax(src: &str, locale: crate::FormulaLocale) -> Result<Ex
+ 
+ fn parse_top(src: &str, locale: crate::FormulaLocale, allow_union: bool) -> Result<Expr, ParseError> {
+     let body = src.strip_prefix('=').unwrap_or(src);
+-    if body.len() > MAX_FORMULA_LEN && body.chars().count() > MAX_FORMULA_LEN {
+-        return Err(ParseError { msg: format!("formula is longer than {MAX_FORMULA_LEN} characters"), pos: 0 });
++    if body.len() > MAX_FORMULA_LEN && body.chars().nth(MAX_FORMULA_TEXT_LEN).is_some() {
++        return Err(too_long());
+     }
+     let toks = tokenize_locale(body, locale).map_err(|e| ParseError { msg: e.msg, pos: e.pos })?;
++    if body.len() > MAX_FORMULA_LEN && body.chars().count().saturating_sub(file_only_chars(&toks)) > MAX_FORMULA_LEN {
++        return Err(too_long());
++    }
+     let toks = significant_spaces(toks);
+     let mut p = Parser { toks, i: 0, depth: 0, input: locale == crate::FormulaLocale::Es };
+     let e = p.expr(0, allow_union)?;
+diff --git a/crates/formula/src/tests.rs b/crates/formula/src/tests.rs
+index a6f5b56e..0c671999 100644
+--- a/crates/formula/src/tests.rs
++++ b/crates/formula/src/tests.rs
+@@ -618,3 +618,30 @@ fn wrappers_stacked_across_levels_are_bounded_as_a_whole() {
+     assert!(parse(&format!("{}1{}", "(".repeat(200), ")".repeat(200))).is_ok());
+     assert!(parse(&format!("={}", vec!["A1%"; 100].join("+"))).is_ok(), "siblings are not stacked");
+ }
++
++#[test]
++fn the_limit_counts_the_formula_as_it_shows() {
++    // Files add `_xlfn.` (and more) to newer functions; the limit counts the shown form, so a
++    // formula saved at the limit reads back.
++    let shown = format!("={}1", "XLOOKUP(1,A1:A2,B1:B2)+".repeat(356));
++    assert_eq!(display_chars(&shown), shown.len() - 1);
++    let file = shown.replace("XLOOKUP(", "_xlfn.XLOOKUP(");
++    assert_eq!(display_chars(&file), display_chars(&shown));
++    assert!(parse(&file).is_ok());
++    for (file, shown) in [
++        ("_xlfn._xlws.SORT(A1:A3)", "SORT(A1:A3)"),
++        ("_xlfn.LET(_xlpm.x,1,_xlpm.x+1)", "LET(x,1,x+1)"),
++        ("_xlfn.ANCHORARRAY(A1)+1", "A1#+1"),
++        ("_xlfn.SINGLE(A1:A3)", "@A1:A3"),
++        ("\"_xlfn.X(\"&1", "\"_xlfn.X(\"&1"),
++    ] {
++        assert_eq!(display_chars(file), shown.len(), "{file}");
++    }
++    // Over the limit as shown, with or without prefixes.
++    let long = format!("={}1", "XLOOKUP(1,A1:A2,B1:B2)+".repeat(357));
++    assert!(display_chars(&long) > MAX_FORMULA_LEN);
++    assert!(parse(&long).is_err() && parse(&long.replace("XLOOKUP(", "_xlfn.XLOOKUP(")).is_err());
++    // Text far past what any prefixes could explain is refused before it is tokenized.
++    let huge = parse(&format!("={}1", "1+".repeat(99_999))).err().map(|e| e.msg);
++    assert_eq!(huge.as_deref(), Some("formula is longer than 8192 characters"));
++}

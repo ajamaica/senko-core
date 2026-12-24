@@ -12,7 +12,7 @@
 //!
 //! Column widths are stored in the file in characters `w` of the workbook's Normal font,
 //! padding included. GridCraft's reader converts them with Excel's own formula (ECMA-376
-//! §18.3.1.13) at the Normal font's maximum digit width `d` in pixels (Senko patch 0010):
+//! §18.3.1.13) at the Normal font's maximum digit width `d` in pixels (Senko patch 0012):
 //!
 //! ```text
 //! pixels = trunc(((256 × w + trunc(128 / d)) / 256) × d)
@@ -119,7 +119,7 @@ pub fn default_font(wb: &Workbook) -> Json {
 }
 
 pub fn sheet_at(wb: &Workbook, sheet: Option<usize>) -> Result<(usize, &Sheet)> {
-    let index = sheet.unwrap_or(wb.active_sheet);
+    let index = sheet.unwrap_or(wb.active_sheet());
     let found = wb.sheets.get(index).ok_or_else(|| Error::invalid(format!("There is no sheet {index}.")))?;
     Ok((index, found))
 }

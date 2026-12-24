@@ -26,5 +26,6 @@ serde_json = { workspace = true }
 zip = { workspace = true }
 
 [dev-dependencies]
-# Counts part reads, for the tests that check a part is read once (patches/gridcraft 0001).
+# Counts part reads, for the tests that check a part is read once (the `read-stats` feature of
+# patches/gridcraft).
 gridcraft-xlsx = { workspace = true, features = ["read-stats"] }

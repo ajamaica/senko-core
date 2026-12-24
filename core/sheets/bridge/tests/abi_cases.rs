@@ -369,8 +369,8 @@ const SCRIPTS: [Script; 23] = [
         ],
         r##"{"row":0,"col":0,"rows":1,"cols":1}"##,
     ),
-    // The table's commands the other scripts only find enabled. `home.accounting` ignores its
-    // `symbol` at the pin: the € request shows a dollar (UPSTREAM.md).
+    // The table's commands the other scripts only find enabled. `home.accounting` puts its
+    // `symbol` in the accounting code: the € request shows a euro.
     script(
         "the table's other commands",
         &[
@@ -614,7 +614,7 @@ const AGENTS: [Script; 13] = [
         &[
             r##"{"id":"home.insertSheet","params":{"name":"Old"}}"##,
             r##"{"id":"sheet.activate","params":{"sheet":0}}"##,
-            r##"agent {"op":"summarize","before":3}"##,
+            r##"agent {"op":"summarize","before":2}"##,
             r##"{"id":"range.setValues","params":{"range":"A1","values":[["Month","Sales"],["Jan",1200],["Feb",900]]}}"##,
             r##"{"id":"cell.set","params":{"cell":"D5","input":"x"}}"##,
             r##"{"id":"home.columnWidth","params":{"cols":"B:B","width":100}}"##,
@@ -622,7 +622,7 @@ const AGENTS: [Script; 13] = [
             r##"{"id":"cell.set","params":{"sheet":"Notes","cell":"A1","input":"hi"}}"##,
             r##"{"id":"home.deleteSheet","params":{"sheet":"Old"}}"##,
             r##"{"id":"sheet.rename","params":{"sheet":0,"name":"Data"}}"##,
-            r##"agent {"op":"summarize","before":3}"##,
+            r##"agent {"op":"summarize","before":2}"##,
             r##"agent {"op":"summarize","before":99}"##,
             r##"agent {"op":"summarize","before":0}"##,
         ],
@@ -1368,8 +1368,8 @@ fn check_editing(cases: &[Value]) {
             .as_array()
             .expect("cells")
             .iter()
-            .any(|c| c["r"] == 0 && c["c"] == 7 && c["text"].as_str().is_some_and(|t| t.contains('$'))),
-        "home.accounting ignores `symbol`"
+            .any(|c| c["r"] == 0 && c["c"] == 7 && c["text"].as_str().is_some_and(|t| t.contains('€') && !t.contains('$'))),
+        "home.accounting shows its `symbol`"
     );
     // Pivot tables (editing-commands.md): the report after averaging, filtering to North and
     // South, sorting descending and a refresh that sees C2's new 100.
@@ -1533,7 +1533,7 @@ fn check_agent(cases: &[Value]) {
 }
 
 /// What the chart cases must show, whatever the regenerated file says (charts.rs): every kind
-/// GridCraft models is listed and drawn, the two it skips are listed as unsupported, dark mode
+/// GridCraft models is listed and drawn, the one it skips is listed as unsupported, dark mode
 /// changes the background only, and bad requests are invalid.
 fn check_charts(cases: &[Value]) {
     let steps = |name: &str| -> Vec<Value> {
@@ -1550,8 +1550,9 @@ fn check_charts(cases: &[Value]) {
     modelled.sort_unstable();
     modelled.dedup();
     assert_eq!(modelled.len(), 25, "every kind GridCraft models: {kinds:?}");
-    assert_eq!(&kinds[25..], ["unsupported", "unsupported"]);
-    assert_eq!((&list[25]["type"], &list[26]["type"]), (&json!("surface3D"), &json!("regionMap")));
+    // The surface chart, which GridCraft reads as clustered columns, then the map chart it skips.
+    assert_eq!(&kinds[25..], ["columnClustered", "unsupported"]);
+    assert_eq!((list[25]["id"].as_u64(), &list[26]["type"]), (Some(26), &json!("regionMap")));
     for (i, drawn) in every[1..].iter().enumerate() {
         assert_eq!(drawn["status"], 0, "chart {}", i + 1);
         assert_eq!(drawn["body"]["kind"], list[i]["kind"]);

@@ -160,7 +160,7 @@ pub fn other_sheet(wb: &gridcraft_model::Workbook, id: &str, params: &Value) -> 
             .map(|(sheet, _)| named(&sheet.trim_matches('\'').replace("''", "'")))
             .transpose()?,
     };
-    Ok(target.filter(|index| *index != wb.active_sheet))
+    Ok(target.filter(|index| *index != wb.active_sheet()))
 }
 
 /// `params` in the shape GridCraft reads, when the caller sent another natural one:
@@ -357,6 +357,17 @@ fn check_sort(params: &Value) -> Result<()> {
 pub fn check(id: &str, params: &Value) -> Result<()> {
     let text = |key: &str| params.get(key).and_then(Value::as_str);
     match id {
+        // GridCraft would type a list or an object into the cell as its JSON text.
+        "cell.set" => {
+            let input = params.get("input").or_else(|| params.get("value"));
+            if input.is_some_and(|v| v.is_array() || v.is_object()) {
+                return Err(refuse(
+                    "`cell.set` is missing `input`: the text, number or true/false to type into the cell, not a list or an object."
+                        .to_string(),
+                ));
+            }
+            Ok(())
+        }
         "data.validation" => {
             if params.get("clear").and_then(Value::as_bool) == Some(true) {
                 return Ok(());

@@ -8,7 +8,7 @@ use std::collections::VecDeque;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::{Arc, Mutex, PoisonError};
 
-use gridcraft_engine::{DocState, HistoryEntry, Selection, Session, UiRequest, io};
+use gridcraft_engine::{DocState, HistoryEntry, Selection, Session, Trust, UiRequest, io};
 use gridcraft_model::Workbook;
 use serde::Deserialize;
 use serde_json::{Value, json};
@@ -25,6 +25,8 @@ use crate::{Error, ErrorCode, Reason, Result, agent, commands, names, params, pi
 pub const MAX_BATCH: usize = 256;
 /// GridCraft's undo depth (`UNDO_LIMIT` in gridcraft-engine).
 const UNDO_LIMIT: usize = 100;
+/// GridCraft's budget for what its undo steps keep (`UNDO_BYTES_LIMIT` in gridcraft-engine).
+const UNDO_BYTES_LIMIT: usize = 128 << 20;
 /// The undo label of a batch.
 pub const EDIT_LABEL: &str = "Senko Edit";
 
@@ -52,7 +54,12 @@ struct Snapshot {
     /// The document's id in GridCraft's session.
     uid: u64,
     wb: Arc<Workbook>,
+    /// The active sheet. GridCraft keeps it in the workbook as view state that a switch sets in
+    /// place, through every `Arc` that shares the workbook, so `wb` alone doesn't remember it.
+    active: usize,
     selection: Selection,
+    /// Each sheet's remembered selection, which a switch of sheets rewrites with the active one.
+    sheet_selections: Vec<Selection>,
     undo: Vec<HistoryEntry>,
     redo: Vec<HistoryEntry>,
 }
@@ -114,6 +121,40 @@ fn guarded<T>(f: impl FnOnce() -> Result<T>) -> Result<T> {
     catch_unwind(AssertUnwindSafe(f)).unwrap_or_else(|_| Err(Error::engine("GridCraft stopped unexpectedly; nothing was changed.")))
 }
 
+/// What an undo step holding `older` keeps beyond `newer`, the workbook that follows it:
+/// GridCraft's own estimate for the steps it pushes (`history_retained_bytes` in
+/// gridcraft-engine, which it doesn't export), so a batch's step counts against its undo budget
+/// like any other. Sheets the two share cost nothing; a changed sheet costs the cells it no
+/// longer shares, and its comment and link text.
+fn retained_bytes(older: &Workbook, newer: &Workbook) -> usize {
+    let mut bytes = std::mem::size_of::<Workbook>();
+    let empty = gridcraft_model::CellStore::new();
+    for (index, sheet) in older.sheets.iter().enumerate() {
+        if newer.sheets.iter().any(|next| Arc::ptr_eq(sheet, next)) {
+            continue;
+        }
+        let next = newer.sheets.get(index).map_or(&empty, |next| &next.cells);
+        bytes = bytes.saturating_add(std::mem::size_of::<gridcraft_model::Sheet>());
+        bytes = bytes.saturating_add(sheet.cells.retained_bytes_against(next));
+        for c in sheet.comments.values() {
+            let replies = c.replies.iter().fold(0usize, |n, (author, text)| n.saturating_add(author.len()).saturating_add(text.len()));
+            let replies = replies.saturating_add(c.replies.capacity().saturating_mul(std::mem::size_of::<(String, String)>()));
+            let dates = c.dates.iter().fold(0usize, |n, d| n.saturating_add(d.len()));
+            let dates = dates.saturating_add(c.dates.capacity().saturating_mul(std::mem::size_of::<String>()));
+            let own = std::mem::size_of::<gridcraft_model::Comment>() + c.author.len() + c.text.len();
+            bytes = bytes.saturating_add(own).saturating_add(replies).saturating_add(dates);
+        }
+        for link in sheet.hyperlinks.values() {
+            let own = std::mem::size_of::<gridcraft_model::Hyperlink>() + link.target.len() + link.tooltip.as_ref().map_or(0, String::len);
+            bytes = bytes.saturating_add(own);
+        }
+    }
+    if !older.macros.shares(&newer.macros) {
+        bytes = bytes.saturating_add(older.macros.estimated_bytes());
+    }
+    bytes
+}
+
 impl SheetsWorkbook {
     /// A blank workbook named `Book1.xlsx`.
     pub fn create() -> Result<SheetsWorkbook> {
@@ -135,7 +176,9 @@ impl SheetsWorkbook {
                 // Only the archive's names are listed: GridCraft reads no part again.
                 let mut skipped = Vec::new();
                 if policy::is_zip(bytes) {
-                    warnings.extend(warnings::unkept_parts(bytes));
+                    // GridCraft says itself whether it kept or dropped a Data Model it found.
+                    let model_named = warnings.iter().any(|w| matches!(w.code, "data_model_kept" | "data_model_dropped"));
+                    warnings.extend(warnings::unkept_parts(bytes).into_iter().filter(|w| !(model_named && w.code == "data_model")));
                     let parts: Vec<String> =
                         warnings.iter().filter(|w| w.code == "chart_unsupported").filter_map(|w| w.part.clone()).collect();
                     skipped = policy::skipped_charts(bytes, &parts);
@@ -143,7 +186,7 @@ impl SheetsWorkbook {
                 // Hidden names keep the skipped charts' places through later edits.
                 let tracked = charts::track_skipped(&mut wb, &skipped);
                 let mut session = Session::new();
-                session.add_document(DocState::new(wb, None, name.to_string()));
+                session.add_document(DocState::new(wb, None, name.to_string(), Trust::FromFile));
                 let mut opened = SheetsWorkbook::wrap(session, name.to_string(), warnings);
                 opened.skipped_charts = tracked;
                 opened.from_xls = policy::is_xls(bytes);
@@ -219,14 +262,24 @@ impl SheetsWorkbook {
 
     fn snapshot(&self) -> Result<Snapshot> {
         let d = self.session.doc().map_err(Error::engine)?;
-        Ok(Snapshot { uid: d.uid, wb: d.wb.clone(), selection: d.selection.clone(), undo: d.undo.clone(), redo: d.redo.clone() })
+        Ok(Snapshot {
+            uid: d.uid,
+            wb: d.wb.clone(),
+            active: d.wb.active_sheet(),
+            selection: d.selection.clone(),
+            sheet_selections: d.sheet_selections.clone(),
+            undo: d.undo.clone(),
+            redo: d.redo.clone(),
+        })
     }
 
-    /// A session holds one document (the commands that open, hide or switch windows are
-    /// blocked). Should a command have changed that anyway, every other document is closed and
-    /// this one made active again, and the command fails so the caller restores the workbook.
+    /// A session holds one document in one window that isn't hidden (the commands that open,
+    /// hide or switch windows are blocked). Should a command have changed that anyway, every
+    /// other document and every other window on this one is closed, the window left is shown
+    /// and made active again, and the command fails so the caller restores the workbook.
     fn keep_one_document(&mut self, uid: u64, id: &str) -> Result<()> {
-        if self.session.documents().len() == 1 && self.session.active_index() == 0 {
+        let one_window = self.session.windows().len() == 1 && self.session.windows().iter().all(|w| !w.hidden && w.doc_uid == uid);
+        if self.session.documents().len() == 1 && self.session.active_index() == 0 && one_window {
             return Ok(());
         }
         for i in (0..self.session.documents().len()).rev() {
@@ -234,8 +287,16 @@ impl SheetsWorkbook {
                 self.session.close_document(i);
             }
         }
+        // `close_window` closes the document with its last window, so the first one stays.
+        let extra: Vec<u64> = self.session.windows().iter().filter(|w| w.doc_uid == uid).skip(1).map(|w| w.id).collect();
+        for window in extra {
+            self.session.close_window(window);
+        }
+        let hidden: Vec<u64> = self.session.windows().iter().filter(|w| w.hidden).map(|w| w.id).collect();
+        for window in hidden {
+            self.session.unhide_window(window);
+        }
         self.session.set_active(0);
-        self.session.hidden_windows.clear();
         if self.session.documents().len() != 1 {
             return Err(Error::engine(format!("`{id}` closed the workbook.")));
         }
@@ -248,7 +309,9 @@ impl SheetsWorkbook {
             return Err(Error::engine("The workbook's document was replaced; Senko couldn't undo the command."));
         }
         d.wb = s.wb;
+        d.wb.set_active_sheet(s.active);
         d.selection = s.selection;
+        d.sheet_selections = s.sheet_selections;
         d.undo = s.undo;
         d.redo = s.redo;
         d.calc.rebuild(&d.wb);
@@ -340,16 +403,15 @@ impl SheetsWorkbook {
     /// it succeeded or not. The active sheet is view state, so this alone changes nothing a
     /// file or the history keeps.
     ///
-    /// Switching the active sheet gives the document a new copy of the workbook, and a new copy
-    /// reads as a change (a revision, a check of what a file can hold, an unsaved file). A
-    /// command that changed nothing itself (a read, a copy) therefore gets the workbook it
-    /// started from back.
+    /// GridCraft switches the active sheet in place, without a new copy of the workbook, so a
+    /// command that changed nothing itself (a read, a copy) leaves the workbook it started from,
+    /// and no revision. Should a switch ever copy the workbook again, that copy is dropped here.
     fn execute(&mut self, id: &str, params: &Value) -> Result<Value> {
         let Some(sheet) = params::other_sheet(self.workbook()?, id, params)? else {
             return guarded(|| self.session.execute(id, params.clone()).map_err(Error::engine));
         };
         let d = self.session.doc_mut().map_err(Error::engine)?;
-        let (home, kept, saved) = (d.wb.active_sheet, d.wb.clone(), d.saved.clone());
+        let (home, kept, saved) = (d.wb.active_sheet(), d.wb.clone(), d.saved.clone());
         d.wb_switch_sheet(sheet);
         let away = d.wb.clone();
         let result = guarded(|| self.session.execute(id, params.clone()).map_err(Error::engine));
@@ -418,9 +480,21 @@ impl SheetsWorkbook {
         if self.changed_since(&before)? {
             let d = self.session.doc_mut().map_err(Error::engine)?;
             d.undo = before.undo.clone();
-            d.undo.push(HistoryEntry { label: EDIT_LABEL.into(), wb: before.wb.clone(), selection: before.selection.clone() });
-            if d.undo.len() > UNDO_LIMIT {
-                d.undo.remove(0);
+            // The active sheet is set through the shared workbook, so a batch that switched
+            // sheets before its first change switched the snapshot's too: the step undoes to
+            // the sheet the batch started on.
+            before.wb.set_active_sheet(before.active);
+            let retained_bytes = retained_bytes(&before.wb, &d.wb);
+            d.undo.push(HistoryEntry {
+                label: EDIT_LABEL.into(),
+                wb: before.wb.clone(),
+                selection: before.selection.clone(),
+                retained_bytes,
+            });
+            // GridCraft's `trim_to_budget`: the oldest steps go, never the latest.
+            let mut kept = d.undo.iter().fold(0usize, |sum, entry| sum.saturating_add(entry.retained_bytes));
+            while d.undo.len() > 1 && (d.undo.len() > UNDO_LIMIT || kept > UNDO_BYTES_LIMIT) {
+                kept = kept.saturating_sub(d.undo.remove(0).retained_bytes);
             }
             d.redo.clear();
         }
@@ -581,7 +655,7 @@ impl SheetsWorkbook {
                     warnings.push(warnings::xls_saved_as(format));
                 }
                 // A CSV or TSV file holds the active sheet's values.
-                if let Some(active) = wb.sheets.get(wb.active_sheet).filter(|_| matches!(format, "csv" | "tsv")) {
+                if let Some(active) = wb.sheets.get(wb.active_sheet()).filter(|_| matches!(format, "csv" | "tsv")) {
                     if wb.sheets.len() > 1 {
                         warnings.push(warnings::other_sheets_left_out(&active.name));
                     }
@@ -640,7 +714,7 @@ impl SheetsWorkbook {
             guarded(|| {
                 let document = self.session.execute("document.inspect", json!({})).map_err(Error::engine)?;
                 let wb = self.workbook()?;
-                Ok((document, sheet_list(wb), wb.active_sheet))
+                Ok((document, sheet_list(wb), wb.active_sheet()))
             })
         })?;
         Ok(json!({

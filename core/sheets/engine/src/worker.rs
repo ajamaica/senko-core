@@ -85,10 +85,11 @@ where
     })
 }
 
-/// Frees `value` on a worker: GridCraft's formula trees are freed iteratively (Senko patch
-/// 0008), but a workbook also holds other recursive structures. If no worker can start, `value`
-/// is leaked, with a line on stderr, rather than freed on this thread's stack, which may be too
-/// small. Leaking is the lesser harm: it costs memory until the process ends.
+/// Frees `value` on a worker: the longest formula GridCraft keeps is freed on a small stack
+/// (a test in Senko patch 0010), but a workbook also holds other recursive structures. If no
+/// worker can start, `value` is leaked, with a line on stderr, rather than freed on this
+/// thread's stack, which may be too small. Leaking is the lesser harm: it costs memory until
+/// the process ends.
 pub fn free<T: Send>(value: T) {
     let mut slot = Some(value);
     if let Err(error) = run(|| {

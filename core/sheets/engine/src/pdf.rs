@@ -14,7 +14,7 @@
 //!   export only.
 //!
 //! The answer's metadata carries `pages`, the number of pages GridCraft laid out.
-use gridcraft_engine::{DocState, Session, io};
+use gridcraft_engine::{DocState, Session, Trust, io};
 use gridcraft_model::Workbook;
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
@@ -72,15 +72,15 @@ impl PdfOptions {
 /// The PDF and its page count.
 pub fn export(wb: &Workbook, name: &str, options: &PdfOptions) -> Result<(Vec<u8>, usize)> {
     options.check(wb)?;
-    let mut copy = wb.clone();
+    let copy = wb.clone();
     if let Some(i) = options.sheet {
-        copy.active_sheet = i;
+        copy.set_active_sheet(i);
     }
     let one = options.sheet.is_some() || options.sheets.as_deref() == Some("active") || options.range.is_some();
     let mut session = Session::new();
-    session.add_document(DocState::new(copy, None, name.to_string()));
+    session.add_document(DocState::new(copy, None, name.to_string(), Trust::FromFile));
     let targets: Vec<usize> =
-        if one { vec![session.doc().map_err(Error::engine)?.wb.active_sheet] } else { (0..wb.sheets.len()).collect() };
+        if one { vec![session.doc().map_err(Error::engine)?.wb.active_sheet()] } else { (0..wb.sheets.len()).collect() };
     let mut setup = Map::new();
     if let Some(o) = &options.orientation {
         setup.insert("orientation".into(), json!(o));

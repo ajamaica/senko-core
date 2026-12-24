@@ -1,0 +1,47 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Thu, 24 Dec 2026 03:17:17 -0600
+Subject: [PATCH 03/18] xlsx: publish the built-in number format table
+
+What: `gridcraft_xlsx::builtin_format` (the code a built-in `numFmtId` stands for) is exported.
+
+Why: the table moved here from gridcraft-numfmt, where it was public, and a caller that checks
+which format codes a file may name needs the built-in ones.
+
+Senko patch set over GridCraft fc9fd456. License: MIT OR Apache-2.0, as GridCraft.
+---
+ crates/xlsx/src/lib.rs                 | 3 +++
+ crates/xlsx/src/tests/locale_numfmt.rs | 9 +++++++++
+ 2 files changed, 12 insertions(+)
+
+diff --git a/crates/xlsx/src/lib.rs b/crates/xlsx/src/lib.rs
+index 6d201dae..bc4331ff 100644
+--- a/crates/xlsx/src/lib.rs
++++ b/crates/xlsx/src/lib.rs
+@@ -54,6 +54,9 @@ pub use package::MAX_PART;
+ #[cfg(feature = "read-stats")]
+ pub use package::read_stats;
+ pub use passthrough::rebase_links;
++/// The format code of a built-in number format id (`numFmtId` 0 to 49, en-US), for callers that
++/// check or list the codes a file can name without a `<numFmt>` of its own.
++pub use tables::builtin_format;
+ pub use xls::{read_xls, read_xls_with, xls_workbook_stream};
+ pub use xlsb::read_xlsb;
+ 
+diff --git a/crates/xlsx/src/tests/locale_numfmt.rs b/crates/xlsx/src/tests/locale_numfmt.rs
+index 749d832a..5e45a46a 100644
+--- a/crates/xlsx/src/tests/locale_numfmt.rs
++++ b/crates/xlsx/src/tests/locale_numfmt.rs
+@@ -59,3 +59,12 @@ fn locale_independent_built_ins_keep_their_id() {
+         assert_eq!(back, builtin_format(builtin).unwrap());
+     }
+ }
++
++/// The built-in table is public: a caller reads the code a `numFmtId` stands for.
++#[test]
++fn the_built_in_format_table_is_public() {
++    assert_eq!(crate::builtin_format(0), Some("General"));
++    assert_eq!(crate::builtin_format(14), Some("m/d/yyyy"));
++    assert_eq!(crate::builtin_format(49), Some("@"));
++    assert_eq!(crate::builtin_format(23), None);
++}

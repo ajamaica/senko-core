@@ -24,7 +24,7 @@ const FORMULA_ELEMENTS: [&[u8]; 7] =
 
 /// Longest formula text read at all, in characters, as GridCraft's parser reads it: files spell
 /// some functions longer than they show (`_xlfn.` prefixes). Within it, the formula as it shows
-/// must fit [`MAX_FORMULA_LENGTH`] (`gridcraft_formula::display_chars`, Senko patch 0008).
+/// must fit [`MAX_FORMULA_LENGTH`] (`gridcraft_formula::display_chars`, Senko patch 0010).
 const MAX_FORMULA_TEXT: u64 = 8 * MAX_FORMULA_LENGTH;
 
 /// Whether a formula's text is over the limit as it shows.

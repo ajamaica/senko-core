@@ -1,7 +1,8 @@
-//! Which GridCraft commands may run through Senko. GridCraft's nine engine crates at the pinned
+//! Which GridCraft commands may run through Senko. GridCraft's engine crates at the pinned
 //! commit never start a process, speak, or open a network connection; what can't work on a
-//! phone are host file paths, desktop dialogs and windows, scripts that run nested commands past
-//! this check, and the desktop word list. `tests/command-ids.txt` pins the command list, so a
+//! phone are host file paths, desktop dialogs and windows, scripts, macros and buttons that run
+//! nested commands past this check, Python cells, objects no Senko editor draws yet, and the
+//! desktop word list. `tests/command-ids.txt` pins the command list, so a
 //! new upstream command fails a test until someone classifies it here.
 use serde_json::Value;
 
@@ -24,11 +25,56 @@ pub const BLOCKED: &[(&str, &str)] = &[
     ("view.newWindow", "Each Senko session holds one workbook."),
     ("view.hideWindow", "Each Senko session holds one workbook."),
     ("view.unhideWindow", "Each Senko session holds one workbook."),
+    ("window.close", "Each Senko session holds one workbook, which Senko closes through the bridge."),
+    ("window.list", "Each Senko session holds one workbook."),
     ("automate.recordActions", "Scripts run nested commands past Senko's checks."),
     ("automate.newScript", "Scripts run nested commands past Senko's checks."),
     ("automate.allScripts", "Scripts run nested commands past Senko's checks."),
     ("automate.runScript", "Scripts run nested commands past Senko's checks."),
     ("automate.deleteScript", "Scripts run nested commands past Senko's checks."),
+    ("automate.trustScripts", "Scripts run nested commands past Senko's checks."),
+    ("automate.stopAction", "Scripts run nested commands past Senko's checks."),
+    // Macros are scripts kept in the workbook: running, checking or debugging one runs its
+    // steps as nested commands, and the others only make or edit what can't run here.
+    ("macro.list", "Macros run nested commands past Senko's checks."),
+    ("macro.get", "Macros run nested commands past Senko's checks."),
+    ("macro.save", "Macros run nested commands past Senko's checks."),
+    ("macro.delete", "Macros run nested commands past Senko's checks."),
+    ("macro.rename", "Macros run nested commands past Senko's checks."),
+    ("macro.run", "Macros run nested commands past Senko's checks."),
+    ("macro.check", "Macros run nested commands past Senko's checks."),
+    ("macro.record", "Macros run nested commands past Senko's checks."),
+    ("macro.debug", "Macros run nested commands past Senko's checks."),
+    // A button runs a macro or any command by id when pressed.
+    ("insert.button", "A button runs a macro or a nested command past Senko's checks."),
+    ("control.assign", "A button runs a macro or a nested command past Senko's checks."),
+    ("control.press", "A button runs a macro or a nested command past Senko's checks."),
+    // The other form controls only write a number to their linked cell, but nothing in Senko
+    // draws or moves them yet. A file's own controls are kept and saved.
+    ("insert.slider", "Senko's editors don't show form controls yet."),
+    ("insert.spinButton", "Senko's editors don't show form controls yet."),
+    ("control.format", "Senko's editors don't show form controls yet."),
+    ("control.setValue", "Senko's editors don't show form controls yet."),
+    ("control.list", "Senko's editors don't show form controls yet."),
+    // Python cells need Excel's Python service: here the cell would only show #BLOCKED!.
+    ("python.set", "Python in cells can't run in Senko."),
+    ("python.output", "Python in cells can't run in Senko."),
+    // Opening a link is the app's to do, after asking the person.
+    ("link.open", "Senko's apps open links themselves, after asking."),
+    // Drawn objects no Senko editor shows yet. A file's own are kept and saved.
+    ("insert.equation", "Senko's editors don't show equations yet."),
+    ("equation.edit", "Senko's editors don't show equations yet."),
+    ("insert.wordArt", "Senko's editors don't show WordArt yet."),
+    ("wordArt.set", "Senko's editors don't show WordArt yet."),
+    // The desktop window's own parts, which a Senko editor doesn't have, and what the editing
+    // cell of a desktop formula bar holds.
+    ("view.showOutlineSymbols", "This setting belongs to the desktop window."),
+    ("view.showObjects", "This setting belongs to the desktop window."),
+    ("view.showSheetTabs", "This setting belongs to the desktop window."),
+    ("view.showHorizontalScrollBar", "This setting belongs to the desktop window."),
+    ("view.showVerticalScrollBar", "This setting belongs to the desktop window."),
+    ("view.statusBar", "This setting belongs to the desktop window."),
+    ("formulas.pasteName", "Paste Names works on the desktop formula bar's editing cell."),
     ("review.spelling", "Spelling needs a word list, which Senko doesn't ship yet."),
     ("review.addToDictionary", "Spelling needs a word list, which Senko doesn't ship yet."),
     ("review.changeSpelling", "Spelling needs a word list, which Senko doesn't ship yet."),
@@ -45,7 +91,7 @@ pub const BLOCKED: &[(&str, &str)] = &[
 pub const MAX_DEPTH: usize = 32;
 
 /// Longest string a command may carry, in characters: Excel's limit for a cell's text.
-/// Formulas are held to 8,192 characters by GridCraft's parser itself (Senko patch 0008),
+/// Formulas are held to 8,192 characters by GridCraft's parser itself (Senko patch 0010),
 /// wherever they come from.
 pub const MAX_TEXT_CHARS: usize = 32_767;
 
@@ -206,14 +252,14 @@ mod tests {
         for _ in 0..=MAX_DEPTH {
             deep = json!([deep]);
         }
-        let refused = authorize("cell.set", &json!({"input": deep})).unwrap_err();
+        let refused = authorize("cell.set", &json!({"input": "x", "more": deep})).unwrap_err();
         assert_eq!(refused.code, ErrorCode::Invalid);
         assert!(refused.message.contains("nested"), "{}", refused.message);
         let mut fits = json!("x");
         for _ in 0..MAX_DEPTH - 1 {
             fits = json!([fits]);
         }
-        assert!(authorize("cell.set", &json!({"input": fits})).is_ok());
+        assert!(authorize("cell.set", &json!({"input": "x", "more": fits})).is_ok());
     }
 
     #[test]

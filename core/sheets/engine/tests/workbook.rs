@@ -207,9 +207,9 @@ fn every_gridcraft_command_is_classified() {
     assert_eq!(ids.join("\n") + "\n", pinned, "GridCraft's commands changed: classify new ones in src/commands.rs, then rewrite the list");
 }
 
-/// Formulas are held to 8,192 characters by GridCraft's parser (Senko patch 0008) however they
+/// Formulas are held to 8,192 characters by GridCraft's parser (Senko patch 0010) however they
 /// arrive, and command strings to Excel's 32,767-character cell limit. Operator chains are not
-/// nesting: the longest chain evaluates (in a loop, patch 0008), saves and reopens. A refused
+/// nesting: the longest chain evaluates (in a loop, patch 0010), saves and reopens. A refused
 /// formula is `limit`/`formula_length` and changes nothing, never an abort.
 #[test]
 fn formulas_are_limited_by_length_and_long_chains_work() {
@@ -346,11 +346,28 @@ fn a_formula_at_the_limit_with_newer_functions_saves_and_reopens() {
 fn cell_text_is_held_to_the_cell_limit_after_any_command() {
     let mut wb = SheetsWorkbook::create().expect("create");
     let too_long = |e: senko_sheets_engine::Error| (e.code, e.reason) == (ErrorCode::Limit, Some(Reason::TextLength));
+    let longest = |wb: &SheetsWorkbook| {
+        let sheets = &wb.workbook().expect("wb").sheets;
+        sheets
+            .iter()
+            .flat_map(|s| s.cells.iter())
+            .map(|(_, c)| match &c.value {
+                gridcraft_core::Value::Text(t) => t.encode_utf16().count(),
+                _ => 0,
+            })
+            .max()
+            .unwrap_or(0)
+    };
+    // A command's own text is refused; pasted and imported text is GridCraft's to cut at the
+    // limit, as Excel cuts it.
+    assert!(too_long(wb.run(1, "cell.set", json!({"cell": "A1", "input": "x".repeat(40_000)})).unwrap_err()));
     let pasted = "a,".repeat(20_000);
-    assert!(too_long(wb.run(1, "edit.paste", json!({"at": "A1", "text": pasted})).unwrap_err()));
+    wb.run(1, "edit.paste", json!({"at": "A1", "text": pasted})).expect("paste");
+    assert_eq!((text_at(&wb, 0, 0).len(), longest(&wb)), (commands::MAX_TEXT_CHARS, commands::MAX_TEXT_CHARS));
     let quoted = format!("x\n\"{}\"\n", "b,".repeat(20_000));
-    assert!(too_long(wb.run(1, "data.fromTextCsv", json!({"text": quoted})).unwrap_err()));
-    assert_eq!(wb.workbook().expect("wb").sheets.len(), 1);
+    wb.run(2, "data.fromTextCsv", json!({"text": quoted})).expect("import");
+    assert_eq!((wb.workbook().expect("wb").sheets.len(), longest(&wb)), (2, commands::MAX_TEXT_CHARS));
+    let mut wb = SheetsWorkbook::create().expect("create");
     wb.run(1, "cell.set", json!({"cell": "A1", "input": "x".repeat(20_000)})).expect("set");
     assert!(too_long(wb.run(2, "edit.replace", json!({"what": "x", "with": "xx"})).unwrap_err()));
     assert_eq!((wb.revision(), text_at(&wb, 0, 0).len()), (2, 20_000));
@@ -425,8 +442,8 @@ fn formulas_outside_cells_are_measured_as_they_are_saved() {
     SheetsWorkbook::open("homes.xlsx", &saved.bytes).expect("reopen");
 }
 
-/// Files spell LET and LAMBDA parameters with `_xlpm.`; GridCraft's reader takes it off again
-/// (Senko patch 0009), so a formula at the limit keeps its text however often it is saved.
+/// Files spell LET and LAMBDA parameters with `_xlpm.`; GridCraft's reader takes it off again,
+/// so a formula at the limit keeps its text however often it is saved.
 #[test]
 fn let_formulas_keep_their_text_over_save_and_reopen() {
     let mut formula = String::from("=");
@@ -465,12 +482,22 @@ fn sparkline_sources_are_held_to_the_formula_limit() {
     SheetsWorkbook::open("sparkline.xlsx", &saved.bytes).expect("reopen");
 }
 
+/// A workbook whose sheet `long` holds 40,000 characters in A1 and 2 in A2. GridCraft cuts the
+/// text of a CSV file at the cell limit, and keeps an `.xlsx` file's as it is.
+fn long_text_file() -> Vec<u8> {
+    let mut wb = gridcraft_model::Workbook::new();
+    let sheet = wb.sheet_mut(0).expect("sheet");
+    sheet.name = "long".into();
+    sheet.set_value(gridcraft_core::CellRef::new(0, 0), gridcraft_core::Value::text("y".repeat(40_000)));
+    sheet.set_value(gridcraft_core::CellRef::new(1, 0), gridcraft_core::Value::Number(2.0));
+    gridcraft_xlsx::write_xlsx(&wb).expect("write")
+}
+
 /// Only the cells a command changed are checked, so text a file brought in that is over the
 /// cell limit doesn't block edits next to it, or edits that move it.
 #[test]
 fn long_text_from_a_file_does_not_block_edits_near_it() {
-    let csv = format!("{}\n2\n", "y".repeat(40_000));
-    let mut wb = SheetsWorkbook::open("long.csv", csv.as_bytes()).expect("open");
+    let mut wb = SheetsWorkbook::open("long.xlsx", &long_text_file()).expect("open");
     assert_eq!(text_at(&wb, 0, 0).len(), 40_000);
     let mut revision = 1;
     for (id, params) in [
@@ -497,8 +524,7 @@ fn long_text_from_a_file_does_not_block_edits_near_it() {
 /// front of long text from a file doesn't blame that text on the edit.
 #[test]
 fn sheets_are_compared_with_their_earlier_selves() {
-    let csv = format!("{}\n2\n", "y".repeat(40_000));
-    let mut wb = SheetsWorkbook::open("long.csv", csv.as_bytes()).expect("open");
+    let mut wb = SheetsWorkbook::open("long.xlsx", &long_text_file()).expect("open");
     let mut revision = 1;
     for (id, params) in [
         ("home.insertSheet", json!({"before": 0})),
@@ -525,8 +551,7 @@ fn sheets_are_compared_with_their_earlier_selves() {
 /// batch, each long text may appear at most as often as it did before.
 #[test]
 fn long_text_from_a_file_moves_but_is_not_duplicated() {
-    let csv = format!("{}\n2\n", "y".repeat(40_000));
-    let mut wb = SheetsWorkbook::open("long.csv", csv.as_bytes()).expect("open");
+    let mut wb = SheetsWorkbook::open("long.xlsx", &long_text_file()).expect("open");
     let copy = || cmd("edit.copy", json!({"range": "A1"}));
     let paste = |at: &str| cmd("edit.paste", json!({"at": at}));
     let clear = || cmd("cell.set", json!({"cell": "A1", "input": "x"}));
@@ -541,7 +566,11 @@ fn long_text_from_a_file_moves_but_is_not_duplicated() {
     // Many different long texts, sharing a long start, all moved by one row insert.
     let prefix = "p".repeat(32_000);
     let rows: Vec<String> = (0..300).map(|i| format!("{prefix}{i:0>1000}")).collect();
-    let mut many = SheetsWorkbook::open("many.csv", rows.join("\n").as_bytes()).expect("open");
+    let mut file = gridcraft_model::Workbook::new();
+    for (row, text) in rows.iter().enumerate() {
+        file.sheet_mut(0).expect("sheet").set_value(gridcraft_core::CellRef::new(row as u32, 0), gridcraft_core::Value::text(text.clone()));
+    }
+    let mut many = SheetsWorkbook::open("many.xlsx", &gridcraft_xlsx::write_xlsx(&file).expect("write")).expect("open");
     many.run(1, "home.insertRows", json!({"rows": "1:1"})).expect("insert");
     assert_eq!(text_at(&many, 300, 0), rows[299]);
 }
@@ -660,12 +689,14 @@ fn new_and_renamed_sheets_get_names_excel_accepts() {
     let batch = [cmd("sheet.rename", json!({"sheet": 0, "name": "Fine"})), cmd("home.insertSheet", json!({"name": "a:b"}))];
     assert_eq!(wb.edit(rev, &batch).expect_err("batch").reason, Some(Reason::SheetName));
     assert_eq!(names(&wb), ["Sheet1", "äbc", "Sheet1 (2)"]);
-    // GridCraft cuts a copy's name to 31 characters after making it unique, so a copy of a sheet
-    // with a 31-character name would get the same name: refused.
+    // A copy of a sheet with a 31-character name gets a name that fits: GridCraft shortens the
+    // base to make room for " (2)".
     let long = "L".repeat(31);
     let rev = wb.revision();
     wb.run(rev, "sheet.rename", json!({"sheet": 0, "name": long})).expect("31 is fine");
-    refused(&mut wb, "sheet.move", json!({"sheet": 0, "to": 1, "copy": true}));
+    let rev = wb.revision();
+    wb.run(rev, "sheet.move", json!({"sheet": 0, "to": 1, "copy": true})).expect("a copy");
+    assert_eq!(names(&wb)[1], format!("{} (2)", "L".repeat(27)));
 }
 
 /// `src/shared/sheets/warnings.md` lists every warning code the engine can return, and no other.

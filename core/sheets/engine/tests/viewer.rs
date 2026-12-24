@@ -257,7 +257,7 @@ fn merges_cut_by_the_viewport_bring_their_top_left_cell() {
     assert_eq!(inside["cells"].as_array().expect("cells").iter().filter(|c| c["r"] == 1 && c["c"] == 1).count(), 1);
 }
 
-/// The workbook default is the file's Normal style (GridCraft patch 0010): in an Arial 10 or
+/// The workbook default is the file's Normal style (GridCraft patch 0012): in an Arial 10 or
 /// Aptos Narrow 11 workbook, unformatted cells carry no font, a bold header carries only `bold`,
 /// and the layout names the Normal font. Widths are measured in its digits (7 px for both).
 #[test]

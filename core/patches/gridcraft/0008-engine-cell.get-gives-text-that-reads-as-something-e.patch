@@ -1,0 +1,117 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Wed, 23 Dec 2026 21:55:38 -0600
+Subject: [PATCH 08/18] engine: cell.get gives text that reads as something
+ else its apostrophe
+
+The model does not keep the apostrophe a text was typed with, and cell.get
+answered '007 with the input 007: read and typed back, the text became the
+number 7, and a text of =SUM(1,2) became a formula. The cell editor's
+starting text already carries the apostrophe; display::input_text is that
+rule on its own, and cell.get uses it. A cell in the Text format needs
+none.
+
+Senko patch set over GridCraft fc9fd456. License: MIT OR Apache-2.0, as GridCraft.
+---
+ crates/engine/src/cmd/inspect.rs |  2 +-
+ crates/engine/src/display.rs     | 24 ++++++++++++++++------
+ crates/engine/src/tests.rs       | 34 ++++++++++++++++++++++++++++++++
+ 3 files changed, 53 insertions(+), 7 deletions(-)
+
+diff --git a/crates/engine/src/cmd/inspect.rs b/crates/engine/src/cmd/inspect.rs
+index d6646743..5ca55370 100644
+--- a/crates/engine/src/cmd/inspect.rs
++++ b/crates/engine/src/cmd/inspect.rs
+@@ -129,7 +129,7 @@ fn cell_get(s: &mut Session, p: &Json) -> Result<Json> {
+         "type": if sh.cell_pictures.contains_key(&c) { "picture" } else { match sh.value(c) { Value::Empty => "empty", Value::Number(_) => "number", Value::Text(_) => "text", Value::Bool(_) => "boolean", Value::Error(_) => "error", Value::Array(_) => "array" } },
+         "formula": cell.and_then(|x| x.formula.as_ref()).map(|f| format!("={}", f.text)),
+         "text": crate::display::cell_text(&d.wb, sh, c),
+-        "input": sh.input_text(c),
++        "input": crate::display::input_text(&d.wb, sh, c),
+         "picture": sh.cell_pictures.get(&c).map(|picture| json!({"mime": picture.mime, "alt": picture.alt, "bytes": picture.data.len()})),
+         "spilledFrom": sh.spill_anchor(c).map(|a| a.a1()),
+         "spill": sh.spill_ranges.get(&c).map(|r| r.a1()),
+diff --git a/crates/engine/src/display.rs b/crates/engine/src/display.rs
+index 9f578acf..525d1dba 100644
+--- a/crates/engine/src/display.rs
++++ b/crates/engine/src/display.rs
+@@ -66,12 +66,13 @@ fn text_needs_quote_prefix(t: &str, sys: gridcraft_core::date::DateSystem) -> bo
+     !matches!(gridcraft_core::parse::parse_input(t, sys).value, Value::Text(ref x) if x.as_ref() == t)
+ }
+ 
+-/// What the cell editor and the formula bar start from. Same as `Cell::input_text`, except that a
+-/// constant number in a date or time format is shown as a date (as the grid shows it), not as its
+-/// serial. When the formatted text would not read back as the same date (for example
+-/// `dddd, mmmm d`), an ISO `yyyy-mm-dd` (with `hh:mm:ss` for a time of day; just `hh:mm:ss`
+-/// for a time alone) is used instead, and if even that would not read back, the serial.
+-pub fn edit_text(wb: &Workbook, sheet: &Sheet, c: CellRef) -> String {
++/// A cell's entry as it has to be typed to give the cell again: `Sheet::input_text`, with a
++/// leading apostrophe on text that entry would otherwise read as something else (`'007`,
++/// `'=SUM(1,2)`, `'3/15/2023`, `'TRUE`, and text that itself starts with an apostrophe). The
++/// model doesn't keep the apostrophe a text was typed with, so without it the text read from a
++/// cell (`cell.get`) and typed back became a number, a date or a formula. A cell in the Text
++/// format takes whatever is typed, and needs none.
++pub fn input_text(wb: &Workbook, sheet: &Sheet, c: CellRef) -> String {
+     let raw = sheet.input_text(c);
+     let Some(cell) = sheet.cell(c) else { return raw };
+     if let Value::Text(t) = &cell.value
+@@ -81,6 +82,17 @@ pub fn edit_text(wb: &Workbook, sheet: &Sheet, c: CellRef) -> String {
+     {
+         return format!("'{raw}");
+     }
++    raw
++}
++
++/// What the cell editor and the formula bar start from. Same as `Cell::input_text`, except that a
++/// constant number in a date or time format is shown as a date (as the grid shows it), not as its
++/// serial. When the formatted text would not read back as the same date (for example
++/// `dddd, mmmm d`), an ISO `yyyy-mm-dd` (with `hh:mm:ss` for a time of day; just `hh:mm:ss`
++/// for a time alone) is used instead, and if even that would not read back, the serial.
++pub fn edit_text(wb: &Workbook, sheet: &Sheet, c: CellRef) -> String {
++    let raw = input_text(wb, sheet, c);
++    let Some(cell) = sheet.cell(c) else { return raw };
+     let Value::Number(n) = &cell.value else { return raw };
+     let code = wb.styles.get(cell.style).num_fmt.as_str();
+     if cell.formula.is_some() || !parsed(code).is_date() {
+diff --git a/crates/engine/src/tests.rs b/crates/engine/src/tests.rs
+index 86631db3..083868bc 100644
+--- a/crates/engine/src/tests.rs
++++ b/crates/engine/src/tests.rs
+@@ -8561,3 +8561,37 @@ fn a_refused_name_says_which_rule_it_broke() {
+     let message = s.execute("table.rename", json!({"table": "Pairs", "name": "Pa\\irs"})).unwrap_err().to_string();
+     assert!(message.contains("only as its first character"), "{message}");
+ }
++
++#[test]
++fn text_that_would_read_as_something_else_keeps_its_apostrophe() {
++    let mut s = s();
++    let input = |s: &mut Session, a: &str| s.execute("cell.get", json!({"cell": a})).unwrap()["input"].as_str().unwrap().to_string();
++    // Typed with an apostrophe, these are text. Read back and typed again as they were read,
++    // they must still be text.
++    for (cell, typed, text) in [
++        ("A1", "'007", "007"),
++        ("A2", "'=SUM(1,2)", "=SUM(1,2)"),
++        ("A3", "'3/15/2023", "3/15/2023"),
++        ("A4", "'TRUE", "TRUE"),
++        ("A5", "''quoted", "'quoted"),
++        ("A6", "'50%", "50%"),
++    ] {
++        s.execute("cell.set", json!({"cell": cell, "input": typed})).unwrap();
++        assert_eq!(v(&s, cell), Value::text(text), "{cell}");
++        let read = input(&mut s, cell);
++        assert_eq!(read, typed, "{cell}");
++        s.execute("cell.set", json!({"cell": cell, "input": read})).unwrap();
++        assert_eq!(v(&s, cell), Value::text(text), "{cell} after a round trip");
++    }
++    // Text that is text anyway, numbers and formulas read as they did.
++    for (cell, typed) in [("B1", "Tea"), ("B2", "12.5"), ("B3", "=1+2"), ("B4", "1.2.3"), ("B5", "it's")] {
++        s.execute("cell.set", json!({"cell": cell, "input": typed})).unwrap();
++        assert_eq!(input(&mut s, cell), typed, "{cell}");
++    }
++    // A cell in the Text format holds what was typed: no apostrophe is needed, or shown.
++    s.execute("home.numberFormat", json!({"range": "C1", "code": "@"})).unwrap();
++    s.execute("cell.set", json!({"cell": "C1", "input": "007"})).unwrap();
++    assert_eq!((v(&s, "C1"), input(&mut s, "C1")), (Value::text("007"), "007".to_string()));
++    let d = s.doc().unwrap();
++    assert_eq!(crate::display::edit_text(&d.wb, d.wb.active().unwrap(), CellRef::parse("A1").unwrap()), "'007");
++}
