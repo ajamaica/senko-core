@@ -52,17 +52,17 @@
     "sha256": "7f976f7e9cb2d87df7230606feb932c3f21ac0e664045a775b600046ff850c54",
     "source": "https://raw.githubusercontent.com/madsmtm/objc2/8852b424193ca41602281b3d7540d7c8ed51e49a/LICENSE.md"
   },
-  "epaint_default_fonts 0.36.2": {
+  "epaint_default_fonts 0.37.0": {
     "also": [
       {
-        "file": "LICENSE-epaint-default-fonts-0.36.2-APACHE.txt",
+        "file": "LICENSE-epaint-default-fonts-0.37.0-APACHE.txt",
         "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90",
-        "source": "https://raw.githubusercontent.com/emilk/egui/49682f8baa058bf49e011035cfbd6e825f88a5ef/LICENSE-APACHE"
+        "source": "https://raw.githubusercontent.com/emilk/egui/0.37.0/LICENSE-APACHE"
       }
     ],
-    "file": "LICENSE-epaint-default-fonts-0.36.2-MIT.txt",
+    "file": "LICENSE-epaint-default-fonts-0.37.0-MIT.txt",
     "sha256": "95ca92f5f8ea5231f1580b3a2a799e8260af3114b900e1def5355a7f44bcf60c",
-    "source": "https://raw.githubusercontent.com/emilk/egui/49682f8baa058bf49e011035cfbd6e825f88a5ef/LICENSE-MIT"
+    "source": "https://raw.githubusercontent.com/emilk/egui/0.37.0/LICENSE-MIT"
   },
   "gl_generator 0.14.0": {
     "file": "LICENSE-native-cfc7749b96f6.txt",
@@ -119,7 +119,8 @@
     "file": "LICENSE-krilla-0.8.2-MIT.txt",
     "sha256": "9d1eb142840c7acfd5511b4dd298cece3f0053f5809228906445cd8a3365592f",
     "source": "https://raw.githubusercontent.com/LaurenzV/krilla/3ffdf0588cf98050aad6edba51ca70162e1fb5b5/LICENSE_MIT",
-    "note": "krilla's published crate leaves out its license texts; these are its repository's at the crate's commit 3ffdf058, with its NOTICE, which lists code adapted from resvg (MPL-2.0), typst, svg2pdf and vello (Apache-2.0)."
+    "supplement": true,
+    "note": "Built from craft-libs' patched copy of krilla 0.8.2 (vendor/krilla), which leaves out krilla's license texts, as the published crate does; these are krilla's own at its commit 3ffdf058, with its NOTICE, which lists code adapted from resvg (MPL-2.0), typst, svg2pdf and vello (Apache-2.0), next to craft-libs' texts."
   },
   "lapce-xi-rope 0.3.2": {
     "file": "LICENSE-native-cfc7749b96f6.txt",

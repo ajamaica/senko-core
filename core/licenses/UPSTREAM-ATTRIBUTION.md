@@ -109,8 +109,8 @@ published crates leave it out.
 
 ## DeckCraft
 
-- Source: https://github.com/storytold/deckcraft at `0ec0cc5e815caea982a7deec51bc437f3ba187ad`
-  (0.6.0), unmodified. Senko's `senko-decks-engine` adapts native host behavior,
+- Source: https://github.com/storytold/deckcraft at `99f845c691382f9d6e38d224cd19b617ac49096d`
+  (0.20.0), unmodified. Senko's `senko-decks-engine` adapts native host behavior,
   including equation formatting and property/presenter controls. Upstream's MIT,
   Apache-2.0, NOTICE and ATTRIBUTION.md texts are committed in `licenses/deckcraft/`.
 - The model, renderer, codecs, animation and format writers are the pinned crates.
