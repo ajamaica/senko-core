@@ -36,6 +36,9 @@ if [ "$CARGO_BUILD_JOBS" -gt 4 ]; then
 fi
 # GridCraft and WordCraft embed craft-fonts (CJK) when this is set. Never in Senko builds.
 unset CRAFT_FONTS_DIR
+# WordCraft's proofing crate embeds a craft-i18n checkout's dictionaries and hyphenation patterns
+# when these are set. Never in Senko builds either.
+unset CRAFT_I18N_DIR CRAFT_I18N_REQUIRED CRAFT_PROOF_EMBED
 mkdir -p "$CARGO_TARGET_DIR"
 # SENKO_SKIP_DISK_GUARD=1 skips this check (for example when the build is known to be cached).
 if [ "${SENKO_SKIP_DISK_GUARD:-0}" != 1 ]; then

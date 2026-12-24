@@ -1,0 +1,120 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Thu, 24 Dec 2026 03:15:36 -0600
+Subject: [PATCH] engine: the language-pack store is a feature
+
+What: the font store backend for language packs (`packs::store`, `use_font_store`,
+`use_font_store_in`) and its two crates, craft-font-store and craft-font-catalog, are behind
+the `font-store` feature, on by default. Without it a native build takes the path the web
+build already has: no backend, `Cancel` as a plain flag.
+
+Why: craft-font-store downloads packs over HTTPS (ureq, rustls, ring, webpki-roots, tar) and
+craft-font-catalog lists the system's fonts (fontique). An app that embeds the engine on a
+phone has no store folder, gets its language data and fonts from its host, and must not carry a
+network stack inside its document engine. Without a backend `proof.packs` reports that nothing
+is available, and `proof.installPack` fails with the message it already has for no store.
+
+Builds with default features are unchanged.
+
+Senko patch set over WordCraft v0.22.0 (e059dd7e). License: MIT OR Apache-2.0, as WordCraft.
+---
+ crates/engine/Cargo.toml   | 10 ++++++++--
+ crates/engine/src/packs.rs | 22 ++++++++++++++--------
+ 2 files changed, 22 insertions(+), 10 deletions(-)
+
+diff --git a/crates/engine/Cargo.toml b/crates/engine/Cargo.toml
+index c3f52946f..47dcf3e87 100644
+--- a/crates/engine/Cargo.toml
++++ b/crates/engine/Cargo.toml
+@@ -9,6 +9,12 @@ description = "WordCraft engine: session, selection, undo, the command registry
+ workspace = true
+ 
+ [features]
++default = ["font-store"]
++# Language packs from the suite's font store, downloaded over HTTPS (CP4.3). An embedding that
++# gets its language data from its host, and must not carry a network stack in its document
++# engine (a phone app), turns the default features off: there is then no pack backend, as in the
++# web build.
++font-store = ["dep:craft-font-store", "dep:craft-font-catalog"]
+ # Front-end producer tests need to simulate a globally exhausted IME revision allocator. It only
+ # ever makes receipt classification fail closed. Never enable this for a production build; the
+ # UI's dev-dependencies enable it for its tests.
+@@ -45,8 +51,8 @@ js-sys = "0.3"
+ [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+ getrandom = { workspace = true }
+ # Language packs (CP4.3): downloaded, verified and unpacked by the suite's font store.
+-craft-font-store = { workspace = true }
+-craft-font-catalog = { workspace = true }
++craft-font-store = { workspace = true, optional = true }
++craft-font-catalog = { workspace = true, optional = true }
+ # The local time zone's offset for Insert ▸ Date & Time and date fields (#1707); the web asks the browser's Date.
+ chrono = { workspace = true, features = ["clock"] }
+ 
+diff --git a/crates/engine/src/packs.rs b/crates/engine/src/packs.rs
+index b28eb2c9d..7f2550341 100644
+--- a/crates/engine/src/packs.rs
++++ b/crates/engine/src/packs.rs
+@@ -21,7 +21,10 @@ use serde::Serialize;
+ 
+ use crate::{CmdError, Session};
+ 
+-#[cfg(not(target_arch = "wasm32"))]
++// The font store downloads packs over HTTPS. An embedding that gets its language data from its
++// host (a phone app has no store folder) builds without the `font-store` feature and takes the
++// web build's path: no backend, nothing available, nothing downloaded.
++#[cfg(all(not(target_arch = "wasm32"), feature = "font-store"))]
+ mod store;
+ 
+ /// Longest locale tag taken, in bytes (BCP 47 tags in practice stay under 20).
+@@ -71,25 +74,28 @@ pub struct Installed {
+ /// Stops a download. On the desktop it is the font store's own flag, which a download watches
+ /// even while the server sends nothing.
+ #[derive(Clone, Debug, Default)]
+-pub struct Cancel(#[cfg(not(target_arch = "wasm32"))] pub(crate) craft_font_store::Cancel, #[cfg(target_arch = "wasm32")] Arc<AtomicBool>);
++pub struct Cancel(
++    #[cfg(all(not(target_arch = "wasm32"), feature = "font-store"))] pub(crate) craft_font_store::Cancel,
++    #[cfg(any(target_arch = "wasm32", not(feature = "font-store")))] Arc<AtomicBool>,
++);
+ 
+ impl Cancel {
+     pub fn new() -> Self {
+         Self::default()
+     }
+-    #[cfg(not(target_arch = "wasm32"))]
++    #[cfg(all(not(target_arch = "wasm32"), feature = "font-store"))]
+     pub fn cancel(&self) {
+         self.0.cancel();
+     }
+-    #[cfg(not(target_arch = "wasm32"))]
++    #[cfg(all(not(target_arch = "wasm32"), feature = "font-store"))]
+     pub fn is_cancelled(&self) -> bool {
+         self.0.is_cancelled()
+     }
+-    #[cfg(target_arch = "wasm32")]
++    #[cfg(any(target_arch = "wasm32", not(feature = "font-store")))]
+     pub fn cancel(&self) {
+         self.0.store(true, Ordering::Relaxed);
+     }
+-    #[cfg(target_arch = "wasm32")]
++    #[cfg(any(target_arch = "wasm32", not(feature = "font-store")))]
+     pub fn is_cancelled(&self) -> bool {
+         self.0.load(Ordering::Relaxed)
+     }
+@@ -155,7 +161,7 @@ pub fn set_backend(backend: Option<Arc<dyn Backend>>) {
+ /// never can). The pack index is the pinned one, or `CRAFT_LANGUAGE_PACK_INDEX` (a URL or a path,
+ /// for testing packs before they are published), which the font store reads itself. Returns
+ /// whether there is a store folder.
+-#[cfg(not(target_arch = "wasm32"))]
++#[cfg(all(not(target_arch = "wasm32"), feature = "font-store"))]
+ pub fn use_font_store(user: bool) -> bool {
+     match store::FontStoreBackend::new(user) {
+         Some(b) => {
+@@ -167,7 +173,7 @@ pub fn use_font_store(user: bool) -> bool {
+ }
+ 
+ /// [`use_font_store`] with the store in `dir` instead of the person's (`ui_shot`, tests).
+-#[cfg(not(target_arch = "wasm32"))]
++#[cfg(all(not(target_arch = "wasm32"), feature = "font-store"))]
+ pub fn use_font_store_in(dir: PathBuf, user: bool) {
+     set_backend(Some(Arc::new(store::FontStoreBackend::in_dir(dir, user))));
+ }

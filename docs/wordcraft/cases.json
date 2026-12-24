@@ -58,7 +58,7 @@
     {
       "expect": "opened",
       "file": "fixtures/12-tracked-changes.docx",
-      "text": "Coffee is badgreat"
+      "text": "Coffee is great"
     },
     {
       "expect": "opened",
@@ -128,9 +128,9 @@
       "reason": "password"
     },
     {
-      "error": "unreadable",
+      "expect": "opened",
       "file": "wordcraft/d03-textedit.doc",
-      "reason": "reader"
+      "text": "Quarterly notes\nThis document was saved in the Word 97-2003 format.\nBold, italic and plain text.\n\t•\tFirst item\n\t•\tSecond item"
     }
   ]
 }

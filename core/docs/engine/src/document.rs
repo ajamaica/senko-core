@@ -9,7 +9,7 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use serde::Deserialize;
 use serde_json::{Value, json};
 use wordcraft_doc::{Document, StoryRef};
-use wordcraft_engine::{CmdError, EditSnapshot, Password, Session, UndoMark};
+use wordcraft_engine::{CmdError, EditSnapshot, Password, Session};
 use wordcraft_layout::display::{DisplayOptions, page_display};
 
 use crate::{Error, ErrorCode, Reason, Result, commands, display, policy, worker};
@@ -107,7 +107,8 @@ pub struct DocsDocument {
     /// A prepared edit: the state before it, and whether it changed the document.
     pub(crate) pending: Option<(EditSnapshot, bool)>,
     /// Ask Senko's history mark (`WD_HISTORY_MARK`), until a squash or unmark uses it up.
-    mark: Option<UndoMark>,
+    /// WordCraft's place in the undo history, with the document and selection there.
+    mark: Option<(u64, wordcraft_doc::Document, wordcraft_engine::Selection)>,
     /// The digests behind the block ids of the last read or outline.
     pub(crate) ids: crate::ai::ids::Cache,
     /// The list numbers of the last read or export.
@@ -123,7 +124,7 @@ pub(crate) fn guarded<T>(f: impl FnOnce() -> Result<T>) -> Result<T> {
 fn command_error(error: CmdError) -> Error {
     match error {
         CmdError::Unknown(_) | CmdError::Params(_) => Error::invalid(error.to_string()),
-        CmdError::Disabled(_) | CmdError::Failed(_) => Error::engine(error),
+        CmdError::Disabled(_) | CmdError::Failed(_) | CmdError::ClipboardEmpty => Error::engine(error),
     }
 }
 
@@ -372,7 +373,7 @@ impl DocsDocument {
     /// nothing; a mark already there is replaced. Refused while an edit is prepared.
     pub fn history_mark(&mut self) -> Result<Value> {
         self.ready()?;
-        let old = self.mark.replace(self.session.undo_mark());
+        let old = self.mark.replace((self.session.undo_mark(), self.session.doc.clone(), self.session.sel.clone()));
         worker::free(old);
         Ok(json!({"revision": self.revision}))
     }
@@ -388,10 +389,10 @@ impl DocsDocument {
         }
         self.check(expected)?;
         let (session, mark) = (&mut self.session, &self.mark);
-        let Some(mark) = mark else { return Err(Error::invalid("Mark the history before squashing it.")) };
+        let Some((at, doc, sel)) = mark else { return Err(Error::invalid("Mark the history before squashing it.")) };
         // WordCraft counts the steps its undo limit pushed out since the mark, so none of the
-        // folded steps stays under the new one (patch 0005). If no worker starts, the mark stays.
-        let squashed = worker::run(|| guarded(|| Ok(session.squash_undo(mark, label))))?;
+        // folded steps stays under the new one (patch 0004). If no worker starts, the mark stays.
+        let squashed = worker::run(|| guarded(|| Ok(session.squash_undo(*at, doc.clone(), sel.clone(), label))))?;
         worker::free(self.mark.take());
         if squashed > 0 {
             self.revision += 1;
@@ -525,7 +526,13 @@ impl DocsDocument {
                             dark: self.session.view.dark_mode,
                             ..wordcraft_render::RenderOptions::default()
                         };
-                        let image = wordcraft_render::render_area(&self.session.doc, page, r.x, r.y, r.width, r.height, r.scale, &render);
+                        let image = wordcraft_render::render_area(
+                            &self.session.doc,
+                            page,
+                            wordcraft_geom::Rect { x: r.x, y: r.y, w: r.width, h: r.height },
+                            r.scale,
+                            &render,
+                        );
                         let meta = json!({
                             "page": request.page,
                             "pages": pages,

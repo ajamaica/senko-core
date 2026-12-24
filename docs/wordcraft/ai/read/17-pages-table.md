@@ -1,7 +1,7 @@
 <!-- b:0-0eddda -->
 Shops
 
-<!-- b:1-75777f -->
+<!-- b:1-3c93c2 -->
 | Shop | Since |
 | --- | --- |
 | Victrola | 2000 |

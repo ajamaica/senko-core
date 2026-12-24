@@ -20,12 +20,14 @@ wordcraft-render = { workspace = true }
 senko-zip-envelope = { workspace = true }
 quick-xml = { workspace = true }
 # WordCraft's compound-file reader, for the `.doc` text count before it reads the file.
-cfb = { workspace = true }
+craft-cfb = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
 zeroize = { workspace = true }
 # Block ids (SHA-256), as WordCraft's .docx encryption already ships it.
 sha2 = { version = "0.11", default-features = false }
+# The direction of each character, as WordCraft's .docx writer works it out.
+unicode-bidi = "0.3"
 # General categories for Markdown's intraword `_` (letters and decimal digits).
 unicode-properties = { version = "0.1", default-features = false, features = ["general-category"] }
 

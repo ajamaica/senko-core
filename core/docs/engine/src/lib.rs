@@ -18,7 +18,7 @@ pub use document::{Command, DocsDocument, HitRequest, PageOutput, PageRequest, S
 pub use error::{Error, ErrorCode, Reason, Result};
 
 /// The WordCraft commit this engine is built and tested against.
-pub const WORDCRAFT_REV: &str = "30993ffb3f3ec710e0a285865e4de731518687ae";
+pub const WORDCRAFT_REV: &str = "e059dd7ec2d5477a367195d7789ad085a39a8368";
 
 #[cfg(test)]
 mod tests {
@@ -35,9 +35,9 @@ mod tests {
             assert!(line.contains(&rev), "Cargo.toml pins another commit than WORDCRAFT_REV: {line}");
         }
         let patched: Vec<&str> = manifest.lines().filter(|l| l.contains("deps/.cache/wordcraft-patched/crates/")).collect();
-        assert_eq!(patched.len(), 12, "the twelve WordCraft crates in the build, all from the patched tree");
+        assert_eq!(patched.len(), 10, "the ten WordCraft crates in the build, all from the patched tree");
         let lock = include_str!("../../../Cargo.lock");
         assert!(!lock.contains("wordcraft.git"), "Cargo.lock takes a WordCraft crate from git, not from the patched tree");
-        assert_eq!(lock.matches("name = \"wordcraft-").count(), 12, "Cargo.lock holds the twelve WordCraft crates once each");
+        assert_eq!(lock.matches("name = \"wordcraft-").count(), 10, "Cargo.lock holds the ten WordCraft crates once each");
     }
 }

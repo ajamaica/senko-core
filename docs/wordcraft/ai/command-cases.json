@@ -300,7 +300,7 @@
                 ],
                 "type": "table"
               },
-              "id": "1-912705"
+              "id": "1-f6acdb"
             },
             {
               "block": {
@@ -446,7 +446,7 @@
             "type": "paragraph"
           },
           {
-            "id": "1-912705",
+            "id": "1-f6acdb",
             "text": "Shop Since Victrola 2000  empty left",
             "type": "table"
           },
@@ -475,7 +475,7 @@
       "data": {
         "blocks": [
           {
-            "id": "0-34e353",
+            "id": "0-0eed5a",
             "text": "Merged",
             "type": "table"
           },
@@ -485,7 +485,7 @@
             "type": "paragraph"
           },
           {
-            "id": "2-f751ad",
+            "id": "2-e70f9e",
             "text": "inner   outer",
             "type": "table"
           },
@@ -519,7 +519,7 @@
             "type": "paragraph"
           },
           {
-            "id": "1-99a6dc",
+            "id": "1-17a6bf",
             "text": "",
             "type": "paragraph"
           }

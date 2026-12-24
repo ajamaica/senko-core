@@ -118,7 +118,8 @@ pub fn run_props(c: &CharProps) -> Map<String, Value> {
         };
         o.insert("vertAlign".into(), json!(name));
     }
-    if let Some(v) = &c.font {
+    // A symbol is shown in its own font, whatever the run's.
+    if let Some(v) = super::symbols::font(c) {
         o.insert("font".into(), json!(v));
     }
     if let Some(v) = c.size {

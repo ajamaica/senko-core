@@ -32,7 +32,7 @@ fn run_text(p: &Paragraph) -> String {
         if let Piece::Text(text, props) = piece
             && props.del.is_none()
         {
-            out.push_str(&symbols::text(text, props.font.as_deref()));
+            out.push_str(&symbols::text(text, symbols::font(props)));
         }
     }
     out

@@ -9,6 +9,7 @@
 //! comments, equations) sits in paragraphs as inline objects with a label.
 pub mod canonical;
 pub mod carry;
+pub mod direction;
 pub mod draft;
 pub mod edits;
 pub mod ids;
@@ -91,8 +92,11 @@ pub fn pieces(p: &Paragraph) -> Vec<Piece<'_>> {
             if at > 0 {
                 out.push(Piece::Text(&rest[..at], props));
             }
-            if let Some(object) = p.objects.get(k) {
-                out.push(Piece::Object(object, props));
+            match p.objects.get(k) {
+                // An alignment tab reads as the tab it shows.
+                Some(InlineObject::PositionalTab { .. }) => out.push(Piece::Text("\t", props)),
+                Some(object) => out.push(Piece::Object(object, props)),
+                None => {}
             }
             k += 1;
             rest = &rest[at + OBJ.len_utf8()..];

@@ -195,3 +195,23 @@ fn fonts_from_the_host_are_checked_and_kept() {
     let bundled = wordcraft_fonts::bundled()[0].to_vec();
     assert_eq!(add_font(bundled).expect("known")["faces"], 0);
 }
+
+/// The editors' Replace: Find selects the first match, Replace changes the selected match and
+/// selects the next, and reports the matches left.
+#[test]
+fn replace_changes_the_match_find_selected_and_goes_to_the_next() {
+    let mut document = DocsDocument::create().expect("create");
+    document.run(1, "text.insert", json!({"text": "tea and tea and tea"})).expect("type");
+    document.run(2, "caret.docStart", json!({})).expect("start");
+    let found = document.run(2, "edit.find", json!({"text": "tea"})).expect("find");
+    assert_eq!(found["result"]["count"], 3, "{found}");
+    let replaced = document.run(2, "edit.replace", json!({"text": "tea", "with": "coffee"})).expect("replace");
+    assert_eq!(replaced["result"]["remaining"], 2, "{replaced}");
+    assert_eq!(text(&mut document), "coffee and tea and tea");
+    let replaced = document.run(3, "edit.replace", json!({"text": "tea", "with": "coffee"})).expect("replace");
+    assert_eq!(replaced["result"]["remaining"], 1, "{replaced}");
+    assert_eq!(text(&mut document), "coffee and coffee and tea");
+    let all = document.run(4, "edit.replaceAll", json!({"text": "tea", "with": "coffee"})).expect("replace all");
+    assert_eq!(all["result"]["replaced"], 1, "{all}");
+    assert_eq!(text(&mut document), "coffee and coffee and coffee");
+}

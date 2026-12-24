@@ -112,21 +112,28 @@ pub fn scan(part: impl Read, declared: u64, check: &mut dyn FnMut(Counts) -> cra
     Ok(counts)
 }
 
-/// The characters a Word 97-2003 document holds (main text, footnotes, headers, comments,
-/// endnotes and text boxes), from its FIB (\[MS-DOC\] 2.5.4 FibRgLw97), or `None` when the file
-/// isn't one WordCraft's `.doc` reader would read that far.
+/// The characters a Word document holds, from its FIB, or `None` when the file isn't one
+/// WordCraft's `.doc` reader would read that far. The container is opened with the reader
+/// WordCraft uses, so every file it reads is counted. A Word 97-2003 document: main text,
+/// footnotes, headers, comments, endnotes and text boxes (\[MS-DOC\] 2.5.4 FibRgLw97). A Word 6.0
+/// or 95 document: the main text, which is all WordCraft reads of one.
 pub fn doc_characters(bytes: &[u8]) -> Option<u64> {
-    let mut file = cfb::CompoundFile::open(std::io::Cursor::new(bytes)).ok()?;
-    let mut stream = file.open_stream("/WordDocument").ok()?;
-    let mut fib = [0u8; 0x6C];
-    stream.read_exact(&mut fib).ok()?;
+    let file = craft_cfb::CompoundFile::open(bytes).ok()?;
+    let stream = file.find("WordDocument").ok()?;
+    let mut fib = Vec::with_capacity(0x6C);
+    file.copy_stream_range(stream, 0, 0x6C, &mut fib).ok()?;
     let u32_at = |at: usize| fib.get(at..at + 4).map(|b| u64::from(u32::from_le_bytes([b[0], b[1], b[2], b[3]])));
-    // The Word 97 FIB's fixed shape: FibBase, csw = 14, cslw = 22 before FibRgLw97 at 0x40.
-    if fib[0..2] != [0xEC, 0xA5] || fib[0x20..0x22] != [0x0E, 0x00] || fib[0x3E..0x40] != [0x16, 0x00] {
-        return None;
+    match fib.get(0..2)? {
+        // Word 6.0/95: ccpText.
+        [0xDC, 0xA5] => u32_at(0x34),
+        // The Word 97 FIB's fixed shape: FibBase, csw = 14, cslw = 22 before FibRgLw97 at 0x40.
+        [0xEC, 0xA5] if fib.get(0x20..0x22)? == [0x0E, 0x00] && fib.get(0x3E..0x40)? == [0x16, 0x00] => {
+            // ccpText, ccpFtn, ccpHdd, ccpAtn, ccpEdn, ccpTxbx, ccpHdrTxbx. WordCraft reads a
+            // negative count as none.
+            [0x4C, 0x50, 0x54, 0x5C, 0x60, 0x64, 0x68].iter().map(|&at| u32_at(at).map(|n| if n > i32::MAX as u64 { 0 } else { n })).sum()
+        }
+        _ => None,
     }
-    // ccpText, ccpFtn, ccpHdd, ccpAtn, ccpEdn, ccpTxbx, ccpHdrTxbx.
-    [0x4C, 0x50, 0x54, 0x5C, 0x60, 0x64, 0x68].iter().map(|&at| u32_at(at)).sum()
 }
 
 #[cfg(test)]
@@ -173,6 +180,9 @@ mod tests {
         let file = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../docs/wordcraft/d01-word97.doc")).expect("d01");
         let chars = doc_characters(&file).expect("a Word 97 FIB");
         assert!((100..200).contains(&chars), "{chars}");
+        // The same document in the container TextEdit writes, which WordCraft reads too.
+        let file = std::fs::read(concat!(env!("CARGO_MANIFEST_DIR"), "/../../../docs/wordcraft/d03-textedit.doc")).expect("d03");
+        assert_eq!(doc_characters(&file), Some(chars));
         assert_eq!(doc_characters(b"not a compound file"), None);
     }
 }

@@ -11,7 +11,7 @@ use wordcraft_doc::{Block, Document, InlineObject, Paragraph, Pos, StoryRef};
 
 use super::import;
 use super::markdown::{Numbers, Objects};
-use super::{carry, cut, cut_end, ids, is_table, labels, markdown};
+use super::{carry, cut, cut_end, direction, ids, is_table, labels, markdown};
 use crate::{Error, ErrorCode, Result};
 
 pub const SYSTEM_PROMPT: &str = "You are Senko, writing inside a Word document. Reply with only the text to put in the document, in Markdown: # ## ### headings, paragraphs separated by a blank line, **bold**, *italic*, ~~strike~~, - bullets, 1. numbered items (two spaces of indent per level), tables with | pipes |, and --- for a page break. No code fences around the answer, no preamble, no closing remarks. Write in the language of the instruction unless it asks for another.";
@@ -224,37 +224,27 @@ fn holds_chip(p: &Paragraph, start: usize, end: usize) -> bool {
 }
 
 /// What makes the paragraph's bytes `start..end` impossible to rewrite in place: a tracked change
-/// on their runs, or a field (a marker in them, or text inside one). Other markers (bookmarks,
-/// comment starts) are kept by Keep.
+/// on their runs, a field (a marker in them, or text inside one) or a content control whose
+/// content isn't ordinary text. Other markers (bookmarks, comment starts, the ends of the other
+/// content controls and of editable ranges) are kept by Keep.
 fn inline_protection(body: &[Arc<Block>], block: usize, p: &Paragraph, start: usize, end: usize) -> Option<&'static str> {
     if p.run_ranges().any(|(r, props)| r.start < end && r.end > start && labels::is_tracked(props)) {
         return Some(labels::TRACKED_CHANGE);
     }
-    let mut open = labels::open_fields_before(body, block).0;
+    let mut open = labels::open_fields_before(body, block);
     let mut k = 0;
     for (off, c) in p.text.char_indices() {
         let inside = off >= start && off < end;
         if c != OBJ {
-            if inside && let Some(top) = open.last() {
+            if inside && let Some(top) = open.label() {
                 return Some(top);
             }
             continue;
         }
-        match p.objects.get(k) {
-            Some(InlineObject::FieldStart { instr, .. }) => {
-                let label = labels::field_label(instr);
-                if inside {
-                    return Some(label);
-                }
-                open.push(label);
-            }
-            Some(InlineObject::FieldEnd) => {
-                if inside {
-                    return Some(open.last().copied().unwrap_or(labels::FIELD));
-                }
-                open.pop();
-            }
-            _ => {}
+        if let Some(label) = p.objects.get(k).and_then(|o| open.pass(o))
+            && inside
+        {
+            return Some(label);
         }
         k += 1;
     }
@@ -366,18 +356,33 @@ pub fn request(doc: &Document, request: &Request, anchor: &Pos, focus: &Pos) -> 
 
 /// The answer in place of the paragraph's bytes `start..end`, in the look of their first
 /// character (its formatting only: never its link or revision marks); links in the answer become
-/// hyperlinks. Bookmarks and comment starts in the range are kept around the new text. Returns
-/// the paragraph and the caret (the end of the new text).
+/// hyperlinks. Bookmarks, comment starts and the markers of content controls and editable ranges
+/// in the range are kept around the new text; a content control that only ends in the range ends
+/// before it and one that only starts there starts after it, so content controls stay nested.
+/// Returns the paragraph and the caret (the end of the new text).
 fn keep_inline(p: &Paragraph, start: usize, end: usize, answer: &str, hyperlink_style: bool) -> Result<(Paragraph, usize)> {
     let mut p = p.clone();
     let base = p.props_of_char(start).formatting();
     let (mut starts, mut ends) = (Vec::new(), Vec::new());
+    // Content controls nest like brackets: the ones closed and the ones left open in the range.
+    let (mut closed, mut opened, mut around): (Vec<InlineObject>, Vec<InlineObject>, Vec<InlineObject>) = Default::default();
     let mut k = p.text.get(..start).map_or(0, |t| t.matches(OBJ).count());
     for c in p.text.get(start..end).unwrap_or_default().chars() {
         if c == OBJ {
             match p.objects.get(k) {
-                Some(o @ (InlineObject::BookmarkStart { .. } | InlineObject::CommentStart { .. })) => starts.push(o.clone()),
-                Some(o @ InlineObject::BookmarkEnd { .. }) => ends.push(o.clone()),
+                Some(o @ (InlineObject::BookmarkStart { .. } | InlineObject::CommentStart { .. } | InlineObject::PermStart { .. })) => {
+                    starts.push(o.clone());
+                }
+                Some(o @ (InlineObject::BookmarkEnd { .. } | InlineObject::PermEnd { .. })) => ends.push(o.clone()),
+                Some(o @ InlineObject::ControlStart { .. }) => opened.push(o.clone()),
+                Some(o @ InlineObject::ControlEnd) => match opened.pop() {
+                    // Both ends in the range: the control stays around the new text.
+                    Some(start) => {
+                        around.insert(0, start);
+                        ends.insert(0, o.clone());
+                    }
+                    None => closed.push(o.clone()),
+                },
                 _ => {}
             }
             k += 1;
@@ -385,12 +390,22 @@ fn keep_inline(p: &Paragraph, start: usize, end: usize, answer: &str, hyperlink_
     }
     p.delete(start, end).map_err(|_| changed())?;
     let mut at = start;
+    for o in closed {
+        p.insert_object(at, o, &base).map_err(|_| changed())?;
+        at += OBJ.len_utf8();
+    }
+    let start = at;
     for (text, props) in import::inlines(answer, &base, hyperlink_style) {
         at += p.insert_text(at, &text, &props).map_err(|_| changed())?;
+    }
+    // What is typed next goes after the ranges kept here, before the controls that start here.
+    for (n, o) in opened.into_iter().enumerate() {
+        p.insert_object(at + n * OBJ.len_utf8(), o, &base).map_err(|_| changed())?;
     }
     for o in ends.into_iter().rev() {
         p.insert_object(at, o, &base).map_err(|_| changed())?;
     }
+    starts.extend(around);
     for o in starts.into_iter().rev() {
         p.insert_object(start, o, &base).map_err(|_| changed())?;
         at += OBJ.len_utf8();
@@ -419,12 +434,15 @@ pub fn keep(doc: &Document, target: &Target, answer: &str) -> Result<(Document, 
         if let Some(label) = inline_protection(body, *block, p, *start, *end) {
             return Err(protected(label));
         }
-        let (p, caret) = keep_inline(p, *start, *end, &cleaned, target_styles.hyperlink_style)?;
+        let (mut p, caret) = keep_inline(p, *start, *end, &cleaned, target_styles.hyperlink_style)?;
+        direction::mark_paragraph(&doc.styles, &mut p);
         edited.body[*block] = Arc::new(Block::Para(p));
         return Ok((edited, Pos::body(*block, caret)));
     }
-    let mut allocate = |req: import::ListRequest| Some(import::allocate_in(&mut edited.numbering, req));
-    let mut new: Vec<Arc<Block>> = import::blocks(&cleaned, &target_styles, &mut allocate).into_iter().map(Arc::new).collect();
+    let mut allocate = |req: import::ListRequest| Some(import::allocate_in(Arc::make_mut(&mut edited.numbering), req));
+    let mut imported = import::blocks(&cleaned, &target_styles, &mut allocate);
+    direction::mark(&doc.styles, &mut imported);
+    let mut new: Vec<Arc<Block>> = imported.into_iter().map(Arc::new).collect();
     let replaced = match target {
         Target::Insert { block, replacing_empty: true, .. } => *block..block + 1,
         Target::Insert { block, .. } | Target::Inline { block, .. } => block + 1..block + 1,

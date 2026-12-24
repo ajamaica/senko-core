@@ -140,14 +140,14 @@
   },
   {
     "changed": [
-      "1-0f4882"
+      "1-854179"
     ],
-    "expected": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-0f4882 -->\n| *Shop* | *Since* |\n| --- | --- |\n| *Victrola* | *2000* |\n|  | *empty left* |\n\n<!-- b:2-8b47c0 -->\n(empty)\n",
+    "expected": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-854179 -->\n| *Shop* | *Since* |\n| --- | --- |\n| *Victrola* | *2000* |\n|  | *empty left* |\n\n<!-- b:2-8b47c0 -->\n(empty)\n",
     "fixture": "fixtures/06-table",
     "name": "set-run-props-on-a-table",
     "ops": [
       {
-        "id": "1-912705",
+        "id": "1-f6acdb",
         "op": "set_run_props",
         "props": {
           "italic": true
@@ -159,7 +159,7 @@
     "changed": [
       "0-143a17"
     ],
-    "expected": "<!-- b:0-143a17 -->\n**Our machine:** ![Espresso machine]()\n\n<!-- b:1-99a6dc -->\n![image]()\n",
+    "expected": "<!-- b:0-143a17 -->\n**Our machine:** ![Espresso machine]()\n\n<!-- b:1-17a6bf -->\n![image]()\n",
     "fixture": "fixtures/08-image",
     "name": "set-run-props-on-a-protected-paragraph",
     "ops": [
@@ -176,7 +176,7 @@
     "changed": [
       "1-3d0207"
     ],
-    "expected": "<!-- b:0-628a6c -->\nOur machine: ![Espresso machine]()\n\n<!-- b:1-3d0207 -->\nCaption\n\n<!-- b:2-99a6dc -->\n![image]()\n",
+    "expected": "<!-- b:0-628a6c -->\nOur machine: ![Espresso machine]()\n\n<!-- b:1-3d0207 -->\nCaption\n\n<!-- b:2-17a6bf -->\n![image]()\n",
     "fixture": "fixtures/08-image",
     "name": "insert-after-a-protected-block",
     "ops": [
@@ -191,7 +191,7 @@
     "changed": [
       "2-8b47c0"
     ],
-    "expected": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-912705 -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-8b47c0 -->\n(empty)\n",
+    "expected": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-f6acdb -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-8b47c0 -->\n(empty)\n",
     "fixture": "fixtures/06-table",
     "name": "trailing-table-gets-a-paragraph",
     "ops": [
@@ -203,10 +203,10 @@
   },
   {
     "changed": [
-      "3-9156f3",
+      "3-fb6cce",
       "4-8b47c0"
     ],
-    "expected": "<!-- b:0-2d16af -->\nHello, world.\n\n<!-- b:1-2c0fa8 -->\nSecond paragraph \n\n<!-- b:2-8b47c0 -->\n(empty)\n\n<!-- b:3-9156f3 -->\n| **A** | **B** |\n| --- | --- |\n| 1 | **2** |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
+    "expected": "<!-- b:0-2d16af -->\nHello, world.\n\n<!-- b:1-2c0fa8 -->\nSecond paragraph \n\n<!-- b:2-8b47c0 -->\n(empty)\n\n<!-- b:3-fb6cce -->\n| **A** | **B** |\n| --- | --- |\n| 1 | **2** |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
     "fixture": "fixtures/01-plain",
     "name": "insert-a-table-at-the-end",
     "ops": [
@@ -221,7 +221,7 @@
     "changed": [
       "3-8b47c0"
     ],
-    "expected": "<!-- b:0-34e353 -->\n| Merged |\n| --- |\n\n<!-- b:1-8b47c0 -->\n(empty)\n\n<!-- b:2-f751ad -->\n| inner | outer |\n| --- | --- |\n\n<!-- b:3-8b47c0 -->\n(empty)\n",
+    "expected": "<!-- b:0-0eed5a -->\n| Merged |\n| --- |\n\n<!-- b:1-8b47c0 -->\n(empty)\n\n<!-- b:2-e70f9e -->\n| inner | outer |\n| --- | --- |\n\n<!-- b:3-8b47c0 -->\n(empty)\n",
     "fixture": "fixtures/07-table-unsupported",
     "name": "preserved-table-last-gets-a-paragraph",
     "ops": [
@@ -235,7 +235,7 @@
     "changed": [
       "1-8b47c0"
     ],
-    "expected": "<!-- b:0-34e353 -->\n| Merged |\n| --- |\n\n<!-- b:1-8b47c0 -->\n(empty)\n\n<!-- b:2-f751ad -->\n| inner | outer |\n| --- | --- |\n\n<!-- b:3-8b47c0 -->\n(empty)\n",
+    "expected": "<!-- b:0-0eed5a -->\n| Merged |\n| --- |\n\n<!-- b:1-8b47c0 -->\n(empty)\n\n<!-- b:2-e70f9e -->\n| inner | outer |\n| --- | --- |\n\n<!-- b:3-8b47c0 -->\n(empty)\n",
     "fixture": "fixtures/07-table-unsupported",
     "name": "tables-never-touch",
     "ops": [
@@ -248,14 +248,14 @@
   {
     "changed": [
       "2-8b47c0",
-      "3-80a392"
+      "3-98bde1"
     ],
-    "expected": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-912705 -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-8b47c0 -->\n(empty)\n\n<!-- b:3-80a392 -->\n| **X** |\n| --- |\n| y |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
+    "expected": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-f6acdb -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-8b47c0 -->\n(empty)\n\n<!-- b:3-98bde1 -->\n| **X** |\n| --- |\n| y |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
     "fixture": "fixtures/06-table",
     "name": "adjacent-tables-get-a-paragraph",
     "ops": [
       {
-        "id": "1-912705",
+        "id": "1-f6acdb",
         "markdown": "| X |\n|---|\n| y |",
         "op": "insert_after"
       }
@@ -375,21 +375,21 @@
     "name": "protected-delete",
     "ops": [
       {
-        "id": "1-99a6dc",
+        "id": "1-17a6bf",
         "op": "delete"
       }
     ]
   },
   {
     "changed": [
-      "0-4e6e1a"
+      "0-877e71"
     ],
-    "expected": "<!-- b:0-4e6e1a -->\n| **Merged** |\n| --- |\n\n<!-- b:1-8b47c0 -->\n(empty)\n\n<!-- b:2-f751ad -->\n| inner | outer |\n| --- | --- |\n\n<!-- b:3-8b47c0 -->\n(empty)\n",
+    "expected": "<!-- b:0-877e71 -->\n| **Merged** |\n| --- |\n\n<!-- b:1-8b47c0 -->\n(empty)\n\n<!-- b:2-e70f9e -->\n| inner | outer |\n| --- | --- |\n\n<!-- b:3-8b47c0 -->\n(empty)\n",
     "fixture": "fixtures/07-table-unsupported",
     "name": "protected-preserved-run-props",
     "ops": [
       {
-        "id": "0-34e353",
+        "id": "0-0eed5a",
         "op": "set_run_props",
         "props": {
           "bold": true
@@ -415,7 +415,7 @@
     "name": "set-style-on-a-table",
     "ops": [
       {
-        "id": "1-912705",
+        "id": "1-f6acdb",
         "op": "set_style",
         "style": "Heading1"
       }

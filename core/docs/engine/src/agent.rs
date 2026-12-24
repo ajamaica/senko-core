@@ -9,7 +9,7 @@ use serde_json::{Value, json};
 use wordcraft_doc::{Block, Document, Paragraph, Pos, StoryRef};
 use wordcraft_engine::{EditSnapshot, Selection};
 
-use crate::ai::{draft, edits, import, markdown, read};
+use crate::ai::{direction, draft, edits, import, markdown, read};
 use crate::document::{DocsDocument, EDIT_LABEL, guarded};
 use crate::{Error, ErrorCode, Result, worker};
 
@@ -260,8 +260,9 @@ impl DocsDocument {
             guarded(|| {
                 let mut doc = self.session.doc.clone();
                 let target = import::Target::of(&doc);
-                let mut allocate = |req: import::ListRequest| Some(import::allocate_in(&mut doc.numbering, req));
-                let blocks = import::blocks(markdown, &target, &mut allocate);
+                let mut allocate = |req: import::ListRequest| Some(import::allocate_in(Arc::make_mut(&mut doc.numbering), req));
+                let mut blocks = import::blocks(markdown, &target, &mut allocate);
+                direction::mark(&doc.styles, &mut blocks);
                 doc.body = blocks.into_iter().map(Arc::new).collect();
                 if doc.body.is_empty() {
                     doc.body.push(Arc::new(Block::Para(Paragraph::new())));
