@@ -1,4 +1,4 @@
-//! Senko patch 0003's typed-text marking (review M-3): typed East Asian text takes the host's East Asian language and
+//! Senko patch 0002's typed-text marking (review M-3): typed East Asian text takes the host's East Asian language and
 //! typed right-to-left text its right-to-left language, when the run has none. The host's languages are process-wide,
 //! so this file is its own test binary with one test, and it sets them back when it ends.
 use senko_docs_engine::DocsDocument;

@@ -9,7 +9,7 @@ license.workspace = true
 [dependencies]
 senko-decks-engine = { path = "../engine" }
 serde_json.workspace = true
-deckcraft-engine = { git = "https://github.com/storytold/deckcraft.git", rev = "0ec0cc5e815caea982a7deec51bc437f3ba187ad" }
+deckcraft-engine = { git = "https://github.com/storytold/deckcraft.git", rev = "99f845c691382f9d6e38d224cd19b617ac49096d" }
 
 [lints]
 workspace = true

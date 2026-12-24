@@ -17,23 +17,26 @@ license = "GPL-3.0-only"
 [workspace.dependencies]
 # GridCraft, pinned to one commit (design §2, ruling 1). Bump only in a change of its own that
 # re-runs every conformance test and regenerates the pinned gap files.
-gridcraft-core = { git = "https://github.com/storytold/gridcraft.git", rev = "fb3737aa0308114dc14afd1dc4960a939bc34eed" }
-gridcraft-numfmt = { git = "https://github.com/storytold/gridcraft.git", rev = "fb3737aa0308114dc14afd1dc4960a939bc34eed" }
-gridcraft-formula = { git = "https://github.com/storytold/gridcraft.git", rev = "fb3737aa0308114dc14afd1dc4960a939bc34eed" }
-gridcraft-functions = { git = "https://github.com/storytold/gridcraft.git", rev = "fb3737aa0308114dc14afd1dc4960a939bc34eed" }
-gridcraft-model = { git = "https://github.com/storytold/gridcraft.git", rev = "fb3737aa0308114dc14afd1dc4960a939bc34eed" }
-gridcraft-calc = { git = "https://github.com/storytold/gridcraft.git", rev = "fb3737aa0308114dc14afd1dc4960a939bc34eed" }
-gridcraft-xlsx = { git = "https://github.com/storytold/gridcraft.git", rev = "fb3737aa0308114dc14afd1dc4960a939bc34eed" }
-gridcraft-chart = { git = "https://github.com/storytold/gridcraft.git", rev = "fb3737aa0308114dc14afd1dc4960a939bc34eed" }
-gridcraft-engine = { git = "https://github.com/storytold/gridcraft.git", rev = "fb3737aa0308114dc14afd1dc4960a939bc34eed" }
-# WordCraft, pinned to one commit (design §2, ruling 2). The same rules as GridCraft's pin.
-wordcraft-geom = { git = "https://github.com/storytold/wordcraft.git", rev = "30993ffb3f3ec710e0a285865e4de731518687ae" }
-wordcraft-doc = { git = "https://github.com/storytold/wordcraft.git", rev = "30993ffb3f3ec710e0a285865e4de731518687ae" }
-wordcraft-fonts = { git = "https://github.com/storytold/wordcraft.git", rev = "30993ffb3f3ec710e0a285865e4de731518687ae" }
-wordcraft-layout = { git = "https://github.com/storytold/wordcraft.git", rev = "30993ffb3f3ec710e0a285865e4de731518687ae" }
-wordcraft-render = { git = "https://github.com/storytold/wordcraft.git", rev = "30993ffb3f3ec710e0a285865e4de731518687ae" }
-wordcraft-docx = { git = "https://github.com/storytold/wordcraft.git", rev = "30993ffb3f3ec710e0a285865e4de731518687ae" }
-wordcraft-engine = { git = "https://github.com/storytold/wordcraft.git", rev = "30993ffb3f3ec710e0a285865e4de731518687ae" }
+gridcraft-core = { git = "https://github.com/storytold/gridcraft.git", rev = "fc9fd456b70041e7beced6d295085b83349c3ea3" }
+gridcraft-numfmt = { git = "https://github.com/storytold/gridcraft.git", rev = "fc9fd456b70041e7beced6d295085b83349c3ea3" }
+gridcraft-formula = { git = "https://github.com/storytold/gridcraft.git", rev = "fc9fd456b70041e7beced6d295085b83349c3ea3" }
+gridcraft-functions = { git = "https://github.com/storytold/gridcraft.git", rev = "fc9fd456b70041e7beced6d295085b83349c3ea3" }
+gridcraft-model = { git = "https://github.com/storytold/gridcraft.git", rev = "fc9fd456b70041e7beced6d295085b83349c3ea3" }
+gridcraft-calc = { git = "https://github.com/storytold/gridcraft.git", rev = "fc9fd456b70041e7beced6d295085b83349c3ea3" }
+gridcraft-xlsx = { git = "https://github.com/storytold/gridcraft.git", rev = "fc9fd456b70041e7beced6d295085b83349c3ea3" }
+gridcraft-chart = { git = "https://github.com/storytold/gridcraft.git", rev = "fc9fd456b70041e7beced6d295085b83349c3ea3" }
+gridcraft-engine = { git = "https://github.com/storytold/gridcraft.git", rev = "fc9fd456b70041e7beced6d295085b83349c3ea3" }
+# WordCraft, pinned to one commit, release v0.22.0 (design §2, ruling 2). The same rules as
+# GridCraft's pin.
+wordcraft-geom = { git = "https://github.com/storytold/wordcraft.git", rev = "e059dd7ec2d5477a367195d7789ad085a39a8368" }
+wordcraft-doc = { git = "https://github.com/storytold/wordcraft.git", rev = "e059dd7ec2d5477a367195d7789ad085a39a8368" }
+wordcraft-fonts = { git = "https://github.com/storytold/wordcraft.git", rev = "e059dd7ec2d5477a367195d7789ad085a39a8368" }
+wordcraft-layout = { git = "https://github.com/storytold/wordcraft.git", rev = "e059dd7ec2d5477a367195d7789ad085a39a8368" }
+wordcraft-render = { git = "https://github.com/storytold/wordcraft.git", rev = "e059dd7ec2d5477a367195d7789ad085a39a8368" }
+wordcraft-docx = { git = "https://github.com/storytold/wordcraft.git", rev = "e059dd7ec2d5477a367195d7789ad085a39a8368" }
+# Without its default `font-store` feature (Senko patch 0005): no language-pack downloads, so no
+# HTTPS client, TLS stack or system font catalog in the core.
+wordcraft-engine = { git = "https://github.com/storytold/wordcraft.git", rev = "e059dd7ec2d5477a367195d7789ad085a39a8368", default-features = false }
 senko-zip-envelope = { path = "zip-envelope" }
 senko-sheets-engine = { path = "sheets/engine" }
 senko-sheets-bridge = { path = "sheets/bridge" }
@@ -47,8 +50,9 @@ senko-decks-bridge = { path = "decks/bridge" }
 senko-runtime-bridge = { path = "runtime/bridge" }
 # The XML reader GridCraft uses, at the same version: the open policy scans parts with it.
 quick-xml = "0.41"
-# The compound-file reader WordCraft uses for `.doc` and encrypted packages.
-cfb = "0.15"
+# The compound-file reader WordCraft's `.doc` reader uses (craft-libs, at the commit WordCraft
+# pins): the open policy reads a `.doc`'s character counts through it before WordCraft reads it.
+craft-cfb = { git = "https://github.com/storytold/craft-libs", rev = "c09cc994ba803972cbf7ae7f0c911035a6f43ce4" }
 # Apple targets only: the bridge sets its worker's QoS class.
 libc = "0.2"
 serde = { version = "1", features = ["derive"] }
@@ -59,7 +63,7 @@ zeroize = "1"
 
 # Senko's GridCraft patch set (patches/gridcraft, design §5.2): every GridCraft crate in the build
 # comes from the pinned commit with the patches applied, prepared by
-# deps/prepare_gridcraft_patched.sh, which every build and test script runs first. All ten are
+# deps/prepare_gridcraft_patched.sh, which every build and test script runs first. All eleven are
 # redirected together so the build holds one copy of each GridCraft crate.
 [patch."https://github.com/storytold/gridcraft"]
 gridcraft-core = { path = "../../../deps/.cache/gridcraft-patched/crates/core" }
@@ -72,23 +76,32 @@ gridcraft-xlsx = { path = "../../../deps/.cache/gridcraft-patched/crates/xlsx" }
 gridcraft-chart = { path = "../../../deps/.cache/gridcraft-patched/crates/chart" }
 gridcraft-engine = { path = "../../../deps/.cache/gridcraft-patched/crates/engine" }
 gridcraft-pdf = { path = "../../../deps/.cache/gridcraft-patched/crates/pdf" }
+gridcraft-math = { path = "../../../deps/.cache/gridcraft-patched/crates/math" }
 
 # Senko's WordCraft patch set (patches/wordcraft), prepared by deps/prepare_wordcraft_patched.sh,
-# which every build and test script runs first. All twelve WordCraft crates in the build are
-# redirected together, so the build holds one copy of each.
+# which every build and test script runs first. All ten WordCraft crates in the build are
+# redirected together, so the build holds one copy of each. (Proofing and metafiles are
+# craft-libs crates since WordCraft v0.19.)
 [patch."https://github.com/storytold/wordcraft"]
 wordcraft-geom = { path = "../../../deps/.cache/wordcraft-patched/crates/geom" }
 wordcraft-doc = { path = "../../../deps/.cache/wordcraft-patched/crates/doc" }
 wordcraft-fonts = { path = "../../../deps/.cache/wordcraft-patched/crates/fonts" }
 wordcraft-layout = { path = "../../../deps/.cache/wordcraft-patched/crates/layout" }
 wordcraft-render = { path = "../../../deps/.cache/wordcraft-patched/crates/render" }
-wordcraft-proof = { path = "../../../deps/.cache/wordcraft-patched/crates/proof" }
 wordcraft-docx = { path = "../../../deps/.cache/wordcraft-patched/crates/docx" }
 wordcraft-docbin = { path = "../../../deps/.cache/wordcraft-patched/crates/docbin" }
 wordcraft-pdf = { path = "../../../deps/.cache/wordcraft-patched/crates/pdf" }
 wordcraft-formats = { path = "../../../deps/.cache/wordcraft-patched/crates/formats" }
-wordcraft-metafile = { path = "../../../deps/.cache/wordcraft-patched/crates/metafile" }
 wordcraft-engine = { path = "../../../deps/.cache/wordcraft-patched/crates/engine" }
+
+# The PDF writers of all three engines (craft-libs' craft-pdf) are built against the krilla that
+# craft-libs carries with its own changes (vendor/krilla, version 0.8.2). Cargo doesn't take a
+# dependency's [patch] section over, so it is repeated here, as the upstream manifests say to.
+# WordCraft pins the newer craft-libs commit, whose krilla only adds to the older one, so every
+# engine in the workspace gets that copy. Move it with WordCraft's pin.
+[patch.crates-io]
+krilla = { git = "https://github.com/storytold/craft-libs", rev = "c09cc994ba803972cbf7ae7f0c911035a6f43ce4" }
+
 
 [workspace.lints.rust]
 # Engines are safe Rust (they add #![forbid(unsafe_code)]); bridges allow it at the crate root.

@@ -1,0 +1,121 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Thu, 24 Dec 2026 03:07:12 -0600
+Subject: [PATCH] engine: squash the undo steps since a mark
+
+What: `Session::squash_undo(mark, doc, sel, label)` replaces every undo step pushed since
+`Session::undo_mark` gave `mark` with one step named `label` that goes back to `doc` and
+`sel` (the document and selection when the mark was taken), clears redo, closes the typing
+group, and returns how many steps it replaced. The document, the selection and `rev` stay as
+they are.
+
+Why: an embedding that groups an agent's changes into one Undo per message needs the step to
+carry its own name and to go back to the mark exactly. `merge_undo_since` keeps the first
+step's label, and when the undo limit has pushed the mark's own step out (more steps in one turn
+than the stack holds) its one remaining step goes back to a state in the middle of the turn.
+
+Nothing changes unless an embedding calls it.
+
+Senko patch set over WordCraft v0.22.0 (e059dd7e). License: MIT OR Apache-2.0, as WordCraft.
+---
+ crates/engine/src/session/history.rs | 30 +++++++++++++++++++
+ crates/engine/src/tests.rs           | 45 ++++++++++++++++++++++++++++
+ 2 files changed, 75 insertions(+)
+
+diff --git a/crates/engine/src/session/history.rs b/crates/engine/src/session/history.rs
+index 321b2b63b..a6ca2719c 100644
+--- a/crates/engine/src/session/history.rs
++++ b/crates/engine/src/session/history.rs
+@@ -250,6 +250,36 @@ impl Session {
+         self.history.truncate(usize::try_from(keep).unwrap_or(usize::MAX));
+     }
+ 
++    /// Replaces every undo step pushed since `mark` (from [`Session::undo_mark`]) with one step
++    /// named `label` that goes back to `doc` and `sel`, the document and selection when the mark
++    /// was taken, so one Undo takes back everything done since (an agent's whole turn, say). Redo
++    /// is cleared and the typing group closed; the document, the selection and `rev` stay as they
++    /// are. Unlike [`Session::merge_undo_since`] the step has its own name, and it still goes back
++    /// to the mark when the undo limit has pushed the mark's own step out. Returns how many steps
++    /// were replaced; with none (nothing pushed since, or the history undone below the mark)
++    /// nothing changes.
++    pub fn squash_undo(&mut self, mark: u64, doc: Document, sel: Selection, label: &str) -> usize {
++        let replaced = usize::try_from(self.undo_mark().saturating_sub(mark)).unwrap_or(usize::MAX);
++        if replaced == 0 {
++            return 0;
++        }
++        self.merge_undo_since(mark);
++        if let Some(last) = self.history.last_mut() {
++            let step = Arc::make_mut(last);
++            step.label = label.to_string();
++            step.doc = doc;
++            step.sel = sel;
++            // The step spans many edits: Undo drops scoped Find results instead of mapping them.
++            step.edit_before = None;
++            step.edit_after = None;
++            step.replaces_body = true;
++        }
++        self.redo.clear();
++        self.typing_open = false;
++        self.join_next = false;
++        replaced.min(MAX_UNDO)
++    }
++
+     /// Takes back every step recorded since `mark` and drops them from redo, so a cancelled gesture leaves no trace.
+     /// Does nothing when `mark` has already left the history (evicted steps cannot be undone).
+     pub fn revert_since(&mut self, mark: u64) {
+diff --git a/crates/engine/src/tests.rs b/crates/engine/src/tests.rs
+index 92f79a411..c575cae81 100644
+--- a/crates/engine/src/tests.rs
++++ b/crates/engine/src/tests.rs
+@@ -16542,6 +16542,51 @@ fn steps_since_a_mark_merge_into_one_undo_step() {
+     assert_eq!(s.undo_mark(), mark, "nothing newer: nothing merged");
+ }
+ 
++/// An agent's turn folds into one named undo step that goes back to the mark, however many steps
++/// the undo limit pushed out meanwhile.
++#[test]
++fn squash_undo_folds_the_steps_since_the_mark_even_at_the_undo_limit() {
++    // 510 steps, each with its own indent: the stack holds the newest 500.
++    let indent = |s: &Session| s.doc.para_at(&Pos::body(0, 0)).and_then(|p| p.props.indent_left);
++    let mut s = s();
++    run(&mut s, "text.insert", json!({"text": "alpha"}));
++    let mut before_last = None;
++    for i in 0..510 {
++        before_last = indent(&s);
++        run(&mut s, "para.indents", json!({"left": f64::from(i)}));
++    }
++    let at_mark = indent(&s);
++    let (mark, doc, sel) = (s.undo_mark(), s.doc.clone(), s.sel.clone());
++    // 12 steps from before the mark leave the full stack for good.
++    for i in 0..12 {
++        run(&mut s, "para.indents", json!({"left": f64::from(1000 + i)}));
++    }
++    let now = indent(&s);
++    assert_eq!(s.squash_undo(mark, doc, sel, "Agent"), 12);
++    assert_eq!((s.undo_label(), s.can_redo(), s.undo_depth()), (Some("Agent"), false, 489));
++    assert_eq!(indent(&s), now, "the document stays");
++    run(&mut s, "edit.undo", json!({}));
++    assert_eq!(indent(&s), at_mark);
++    // Below it is the last step from before the mark, not a folded one.
++    run(&mut s, "edit.undo", json!({}));
++    assert_eq!(indent(&s), before_last);
++    // Nothing pushed since a mark: nothing changes.
++    let (mark, doc, sel) = (s.undo_mark(), s.doc.clone(), s.sel.clone());
++    assert_eq!(s.squash_undo(mark, doc, sel, "Agent"), 0);
++    assert_eq!(s.undo_depth(), 487);
++    // More steps than the stack holds: the mark's own step is gone, and the one step left still
++    // goes back to the mark.
++    let at_mark = indent(&s);
++    let (mark, doc, sel) = (s.undo_mark(), s.doc.clone(), s.sel.clone());
++    for i in 0..520 {
++        run(&mut s, "para.indents", json!({"left": f64::from(600 + i)}));
++    }
++    assert_eq!(s.squash_undo(mark, doc, sel, "Agent"), 500);
++    assert_eq!((s.undo_label(), s.undo_depth()), (Some("Agent"), 1));
++    run(&mut s, "edit.undo", json!({}));
++    assert_eq!(indent(&s), at_mark);
++}
++
+ /// Text typed right after a footnote or endnote number is plain body text, not another raised number.
+ #[test]
+ fn typing_after_a_note_number_is_not_superscript() {

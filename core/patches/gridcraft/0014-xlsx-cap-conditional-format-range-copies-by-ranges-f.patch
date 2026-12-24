@@ -1,0 +1,239 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Sun, 11 Oct 2026 17:12:16 -0600
+Subject: [PATCH 14/18] xlsx: cap conditional-format range copies by ranges,
+ for the whole workbook
+
+What: the cap on what a sheet's conditional-format rules keep counts the ranges each rule
+copies (4,000,000) instead of the cells those ranges cover, and it is charged across all the
+sheets of a workbook instead of starting again for each.
+
+Why: every rule copies its element's range list, so the cost is ranges x rules. Counting cells
+dropped ordinary rules: one rule over A:Z covers 27 million cells and was refused with "past
+4000000 kept range cells", though it costs one range. Counting per sheet let a workbook repeat
+the worst case on every sheet: 20 sheets of 450 rules over 9,000 ranges (1.7 MB of XML) held
+1.3 GB.
+
+Tests: the upstream cap tests keep their numbers where they count one-cell ranges; the one that
+expected a 4,000,000-cell block to fill the cap now expects whole-column and whole-sheet rules
+to be kept, and a new one charges a second sheet against the first.
+
+Senko patch set over GridCraft fc9fd456. License: MIT OR Apache-2.0, as GridCraft.
+---
+ crates/xlsx/src/read.rs             |  3 ++
+ crates/xlsx/src/sheet_read.rs       | 12 ++++--
+ crates/xlsx/src/sheet_read/rules.rs | 15 ++++----
+ crates/xlsx/src/tests/malformed.rs  | 59 ++++++++++++++++++++++-------
+ 4 files changed, 64 insertions(+), 25 deletions(-)
+
+diff --git a/crates/xlsx/src/read.rs b/crates/xlsx/src/read.rs
+index eec198fd..1f0e8e40 100644
+--- a/crates/xlsx/src/read.rs
++++ b/crates/xlsx/src/read.rs
+@@ -33,6 +33,8 @@ pub struct Ctx<'a> {
+     pub num_fmts: std::collections::HashMap<u32, String>,
+     /// The maximum digit width (px) of the Normal font, the unit of column widths.
+     pub digit_px: f64,
++    /// Conditional-format ranges the rules read so far keep, over all sheets.
++    pub cf_ranges: u64,
+     /// Value metadata blocks, indexed by the worksheet's one-based `vm` attribute.
+     pub cell_pictures: Vec<Option<Arc<CellPicture>>>,
+     /// x14 conditional-format ids of the current sheet's data bars, with the index of the rule in `cond_formats`.
+@@ -342,6 +344,7 @@ pub fn read_xlsx<'a>(bytes: &'a [u8], opts: crate::ReadOptions<'a>) -> Result<(W
+         next_id: 1,
+         num_fmts: Default::default(),
+         digit_px: crate::tables::DIGIT_PX,
++        cf_ranges: 0,
+         cell_pictures: vec![],
+         cf_ext_ids: vec![],
+         pivot_charts: vec![],
+diff --git a/crates/xlsx/src/sheet_read.rs b/crates/xlsx/src/sheet_read.rs
+index 979845e1..ec667900 100644
+--- a/crates/xlsx/src/sheet_read.rs
++++ b/crates/xlsx/src/sheet_read.rs
+@@ -166,9 +166,11 @@ const MAX_DYNAMIC_CELLS: u64 = 16_000_000;
+ /// so adversarial range counts can't make each cell scan a long list (a real workbook has a
+ /// handful of ranges).
+ const MAX_DYNAMIC_CHECKS: u64 = 16_000_000;
+-/// Most conditional-format range cells one sheet keeps, over all rules of an element: every
+-/// rule copies its element's whole range list, so rules × ranges must stay bounded.
+-const MAX_COND_CELLS: u64 = 4_000_000;
++/// Most conditional-format ranges one workbook keeps, over all rules of all its sheets: every
++/// rule copies its element's whole range list, so rules × ranges must stay bounded. It counts
++/// the ranges copied (what the copies cost), not the cells they cover, so a rule over whole
++/// columns costs one range like any other.
++const MAX_COND_RANGES: u64 = 4_000_000;
+ 
+ fn from_craft_el(e: &craft_xml::El) -> El {
+     let name = e.name.split_once(':').map_or(e.name.as_str(), |(_, local)| local).to_string();
+@@ -317,7 +319,7 @@ fn apply_craft_sheet_part(
+         apply_craft_view(v, sheet);
+     }
+     let mut fit_to_page = false;
+-    let mut cf_kept_cells = 0u64;
++    let mut cf_kept_cells = cx.cf_ranges;
+     cx.cf_ext_ids.clear();
+     for cf in &sp.features.conditional_formats {
+         read_cf(cx, &from_craft_el(&cf.to_el()), sheet, &mut cf_kept_cells);
+@@ -369,6 +371,7 @@ fn apply_craft_sheet_part(
+             _ => {}
+         }
+     }
++    cx.cf_ranges = cf_kept_cells;
+     let mut link_budget = LinkBudget::default();
+     let hyperlink_blocks = sp.root.children.iter().filter(|n| matches!(n, craft_xml::Node::El(e) if e.name == "hyperlinks")).count();
+     if hyperlink_blocks > 1 {
+@@ -1117,6 +1120,7 @@ mod tests {
+             next_id: 1,
+             num_fmts: Default::default(),
+             digit_px: crate::tables::DIGIT_PX,
++            cf_ranges: 0,
+             cell_pictures: vec![],
+             cf_ext_ids: vec![],
+             sheet_exts: vec![],
+diff --git a/crates/xlsx/src/sheet_read/rules.rs b/crates/xlsx/src/sheet_read/rules.rs
+index b985953c..e47cd069 100644
+--- a/crates/xlsx/src/sheet_read/rules.rs
++++ b/crates/xlsx/src/sheet_read/rules.rs
+@@ -1,5 +1,5 @@
+ use super::{
+-    CfOperator, CfRule, CfValueKind, CondFormat, Ctx, El, ErrorStyle, MAX_COND_CELLS, RangeRef, Sheet, Style, Validation, ValidationKind, from_file,
++    CfOperator, CfRule, CfValueKind, CondFormat, Ctx, El, ErrorStyle, MAX_COND_RANGES, RangeRef, Sheet, Style, Validation, ValidationKind, from_file,
+     parse_sqref, read_color,
+ };
+ 
+@@ -46,14 +46,15 @@ fn cfvos(e: &El) -> Vec<CfValueKind> {
+ }
+ 
+ /// One `conditionalFormatting` block. Every rule keeps its own copy of the block's ranges, so
+-/// `kept_cells` counts the range cells the sheet's retained rules hold so far, across blocks; a
+-/// rule that would take it past [`MAX_COND_CELLS`] is dropped. Unsupported rules cost nothing.
++/// `kept_cells` counts the ranges the workbook's retained rules hold so far, across blocks and
++/// sheets; a rule that would take it past [`MAX_COND_RANGES`] is dropped. Unsupported rules cost
++/// nothing.
+ pub(super) fn read_cf(cx: &mut Ctx<'_>, e: &El, sheet: &mut Sheet, kept_cells: &mut u64) {
+     let ranges = parse_sqref(e.attr("sqref"));
+     if ranges.is_empty() {
+         return;
+     }
+-    let block_cells = ranges.iter().map(RangeRef::count).fold(0u64, u64::saturating_add);
++    let block_cells = ranges.len() as u64;
+     for r in e.kids("cfRule") {
+         let style = Box::new(r.attr_u32("dxfId").and_then(|i| cx.dxfs.get(i as usize)).cloned().unwrap_or_default());
+         let formulas: Vec<String> = r.kids("formula").map(|f| from_file(f.text.trim())).collect();
+@@ -78,8 +79,8 @@ pub(super) fn read_cf(cx: &mut Ctx<'_>, e: &El, sheet: &mut Sheet, kept_cells: &
+ 
+ fn push_cf(cx: &mut Ctx<'_>, sheet: &mut Sheet, ranges: &[RangeRef], block_cells: u64, r: &El, rule: CfRule, kept_cells: &mut u64) -> bool {
+     let total = kept_cells.saturating_add(block_cells);
+-    if total > MAX_COND_CELLS {
+-        cx.warn(format!("conditional formats past {MAX_COND_CELLS} kept range cells were dropped"));
++    if total > MAX_COND_RANGES {
++        cx.warn(format!("conditional formats past {MAX_COND_RANGES} kept ranges were dropped"));
+         return false;
+     }
+     *kept_cells = total;
+@@ -161,7 +162,7 @@ fn cf_rule(cx: &Ctx<'_>, r: &El, ty: &str, formulas: Vec<String>, style: Box<Sty
+ pub(super) fn read_x14_cf(cx: &mut Ctx<'_>, e: &El, sheet: &mut Sheet, kept_cells: &mut u64) {
+     for cf in e.kids("conditionalFormatting") {
+         let ranges = parse_sqref(cf.child("sqref").map(|s| s.text.as_str()));
+-        let block_cells = ranges.iter().map(RangeRef::count).fold(0u64, u64::saturating_add);
++        let block_cells = ranges.len() as u64;
+         for r in cf.kids("cfRule") {
+             let ty = r.attr("type").unwrap_or("");
+             let linked = r.attr("id").and_then(|id| cx.cf_ext_ids.iter().find(|(i, _)| i == id.trim())).map(|(_, n)| *n);
+diff --git a/crates/xlsx/src/tests/malformed.rs b/crates/xlsx/src/tests/malformed.rs
+index ae4056fb..929d31ed 100644
+--- a/crates/xlsx/src/tests/malformed.rs
++++ b/crates/xlsx/src/tests/malformed.rs
+@@ -441,8 +441,8 @@ fn hyperlink_copies_are_bounded() {
+     assert_eq!(wb.sheets[0].hyperlinks.len(), 10_000);
+ }
+ 
+-/// #2173: every rule of a conditional-format block copies the block's ranges; the kept range
+-/// cells (ranges x rules) are capped per sheet.
++/// #2173: every rule of a conditional-format block copies the block's ranges; the kept ranges
++/// (ranges x rules) are capped.
+ #[test]
+ fn conditional_format_range_copies_are_bounded() {
+     let sq = (1..=10_000).map(|r| format!("A{r}")).collect::<Vec<_>>().join(" ");
+@@ -450,28 +450,59 @@ fn conditional_format_range_copies_are_bounded() {
+     let body = format!(r#"<sheetData/><conditionalFormatting sqref="{sq}">{rules}</conditionalFormatting>"#);
+     let (wb, rep) = read_xlsx(&minimal(&body, &[], "", "")).unwrap();
+     let cfs = &wb.sheets[0].cond_formats;
+-    // 400 rules of 10,000 one-cell ranges reach the 4,000,000 kept-cell cap.
++    // 400 rules of 10,000 one-cell ranges reach the 4,000,000 kept-range cap.
+     assert_eq!(cfs.len(), 400);
+     assert!(cfs.iter().all(|c| c.ranges.len() == 10_000));
+-    assert!(rep.warnings.iter().any(|w| w.contains("kept range cells")), "{:?}", rep.warnings);
++    assert!(rep.warnings.iter().any(|w| w.contains("kept ranges")), "{:?}", rep.warnings);
+ }
+ 
+-/// #2173: the kept-range-cell cap counts every block of the sheet. A large block that fills the
+-/// cap leaves no room for a later one-cell block.
++/// The cap counts the ranges the rules copy, not the cells they cover: rules over whole columns
++/// and over the whole sheet cost one range each and are all kept.
+ #[test]
+-fn conditional_format_cap_holds_across_blocks() {
++fn conditional_formats_over_whole_columns_are_kept() {
+     let block = |sq: &str, n: usize| {
+         format!(r#"<conditionalFormatting sqref="{sq}">{}</conditionalFormatting>"#, r#"<cfRule type="containsBlanks" priority="1"/>"#.repeat(n))
+     };
+-    let body = format!("<sheetData/>{}{}", block("A1:D1000000", 1), block("E1", 1));
++    let body = format!("<sheetData/>{}{}{}", block("A:Z", 2), block("A1:XFD1048576", 1), block("E1", 1));
+     let (wb, rep) = read_xlsx(&minimal(&body, &[], "", "")).unwrap();
+     let cfs = &wb.sheets[0].cond_formats;
+-    assert_eq!(cfs.len(), 1, "4,000,000 cells fill the cap; the one-cell block would exceed it");
+-    assert_eq!(cfs[0].ranges, vec![gridcraft_core::RangeRef::parse("A1:D1000000").unwrap()]);
+-    assert!(rep.warnings.iter().any(|w| w.contains("kept range cells")), "{:?}", rep.warnings);
++    assert_eq!(cfs.len(), 4);
++    assert_eq!(cfs[0].ranges, vec![gridcraft_core::RangeRef::parse("A:Z").unwrap()]);
++    assert_eq!(cfs[2].ranges, vec![gridcraft_core::RangeRef::parse("A1:XFD1048576").unwrap()]);
++    assert!(!rep.warnings.iter().any(|w| w.contains("kept ranges")), "{:?}", rep.warnings);
+ }
+ 
+-/// #2173: earlier blocks are charged their own cells, not the later block's size times the rule
++/// The cap holds across blocks and across sheets: a second sheet's rules are charged against
++/// what the first sheet's rules kept, and a block after the cap is reached is dropped.
++#[test]
++fn conditional_format_cap_holds_across_blocks_and_sheets() {
++    let sq = (1..=10_000).map(|r| format!("A{r}")).collect::<Vec<_>>().join(" ");
++    let block = |sq: &str, n: usize| {
++        format!(r#"<conditionalFormatting sqref="{sq}">{}</conditionalFormatting>"#, r#"<cfRule type="containsBlanks" priority="1"/>"#.repeat(n))
++    };
++    let first = format!("<sheetData/>{}", block(&sq, 300));
++    let second = format!("<sheetData/>{}{}", block(&sq, 300), block("E1", 1));
++    let sheet = |body: &str| {
++        format!(r#"<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">{body}</worksheet>"#)
++    };
++    let wb = r#"<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="One" sheetId="1" r:id="rId1"/><sheet name="Two" sheetId="2" r:id="rId2"/></sheets></workbook>"#;
++    let rels = r#"<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/></Relationships>"#;
++    let (one, two) = (sheet(&first), sheet(&second));
++    let bytes = super::make_zip(&[
++        ("[Content_Types].xml", super::CT.as_bytes()),
++        ("_rels/.rels", super::ROOT_RELS.as_bytes()),
++        ("xl/workbook.xml", wb.as_bytes()),
++        ("xl/_rels/workbook.xml.rels", rels.as_bytes()),
++        ("xl/worksheets/sheet1.xml", one.as_bytes()),
++        ("xl/worksheets/sheet2.xml", two.as_bytes()),
++    ]);
++    let (wb, rep) = read_xlsx(&bytes).unwrap();
++    assert_eq!(wb.sheets[0].cond_formats.len(), 300);
++    assert_eq!(wb.sheets[1].cond_formats.len(), 100, "3,000,000 ranges on the first sheet leave room for 100 rules of 10,000");
++    assert!(rep.warnings.iter().any(|w| w.contains("kept ranges")), "{:?}", rep.warnings);
++}
++
++/// Earlier blocks are charged their own ranges, not the later block's size times the rule
+ /// count, so a large block after a few small rules still fits under the cap.
+ #[test]
+ fn conditional_format_cap_admits_a_large_block_after_small_ones() {
+@@ -480,8 +511,8 @@ fn conditional_format_cap_admits_a_large_block_after_small_ones() {
+     };
+     let body = format!("<sheetData/>{}{}", block("E1", 3), block("A1:C1000000", 1));
+     let (wb, rep) = read_xlsx(&minimal(&body, &[], "", "")).unwrap();
+-    assert_eq!(wb.sheets[0].cond_formats.len(), 4, "3 + 3,000,000 kept cells are under the cap");
+-    assert!(!rep.warnings.iter().any(|w| w.contains("kept range cells")), "{:?}", rep.warnings);
++    assert_eq!(wb.sheets[0].cond_formats.len(), 4);
++    assert!(!rep.warnings.iter().any(|w| w.contains("kept ranges")), "{:?}", rep.warnings);
+ }
+ 
+ /// #2173: cell formats share one copy of each custom number format (even an over-long one, which

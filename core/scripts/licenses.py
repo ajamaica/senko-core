@@ -129,7 +129,7 @@ REPOSITORY_PATTERNS = NOTICE_PATTERNS + ("ATTRIBUTION*",)
 SYMPHONIA = ("0.5.5", LICENSES / "LICENSE-Symphonia.txt")
 # Crates whose published archives leave out their license text (wgpu's GPU and platform crates for
 # Videos; wasmi, wasmparser, zune, alloc-stdlib and pulp-wasm-simd-flag for Images; lapce-xi-rope and
-# seven tree-sitter grammars for Code): "name version"
+# seven tree-sitter grammars for Code; wuff, WordCraft's WOFF decoder, for Docs): "name version"
 # -> the committed original, its SHA-256 and its upstream URL at an exact commit, plus "also" files.
 # An entry with "supplement" adds its texts beside the archive's own (jpeg-encoder's IJG terms, which
 # live in a source file). A "note" is printed with the crate. A changed file or a version bump fails
@@ -143,7 +143,7 @@ FONTS = {
         ("Hack", "fonts/Hack-Regular.txt", {"Hack-Regular.ttf"}),
         ("Noto Emoji", "fonts/OFL.txt", {"NotoEmoji-Regular.ttf"}),
         ("Ubuntu Light", "fonts/UFL.txt", {"Ubuntu-Light.ttf"}),
-        ("Emoji Icon", "fonts/emoji-icon-font-mit-license.txt", {"emoji-icon-font.ttf"}),
+        ("Emoji Icon", "fonts/emoji-icon-font-mit-license.txt", {"emoji-icon-font.ttf", "egui-icons.ttf"}),
     ],
     "filmcraft-text": [
         ("Inter", "assets/fonts/OFL-Inter.txt",
@@ -163,7 +163,9 @@ FONTS = {
         ("Source Serif 4", "assets/fonts/OFL-SourceSerif4.txt",
          {"SourceSerif4-Regular.ttf", "SourceSerif4-It.ttf", "SourceSerif4-Semibold.ttf", "SourceSerif4-Bold.ttf",
           "SourceSerif4-BoldIt.ttf"}),
-        ("Inter", "assets/fonts/OFL-Inter.txt", {"Inter-Regular.ttf", "Inter-Medium.ttf", "Inter-SemiBold.ttf"}),
+        ("Inter", "assets/fonts/OFL-Inter.txt",
+         {"Inter-Regular.ttf", "Inter-Medium.ttf", "Inter-SemiBold.ttf", "Inter-Bold.ttf", "Inter-Italic.ttf",
+          "Inter-BoldItalic.ttf"}),
         ("JetBrains Mono", "assets/fonts/OFL-JetBrainsMono.txt", {"JetBrainsMono-Regular.ttf"}),
     ],
 }
@@ -182,20 +184,10 @@ DATA = {
         ("assets/dict/en_US-scowl-50.txt.gz", "SCOWL English word list (en_US, size 50), for spell checking",
          "SCOWL", "assets/dict/LICENSE-SCOWL.txt"),
     ],
-    # WordCraft's NOTICE and ATTRIBUTION.md state each file's terms; the Moby list has no license
-    # text of its own, so the NOTICE that states it is public domain ships with it, and the per-file
-    # list the NOTICE points to.
-    "wordcraft-proof": [
-        ("assets/hyphenation/en-us.dic", "English word list with break points (Moby Hyphenator II, Grady Ward), for "
-         "spelling and hyphenation", "Public Domain", ("NOTICE", "ATTRIBUTION.md")),
-        ("assets/hyphenation/en-us.pat", "English hyphenation patterns, trained from the Moby list", "CC0-1.0",
-         ("NOTICE", "ATTRIBUTION.md")),
-        ("assets/spelling/en-extra.txt", "English words the Moby list lacks, written for WordCraft", "MIT OR Apache-2.0",
-         "LICENSE-MIT"),
-    ],
 }
-# Licenses data files may carry. SCOWL is permissive and asks that its notice be kept. The Moby
-# list is in the public domain and WordCraft's patterns are CC0-1.0.
+# Licenses data files may carry. SCOWL is permissive and asks that its notice be kept. WordCraft's
+# English word list now lives inside craft-proof (craft-libs), whose NOTICE and ATTRIBUTION.md
+# state its terms and ship with that crate.
 DATA_LICENSES = {"SCOWL", "Public Domain", "CC0-1.0", "MIT OR Apache-2.0"}
 # The Rust standard library every Rust binary links (std, core, alloc, compiler_builtins,
 # panic_unwind and the crates.io crates std is built with). cargo metadata never lists it. Its
@@ -331,15 +323,30 @@ def without_test_modules(source):
     return source
 
 
+def test_only_files(directory):
+    """Source files declared as a module under cfg(test) (`#[cfg(test)] mod name;`, with or without
+    #[path]), which are compiled only for the crate's own tests."""
+    declared = re.compile(r'#\[cfg\(test\)\]\s*(?:#\[path\s*=\s*"([^"]+)"\]\s*)?(?:pub(?:\([^)]*\))?\s+)?mod\s+(\w+)\s*;')
+    files = set()
+    for file in pathlib.Path(directory, "src").rglob("*.rs"):
+        home = file.parent if file.name in ("mod.rs", "lib.rs", "main.rs") else file.parent / file.stem
+        for path, name in declared.findall(file.read_text(errors="replace")):
+            files.update({(file.parent / path).resolve()} if path else
+                         {(home / f"{name}.rs").resolve(), (home / name / "mod.rs").resolve()})
+    return files
+
+
 def embedded_fonts(directory):
     """Font files a crate compiles in with include_bytes!, by the path its source gives, and any font
     file its build script names (prepared for include_bytes! from OUT_DIR)."""
+    test_only = test_only_files(directory)
     found = {match for file in sorted(pathlib.Path(directory, "src").rglob("*.rs"))
              if file.name != "tests.rs" and "tests" not in file.relative_to(directory).parts
+             and file.resolve() not in test_only
              for match in FONT_FILE.findall(without_test_modules(file.read_text(errors="replace")))}
     build = pathlib.Path(directory, "build.rs")
     if build.is_file():
-        found.update(FONT_NAME.findall(build.read_text(errors="replace")))
+        found.update(FONT_NAME.findall(without_test_modules(build.read_text(errors="replace"))))
     return sorted(found)
 
 
@@ -351,7 +358,7 @@ def embedded_data(directory):
     for file in sorted((directory / "src").rglob("*.rs")):
         if file.name in ("tests.rs", "test.rs") or "tests" in file.relative_to(directory).parts:
             continue
-        for match in INCLUDED.findall(file.read_text(errors="replace")):
+        for match in INCLUDED.findall(without_test_modules(file.read_text(errors="replace"))):
             target = (file.parent / match).resolve()
             if target.is_relative_to(directory) or FONT_NAME.fullmatch(f'"{target.name}"'):
                 continue
@@ -381,7 +388,27 @@ def is_proc_macro(package):
     return any("proc-macro" in target["kind"] for target in package["targets"])
 
 
-def classify(meta, root_name="senko-core"):
+def compiled(target, root_name="senko-core"):
+    """{(name, version)} of the crates cargo builds for the root on one target.
+
+    cargo metadata lists an optional dependency as soon as a feature names it weakly (`name?/feature`
+    turns a feature on only if something else brings the dependency in), and then the features such
+    a crate would ask of others. cargo tree resolves features as a build does, so a crate it leaves
+    out is not compiled and ships nothing.
+    """
+    raw = subprocess.run(
+        ["cargo", "tree", "--locked", "--manifest-path", str(CORE / "Cargo.toml"), "-p", root_name, "--target", target,
+         "-e", "normal,build", "--prefix", "none", "--format", "{p}"],
+        check=True, capture_output=True, text=True).stdout
+    found = set()
+    for line in raw.splitlines():
+        parts = line.split()
+        if len(parts) >= 2 and parts[1].startswith("v"):
+            found.add((parts[0], parts[1][1:]))
+    return found
+
+
+def classify(meta, root_name="senko-core", built=None):
     """{package id: "linked" or "build"} for everything the root needs on one target.
 
     Normal dependencies of linked code are linked, except procedural macros, which run in the
@@ -398,6 +425,8 @@ def classify(meta, root_name="senko-core"):
             continue
         roles[current] = role
         for dep in nodes[current]["deps"]:
+            if built is not None and (by_id[dep["pkg"]]["name"], by_id[dep["pkg"]]["version"]) not in built:
+                continue
             kinds = {kind["kind"] for kind in dep["dep_kinds"]}
             normal = None in kinds and not is_proc_macro(by_id[dep["pkg"]])
             if role == "linked" and normal:
@@ -413,7 +442,7 @@ def linked_packages():
     for target in TARGETS:
         meta = metadata(target)
         by_id = {p["id"]: p for p in meta["packages"]}
-        for i, role in classify(meta).items():
+        for i, role in classify(meta, built=compiled(target)).items():
             key = (by_id[i]["name"], by_id[i]["version"])
             if key not in packages or role == "linked":
                 packages[key] = (by_id[i], role)
@@ -841,7 +870,7 @@ def outputs(crates, std, fonts, data, texts):
         "- Sheets runs on GridCraft (https://github.com/storytold/gridcraft), taken under MIT, with",
         "  Senko's patches applied; each GridCraft crate below names the commit and the patches.",
         "- Docs runs on WordCraft (https://github.com/storytold/wordcraft), taken under MIT, with",
-        "  Senko's patch applied; each WordCraft crate below names the commit and the patch.",
+        "  Senko's patches applied; each WordCraft crate below names the commit and the patches.",
         "- Videos runs on FilmCraft (https://github.com/storytold/filmcraft), unmodified; Senko's",
         "  senko-videos also adapts some of its code (see \"Senko's crates with adapted code\").",
         "- Presentations runs on DeckCraft (https://github.com/storytold/deckcraft), unmodified;",

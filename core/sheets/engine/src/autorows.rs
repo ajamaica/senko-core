@@ -25,7 +25,7 @@
 //!   words fill the column's width less its padding (`2 × ceil(d / 4) + 1` pixels, `d` the
 //!   Normal font's digit width) and indent (9 px per level at `d` = 7), and a word wider than
 //!   that breaks between characters. Each character is measured in digits of its own font, with
-//!   patch 0010's per-face digit widths ([`digit_px`], a copy of `tables::max_digit_px`, which
+//!   patch 0012's per-face digit widths ([`digit_px`], a copy of `tables::max_digit_px`, which
 //!   GridCraft doesn't export): a digit is 1, `i` or `.` 0.5, `m` or `W` 1.52, an East Asian wide
 //!   character a full em, and so on ([`char_digits`]). Explicit line breaks always start a new
 //!   line. Numbers, booleans and errors never wrap, as in Excel.
@@ -55,7 +55,7 @@ pub const MAX_HEIGHT: f32 = 546.0;
 const MAX_SINGLE_ROWS: usize = 50_000;
 
 /// Digit advance widths in em of common faces, from their `hmtx` tables: a copy of GridCraft's
-/// `tables::DIGIT_EM` (Senko patch 0010), which GridCraft doesn't export. Others use Calibri's.
+/// `tables::DIGIT_EM` (Senko patch 0012), which GridCraft doesn't export. Others use Calibri's.
 const DIGIT_EM: [(&str, f64); 10] = [
     ("calibri", 1038.0 / 2048.0),
     ("arial", 1139.0 / 2048.0),
@@ -95,7 +95,7 @@ fn size_px(font: &Font) -> f64 {
     size * 96.0 / 72.0
 }
 
-/// The maximum digit width in pixels of `font`, as patch 0010 measures it: the face's digit
+/// The maximum digit width in pixels of `font`, as patch 0012 measures it: the face's digit
 /// advance at the font's pixel size, rounded.
 pub fn digit_px(font: &Font) -> f64 {
     (face(&DIGIT_EM, font) * size_px(font)).round().clamp(1.0, 64.0)
@@ -516,7 +516,7 @@ mod tests {
     }
 
     #[test]
-    fn digits_match_patch_0010() {
+    fn digits_match_patch_0012() {
         for (name, size, px) in
             [("Calibri", 11.0, 7.0), ("Aptos Narrow", 11.0, 7.0), ("Arial", 10.0, 7.0), ("Arial", 12.0, 9.0), ("Calibri", 14.0, 9.0)]
         {

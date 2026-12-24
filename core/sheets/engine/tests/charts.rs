@@ -69,13 +69,15 @@ fn the_layout_lists_every_chart_with_its_anchor() {
     // The cells the chart covers: its corner sits on F11's top-left edge, so E10 is the last.
     assert_eq!(list[0]["anchor"]["range"], "A1:E10");
     assert_eq!(list[18]["series"], 2, "the combo's column and line");
-    // The two charts GridCraft skips, where the file put them, with the plot type and why.
-    let skipped: Vec<(&Value, &Value)> = list[25..].iter().map(|c| (&c["kind"], &c["type"])).collect();
-    assert_eq!(skipped, [(&json!("unsupported"), &json!("surface3D")), (&json!("unsupported"), &json!("regionMap"))]);
+    // A surface chart has no kind in GridCraft, which reads it as clustered columns (and keeps
+    // the file's own chart part for a save while the chart isn't edited).
+    assert_eq!((list[25]["id"].as_u64(), list[25]["kind"].as_str()), (Some(26), Some("columnClustered")), "{}", list[25]);
     assert_eq!((&list[25]["anchor"]["col"], &list[25]["anchor"]["row"]), (&json!(0), &json!(60)));
+    // The chart GridCraft skips, where the file put it, with the plot type and why.
+    assert_eq!((&list[26]["kind"], &list[26]["type"]), (&json!("unsupported"), &json!("regionMap")));
     assert_eq!((&list[26]["anchor"]["col"], &list[26]["anchor"]["row"]), (&json!(6), &json!(60)));
-    assert!(list[25].get("id").is_none());
-    assert!(list[25]["reason"].as_str().is_some_and(|r| r.contains("surface charts")));
+    assert!(list[26].get("id").is_none());
+    assert!(list[26]["reason"].as_str().is_some_and(|r| r.contains("map charts")));
     assert_eq!(list[26]["part"], "xl/charts/chartEx27.xml");
     // The data sheet has none.
     assert_eq!(wb.layout(&LayoutRequest { sheet: Some(1) }).expect("layout")["charts"], json!([]));
@@ -221,6 +223,9 @@ fn a_huge_chart_is_bounded_before_gridcraft_runs() {
         series,
         legend: LegendPos::Bottom,
         data_labels: true,
+        data_table: None,
+        hole_size: 75,
+        first_slice_angle: 0,
         gridlines: true,
         style: 2,
         x_title: None,
@@ -278,9 +283,9 @@ fn skipped_charts_follow_edits_and_go_after_a_save() {
     wb.run(1, "home.insertRows", json!({"sheet": "Charts", "rows": "1:2"})).expect("insert");
     assert_eq!(unsupported(&wb, 0)[0]["anchor"]["row"], 62, "two rows above it");
     wb.run(2, "sheet.rename", json!({"sheet": "Charts", "name": "Pictures"})).expect("rename");
-    assert_eq!(unsupported(&wb, 0).len(), 2, "renamed with its sheet");
+    assert_eq!(unsupported(&wb, 0).len(), 1, "renamed with its sheet");
     wb.run(3, "edit.undo", json!({})).expect("undo");
-    assert_eq!(unsupported(&wb, 0).len(), 2);
+    assert_eq!(unsupported(&wb, 0).len(), 1);
     // The names stay out of every save and of the agent's outline.
     let saved = wb.save_as("xlsx").expect("save");
     let (reopened, _) = senko_sheets_engine::policy::open("saved.xlsx", &saved.bytes).expect("opens");
@@ -355,6 +360,9 @@ fn only_literals_and_references_reach_gridcraft() {
             series: values.iter().map(|v| Series { values: (*v).into(), ..Series::default() }).collect(),
             legend: LegendPos::Bottom,
             data_labels: true,
+            data_table: None,
+            hole_size: 75,
+            first_slice_angle: 0,
             gridlines: true,
             style: 2,
             x_title: None,

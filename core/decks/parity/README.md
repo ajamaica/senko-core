@@ -1,7 +1,7 @@
 # DeckCraft source mapping and verification
 
-Baseline: DeckCraft 0.6.0 at
-`0ec0cc5e815caea982a7deec51bc437f3ba187ad`, 226 engine commands,
+Baseline: DeckCraft 0.20.0 at
+`99f845c691382f9d6e38d224cd19b617ac49096d`, 331 engine commands,
 33 frontend commands and nine interaction/host families.
 
 The native integration provides 198 typed forms for 177 upstream operations plus

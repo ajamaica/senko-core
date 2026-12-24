@@ -75,14 +75,19 @@ pub fn parse_markdown(request: &ParseRequest) -> Result<Value> {
             ListKind::Number => WordListKind::Numbered,
         };
         let id = PREVIEW_FIRST_LIST + next;
-        scratch.numbering.abstracts.push(AbstractNum { id: next, name: None, levels: levels_for(kind) });
+        std::sync::Arc::make_mut(&mut scratch.numbering).abstracts.push(AbstractNum {
+            id: next,
+            name: None,
+            levels: levels_for(kind),
+            ..AbstractNum::default()
+        });
         let mut num = Num { id, abstract_id: next, ..Num::default() };
         if req.kind == ListKind::Number
             && let Some(start) = req.start.filter(|s| *s > 1)
         {
             num.start_overrides.push((req.level, start));
         }
-        scratch.numbering.nums.push(num);
+        std::sync::Arc::make_mut(&mut scratch.numbering).nums.push(num);
         next += 1;
         Some(id)
     };

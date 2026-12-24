@@ -85,6 +85,19 @@ static B: &[u8] = include_bytes!("../fonts/B.ttf");
 ''')
             self.assertEqual(licenses.embedded_fonts(pathlib.Path(tmp)), ["../fonts/A.ttf", "../fonts/B.ttf", "../fonts/C.ttf"])
 
+    def test_fonts_in_a_file_declared_as_a_test_module_do_not_count(self):
+        # harfrust keeps some tests in files of their own, declared under cfg(test).
+        with tempfile.TemporaryDirectory() as tmp:
+            source = pathlib.Path(tmp) / "src"
+            (source / "ot/lookup").mkdir(parents=True)
+            (source / "lib.rs").write_text('mod ot;\nstatic A: &[u8] = include_bytes!("../fonts/A.ttf");\n')
+            (source / "ot/mod.rs").write_text('mod lookup;\n#[cfg(test)]\n#[path = "variation_checks.rs"]\nmod checks;\n')
+            (source / "ot/variation_checks.rs").write_text('static T: &[u8] = include_bytes!("../../fonts/T.ttf");\n')
+            (source / "ot/lookup/mod.rs").write_text('#[cfg(test)]\nmod extended_checks;\nmod shipped;\n')
+            (source / "ot/lookup/extended_checks.rs").write_text('static U: &[u8] = include_bytes!("../../../fonts/U.ttf");\n')
+            (source / "ot/lookup/shipped.rs").write_text('static S: &[u8] = include_bytes!("../../../fonts/S.ttf");\n')
+            self.assertEqual(licenses.embedded_fonts(pathlib.Path(tmp)), ["../../../fonts/S.ttf", "../fonts/A.ttf"])
+
     def test_font_payload_terms_are_scoped_to_the_checked_font_crate(self):
         expression = "(MIT OR Apache-2.0) AND OFL-1.1 AND Ubuntu-font-1.0"
         self.assertIsNone(licenses.license_problem("epaint_default_fonts", expression, own=False))
@@ -425,16 +438,19 @@ class PhotoCraftTests(unittest.TestCase):
 class WordCraftTests(unittest.TestCase):
     def test_docs_texts_fonts_and_data_are_in_the_bundle(self):
         bundle = RustStdTests.BUNDLE.read_text()
-        self.assertRegex(bundle, r"(?m)^wordcraft-engine 0\.5\.0 \(MIT OR Apache-2\.0\)$")
+        self.assertRegex(bundle, r"(?m)^wordcraft-engine 0\.22\.0 \(MIT OR Apache-2\.0\)$")
         patches = len(list(licenses.WORDCRAFT_PATCHES.glob("*.patch")))
         self.assertGreater(patches, 1)
         self.assertIn(f"{licenses.WORDCRAFT_URL}, commit {licenses.wordcraft_rev()}, modified by Senko's {patches} patches", bundle)
         self.assertIn("Copyright (c) 2026 ArtCraft Team and the WordCraft contributors", bundle)
         for family in ("Source Sans 3", "Source Serif 4", "Inter", "JetBrains Mono"):
             self.assertIn(f"{family}, compiled into wordcraft-fonts (OFL-1.1)", bundle)
-        for data in ("compiled into wordcraft-proof (Public Domain)", "compiled into wordcraft-proof (CC0-1.0)"):
-            self.assertIn(data, bundle)
-        # krilla's published crate has no license text: the committed ones and its NOTICE ship.
+        # The English word list is inside craft-proof now: craft-libs' NOTICE, which states its
+        # terms, ships with that crate.
+        self.assertRegex(bundle, r"(?m)^craft-proof 0\.1\.0 \(MIT OR Apache-2\.0\)$")
+        self.assertIn("crates/proof/data/en-words.dic: public domain", bundle)
+        # krilla is built from craft-libs' patched copy, which has no license text beside it: the
+        # committed ones and its NOTICE ship.
         self.assertRegex(bundle, r"(?m)^krilla 0\.8\.2 \(MIT OR Apache-2\.0\)$")
         self.assertIn("Copyright (c) 2024 Laurenz Stampfl", bundle)
         # The CJK fonts are never compiled in, and the brand stays out.

@@ -54,7 +54,7 @@ fn target(wb: &Workbook, params: &Value, selection: Option<RangeRef>) -> Option<
         Some(Value::String(name)) => wb.sheet_index(name)?,
         _ => match prefix {
             Some(name) => wb.sheet_index(&name)?,
-            None => wb.active_sheet,
+            None => wb.active_sheet(),
         },
     };
     let range = match body {

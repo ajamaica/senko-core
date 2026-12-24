@@ -46,7 +46,7 @@ pub const MAX_CELLS: u64 = 1_048_576;
 pub const MAX_XML_NODES: u64 = 1 << 21;
 /// Longest formula, in characters (Excel's own limit), counted as the formula shows: without
 /// the `_xlfn.` and similar prefixes files add (`gridcraft_formula::display_chars`, Senko patch
-/// 0008). GridCraft's parser applies the same limit. Printing and adjusting an 8,192-character
+/// 0010). GridCraft's parser applies the same limit. Printing and adjusting an 8,192-character
 /// chain recurse: up to 3 MiB of stack in a release build and 10 MiB in a debug build, so call
 /// GridCraft on a thread with at least 16 MiB.
 pub const MAX_FORMULA_LENGTH: u64 = 8_192;
@@ -64,7 +64,7 @@ const CFB_SIGNATURE: [u8; 8] = [0xD0, 0xCF, 0x11, 0xE0, 0xA1, 0xB1, 0x1A, 0xE1];
 pub fn open(name: &str, bytes: &[u8]) -> Result<(gridcraft_model::Workbook, Vec<String>)> {
     check_name(name)?;
     check_input(name, bytes)?;
-    let (wb, warnings) = gridcraft_engine::io::open_bytes(name, bytes).map_err(|e| classify_open_error(name, bytes, e))?;
+    let (wb, warnings) = gridcraft_engine::io::open_bytes_as_stored(name, bytes).map_err(|e| classify_open_error(name, bytes, e))?;
     check_cells(&wb)?;
     Ok((wb, warnings))
 }

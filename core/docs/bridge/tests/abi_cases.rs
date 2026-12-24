@@ -32,7 +32,7 @@ use std::path::PathBuf;
 
 /// 26 files (17 fixtures, 4 edge packages, 5 D1 cases), 28 blocked commands and 1 file path, and
 /// 21 status cases, and 6 D2 cases (WD_SET_LANGUAGES, WD_FONT_NEEDS, WD_HIT's selection form).
-const CASES: usize = 82;
+const CASES: usize = 120;
 
 /// The text the `selection` cases select in.
 const HELLO: &str = r#"{"id":"text.insert","params":{"text":"Hello world"}}"#;

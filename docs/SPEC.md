@@ -301,7 +301,7 @@ The block's text is the "Markdown export" of that one block, with these differen
    | Ruby | its base text, or `Ruby` |
    | Other kept markup | its text, else the text of its `w:t` elements, else `Content` |
 
-   Bookmarks, comment range starts and the two ends of a field whose result is ordinary text are invisible markers: no label, nothing written.
+   Bookmarks, comment range starts, the two ends of a field whose result is ordinary text, the two ends of a content control and the two ends of an editable range (`w:permStart`, `w:permEnd`) are invisible markers: no label, nothing written. An alignment tab (`w:ptab`) reads as a tab.
 
 Pinned by `wordcraft/ai/read/<fixture>.md` for every fixture.
 
@@ -330,7 +330,7 @@ Pinned by `wordcraft/ai/read/<fixture>.md` for every fixture.
    - `highlight` is one of `yellow green cyan magenta blue red darkBlue darkCyan darkGreen darkMagenta darkRed darkYellow darkGray lightGray black white none`.
 
    Accepted `set_para_props` values (paragraphs only): `align` (`left|center|right|justify`), `space_before`, `space_after`, `indent_left`, `indent_right`, `indent_first` (points), `line_spacing` (multiplier > 0), `shading`, `border_bottom`, `border_left` (6 hex digits), `keep_next`, `page_break_before` (booleans).
-   Lengths in points are rounded to twips (1/20 pt) and `line_spacing` to 240ths, as a `.docx` holds them, so the block keeps its id once the file is saved and opened again (A.3).
+   Lengths in points are rounded to twips (1/20 pt) and `line_spacing` to 240ths, as a `.docx` holds them, so the block keeps its id once the file is saved and opened again (A.3). For the same reason right-to-left text in the Markdown an op, `create`, `append` or Draft's Keep brings is marked as WordCraft's `.docx` writer saves it: a run is split where the direction of its characters changes (the Unicode Bidirectional Algorithm's levels), and the right-to-left pieces are marked right-to-left, with the language of their script (`he-IL`, `ar-SA`, `syr-SY`, `dv-MV`) unless the run or its styles name one.
    Accepted `set_table_props` values (tables only): `columns` (array of positive widths in pt), `header_row` (boolean), `header_shading` and `stripe_shading` (6 hex digits or `null`), `borders` (`all|horizontal|none`).
 
    Any other value is `invalid_ops`.
@@ -342,7 +342,7 @@ Pinned by `wordcraft/ai/read/<fixture>.md` for every fixture.
 5. **Order.** Ops apply in array order. Several `insert_after` ops on the same anchor insert in that order: each goes after the previous insertion.
 6. **Markdown** becomes blocks by section E. A `replace` or `insert_after` whose Markdown yields no blocks is `invalid_ops` ("use delete").
 7. **Protected blocks:**
-   - A block is protected when it holds, first in document order (cells row by row), one of: a picture or labelled object (C.1); a **tracked change** (a run with an insertion, deletion or formatting change, or a paragraph with a tracked property, numbering or mark change), label `Tracked change`; a **field** whose result is ordinary text (its markers, or text inside it), label `Citation` for `ADDIN` (Zotero, Mendeley, EndNote), `CITATION` and `BIBLIOGRAPHY` fields, else `Field`. A field that spans paragraphs protects every paragraph it covers.
+   - A block is protected when it holds, first in document order (cells row by row), one of: a picture or labelled object (C.1); a **tracked change** (a run with an insertion, deletion or formatting change, or a paragraph with a tracked property, numbering or mark change), label `Tracked change`; a **field** whose result is ordinary text (its markers, or text inside it), label `Citation` for `ADDIN` (Zotero, Mendeley, EndNote), `CITATION` and `BIBLIOGRAPHY` fields, else `Field`; a **content control** whose content is locked or isn't typed text (a check box, a drop-down list, a picture control: its markers, or text inside it), label `Content control`. A field or such a content control that spans paragraphs protects every paragraph it covers. Any other content control (rich text, plain text, combo box, date, building block, repeating section) is ordinary text between two invisible markers, and an edit keeps the markers around the text as it keeps a bookmark's.
    - `replace` and `delete` on a protected block are `protected_block`, naming the label ("op N: block ID holds LABEL and can't be replaced").
    - `set_style` and `set_run_props` work on protected blocks and keep their links and revision marks.
    - `insert_after` may anchor on any block.

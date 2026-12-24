@@ -2,7 +2,8 @@
 //! reader does, not what it gives: the model, the values, the warnings and the saved bytes of
 //! every file below are pinned in `reader/cases.json`. These tests compile against GridCraft with
 //! or without the patches. The pins come only from the unpatched reader: prepare it with
-//! `sh deps/prepare_gridcraft_patched.sh --unpatched`, then run this test with
+//! `sh deps/prepare_gridcraft_patched.sh --unpatched` (which still applies the patches that only
+//! publish an item for Senko to call, `patches/gridcraft/api-only.txt`), then run this test with
 //! `SENKO_WRITE_READER_PINS=1`. The patches' own mechanisms are tested in `reader_patches.rs`.
 mod reader_inputs;
 mod support;
@@ -34,12 +35,19 @@ fn two_sheets_that_use_one_drawing_table_and_comments_part_see_the_same_content(
         let base = 1 + 3 * i as u32;
         assert_eq!((sheet.charts[0].id, sheet.shapes[0].id, sheet.tables[0].id), (base, base + 1, base + 2), "{}", sheet.name);
     }
-    // Apart from the name and the object ids, the two sheets are the same.
+    // Apart from the name, the sheet's own ids and the object ids, the two sheets are the same.
     let mut two = wb.sheets[1].as_ref().clone();
     two.name = wb.sheets[0].name.clone();
+    assert_ne!((two.uid, two.file_id), (wb.sheets[0].uid, wb.sheets[0].file_id));
+    (two.uid, two.file_id) = (wb.sheets[0].uid, wb.sheets[0].file_id);
     two.tables[0].id = wb.sheets[0].tables[0].id;
     two.charts[0].id = wb.sheets[0].charts[0].id;
     two.shapes[0].id = wb.sheets[0].shapes[0].id;
+    // The chart part GridCraft keeps for a save is filed under its chart's id.
+    let mut kept = two.preserved.as_deref().cloned().expect("the kept chart part");
+    assert_eq!((kept.charts.len(), kept.charts[0].id), (1, two.charts[0].id + 3));
+    kept.charts[0].id = two.charts[0].id;
+    two.preserved = Some(std::sync::Arc::new(kept));
     assert_eq!(&two, wb.sheets[0].as_ref());
 }
 
@@ -196,7 +204,7 @@ fn fingerprint(bytes: &[u8]) -> String {
 
 /// Files whose Normal font isn't GridCraft's default (Calibri 11). Patch 0010 reads them
 /// differently on purpose (it keeps that font as the default style), so the unpatched reader
-/// can't pin them; `reader_patches.rs` tests what 0010 reads.
+/// can't pin them; `reader_patches.rs` tests what 0012 reads.
 pub const NORMAL_FONT_FILES: [&str; 2] = ["f12-arial-default.xlsx", "f13-aptos-default.xlsx"];
 
 /// Every pinned file: its name and how it is read (Senko's open path, or GridCraft's reader for

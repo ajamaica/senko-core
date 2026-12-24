@@ -5,7 +5,7 @@
     "2-8b47c0"
   ],
   "02-run-props.docx": [
-    "0-e04b8d"
+    "0-68e4af"
   ],
   "03-paragraph-props.docx": [
     "0-f9cee5",
@@ -34,22 +34,22 @@
   ],
   "06-table.docx": [
     "0-f80220",
-    "1-912705",
+    "1-f6acdb",
     "2-8b47c0"
   ],
   "07-table-unsupported.docx": [
-    "0-34e353",
+    "0-0eed5a",
     "1-8b47c0",
-    "2-f751ad",
+    "2-e70f9e",
     "3-8b47c0"
   ],
   "08-image.docx": [
     "0-628a6c",
-    "1-99a6dc"
+    "1-17a6bf"
   ],
   "09-word-noise.docx": [
     "0-87d273",
-    "1-26bfd9"
+    "1-c98f94"
   ],
   "10-hyperlink.docx": [
     "0-2c2091"
@@ -61,7 +61,7 @@
     "0-18e2b8"
   ],
   "13-body-controls.docx": [
-    "0-88d963",
+    "0-ee49fd",
     "1-69973c"
   ],
   "14-unicode.docx": [
@@ -82,7 +82,7 @@
   ],
   "17-pages-table.docx": [
     "0-0eddda",
-    "1-75777f",
+    "1-3c93c2",
     "2-d2831c"
   ]
 }

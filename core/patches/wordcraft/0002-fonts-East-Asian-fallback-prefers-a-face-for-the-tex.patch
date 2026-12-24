@@ -1,0 +1,747 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Thu, 24 Dec 2026 02:58:15 -0600
+Subject: [PATCH] fonts: East Asian fallback prefers a face for the text's
+ language
+
+What: the fallback for a character the run's font lacks ranks the loaded faces by East Asian
+tradition (Japanese, Simplified Chinese, Traditional Chinese, Korean) before weight: the
+character's own (kana, hangul, bopomofo), else the run's language (`w:lang/@w:eastAsia`, else
+`w:lang`), else the host's first East Asian language (`cjk::set_preferred_languages`). Both the
+per-character fallback (`fallback_styled_lang`) and the per-run one (`fallback_for_run_lang`)
+take the language, their caches are keyed by the tradition too, and `ResolvedChar` carries
+`lang_ea` so layout can pass it. Typed East Asian text gets the host's East Asian language
+(`lang_ea`) and typed right-to-left text its right-to-left language (`lang_bidi`) when the run
+has none, as Word marks text from the keyboard.
+
+Why: the fallback took the first covering face sorted by weight, whatever the language. With the
+host's CJK fonts loaded, Japanese drew in a Korean face (Apple SD Gothic Neo's Regular beat
+Hiragino Mincho's W3) and Traditional Chinese in a Simplified one: the glyphs exist, but Han
+characters take the wrong country's forms.
+
+Text that isn't East Asian is unchanged (the tradition rank is 0 for every face).
+
+Senko patch set over WordCraft v0.22.0 (e059dd7e). License: MIT OR Apache-2.0, as WordCraft.
+---
+ crates/doc/src/resolve.rs                 |   5 +
+ crates/engine/src/cmd.rs                  |  11 +
+ crates/fonts/src/cjk.rs                   | 287 ++++++++++++++++++++++
+ crates/fonts/src/fontdb/fallback.rs       |  70 ++++--
+ crates/fonts/src/fontdb/fallback_data.rs  |  23 +-
+ crates/fonts/src/fontdb/tests.rs          |   2 +-
+ crates/fonts/src/fontdb/tests/sysfonts.rs |  10 +-
+ crates/fonts/src/lib.rs                   |   2 +
+ crates/layout/src/para/builder.rs         |  14 +-
+ 9 files changed, 387 insertions(+), 37 deletions(-)
+ create mode 100644 crates/fonts/src/cjk.rs
+
+diff --git a/crates/doc/src/resolve.rs b/crates/doc/src/resolve.rs
+index cbab813b9..089079fcc 100644
+--- a/crates/doc/src/resolve.rs
++++ b/crates/doc/src/resolve.rs
+@@ -62,6 +62,10 @@ pub struct ResolvedChar {
+     pub fmt: Option<u32>,
+     pub no_proof: bool,
+     pub lang: Option<String>,
++    /// BCP 47 language of East Asian text (`w:lang/@w:eastAsia`): which CJK face a fallback
++    /// prefers for the run's Han characters.
++    #[serde(default, skip_serializing_if = "Option::is_none")]
++    pub lang_ea: Option<String>,
+     /// Right-to-left run (`w:rtl`).
+     pub rtl: bool,
+     /// The whole run uses the complex-script properties (`w:cs`).
+@@ -117,6 +121,7 @@ impl From<&CharProps> for ResolvedChar {
+             fmt: c.fmt_change.as_ref().map(|f| f.rev),
+             no_proof: c.no_proof.unwrap_or(false),
+             lang: c.lang.clone(),
++            lang_ea: c.lang_ea.clone(),
+             rtl: c.rtl.unwrap_or(false),
+             cs: c.cs.unwrap_or(false),
+             font_cs: c.font_cs.clone().or_else(|| c.font.clone()).unwrap_or_else(|| crate::styles::UNNAMED_FONT.to_string()),
+diff --git a/crates/engine/src/cmd.rs b/crates/engine/src/cmd.rs
+index 3170f03f9..9ab6e2216 100644
+--- a/crates/engine/src/cmd.rs
++++ b/crates/engine/src/cmd.rs
+@@ -489,6 +489,17 @@ fn insert_text(s: &mut Session, text: &str, enter: bool, language: Option<&str>,
+     if let Some(language) = language {
+         props.lang = Some(language.to_string());
+     }
++    // Typed East Asian text is marked with the host's East Asian language and typed
++    // right-to-left text with its right-to-left language, when the run has none: Word does the
++    // same from the keyboard's language, and the language picks the fallback face.
++    if enter {
++        if props.lang_ea.is_none() && text.chars().any(wordcraft_fonts::cjk::is_cjk) {
++            props.lang_ea = wordcraft_fonts::cjk::preferred_east_asian_tag();
++        }
++        if props.lang_bidi.is_none() && text.chars().any(wordcraft_fonts::is_rtl) {
++            props.lang_bidi = wordcraft_fonts::cjk::preferred_rtl_tag();
++        }
++    }
+     // The space is judged with the placeholder gone from the text before the caret and the
+     // selection still there to read, and goes in once it is deleted.
+     let space = pasting.smart_space && paste::wants_space(s, text.chars().next());
+diff --git a/crates/fonts/src/cjk.rs b/crates/fonts/src/cjk.rs
+new file mode 100644
+index 000000000..a0ef672dd
+--- /dev/null
++++ b/crates/fonts/src/cjk.rs
+@@ -0,0 +1,287 @@
++//! East Asian languages for font fallback: Han characters are shared by Japanese, Simplified
++//! and Traditional Chinese (and Korean hanja) but drawn differently in each, so the face a
++//! fallback picks for them should be one made for the text's language. The language comes from
++//! the run (`w:lang/@w:eastAsia`, else `w:lang`), from the character itself (kana is Japanese,
++//! hangul Korean, bopomofo Traditional Chinese), or from the host's preferred languages
++//! ([`set_preferred_languages`]).
++
++use std::sync::RwLock;
++
++/// An East Asian writing tradition with its own glyph forms.
++#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
++pub enum EastAsian {
++    Japanese,
++    SimplifiedChinese,
++    TraditionalChinese,
++    Korean,
++}
++
++impl EastAsian {
++    /// The tradition of a BCP 47 tag (`ja`, `ja-JP`, `zh-Hans`, `zh-CN`, `zh-Hant-TW`, `zh-HK`,
++    /// `ko-KR`…), or `None` for any other language.
++    pub fn from_tag(tag: &str) -> Option<EastAsian> {
++        let tag = tag.trim().to_ascii_lowercase().replace('_', "-");
++        let mut parts = tag.split('-');
++        let language = parts.next()?;
++        let rest: Vec<&str> = parts.collect();
++        match language {
++            "ja" | "jpn" => Some(EastAsian::Japanese),
++            "ko" | "kor" => Some(EastAsian::Korean),
++            "yue" => Some(EastAsian::TraditionalChinese),
++            "zh" | "zho" | "chi" | "cmn" => {
++                let traditional = rest.iter().any(|p| matches!(*p, "hant" | "tw" | "hk" | "mo"));
++                let simplified = rest.iter().any(|p| matches!(*p, "hans" | "cn" | "sg" | "my"));
++                Some(if traditional && !simplified { EastAsian::TraditionalChinese } else { EastAsian::SimplifiedChinese })
++            }
++            _ => None,
++        }
++    }
++
++    /// The tradition a character belongs to on its own: kana is Japanese, hangul Korean and
++    /// bopomofo Traditional Chinese. Han characters and shared punctuation have none.
++    pub fn of_char(c: char) -> Option<EastAsian> {
++        let u = c as u32;
++        match u {
++            0x3040..=0x30FF | 0x31F0..=0x31FF | 0xFF65..=0xFF9F | 0x1B000..=0x1B16F => Some(EastAsian::Japanese),
++            0x1100..=0x11FF | 0x3130..=0x318F | 0xA960..=0xA97F | 0xAC00..=0xD7FF | 0xFFA0..=0xFFDC => Some(EastAsian::Korean),
++            0x3100..=0x312F | 0x31A0..=0x31BF => Some(EastAsian::TraditionalChinese),
++            _ => None,
++        }
++    }
++
++    /// Families made for the tradition, best first (lower case, without a leading dot): the
++    /// platforms' own and the open Noto/Source Han families.
++    fn families(self) -> &'static [&'static str] {
++        match self {
++            EastAsian::Japanese => &[
++                "hiragino sans",
++                "hiragino kaku gothic",
++                "hiragino mincho",
++                "yu gothic",
++                "yu mincho",
++                "meiryo",
++                "ms gothic",
++                "ms mincho",
++                "noto sans cjk jp",
++                "noto serif cjk jp",
++                "noto sans jp",
++                "noto serif jp",
++                "source han sans jp",
++                "ipaexgothic",
++                "ipaexmincho",
++            ],
++            EastAsian::SimplifiedChinese => &[
++                "pingfang sc",
++                "pingfang ui sc",
++                "microsoft yahei",
++                "dengxian",
++                "simsun",
++                "simhei",
++                "noto sans cjk sc",
++                "noto serif cjk sc",
++                "noto sans sc",
++                "noto serif sc",
++                "source han sans sc",
++                "heiti sc",
++                "songti sc",
++                "stheiti",
++                "stsong",
++            ],
++            EastAsian::TraditionalChinese => &[
++                "pingfang tc",
++                "pingfang ui tc",
++                "pingfang hk",
++                "pingfang ui hk",
++                "microsoft jhenghei",
++                "pmingliu",
++                "mingliu",
++                "noto sans cjk tc",
++                "noto serif cjk tc",
++                "noto sans cjk hk",
++                "noto sans tc",
++                "noto sans hk",
++                "source han sans tc",
++                "heiti tc",
++                "songti tc",
++            ],
++            EastAsian::Korean => &[
++                "apple sd gothic neo",
++                "malgun gothic",
++                "noto sans cjk kr",
++                "noto serif cjk kr",
++                "noto sans kr",
++                "noto serif kr",
++                "source han sans kr",
++                "nanum gothic",
++                "nanum myeongjo",
++                "batang",
++                "gulim",
++                "dotum",
++            ],
++        }
++    }
++
++    /// Family name endings that mark a face for the tradition ("… JP", "… SC").
++    fn suffixes(self) -> &'static [&'static str] {
++        match self {
++            EastAsian::Japanese => &[" jp", " japanese"],
++            EastAsian::SimplifiedChinese => &[" sc", " gb"],
++            EastAsian::TraditionalChinese => &[" tc", " hk"],
++            EastAsian::Korean => &[" kr", " korean"],
++        }
++    }
++
++    /// How well `family` suits the tradition: its place among [`Self::families`], then a family
++    /// whose name ends like one for it, then every other family.
++    pub fn rank(self, family: &str) -> usize {
++        let name = family.trim().trim_start_matches('.').to_ascii_lowercase();
++        let list = self.families();
++        if let Some(i) = list.iter().position(|f| name.starts_with(f)) {
++            return i;
++        }
++        if self.suffixes().iter().any(|s| name.ends_with(s) || name.contains(&format!("{s} "))) {
++            return list.len();
++        }
++        list.len() + 1
++    }
++}
++
++/// Is `c` written with East Asian fonts: Han, kana, hangul, bopomofo, their punctuation and
++/// full-width forms?
++pub fn is_cjk(c: char) -> bool {
++    EastAsian::of_char(c).is_some()
++        || matches!(c as u32,
++            0x2E80..=0x2FDF | 0x3000..=0x303F | 0x3190..=0x319F | 0x31C0..=0x31EF | 0x3200..=0x33FF | 0x3400..=0x4DBF
++            | 0x4E00..=0x9FFF | 0xF900..=0xFAFF | 0xFE30..=0xFE4F | 0xFF00..=0xFF64 | 0x20000..=0x3134F)
++}
++
++/// Is `tag` a right-to-left language (Arabic, Persian, Hebrew, Urdu…)?
++pub fn is_rtl_language(tag: &str) -> bool {
++    let language = tag.trim().to_ascii_lowercase().replace('_', "-");
++    let language = language.split('-').next().unwrap_or("");
++    matches!(language, "ar" | "fa" | "he" | "iw" | "ur" | "ps" | "sd" | "yi" | "ug" | "dv" | "ckb" | "syr")
++}
++
++/// The host's preferred languages, in order (BCP 47 tags).
++static PREFERRED: RwLock<Vec<String>> = RwLock::new(Vec::new());
++
++/// Sets the host's preferred languages (the device's, in order). They choose the East Asian
++/// tradition for Han characters in runs without a language, and the language typed East Asian
++/// and right-to-left text is marked with.
++pub fn set_preferred_languages(tags: &[String]) {
++    let tags: Vec<String> = tags.iter().map(|t| t.trim().to_string()).filter(|t| !t.is_empty() && t.len() < 64).take(32).collect();
++    *PREFERRED.write().unwrap_or_else(std::sync::PoisonError::into_inner) = tags;
++}
++
++/// The first East Asian language tag of `tags` (`ja-JP`), if any.
++fn first_east_asian(tags: &[String]) -> Option<String> {
++    tags.iter().find(|t| EastAsian::from_tag(t).is_some()).cloned()
++}
++
++/// The first right-to-left language tag of `tags` (`fa-IR`), if any.
++fn first_rtl(tags: &[String]) -> Option<String> {
++    tags.iter().find(|t| is_rtl_language(t)).cloned()
++}
++
++/// The host's first East Asian language tag (`ja-JP`), if any.
++pub fn preferred_east_asian_tag() -> Option<String> {
++    first_east_asian(&PREFERRED.read().unwrap_or_else(std::sync::PoisonError::into_inner))
++}
++
++/// The host's first right-to-left language tag (`fa-IR`), if any.
++pub fn preferred_rtl_tag() -> Option<String> {
++    first_rtl(&PREFERRED.read().unwrap_or_else(std::sync::PoisonError::into_inner))
++}
++
++/// The tradition a fallback prefers for `c` in a run of language `lang`: the character's own
++/// (kana, hangul), else the run's, else the host's first East Asian language. `None` for a
++/// character that isn't East Asian, or when nothing says which.
++pub fn tradition_for(c: char, lang: Option<&str>) -> Option<EastAsian> {
++    tradition_among(&[c], lang, preferred_east_asian_tag)
++}
++
++/// [`tradition_for`] for a run's characters: `None` when none is East Asian; else the first
++/// tradition one of them carries on its own, else the run's, else the host's.
++pub fn tradition_for_run(chars: &[char], lang: Option<&str>) -> Option<EastAsian> {
++    tradition_among(chars, lang, preferred_east_asian_tag)
++}
++
++fn tradition_among(chars: &[char], lang: Option<&str>, host: impl FnOnce() -> Option<String>) -> Option<EastAsian> {
++    if !chars.iter().any(|c| is_cjk(*c)) {
++        return None;
++    }
++    chars
++        .iter()
++        .find_map(|c| EastAsian::of_char(*c))
++        .or_else(|| lang.and_then(EastAsian::from_tag))
++        .or_else(|| host().as_deref().and_then(EastAsian::from_tag))
++}
++
++/// A tradition as a cache key: 0 for none.
++pub(crate) fn key(tradition: Option<EastAsian>) -> u8 {
++    tradition.map_or(0, |t| 1 + t as u8)
++}
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    #[test]
++    fn tags_name_their_tradition() {
++        assert_eq!(EastAsian::from_tag("ja-JP"), Some(EastAsian::Japanese));
++        assert_eq!(EastAsian::from_tag("ko"), Some(EastAsian::Korean));
++        assert_eq!(EastAsian::from_tag("zh-CN"), Some(EastAsian::SimplifiedChinese));
++        assert_eq!(EastAsian::from_tag("zh-Hans"), Some(EastAsian::SimplifiedChinese));
++        assert_eq!(EastAsian::from_tag("zh"), Some(EastAsian::SimplifiedChinese));
++        assert_eq!(EastAsian::from_tag("zh-Hant-TW"), Some(EastAsian::TraditionalChinese));
++        assert_eq!(EastAsian::from_tag("zh_HK"), Some(EastAsian::TraditionalChinese));
++        assert_eq!(EastAsian::from_tag("zh-TW"), Some(EastAsian::TraditionalChinese));
++        assert_eq!(EastAsian::from_tag("en-US"), None);
++        assert_eq!(EastAsian::from_tag(""), None);
++    }
++
++    #[test]
++    fn kana_hangul_and_bopomofo_carry_their_tradition_and_han_does_not() {
++        assert_eq!(EastAsian::of_char('か'), Some(EastAsian::Japanese));
++        assert_eq!(EastAsian::of_char('カ'), Some(EastAsian::Japanese));
++        assert_eq!(EastAsian::of_char('한'), Some(EastAsian::Korean));
++        assert_eq!(EastAsian::of_char('ㄅ'), Some(EastAsian::TraditionalChinese));
++        assert_eq!(EastAsian::of_char('語'), None);
++        assert!(is_cjk('語') && is_cjk('か') && is_cjk('한') && is_cjk('、') && is_cjk('Ａ'));
++        assert!(!is_cjk('a') && !is_cjk('я') && !is_cjk('ก'));
++    }
++
++    #[test]
++    fn families_rank_by_tradition() {
++        let ja = EastAsian::Japanese;
++        assert_eq!(ja.rank("Hiragino Sans"), 0);
++        assert!(ja.rank("Noto Sans CJK JP") < ja.rank("Noto Sans CJK SC"));
++        assert!(ja.rank("Some Font JP") < ja.rank("Apple SD Gothic Neo"));
++        let sc = EastAsian::SimplifiedChinese;
++        assert!(sc.rank(".PingFang UI SC") < sc.rank(".PingFang UI TC"));
++        assert!(sc.rank("Noto Sans CJK SC") < sc.rank("Noto Sans CJK JP"));
++        let tc = EastAsian::TraditionalChinese;
++        assert!(tc.rank(".PingFang UI TC") < tc.rank(".PingFang UI SC"));
++        assert!(tc.rank("Noto Sans CJK TC") < tc.rank("Noto Sans CJK JP"));
++        let ko = EastAsian::Korean;
++        assert!(ko.rank("Apple SD Gothic Neo") < ko.rank("Hiragino Mincho ProN"));
++        assert!(ko.rank("Noto Sans CJK KR") < ko.rank("Noto Sans CJK JP"));
++    }
++
++    #[test]
++    fn the_run_language_beats_the_hosts_and_the_character_beats_both() {
++        // The host's languages are passed in: the process-wide list stays as other tests expect it.
++        let tags: Vec<String> = ["en-US", "zh-Hant-TW", "fa-IR"].map(String::from).to_vec();
++        assert_eq!(first_east_asian(&tags).as_deref(), Some("zh-Hant-TW"));
++        assert_eq!(first_rtl(&tags).as_deref(), Some("fa-IR"));
++        let host = || first_east_asian(&tags);
++        assert_eq!(tradition_among(&['語'], None, host), Some(EastAsian::TraditionalChinese));
++        assert_eq!(tradition_among(&['語'], Some("ja-JP"), host), Some(EastAsian::Japanese));
++        assert_eq!(tradition_among(&['語'], Some("en-US"), host), Some(EastAsian::TraditionalChinese));
++        assert_eq!(tradition_among(&['か'], Some("zh-CN"), host), Some(EastAsian::Japanese));
++        assert_eq!(tradition_among(&['a'], Some("ja-JP"), host), None);
++        assert_eq!(tradition_among(&['a', '語'], Some("ko-KR"), host), Some(EastAsian::Korean));
++        assert_eq!(tradition_among(&['語', 'か'], Some("ko-KR"), host), Some(EastAsian::Japanese));
++        assert_eq!(tradition_among(&['語'], None, || None), None);
++    }
++}
+diff --git a/crates/fonts/src/fontdb/fallback.rs b/crates/fonts/src/fontdb/fallback.rs
+index a4104184f..bfaad032f 100644
+--- a/crates/fonts/src/fontdb/fallback.rs
++++ b/crates/fonts/src/fontdb/fallback.rs
+@@ -8,6 +8,7 @@ use super::fallback_data::{CoverageIndex, IndexedFile, SYS_MISSES_MAX, SYSTEM_FA
+ use super::{Arc, FontDb};
+ #[cfg(not(target_arch = "wasm32"))]
+ use super::{HashMap, Ordering};
++use crate::cjk::EastAsian;
+ 
+ fn only_ballot_boxes(chars: &[char]) -> bool {
+     !chars.is_empty() && chars.iter().all(|c| BALLOT_BOXES.contains(c))
+@@ -23,7 +24,15 @@ impl FontDb {
+     /// [`Self::fallback_for`], preferring a bold and/or italic face of the chosen family (so
+     /// bold Persian text in a font without Persian letters stays bold).
+     pub fn fallback_styled(&self, c: char, exclude: u32, bold: bool, italic: bool) -> Option<Arc<FontFace>> {
+-        let base = self.cached_fallback(c, exclude)?;
++        self.fallback_styled_lang(c, exclude, bold, italic, None)
++    }
++
++    /// [`Self::fallback_styled`] for a character in a run of language `lang` (BCP 47, the run's
++    /// `w:lang/@w:eastAsia` or `w:lang`): an East Asian character prefers a face made for its
++    /// tradition (see [`crate::cjk::tradition_for`]), so Han characters in Japanese text draw in a
++    /// Japanese face and in Traditional Chinese text in a Traditional Chinese one.
++    pub fn fallback_styled_lang(&self, c: char, exclude: u32, bold: bool, italic: bool, lang: Option<&str>) -> Option<Arc<FontFace>> {
++        let base = self.cached_fallback(c, exclude, crate::cjk::tradition_for(c, lang))?;
+         if !bold && !italic {
+             return Some(base);
+         }
+@@ -36,21 +45,22 @@ impl FontDb {
+         Some(if styled.id != exclude && styled.can_style_fallback(&base, &[c]) { styled } else { base })
+     }
+ 
+-    /// The fallback search, cached per (character, excluded face) until loaded faces or font
+-    /// generation change.
+-    fn cached_fallback(&self, c: char, exclude: u32) -> Option<Arc<FontFace>> {
++    /// The fallback search, cached per (character, excluded face, tradition) until loaded faces
++    /// or font generation change.
++    fn cached_fallback(&self, c: char, exclude: u32, tradition: Option<EastAsian>) -> Option<Arc<FontFace>> {
++        let key = (c, exclude, crate::cjk::key(tradition));
+         let generation = self.generation();
+         let n = self.read_faces().len();
+         {
+             let cache = self.fallbacks.read().unwrap_or_else(std::sync::PoisonError::into_inner);
+             if cache.faces == n
+                 && cache.generation == generation
+-                && let Some(hit) = cache.map.get(&(c, exclude))
++                && let Some(hit) = cache.map.get(&key)
+             {
+                 return hit.clone();
+             }
+         }
+-        let (found, n) = self.search_fallback(c, exclude);
++        let (found, n) = self.search_fallback(c, exclude, tradition);
+         // Keyed by the face count and generation the answer was chosen from (a system fallback may
+         // have loaded fonts, and another thread may have loaded or changed fonts since: an answer
+         // from before that change is returned but not cached under the new state).
+@@ -66,23 +76,23 @@ impl FontDb {
+             cache.faces = n;
+             cache.generation = generation;
+         }
+-        cache.map.insert((c, exclude), found.clone());
++        cache.map.insert(key, found.clone());
+         found
+     }
+ 
+     /// The fallback face for `c`, and the number of loaded faces it was chosen from.
+-    fn search_fallback(&self, c: char, exclude: u32) -> (Option<Arc<FontFace>>, usize) {
++    fn search_fallback(&self, c: char, exclude: u32, tradition: Option<EastAsian>) -> (Option<Arc<FontFace>>, usize) {
+         if let Some(face) = self.circle_fallback(c, exclude) {
+             return (Some(face), self.read_faces().len());
+         }
+         if let Some((face, n)) = self.ballot_box_fallback(&[c], exclude) {
+             return (Some(face), n);
+         }
+-        let (found, n) = self.loaded_fallback(c, exclude);
++        let (found, n) = self.loaded_fallback(c, exclude, tradition);
+         if found.is_some() {
+             return (found, n);
+         }
+-        self.system_search(c, exclude)
++        self.system_search(c, exclude, tradition)
+     }
+ 
+     fn circle_fallback(&self, c: char, exclude: u32) -> Option<Arc<FontFace>> {
+@@ -140,24 +150,24 @@ impl FontDb {
+     /// [`Self::search_fallback`] when no loaded face covers `c`: load a system font that does,
+     /// one search at a time.
+     #[cfg(not(target_arch = "wasm32"))]
+-    fn system_search(&self, c: char, exclude: u32) -> (Option<Arc<FontFace>>, usize) {
++    fn system_search(&self, c: char, exclude: u32, tradition: Option<EastAsian>) -> (Option<Arc<FontFace>>, usize) {
+         let _searching = self.searching.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
+         // A search that held the lock first may have loaded a font covering `c`: choose among the
+         // loaded faces again before loading more.
+-        let (found, n) = self.loaded_fallback(c, exclude);
++        let (found, n) = self.loaded_fallback(c, exclude, tradition);
+         if found.is_none() && self.system_fallback(c) {
+-            return self.loaded_fallback(c, exclude);
++            return self.loaded_fallback(c, exclude, tradition);
+         }
+         (found, n)
+     }
+ 
+     #[cfg(target_arch = "wasm32")]
+-    fn system_search(&self, _c: char, _exclude: u32) -> (Option<Arc<FontFace>>, usize) {
++    fn system_search(&self, _c: char, _exclude: u32, _tradition: Option<EastAsian>) -> (Option<Arc<FontFace>>, usize) {
+         (None, self.read_faces().len())
+     }
+ 
+     /// The best loaded face covering `c`, and the number of loaded faces it was chosen from.
+-    fn loaded_fallback(&self, c: char, exclude: u32) -> (Option<Arc<FontFace>>, usize) {
++    fn loaded_fallback(&self, c: char, exclude: u32, tradition: Option<EastAsian>) -> (Option<Arc<FontFace>>, usize) {
+         let faces = self.read_faces();
+         let mut order: Vec<&Arc<FontFace>> = faces.iter().filter(|f| f.id != exclude).collect();
+         // Right-to-left letters prefer a font made for the script, so a word isn't split across
+@@ -175,7 +185,11 @@ impl FontDb {
+         // the script's own families, so syllables reorder and stack (#604).
+         let complex = crate::needs_layout_tables(c);
+         let shaping = |f: &FontFace| if complex { (!f.has_layout_tables(), crate::fallback_rank(c, &f.family)) } else { (false, 0) };
+-        order.sort_by_key(|f| (rank(f), shaping(f), !f.family.eq_ignore_ascii_case(FALLBACK_FAMILY), f.italic, (f.weight - 400.0).abs() as i32));
++        // East Asian characters prefer a face made for their tradition.
++        let made_for = |f: &FontFace| tradition.map_or(0, |t| t.rank(&f.family));
++        order.sort_by_key(|f| {
++            (rank(f), shaping(f), made_for(f), !f.family.eq_ignore_ascii_case(FALLBACK_FAMILY), f.italic, (f.weight - 400.0).abs() as i32)
++        });
+         (order.into_iter().find(|f| f.covers(c)).cloned(), faces.len())
+     }
+ 
+@@ -193,13 +207,21 @@ impl FontDb {
+     /// Cached per (character set, excluded face, bold, italic) and dropped when the loaded faces
+     /// change, like [`Self::fallback_for`], so relayout doesn't repeat the search.
+     pub fn fallback_for_run(&self, chars: &[char], exclude: u32, bold: bool, italic: bool) -> Option<Arc<FontFace>> {
++        self.fallback_for_run_lang(chars, exclude, bold, italic, None)
++    }
++
++    /// [`Self::fallback_for_run`] for a run of language `lang` (BCP 47, the run's
++    /// `w:lang/@w:eastAsia` or `w:lang`): among the faces covering the run, East Asian characters
++    /// prefer one made for their tradition (see [`crate::cjk::tradition_for_run`]).
++    pub fn fallback_for_run_lang(&self, chars: &[char], exclude: u32, bold: bool, italic: bool, lang: Option<&str>) -> Option<Arc<FontFace>> {
+         if chars.is_empty() {
+             return None;
+         }
+         let mut set: Vec<char> = chars.to_vec();
+         set.sort_unstable();
+         set.dedup();
+-        let key = (set, exclude, bold, italic);
++        let tradition = crate::cjk::tradition_for_run(&set, lang);
++        let key = (set, exclude, bold, italic, crate::cjk::key(tradition));
+         let generation = self.generation();
+         let n = self.read_faces().len();
+         {
+@@ -214,7 +236,7 @@ impl FontDb {
+         // Keyed by the face count and generation the search last looked at, not the state after it:
+         // a face loaded or changed meanwhile by another thread (one its search, a family named by a
+         // document, or a user font change) must not be overwritten with a stale answer.
+-        let (found, n) = self.search_run(&key.0, exclude, bold, italic);
++        let (found, n) = self.search_run(&key.0, exclude, bold, italic, tradition);
+         if n != self.read_faces().len() || generation != self.generation() {
+             return found;
+         }
+@@ -238,12 +260,12 @@ impl FontDb {
+     }
+ 
+     /// The face for a run, and the number of loaded faces the search last chose from.
+-    fn search_run(&self, chars: &[char], exclude: u32, bold: bool, italic: bool) -> (Option<Arc<FontFace>>, usize) {
++    fn search_run(&self, chars: &[char], exclude: u32, bold: bool, italic: bool, tradition: Option<EastAsian>) -> (Option<Arc<FontFace>>, usize) {
+         // A run of ballot boxes draws in their one face, as each of them alone does (#7863).
+         #[cfg_attr(target_arch = "wasm32", allow(unused_mut))]
+         let (mut base, mut checked) = match self.ballot_box_fallback(chars, exclude) {
+             Some((face, n)) => (Some(face), n),
+-            None => self.loaded_covering(chars, exclude),
++            None => self.loaded_covering(chars, exclude, tradition),
+         };
+         #[cfg(not(target_arch = "wasm32"))]
+         if base.is_none() {
+@@ -254,7 +276,7 @@ impl FontDb {
+                     continue;
+                 }
+                 if self.system_fallback(*c) {
+-                    (base, checked) = self.loaded_covering(chars, exclude);
++                    (base, checked) = self.loaded_covering(chars, exclude, tradition);
+                     if base.is_some() {
+                         break;
+                     }
+@@ -267,7 +289,7 @@ impl FontDb {
+                 // Look again even when this search loaded nothing: another thread's may just have
+                 // loaded the font (and taken its files off the index).
+                 self.indexed_run_fallback(chars);
+-                (base, checked) = self.loaded_covering(chars, exclude);
++                (base, checked) = self.loaded_covering(chars, exclude, tradition);
+             }
+         }
+         let Some(base) = base else { return (None, checked) };
+@@ -294,13 +316,13 @@ impl FontDb {
+ 
+     /// The first face in the fallback order that covers every char, and the number of loaded
+     /// faces it was chosen from.
+-    fn loaded_covering(&self, chars: &[char], exclude: u32) -> (Option<Arc<FontFace>>, usize) {
++    fn loaded_covering(&self, chars: &[char], exclude: u32, tradition: Option<EastAsian>) -> (Option<Arc<FontFace>>, usize) {
+         let faces = self.read_faces();
+         let rtl = chars.iter().any(|c| crate::is_rtl(*c) || arabic_block(*c));
+         // A complex-script character picks the families its script prefers (the lowest one: the
+         // run's characters come sorted).
+         let complex = chars.iter().copied().find(|c| crate::needs_layout_tables(*c));
+-        let found = fallback_order(&faces, exclude, rtl, complex).into_iter().find(|f| chars.iter().all(|c| f.covers(*c))).cloned();
++        let found = fallback_order(&faces, exclude, rtl, complex, tradition).into_iter().find(|f| chars.iter().all(|c| f.covers(*c))).cloned();
+         (found, faces.len())
+     }
+ 
+diff --git a/crates/fonts/src/fontdb/fallback_data.rs b/crates/fonts/src/fontdb/fallback_data.rs
+index 1d8ee8d6b..0ac37cce6 100644
+--- a/crates/fonts/src/fontdb/fallback_data.rs
++++ b/crates/fonts/src/fontdb/fallback_data.rs
+@@ -285,11 +285,13 @@ pub(super) fn arabic_block(c: char) -> bool {
+ pub(super) struct FallbackCache {
+     pub(super) faces: usize,
+     pub(super) generation: u64,
+-    pub(super) map: HashMap<(char, u32), Option<Arc<FontFace>>>,
++    /// Keyed by (character, excluded face, East Asian tradition preferred: [`crate::cjk::key`]).
++    pub(super) map: HashMap<(char, u32, u8), Option<Arc<FontFace>>>,
+ }
+ 
+-/// What a run-level fallback lookup is keyed by: sorted, deduplicated chars, excluded face, bold, italic.
+-pub(super) type RunFallbackKey = (Vec<char>, u32, bool, bool);
++/// What a run-level fallback lookup is keyed by: sorted, deduplicated chars, excluded face, bold,
++/// italic, East Asian tradition preferred ([`crate::cjk::key`]).
++pub(super) type RunFallbackKey = (Vec<char>, u32, bool, bool, u8);
+ 
+ /// [`FontDb::fallback_for_run`] results: (sorted, deduplicated chars, excluded face, bold,
+ /// italic) → face, valid while the loaded face count is `faces` and [`FontDb::generation`] is
+@@ -327,7 +329,15 @@ pub(super) const RUN_FALLBACK_CACHE_CHARS: usize = 1 << 20;
+ /// complex-script character `complex` (Thai, Myanmar…) faces with OpenType layout tables, the
+ /// script's own families first, as the per-character fallback ranks them; then the fallback
+ /// family, upright, nearest to regular weight.
+-pub(super) fn fallback_order(faces: &[Arc<FontFace>], exclude: u32, rtl: bool, complex: Option<char>) -> Vec<&Arc<FontFace>> {
++///
++/// With an East Asian `tradition`, the faces made for it come before the others of their rank.
++pub(super) fn fallback_order(
++    faces: &[Arc<FontFace>],
++    exclude: u32,
++    rtl: bool,
++    complex: Option<char>,
++    tradition: Option<crate::cjk::EastAsian>,
++) -> Vec<&Arc<FontFace>> {
+     let mut order: Vec<&Arc<FontFace>> = faces.iter().filter(|f| f.id != exclude).collect();
+     let rank =
+         |f: &FontFace| if rtl { RTL_FALLBACKS.iter().position(|n| f.family.eq_ignore_ascii_case(n)).unwrap_or(RTL_FALLBACKS.len()) } else { 0 };
+@@ -335,7 +345,10 @@ pub(super) fn fallback_order(faces: &[Arc<FontFace>], exclude: u32, rtl: bool, c
+         Some(c) => (!f.has_layout_tables(), crate::fallback_rank(c, &f.family)),
+         None => (false, 0),
+     };
+-    order.sort_by_key(|f| (rank(f), shaping(f), !f.family.eq_ignore_ascii_case(FALLBACK_FAMILY), f.italic, (f.weight - 400.0).abs() as i32));
++    let made_for = |f: &FontFace| tradition.map_or(0, |t| t.rank(&f.family));
++    order.sort_by_key(|f| {
++        (rank(f), shaping(f), made_for(f), !f.family.eq_ignore_ascii_case(FALLBACK_FAMILY), f.italic, (f.weight - 400.0).abs() as i32)
++    });
+     order
+ }
+ 
+diff --git a/crates/fonts/src/fontdb/tests.rs b/crates/fonts/src/fontdb/tests.rs
+index 00232d1e5..4ce626036 100644
+--- a/crates/fonts/src/fontdb/tests.rs
++++ b/crates/fonts/src/fontdb/tests.rs
+@@ -78,7 +78,7 @@ fn run_fallback_is_cached_per_char_set() {
+         let cache = db.run_fallbacks.read().unwrap();
+         assert_eq!(cache.faces, db.read_faces().len());
+         assert_eq!(cache.map.len(), 1);
+-        assert!(cache.map.contains_key(&(vec!['分', '类'], latin.id(), false, false)));
++        assert!(cache.map.contains_key(&(vec!['分', '类'], latin.id(), false, false, 0)));
+     }
+     // Long hostile runs keep the cache bounded.
+     let many: Vec<char> = (0x4E00u32..0x4E00 + 50_000).filter_map(char::from_u32).collect();
+diff --git a/crates/fonts/src/fontdb/tests/sysfonts.rs b/crates/fonts/src/fontdb/tests/sysfonts.rs
+index d64912ca3..234189ba0 100644
+--- a/crates/fonts/src/fontdb/tests/sysfonts.rs
++++ b/crates/fonts/src/fontdb/tests/sysfonts.rs
+@@ -175,14 +175,14 @@ fn fallback_lookups_are_remembered_until_fonts_load() {
+     {
+         let cache = db.fallbacks.read().unwrap();
+         assert_eq!(cache.faces, db.read_faces().len());
+-        assert!(cache.map.contains_key(&(missing, latin.id())) && cache.map.contains_key(&('A', latin.id())));
++        assert!(cache.map.contains_key(&(missing, latin.id(), 0)) && cache.map.contains_key(&('A', latin.id(), 0)));
+     }
+     // Loading fonts (here, the installed family) makes the remembered answers stale.
+     assert_eq!(db.face(FAMILY, "Regular").family, FAMILY);
+     assert_eq!(db.fallback_for('A', latin.id()).unwrap().id(), a.id());
+     let cache = db.fallbacks.read().unwrap();
+     assert_eq!(cache.faces, db.read_faces().len());
+-    assert!(!cache.map.contains_key(&(missing, latin.id())), "entries from before the fonts loaded are dropped");
++    assert!(!cache.map.contains_key(&(missing, latin.id(), 0)), "entries from before the fonts loaded are dropped");
+ }
+ 
+ #[test]
+@@ -302,7 +302,7 @@ fn fallback_cache_is_dropped_when_a_face_loads_by_its_legacy_family_name() {
+     assert!(db.fallback_for('A', f.id()).is_some_and(|g| g.id() != f.id()));
+     let cache = db.fallbacks.read().unwrap();
+     assert_eq!(cache.faces, db.read_faces().len());
+-    assert!(!cache.map.contains_key(&(missing, latin.id())), "answers from before the load are dropped");
++    assert!(!cache.map.contains_key(&(missing, latin.id(), 0)), "answers from before the load are dropped");
+ }
+ 
+ /// A bundled Source Sans 3 Regular renamed `family` (13 characters) that also maps U+30000 (no
+@@ -1136,8 +1136,8 @@ fn fallback_order_matches_primary_font_serif_nature() {
+ 
+     // Body text fallback: fallback_order is not altered by the primary font's serif/sans nature.
+     let faces = db.read_faces();
+-    let for_sans = fallback_order(&faces, sans_primary.id(), false, None);
+-    let for_serif = fallback_order(&faces, serif_primary.id(), false, None);
++    let for_sans = fallback_order(&faces, sans_primary.id(), false, None, None);
++    let for_serif = fallback_order(&faces, serif_primary.id(), false, None, None);
+     let mincho_sans = for_sans.iter().position(|f| f.family == "Test Mincho 1").unwrap();
+     let gothic_sans = for_sans.iter().position(|f| f.family == "Test Gothic 1").unwrap();
+     let mincho_serif = for_serif.iter().position(|f| f.family == "Test Mincho 1").unwrap();
+diff --git a/crates/fonts/src/lib.rs b/crates/fonts/src/lib.rs
+index d128309f9..667d513ac 100644
+--- a/crates/fonts/src/lib.rs
++++ b/crates/fonts/src/lib.rs
+@@ -7,6 +7,7 @@
+ #![deny(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::unimplemented, clippy::todo, clippy::unreachable)]
+ #![forbid(unsafe_code)]
+ 
++pub mod cjk;
+ pub mod color;
+ pub mod download;
+ mod fontdb;
+@@ -15,6 +16,7 @@ mod script;
+ mod ui_fallback;
+ pub mod word;
+ 
++pub use cjk::EastAsian;
+ pub use fontdb::{
+     FALLBACK_FAMILY, FONT_FILE_EXTS, FaceRef, FontDb, FontFace, FontFormat, Installed, LocalName, MAX_FONT_FILE_BYTES, UnscaledMetrics, UserFont,
+     UserFontError, base_style, bundled, bundled_inter, decode_font_file, is_font_file_name, legacy_family, name_language_matches, sniff,
+diff --git a/crates/layout/src/para/builder.rs b/crates/layout/src/para/builder.rs
+index ead1efbf4..5c12081b5 100644
+--- a/crates/layout/src/para/builder.rs
++++ b/crates/layout/src/para/builder.rs
+@@ -104,6 +104,11 @@ struct SegmentInput<'a> {
+     context: &'a [bool],
+ }
+ 
++/// The language that picks a run's East Asian fallback face: `w:lang/@w:eastAsia`, else `w:lang`.
++fn east_asian_lang(rc: &ResolvedChar) -> Option<&str> {
++    rc.lang_ea.as_deref().or(rc.lang.as_deref())
++}
++
+ /// Whether `face` draws `cluster`, a character and its combining marks, with no missing glyph.
+ /// The shaper composes a pair the face has a precomposed glyph for (`=` and U+0338 as `≠`), so a
+ /// face without the mark itself can still draw the pair.
+@@ -239,7 +244,8 @@ impl<'a> Builder<'a> {
+                         _ if primary.covers(dc) || c.is_whitespace() || c.is_control() || c == SOFT_HYPHEN => None,
+                         Some(SegKey { face: Some(face), .. }) if face.covers(dc) => Some(face),
+                         _ if !complex && ea_face.is_some() && crate::kinsoku::is_east_asian(c) => ea_face,
+-                        _ => self.db.fallback_styled(dc, primary.id(), bold, italic).map(|f| FaceRef::of(&f)),
++                        // The run's East Asian language picks the CJK face for Han characters.
++                        _ => self.db.fallback_styled_lang(dc, primary.id(), bold, italic, east_asian_lang(rc)).map(|f| FaceRef::of(&f)),
+                     };
+                     (face, twin_for(face, dc))
+                 }
+@@ -510,7 +516,11 @@ impl<'a> Builder<'a> {
+                 .chars()
+                 .filter(|c| crate::kinsoku::is_east_asian(*c) && !primary.covers(*c) && !c.is_whitespace() && !c.is_control() && *c != SOFT_HYPHEN)
+                 .collect();
+-            if ea.is_empty() { None } else { self.db.fallback_for_run(&ea, primary.id(), rc.bold, rc.italic).map(|f| FaceRef::of(&f)) }
++            if ea.is_empty() {
++                None
++            } else {
++                self.db.fallback_for_run_lang(&ea, primary.id(), rc.bold, rc.italic, east_asian_lang(rc)).map(|f| FaceRef::of(&f))
++            }
+         };
+         let segs = self.segment_keys(SegmentInput {
+             text,

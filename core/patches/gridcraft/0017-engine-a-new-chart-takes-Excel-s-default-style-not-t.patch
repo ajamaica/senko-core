@@ -1,0 +1,193 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Wed, 23 Dec 2026 21:09:34 -0600
+Subject: [PATCH 17/18] engine: a new chart takes Excel's default style, not
+ the grey one
+
+insert.chart, the PivotChart command and the forecast sheet made their
+charts with style 1. Since explicit chart styles are drawn, style 1 is
+the greyscale set, so every chart a command makes came out in greys.
+Style 2 is the one Excel gives a new chart, and it draws in the theme's
+accent colours.
+
+This is the upstream fix 07275e86 (#2763), which landed after v0.20.0,
+carried here with its tests.
+
+Senko patch set over GridCraft fc9fd456. License: MIT OR Apache-2.0, as GridCraft.
+---
+ crates/engine/src/cmd/forecast.rs             |  2 +-
+ crates/engine/src/cmd/insert/chart.rs         |  2 +-
+ crates/engine/src/cmd/pivot/charts.rs         |  2 +-
+ crates/engine/tests/it/chart_default_style.rs | 98 +++++++++++++++++++
+ crates/engine/tests/it/main.rs                |  1 +
+ crates/engine/tests/it/pivotchart_link.rs     |  1 +
+ 6 files changed, 103 insertions(+), 3 deletions(-)
+ create mode 100644 crates/engine/tests/it/chart_default_style.rs
+
+diff --git a/crates/engine/src/cmd/forecast.rs b/crates/engine/src/cmd/forecast.rs
+index 8451b64b..f8a5c999 100644
+--- a/crates/engine/src/cmd/forecast.rs
++++ b/crates/engine/src/cmd/forecast.rs
+@@ -453,7 +453,7 @@ fn forecast_sheet(s: &mut Session, p: &Json) -> Result<Json> {
+             data_labels: false,
+             data_table: None,
+             gridlines: true,
+-            style: 1,
++            style: 2,
+             hole_size: 75,
+             first_slice_angle: 0,
+             x_title: None,
+diff --git a/crates/engine/src/cmd/insert/chart.rs b/crates/engine/src/cmd/insert/chart.rs
+index eacf066d..e7faf195 100644
+--- a/crates/engine/src/cmd/insert/chart.rs
++++ b/crates/engine/src/cmd/insert/chart.rs
+@@ -289,7 +289,7 @@ pub fn build_chart(s: &Session, p: &Json) -> Result<(usize, Chart)> {
+         data_labels: false,
+         data_table: None,
+         gridlines: !matches!(kind, ChartKind::Pie | ChartKind::Doughnut | ChartKind::Treemap | ChartKind::Sunburst | ChartKind::Funnel),
+-        style: 1,
++        style: 2,
+         hole_size: 75,
+         first_slice_angle: 0,
+         x_title: None,
+diff --git a/crates/engine/src/cmd/pivot/charts.rs b/crates/engine/src/cmd/pivot/charts.rs
+index 5551c4d5..22af3cbf 100644
+--- a/crates/engine/src/cmd/pivot/charts.rs
++++ b/crates/engine/src/cmd/pivot/charts.rs
+@@ -69,7 +69,7 @@ pub(super) fn insert_pivot_chart(s: &mut Session, p: &Json) -> Result<Json> {
+         gridlines: !matches!(kind, ChartKind::Pie | ChartKind::Doughnut | ChartKind::Treemap | ChartKind::Sunburst | ChartKind::Funnel),
+         hole_size: 75,
+         first_slice_angle: 0,
+-        style: 1,
++        style: 2,
+         x_title: None,
+         y_title: None,
+         source: None,
+diff --git a/crates/engine/tests/it/chart_default_style.rs b/crates/engine/tests/it/chart_default_style.rs
+new file mode 100644
+index 00000000..acaf0633
+--- /dev/null
++++ b/crates/engine/tests/it/chart_default_style.rs
+@@ -0,0 +1,98 @@
++//! Regression tests for Excel-compatible default chart styles.
++
++use gridcraft_engine::Session;
++use serde_json::json;
++
++fn session() -> Session {
++    let mut s = Session::new();
++    s.new_workbook();
++    s.execute(
++        "range.setValues",
++        json!({
++            "range": "A1",
++            "values": [
++                ["Quarter", "North", "South"],
++                ["Q1", "10", "30"],
++                ["Q2", "30", "10"]
++            ]
++        }),
++    )
++    .unwrap();
++    s
++}
++
++/// Newly inserted charts use Excel's blue default style; explicit styles survive XLSX.
++#[test]
++fn new_charts_default_to_excel_style_two_and_keep_explicit_styles() {
++    use std::io::Read;
++
++    for kind in ["column", "line"] {
++        let mut s = session();
++
++        s.execute("insert.chart", json!({"range": "A1:C3", "type": kind})).unwrap();
++
++        for expected in [2_u32, 9_u32] {
++            let wb = &s.doc().unwrap().wb;
++            assert_eq!(wb.active().unwrap().charts[0].style, expected, "{kind}: in-memory style");
++
++            let bytes = gridcraft_engine::io::save_bytes(wb, "chart.xlsx").unwrap();
++
++            let mut archive = zip::ZipArchive::new(std::io::Cursor::new(&bytes)).unwrap();
++
++            let mut xml = String::new();
++            archive.by_name("xl/charts/chart1.xml").unwrap().read_to_string(&mut xml).unwrap();
++
++            assert!(xml.contains(&format!(r#"<c:style val="{expected}"/>"#)), "{kind}: expected style {expected} in {xml}");
++
++            let (reopened, _) = gridcraft_xlsx::read_xlsx(&bytes).unwrap();
++
++            assert_eq!(reopened.active().unwrap().charts[0].style, expected, "{kind}: style after XLSX round-trip");
++
++            if expected == 2 {
++                s.execute("chart.set", json!({"style": 9})).unwrap();
++            }
++        }
++    }
++}
++
++/// Forecast Sheet charts use Excel style 2 in memory and after XLSX export.
++#[test]
++fn forecast_sheet_chart_uses_excel_style_two_in_xlsx() {
++    use std::io::Read;
++
++    let mut s = Session::new();
++    s.new_workbook();
++
++    let mut rows = vec![json!(["Month", "Sales"])];
++    let season = [3.0, -1.0, 4.0, -6.0];
++
++    for t in 1..=16 {
++        rows.push(json!([t, 10.0 + 2.0 * t as f64 + season[(t - 1) % 4]]));
++    }
++
++    s.execute("range.setValues", json!({"range": "A1", "values": rows})).unwrap();
++
++    s.execute("selection.set", json!({"range": "A1:B17"})).unwrap();
++
++    s.execute("data.forecastSheet", json!({"periods": 4, "statistics": true})).unwrap();
++
++    let wb = &s.doc().unwrap().wb;
++
++    let chart = wb.active().unwrap().charts.first().unwrap();
++
++    assert_eq!(chart.style, 2, "Forecast Sheet chart must use Excel style 2");
++
++    let bytes = gridcraft_engine::io::save_bytes(wb, "forecast.xlsx").unwrap();
++
++    let mut archive = zip::ZipArchive::new(std::io::Cursor::new(&bytes)).unwrap();
++
++    let mut xml = String::new();
++
++    archive.by_name("xl/charts/chart1.xml").unwrap().read_to_string(&mut xml).unwrap();
++
++    assert!(xml.contains(r#"<c:style val="2"/>"#), "Forecast Sheet XML must contain style 2: {xml}");
++
++    let (reopened, _) = gridcraft_xlsx::read_xlsx(&bytes).unwrap();
++
++    assert_eq!(reopened.active().unwrap().charts[0].style, 2, "Forecast Sheet style must survive XLSX round-trip");
++}
+diff --git a/crates/engine/tests/it/main.rs b/crates/engine/tests/it/main.rs
+index b538e473..5be3a0e1 100644
+--- a/crates/engine/tests/it/main.rs
++++ b/crates/engine/tests/it/main.rs
+@@ -4,6 +4,7 @@ mod autofit_filter_buttons;
+ mod cascading_filter_values;
+ mod cf_formula_validate;
+ mod chart_area_stacked100;
++mod chart_default_style;
+ mod chart_line_stacked100;
+ mod chart_workbook_names;
+ mod command_sequence_fuzz;
+diff --git a/crates/engine/tests/it/pivotchart_link.rs b/crates/engine/tests/it/pivotchart_link.rs
+index 04c5d830..997ce03d 100644
+--- a/crates/engine/tests/it/pivotchart_link.rs
++++ b/crates/engine/tests/it/pivotchart_link.rs
+@@ -30,6 +30,7 @@ fn pivot_chart_link_names_the_workbook_in_brackets() {
+     let mut zip = zip::ZipArchive::new(std::io::Cursor::new(bytes)).unwrap();
+     let mut chart = String::new();
+     zip.by_name("xl/charts/chart1.xml").unwrap().read_to_string(&mut chart).unwrap();
++    assert!(chart.contains(r#"<c:style val="2"/>"#), "PivotChart should use Excel's default style: {chart}");
+     assert!(chart.contains("<c:name>[Q1 Report.xlsx]Sheet2!PivotTable1</c:name>"), "{chart}");
+ 
+     // Without a file name, a placeholder workbook is named; reading drops the brackets again.

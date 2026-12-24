@@ -1,0 +1,124 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Sun, 11 Oct 2026 17:13:18 -0600
+Subject: [PATCH 15/18] xlsx: charge the copies of a hyperlink over a range to
+ one budget for the workbook
+
+What: every cell after the first of a <hyperlink>'s range charges the link's target and tooltip
+bytes to a budget of 8 MiB shared by all the sheets of the workbook. Past it the rest of that
+sheet's links are dropped with a warning, as the sheet's own budgets already do. A link's first
+cell is never charged, so links on single cells are untouched.
+
+Why: a link is copied into every cell of its range, and the budgets that bound it (10,000 cells
+and 8 MiB) start again for each sheet, so a workbook repeats them on every sheet for the price
+of one relationship: 50 sheets with one 8 KB target over 1,000 cells (414 KB of XML) held
+430 MB.
+
+Senko patch set over GridCraft fc9fd456. License: MIT OR Apache-2.0, as GridCraft.
+---
+ crates/xlsx/src/read.rs            |  3 +++
+ crates/xlsx/src/sheet_read.rs      | 14 +++++++++++++-
+ crates/xlsx/src/tests/malformed.rs | 30 ++++++++++++++++++++++++++++++
+ 3 files changed, 46 insertions(+), 1 deletion(-)
+
+diff --git a/crates/xlsx/src/read.rs b/crates/xlsx/src/read.rs
+index 1f0e8e40..b10e883e 100644
+--- a/crates/xlsx/src/read.rs
++++ b/crates/xlsx/src/read.rs
+@@ -35,6 +35,8 @@ pub struct Ctx<'a> {
+     pub digit_px: f64,
+     /// Conditional-format ranges the rules read so far keep, over all sheets.
+     pub cf_ranges: u64,
++    /// Target and tooltip bytes of the copies hyperlinks over ranges made so far, over all sheets.
++    pub link_copy_bytes: u64,
+     /// Value metadata blocks, indexed by the worksheet's one-based `vm` attribute.
+     pub cell_pictures: Vec<Option<Arc<CellPicture>>>,
+     /// x14 conditional-format ids of the current sheet's data bars, with the index of the rule in `cond_formats`.
+@@ -345,6 +347,7 @@ pub fn read_xlsx<'a>(bytes: &'a [u8], opts: crate::ReadOptions<'a>) -> Result<(W
+         num_fmts: Default::default(),
+         digit_px: crate::tables::DIGIT_PX,
+         cf_ranges: 0,
++        link_copy_bytes: 0,
+         cell_pictures: vec![],
+         cf_ext_ids: vec![],
+         pivot_charts: vec![],
+diff --git a/crates/xlsx/src/sheet_read.rs b/crates/xlsx/src/sheet_read.rs
+index ec667900..7a05ad22 100644
+--- a/crates/xlsx/src/sheet_read.rs
++++ b/crates/xlsx/src/sheet_read.rs
+@@ -141,6 +141,10 @@ pub(crate) const MAX_CELLS: u64 = 16_000_000;
+ /// Target and tooltip bytes kept for hyperlinks of one sheet, over all cells: the same URL is
+ /// copied for every cell of its range, so length × cells must stay bounded whatever the file.
+ const MAX_HYPERLINK_BYTES: u64 = 8 * 1024 * 1024;
++/// Target and tooltip bytes kept for the copies a hyperlink over a range makes (every cell after
++/// its first), over all sheets of a workbook: [`MAX_HYPERLINK_BYTES`] starts again for each
++/// sheet, so without this a workbook repeats that budget on every sheet for a few bytes each.
++const MAX_HYPERLINK_COPY_BYTES: u64 = 8 * 1024 * 1024;
+ /// Most cells one sheet's hyperlinks may cover (each cell gets its own copy of the link).
+ const MAX_HYPERLINK_CELLS: u64 = 10_000;
+ /// Longest hyperlink target kept, in bytes (Excel's own limit is about 2,079 characters).
+@@ -636,7 +640,14 @@ fn push_hyperlink(cx: &mut Ctx<'_>, name: &str, h: RawHyperlink<'_>, rels: &Hash
+     let tooltip = h.tooltip.map(|t| truncate_chars(t, MAX_TOOLTIP_CHARS));
+     let link_bytes = (target.len() + tooltip.as_ref().map_or(0, String::len)) as u64;
+     let link = Hyperlink { target, tooltip, external };
+-    for c in h.range.iter() {
++    for (i, c) in h.range.iter().enumerate() {
++        if i > 0 {
++            if cx.link_copy_bytes.saturating_add(link_bytes) > MAX_HYPERLINK_COPY_BYTES {
++                cx.warn(format!("sheet \"{name}\": hyperlink targets copied over ranges past {MAX_HYPERLINK_COPY_BYTES} bytes were dropped"));
++                return false;
++            }
++            cx.link_copy_bytes += link_bytes;
++        }
+         if budget.cells >= MAX_HYPERLINK_CELLS {
+             cx.warn(format!("sheet \"{name}\": hyperlinks past the first {MAX_HYPERLINK_CELLS} cells were dropped"));
+             return false;
+@@ -1121,6 +1132,7 @@ mod tests {
+             num_fmts: Default::default(),
+             digit_px: crate::tables::DIGIT_PX,
+             cf_ranges: 0,
++            link_copy_bytes: 0,
+             cell_pictures: vec![],
+             cf_ext_ids: vec![],
+             sheet_exts: vec![],
+diff --git a/crates/xlsx/src/tests/malformed.rs b/crates/xlsx/src/tests/malformed.rs
+index 929d31ed..ccab4b49 100644
+--- a/crates/xlsx/src/tests/malformed.rs
++++ b/crates/xlsx/src/tests/malformed.rs
+@@ -441,6 +441,36 @@ fn hyperlink_copies_are_bounded() {
+     assert_eq!(wb.sheets[0].hyperlinks.len(), 10_000);
+ }
+ 
++/// The copies a hyperlink over a range makes are charged to one budget for the whole workbook
++/// (8 MiB), so sheets that each stay under their own budget can't add up without limit. A link's
++/// first cell is free: single-cell links are never dropped by it.
++#[test]
++fn hyperlink_range_copies_are_bounded_across_sheets() {
++    let target = "A".repeat(8_000);
++    let body = format!(r#"<sheetData/><hyperlinks><hyperlink ref="A1:A500" location="{target}"/><hyperlink ref="C1" location="Data!C1"/></hyperlinks>"#);
++    let sheet = format!(r#"<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">{body}</worksheet>"#);
++    let wb = r#"<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="One" sheetId="1" r:id="rId1"/><sheet name="Two" sheetId="2" r:id="rId2"/><sheet name="Three" sheetId="3" r:id="rId3"/></sheets></workbook>"#;
++    let rels: String = (1..=3)
++        .map(|i| format!(r#"<Relationship Id="rId{i}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet{i}.xml"/>"#))
++        .collect();
++    let rels = format!(r#"<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">{rels}</Relationships>"#);
++    let bytes = super::make_zip(&[
++        ("[Content_Types].xml", super::CT.as_bytes()),
++        ("_rels/.rels", super::ROOT_RELS.as_bytes()),
++        ("xl/workbook.xml", wb.as_bytes()),
++        ("xl/_rels/workbook.xml.rels", rels.as_bytes()),
++        ("xl/worksheets/sheet1.xml", sheet.as_bytes()),
++        ("xl/worksheets/sheet2.xml", sheet.as_bytes()),
++        ("xl/worksheets/sheet3.xml", sheet.as_bytes()),
++    ]);
++    let (wb, rep) = read_xlsx(&bytes).unwrap();
++    let counts: Vec<usize> = wb.sheets.iter().map(|s| s.hyperlinks.len()).collect();
++    // 499 copies of 8,000 bytes on each of the first two sheets leave room for 50 on the third,
++    // after its link's first cell; the rest of that sheet's links are dropped with it.
++    assert_eq!(counts, vec![501, 501, 51]);
++    assert!(rep.warnings.iter().any(|w| w.contains("sheet \"Three\": hyperlink targets copied over ranges past 8388608 bytes were dropped")), "{:?}", rep.warnings);
++}
++
+ /// #2173: every rule of a conditional-format block copies the block's ranges; the kept ranges
+ /// (ranges x rules) are capped.
+ #[test]

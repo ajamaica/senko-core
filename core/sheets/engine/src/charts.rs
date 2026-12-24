@@ -107,10 +107,13 @@ pub fn kind_name(kind: ChartKind) -> &'static str {
         Line => "line",
         LineMarkers => "lineMarkers",
         LineStacked => "lineStacked",
+        LineStacked100 => "lineStacked100",
+        LineStacked100Markers => "lineStacked100Markers",
         Pie => "pie",
         Doughnut => "doughnut",
         Area => "area",
         AreaStacked => "areaStacked",
+        AreaStacked100 => "areaStacked100",
         Scatter => "scatter",
         ScatterLines => "scatterLines",
         Bubble => "bubble",
@@ -862,6 +865,11 @@ fn paint_all(
         if items.len() == MAX_ITEMS {
             note(capped, "items");
             break;
+        }
+        // GridCraft splits a slice that ends past 12 o'clock in two, and the last slice of a
+        // pie can end past it by a rounding error: the part after is a wedge with no sweep.
+        if matches!(prim, Prim::Wedge { a0, a1, .. } if angle(*a0) == angle(*a1)) {
+            continue;
         }
         let item = painter.item(prim, role);
         bytes += item.to_string().len() + 1;

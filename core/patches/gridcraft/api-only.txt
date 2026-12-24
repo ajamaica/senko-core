@@ -1,0 +1,6 @@
+# The patches `deps/prepare_gridcraft_patched.sh --unpatched` still applies: each only publishes an
+# item Senko's engine calls, and changes nothing a read or a save gives. One file name a line.
+0001-xlsx-publish-the-.xls-Workbook-stream-for-a-pre-scan.patch
+0002-xlsx-an-optional-read-stats-feature-counts-part-read.patch
+0003-xlsx-publish-the-built-in-number-format-table.patch
+0004-engine-open-a-file-with-the-row-heights-it-stores.patch

@@ -170,7 +170,9 @@ fn table_chart_gradient_review_and_master_edits_survive_powerpoint() {
     assert_eq!(shapes.iter().find(|s| s["id"] == table).unwrap()["table"]["cells"][0][1], "Table cell");
     assert_eq!(shapes.iter().find(|s| s["id"] == chart).unwrap()["chart"]["series"][0]["values"], json!([12.0, 24.0]));
     assert_eq!(shapes.iter().find(|s| s["id"] == shape).unwrap()["fill"], "gradient");
-    assert!(reopened.query("comment.list", &json!({})).unwrap().as_array().unwrap().iter().any(|c| c["text"] == "Reviewed"));
+    let comments = reopened.query("comment.list", &json!({})).unwrap();
+    assert_eq!((comments[0]["text"].clone(), comments[0]["resolved"].clone()), (json!("Review me"), json!(true)));
+    assert_eq!(comments[0]["replies"][0]["text"], "Reviewed");
     assert!(!state["slide"]["animations"].as_array().unwrap().is_empty());
     assert!(!reopened.render(&json!({"maxSide":512})).unwrap().pixels.is_empty());
 }

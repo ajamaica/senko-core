@@ -321,7 +321,8 @@ impl DeckPlayback {
             if bytes.is_empty() {
                 continue;
             }
-            let media = doc.add_media("live-video.png", "image/png", bytes);
+            // A presentation with every id in use shows the clip's poster instead of the live frame.
+            let Some(media) = doc.add_media("live-video.png", "image/png", bytes) else { continue };
             for slide in &mut doc.slides {
                 if let Some(shape) = model::find_shape_mut(&mut Arc::make_mut(slide).shapes, id)
                     && let ShapeKind::Media(clip) = &shape.kind

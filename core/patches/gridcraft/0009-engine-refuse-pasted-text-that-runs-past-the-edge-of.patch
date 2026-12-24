@@ -1,42 +1,45 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Arturo Jamaica <me@arturojamaica.com>
 Date: Wed, 23 Dec 2026 21:56:13 -0600
-Subject: [PATCH 23/23] engine: refuse pasted text that runs past the edge of
+Subject: [PATCH 09/18] engine: refuse pasted text that runs past the edge of
  the sheet
 
 edit.paste with text wrote the cells that fit and dropped the others, and
 still answered with the full count of rows and columns. A paste that does
 not fit from its top-left cell is refused before anything changes, as an
 insert that would push data off the sheet is.
----
- crates/engine/src/cmd/edit.rs |  8 ++++++++
- crates/engine/src/tests.rs    | 18 ++++++++++++++++++
- 2 files changed, 26 insertions(+)
 
-diff --git a/crates/engine/src/cmd/edit.rs b/crates/engine/src/cmd/edit.rs
-index 6fcb5ac4..55c6625e 100644
---- a/crates/engine/src/cmd/edit.rs
-+++ b/crates/engine/src/cmd/edit.rs
-@@ -781,6 +781,14 @@ fn paste_text(s: &mut Session, p: &Json, text: &str) -> Result<Json> {
-     let html = str_param(p, "html").map(crate::clip_html::table_cells).unwrap_or_default();
+Senko patch set over GridCraft fc9fd456. License: MIT OR Apache-2.0, as GridCraft.
+---
+ crates/engine/src/cmd/edit/clipboard.rs |  9 +++++++++
+ crates/engine/src/tests.rs              | 18 ++++++++++++++++++
+ 2 files changed, 27 insertions(+)
+
+diff --git a/crates/engine/src/cmd/edit/clipboard.rs b/crates/engine/src/cmd/edit/clipboard.rs
+index 9feb380a..5251e057 100644
+--- a/crates/engine/src/cmd/edit/clipboard.rs
++++ b/crates/engine/src/cmd/edit/clipboard.rs
+@@ -314,6 +314,15 @@ fn paste_text(s: &mut Session, p: &Json, text: &str) -> Result<Json> {
+     let rows: Vec<Vec<String>> = parse_tsv(text);
      let h = rows.len();
      let w = rows.iter().map(Vec::len).max().unwrap_or(0);
 +    // Text that runs past the last row or column would lose the cells that don't fit.
-+    if at.row as usize + h > MAX_ROWS as usize || at.col as usize + w > gridcraft_core::MAX_COLS as usize {
++    if at.row as usize + h > gridcraft_core::MAX_ROWS as usize || at.col as usize + w > gridcraft_core::MAX_COLS as usize {
 +        let (rows, cols) = (if h == 1 { "row" } else { "rows" }, if w == 1 { "column" } else { "columns" });
 +        return Err(EngineError::Other(format!(
-+            "The pasted text is {h} {rows} by {w} {cols} and doesn't fit on the sheet from {}: a sheet ends at row {MAX_ROWS} and column XFD. Nothing was pasted.",
-+            at.a1()
++            "The pasted text is {h} {rows} by {w} {cols} and doesn't fit on the sheet from {}: a sheet ends at row {} and column XFD. Nothing was pasted.",
++            at.a1(),
++            gridcraft_core::MAX_ROWS
 +        )));
 +    }
-     edit(s, |cx| {
-         for (ri, row) in rows.iter().enumerate() {
-             for (ci, v) in row.iter().enumerate() {
+     // The HTML flavour, when the host passed it: the number behind each cell's shown text. Read
+     // only as far as the text's own shape, so spans in the markup can't expand without bound.
+     let html = str_param(p, "html").map(|html| crate::clip_html::table_cells(html, h, w)).unwrap_or_default();
 diff --git a/crates/engine/src/tests.rs b/crates/engine/src/tests.rs
-index c0128cb5..155fc01a 100644
+index 083868bc..4aa4b144 100644
 --- a/crates/engine/src/tests.rs
 +++ b/crates/engine/src/tests.rs
-@@ -2831,3 +2831,21 @@ fn text_that_would_read_as_something_else_keeps_its_apostrophe() {
+@@ -8595,3 +8595,21 @@ fn text_that_would_read_as_something_else_keeps_its_apostrophe() {
      let d = s.doc().unwrap();
      assert_eq!(crate::display::edit_text(&d.wb, d.wb.active().unwrap(), CellRef::parse("A1").unwrap()), "'007");
  }

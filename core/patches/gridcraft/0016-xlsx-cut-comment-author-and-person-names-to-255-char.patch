@@ -1,0 +1,124 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Sun, 11 Oct 2026 17:14:48 -0600
+Subject: [PATCH 16/18] xlsx: cut comment author and person names to 255
+ characters
+
+What: a note's author (from its part's <authors> list) and a threaded comment's person (the
+display name in the workbook's person list) are kept to their first 255 characters. The author
+prefix Excel repeats at the head of a note's text is still matched with the whole name.
+
+Why: each note copies its author's name, and each thread and reply its person's name, so a long
+name used by many comments grew by length x comments: one 1 MB name on 2,000 notes (1.2 MB of
+XML) held 2.1 GB. Excel's own user name holds 52 characters.
+
+Senko patch set over GridCraft fc9fd456. License: MIT OR Apache-2.0, as GridCraft.
+---
+ crates/xlsx/src/read.rs             |  2 +-
+ crates/xlsx/src/sheet_read.rs       |  5 ++++-
+ crates/xlsx/src/sheet_read/parts.rs |  5 +++--
+ crates/xlsx/src/tests/malformed.rs  | 34 +++++++++++++++++++++++++++++
+ 4 files changed, 42 insertions(+), 4 deletions(-)
+
+diff --git a/crates/xlsx/src/read.rs b/crates/xlsx/src/read.rs
+index b10e883e..1ea2bf3b 100644
+--- a/crates/xlsx/src/read.rs
++++ b/crates/xlsx/src/read.rs
+@@ -386,7 +386,7 @@ pub fn read_xlsx<'a>(bytes: &'a [u8], opts: crate::ReadOptions<'a>) -> Result<(W
+     {
+         for p in x.kids("person") {
+             if let (Some(id), Some(n)) = (p.attr("id"), p.attr("displayName")) {
+-                cx.persons.insert(id.to_string(), n.to_string());
++                cx.persons.insert(id.to_string(), crate::sheet_read::truncate_chars(n, crate::sheet_read::MAX_AUTHOR_CHARS));
+             }
+         }
+     }
+diff --git a/crates/xlsx/src/sheet_read.rs b/crates/xlsx/src/sheet_read.rs
+index 7a05ad22..0401dfa9 100644
+--- a/crates/xlsx/src/sheet_read.rs
++++ b/crates/xlsx/src/sheet_read.rs
+@@ -149,6 +149,9 @@ const MAX_HYPERLINK_COPY_BYTES: u64 = 8 * 1024 * 1024;
+ const MAX_HYPERLINK_CELLS: u64 = 10_000;
+ /// Longest hyperlink target kept, in bytes (Excel's own limit is about 2,079 characters).
+ const MAX_HYPERLINK_TARGET: usize = 8_192;
++/// Longest comment author or person name kept, in characters: every comment and reply copies
++/// its author's name, so length × comments must stay bounded (Excel's user name holds 52).
++pub(crate) const MAX_AUTHOR_CHARS: usize = 255;
+ /// Longest hyperlink ScreenTip kept, in characters (Excel's limit).
+ const MAX_TOOLTIP_CHARS: usize = 255;
+ /// What a dependent of a shared formula may cost for free: an ordinary formula cell's worth (by
+@@ -1020,7 +1023,7 @@ fn charge(used: &mut u64, cost: u64, cap: u64) -> bool {
+ }
+ 
+ /// The first `max` characters of `s`.
+-fn truncate_chars(s: &str, max: usize) -> String {
++pub(crate) fn truncate_chars(s: &str, max: usize) -> String {
+     match s.char_indices().nth(max) {
+         Some((at, _)) => s.get(..at).unwrap_or(s).to_string(),
+         None => s.to_string(),
+diff --git a/crates/xlsx/src/sheet_read/parts.rs b/crates/xlsx/src/sheet_read/parts.rs
+index 0c466a06..a50fbecb 100644
+--- a/crates/xlsx/src/sheet_read/parts.rs
++++ b/crates/xlsx/src/sheet_read/parts.rs
+@@ -67,13 +67,14 @@ pub(super) fn from_craft_table(cx: &mut Ctx<'_>, t: &craft_xlsx::Table) -> Table
+ pub(super) fn apply_craft_comments(comments: &craft_xlsx::Comments, sheet: &mut Sheet) {
+     for c in &comments.comments {
+         let cell = CellRef::new(c.at.row, c.at.col);
+-        let author = comments.author(c).unwrap_or("").to_string();
++        let author = comments.author(c).unwrap_or("");
+         let mut text = c.text.text.to_string();
+         if !author.is_empty()
+-            && let Some(rest) = text.strip_prefix(&format!("{author}:"))
++            && let Some(rest) = text.strip_prefix(author).and_then(|t| t.strip_prefix(':'))
+         {
+             text = rest.strip_prefix('\n').unwrap_or(rest).to_string();
+         }
++        let author = super::truncate_chars(author, super::MAX_AUTHOR_CHARS);
+         sheet
+             .comments
+             .insert(cell, Comment { author, text, replies: vec![], threaded: false, resolved: false, visible: false, dates: vec![], note_box: None });
+diff --git a/crates/xlsx/src/tests/malformed.rs b/crates/xlsx/src/tests/malformed.rs
+index ccab4b49..693f9c79 100644
+--- a/crates/xlsx/src/tests/malformed.rs
++++ b/crates/xlsx/src/tests/malformed.rs
+@@ -471,6 +471,40 @@ fn hyperlink_range_copies_are_bounded_across_sheets() {
+     assert!(rep.warnings.iter().any(|w| w.contains("sheet \"Three\": hyperlink targets copied over ranges past 8388608 bytes were dropped")), "{:?}", rep.warnings);
+ }
+ 
++/// Every note copies its author's name and every thread and reply its person's display name, so
++/// a name is cut to 255 characters. The author prefix Excel repeats in a note's text is still
++/// taken off by the whole name.
++#[test]
++fn comment_author_names_are_cut() {
++    let long = "n".repeat(4_000);
++    let comments = format!(
++        r#"<?xml version="1.0"?><comments xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><authors><author>{long}</author><author>Ana</author></authors><commentList><comment ref="A1" authorId="0"><text><t>{long}:
++first</t></text></comment><comment ref="A2" authorId="1"><text><t>second</t></text></comment></commentList></comments>"#
++    );
++    let threads = r#"<?xml version="1.0"?><ThreadedComments xmlns="http://schemas.microsoft.com/office/spreadsheetml/2018/threadedcomments"><threadedComment ref="B1" personId="{P}" id="{T1}"><text>thread</text></threadedComment><threadedComment ref="B1" personId="{P}" id="{T2}" parentId="{T1}"><text>reply</text></threadedComment></ThreadedComments>"#;
++    let persons = format!(r#"<?xml version="1.0"?><personList xmlns="http://schemas.microsoft.com/office/spreadsheetml/2018/threadedcomments"><person displayName="{long}" id="{{P}}"/></personList>"#);
++    let sheet_rels = r#"<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/comments" Target="../comments1.xml"/><Relationship Id="rId2" Type="http://schemas.microsoft.com/office/2017/10/relationships/threadedComment" Target="../threadedComments/threadedComment1.xml"/></Relationships>"#;
++    let wb_rels = r#"<Relationship Id="rId8" Type="http://schemas.microsoft.com/office/2017/10/relationships/person" Target="persons/person.xml"/>"#;
++    let bytes = minimal(
++        "<sheetData/>",
++        &[
++            ("xl/worksheets/_rels/sheet1.xml.rels", sheet_rels),
++            ("xl/comments1.xml", &comments),
++            ("xl/threadedComments/threadedComment1.xml", threads),
++            ("xl/persons/person.xml", &persons),
++        ],
++        wb_rels,
++        "",
++    );
++    let (wb, _) = read_xlsx(&bytes).unwrap();
++    let at = |a: &str| wb.sheets[0].comments.get(&gridcraft_core::CellRef::parse(a).unwrap()).unwrap();
++    assert_eq!((at("A1").author.chars().count(), at("A1").text.as_str()), (255, "first"));
++    assert_eq!((at("A2").author.as_str(), at("A2").text.as_str()), ("Ana", "second"));
++    assert_eq!(at("B1").author.chars().count(), 255);
++    assert_eq!(at("B1").replies.len(), 1);
++    assert_eq!(at("B1").replies[0].0.chars().count(), 255);
++}
++
+ /// #2173: every rule of a conditional-format block copies the block's ranges; the kept ranges
+ /// (ranges x rules) are capped.
+ #[test]

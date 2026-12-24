@@ -36,11 +36,109 @@ fn no_command_reads_a_host_file() {
         ("picture.change", json!({"path":path})),
         ("insert.audio", json!({"path":path})),
         ("insert.video", json!({"path":path})),
+        ("design.browseTheme", json!({"path":path})),
+        ("review.compare", json!({"path":path})),
+        ("slide.reuse", json!({"path":path})),
+        ("transition.sound", json!({"path":path})),
+        ("smartArt.picture", json!({"index":0,"path":path})),
+        ("insert.photoAlbum", json!({"pictures":[{"path":path}]})),
+        ("insert.photoAlbum", json!({"pictures":[{"data":png(4, 4)}, {"path":path,"name":"p.png"}]})),
+        ("shape.action", json!({"action":"program","path":path})),
     ] {
         assert_eq!(refused(&mut deck, id, params), "Import media through the native file picker.", "{id}");
     }
+    // A query reads no file either.
+    assert_eq!(deck.query("slide.reuseList", &json!({"path":path})).unwrap_err(), "Import media through the native file picker.");
     std::fs::remove_file(&file).unwrap();
     assert_eq!(document(&deck)["media"], json!([]));
+}
+
+/// Elsewhere `path` is not a file: the outline a point of a freeform belongs to, and the line an animation moves along.
+#[test]
+fn a_path_that_is_not_a_file_is_taken() {
+    let mut deck = Deck::create(&json!({})).unwrap();
+    run(&mut deck, "slide.new", json!({"layout":"blank"}));
+    let shape =
+        run(&mut deck, "shape.freeform", json!({"points":[[10, 10], [200, 10], [200, 120], [10, 120]],"closed":true}))["id"].clone();
+    let before = deck.query("shape.points", &json!({"id":shape})).unwrap()["paths"][0].as_array().unwrap().len();
+    run(&mut deck, "shape.addPoint", json!({"id":shape,"path":0,"segment":1,"t":0.5}));
+    assert_eq!(deck.query("shape.points", &json!({"id":shape})).unwrap()["paths"][0].as_array().unwrap().len(), before + 1);
+    run(&mut deck, "animation.add", json!({"ids":[shape],"effect":"customPath","class":"path","path":[[0, 0], [96, 54]]}));
+    run(&mut deck, "animation.options", json!({"index":0,"path":"M 0 0 L 0.25 0.25 E"}));
+    assert_eq!(slide(&deck)["animations"][0]["path"], "M 0 0 L 0.25 0.25 E");
+}
+
+/// What reaches past the presentation is the host's to do, and the commands list says so.
+#[test]
+fn fonts_dictionaries_and_page_masters_stay_with_the_host() {
+    let mut deck = Deck::create(&json!({})).unwrap();
+    for id in ["font.add", "font.rescan", "review.addToDictionary"] {
+        assert_eq!(refused(&mut deck, id, json!({"word":"senko","data":""})), "Fonts and dictionaries come from the device.", "{id}");
+    }
+    for id in ["view.handoutMaster", "view.notesMaster", "handout.placeholders", "notes.placeholders"] {
+        assert_eq!(refused(&mut deck, id, json!({})), "The handout and notes masters cannot be edited here.", "{id}");
+    }
+    assert_eq!(refused(&mut deck, "shape.editPoints", json!({"on":true})), "Edit the points of a shape with the point commands.");
+    for id in ["file.adopt", "file.open", "file.saveAs"] {
+        assert_eq!(refused(&mut deck, id, json!({})), "Use the native presentation library, Save or Export control.", "{id}");
+    }
+    let commands = deck.commands();
+    for id in ["font.add", "review.addToDictionary", "view.notesMaster", "file.adopt"] {
+        let command = commands.as_array().unwrap().iter().find(|command| command["id"] == id).unwrap();
+        assert_eq!((command["enabled"].clone(), command["hostRequired"].clone()), (json!(false), json!(true)), "{id}");
+    }
+}
+
+/// Another presentation handed over as bytes is read; slides come across, and bytes that are no presentation do not.
+#[test]
+fn slides_come_from_another_presentation_given_as_bytes() {
+    let mut other = Deck::create(&json!({})).unwrap();
+    run(&mut other, "slide.new", json!({"layout":"titleOnly","title":"Borrowed"}));
+    let data = base64(&other.export("pptx", &json!({})).unwrap());
+    let mut deck = Deck::create(&json!({})).unwrap();
+    let listed = deck.query("slide.reuseList", &json!({"data":data,"name":"other.pptx"})).unwrap();
+    assert_eq!(listed["slides"][1]["title"], "Borrowed");
+    run(&mut deck, "slide.reuse", json!({"data":data,"name":"other.pptx","slides":[1]}));
+    let slides = document(&deck)["slides"].clone();
+    assert_eq!((slides.as_array().unwrap().len(), slides[1]["title"].clone()), (2, json!("Borrowed")));
+    refused(&mut deck, "slide.reuse", json!({"data":base64(b"PK\x03\x04 not an archive"),"name":"other.pptx"}));
+    refused(&mut deck, "slide.reuse", json!({"data":base64(b"just text"),"name":"other.pptx"}));
+}
+
+/// Commands this engine added whose parameters share a name with something checked here.
+#[test]
+fn the_newer_commands_take_what_their_help_says() {
+    let (mut deck, first, _) = two_boxes();
+    let table = run(&mut deck, "insert.table", json!({"rows":2,"cols":2,"rect":[40,300,400,120]}))["id"].clone();
+    // A line drawn across a table goes from one point of the slide to another, not from cell to cell.
+    run(&mut deck, "table.drawLine", json!({"id":table,"from":[140.5, 290.0],"to":[140.5, 430.0]}));
+    assert_eq!(slide(&deck)["shapes"][2]["table"]["cells"][0].as_array().unwrap().len(), 3);
+    run(&mut deck, "table.borders", json!({"id":table,"which":"all","color":"#C26742","width":2}));
+    assert!(refused(&mut deck, "table.borders", json!({"id":table,"which":"all","color":"nope"})).starts_with("`color` is not a color"));
+    // An idea is named by a word.
+    let ideas = deck.query("design.ideas", &json!({})).unwrap();
+    if let Some(idea) = ideas.as_array().and_then(|ideas| ideas.first()) {
+        run(&mut deck, "design.applyIdea", json!({"id":idea["id"]}));
+    }
+    // The theme fonts form with one name left blank changes the other.
+    run(&mut deck, "design.fonts", json!({"major":"Georgia","minor":""}));
+    run(&mut deck, "design.fonts", json!({"major":" ","minor":"Verdana"}));
+    let fonts = deck.query("ui.fontRequests", &json!({})).unwrap().to_string();
+    assert!(fonts.contains("Georgia") && fonts.contains("Verdana"), "{fonts}");
+    // Every diagram layout is a kind, and a diagram's outline is edited by node.
+    let diagram = run(&mut deck, "insert.smartArt", json!({"kind":"timeline","items":["Plan", "Build", "Ship"]}))["id"].clone();
+    run(&mut deck, "smartArt.addNode", json!({"id":diagram,"text":"Review"}));
+    run(&mut deck, "smartArt.layout", json!({"id":diagram,"kind":"chevron"}));
+    let nodes = deck.query("smartArt.nodes", &json!({"id":diagram})).unwrap();
+    assert_eq!((nodes["kind"].clone(), nodes["nodes"].as_array().unwrap().len()), (json!("chevron"), 4), "{nodes}");
+    // Formatting commands added since still reach the object that is named.
+    run(&mut deck, "format.textTransparency", json!({"id":first,"value":0.5}));
+    run(&mut deck, "text.replace", json!({"text":"First","with":"1st"}));
+    assert_eq!(shape(&deck, &first)["shape"]["text"]["paragraphs"][0]["runs"][0]["text"], "1st box");
+    // An album's pictures are pictures.
+    let error = refused(&mut deck, "insert.photoAlbum", json!({"pictures":[{"data":base64(b"just some text"),"name":"a.png"}]}));
+    assert!(error.starts_with("`pictures.data` is not a picture"), "{error}");
+    run(&mut deck, "insert.photoAlbum", json!({"pictures":[{"data":png(8, 6),"name":"a.png"}, {"text":"Caption"}],"layout":"1"}));
 }
 
 fn shape(deck: &Deck, id: &Value) -> Value {
@@ -250,11 +348,8 @@ fn a_word_the_engine_does_not_know_is_refused() {
         ("shape.effects", json!({"id":first,"shadow":"drop"}), "shadow"),
         ("shape.effects", json!({"id":first,"reflection":"mirror"}), "reflection"),
         ("shape.effects", json!({"id":first,"bevel":"round"}), "bevel"),
-        ("arrange.align", json!({"ids":[first, second],"edge":"centre"}), "edge"),
-        ("arrange.align", json!({"ids":[first, second],"edge":"left","to":"page"}), "to"),
-        ("arrange.distribute", json!({"ids":[first, second],"dir":"h"}), "dir"),
         ("insert.actionButton", json!({"kind":"play"}), "kind"),
-        ("insert.smartArt", json!({"kind":"timeline","items":["a", "b"]}), "kind"),
+        ("insert.smartArt", json!({"kind":"mindmap","items":["a", "b"]}), "kind"),
         ("insert.chart", json!({"type":"gantt"}), "type"),
         ("chart.type", json!({"id":chart,"type":"spline"}), "type"),
         ("chart.options", json!({"id":chart,"legend":"middle"}), "legend"),
@@ -268,6 +363,41 @@ fn a_word_the_engine_does_not_know_is_refused() {
     ] {
         let error = refused(&mut deck, id, params.clone());
         assert!(error.starts_with(&format!("`{id}` has no {key} ")) && error.contains("Use one of: "), "{id} {params}: {error}");
+    }
+    // These the engine refuses itself, in its own words.
+    for (id, params, error) in [
+        (
+            "arrange.align",
+            json!({"ids":[first, second],"edge":"centre"}),
+            "invalid parameters for `arrange.align`: `edge` must be left, center, right, top, middle or bottom",
+        ),
+        (
+            "arrange.align",
+            json!({"ids":[first, second],"edge":7}),
+            "invalid parameters for `arrange.align`: `edge` must be left, center, right, top, middle or bottom",
+        ),
+        (
+            "arrange.align",
+            json!({"ids":[first, second],"edge":"left","to":"page"}),
+            "invalid parameters for `arrange.align`: `to` must be slide or selection",
+        ),
+        (
+            "arrange.align",
+            json!({"ids":[first, second],"edge":"left","to":3}),
+            "invalid parameters for `arrange.align`: `to` must be slide or selection",
+        ),
+        (
+            "arrange.distribute",
+            json!({"ids":[first, second],"dir":"h"}),
+            "invalid parameters for `arrange.distribute`: `dir` must be horizontal or vertical",
+        ),
+        (
+            "arrange.distribute",
+            json!({"ids":[first, second],"dir":1}),
+            "invalid parameters for `arrange.distribute`: `dir` must be horizontal or vertical",
+        ),
+    ] {
+        assert_eq!(refused(&mut deck, id, params.clone()), error, "{id} {params}");
     }
 }
 
@@ -329,8 +459,14 @@ fn a_color_the_engine_cannot_read_is_refused() {
     {
         assert!(refused(&mut deck, "shape.fill", json!({"id":first,"gradient":gradient})).starts_with("`gradient.stops` is two or more"));
     }
-    assert!(refused(&mut deck, "design.colors", json!({"colors":{"accent9":"#FF0000"}})).starts_with("`accent9` is not a theme color."));
-    assert!(refused(&mut deck, "design.colors", json!({"colors":{"accent1":"red-ish"}})).starts_with("`colors.accent1` is not a color"));
+    // The engine refuses a theme color it cannot use itself.
+    for (colors, error) in [
+        (json!({"accent9":"#FF0000"}), "invalid parameters for `design.colors`: unknown colour `accent9`"),
+        (json!({"accent1":"red-ish"}), "invalid parameters for `design.colors`: `accent1` needs a colour like #RRGGBB"),
+        (json!({"accent1":16711680}), "invalid parameters for `design.colors`: `accent1` needs a colour like #RRGGBB"),
+    ] {
+        assert_eq!(refused(&mut deck, "design.colors", json!({"colors":colors})), error);
+    }
     for color in [
         json!("#F00"),
         json!("FF0000"),

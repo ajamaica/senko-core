@@ -8,7 +8,7 @@ use wordcraft_doc::{Block, CharProps, Document, InlineObject, Paragraph, Pos, pa
 
 enum Part<'a> {
     Text(&'a str),
-    Object(InlineObject),
+    Object(Box<InlineObject>),
 }
 
 fn paragraph(parts: Vec<Part<'_>>) -> Paragraph {
@@ -19,14 +19,18 @@ fn paragraph(parts: Vec<Part<'_>>) -> Paragraph {
             Part::Text(t) => {
                 p.insert_text(at, t, &CharProps::default()).expect("text");
             }
-            Part::Object(o) => p.insert_object(at, o, &CharProps::default()).expect("object"),
+            Part::Object(o) => p.insert_object(at, *o, &CharProps::default()).expect("object"),
         }
     }
     p
 }
 
+fn object(o: InlineObject) -> Part<'static> {
+    Part::Object(Box::new(o))
+}
+
 fn field(instr: &str) -> Part<'static> {
-    Part::Object(InlineObject::FieldStart { instr: instr.into(), locked: false })
+    object(InlineObject::FieldStart { instr: instr.into(), locked: false, dirty: false })
 }
 
 fn document(paragraphs: Vec<Paragraph>) -> Document {
@@ -44,11 +48,11 @@ fn citations_are_protected_across_their_paragraphs() {
     use Part::*;
     let doc = document(vec![
         paragraph(vec![Text("Before")]),
-        paragraph(vec![Text("As shown "), field(" ADDIN ZOTERO_ITEM {}"), Text("(Smith 2020)"), Object(InlineObject::FieldEnd), Text(".")]),
+        paragraph(vec![Text("As shown "), field(" ADDIN ZOTERO_ITEM {}"), Text("(Smith 2020)"), object(InlineObject::FieldEnd), Text(".")]),
         paragraph(vec![field("ADDIN ZOTERO_BIBL"), Text("Smith, J.")]),
         paragraph(vec![Text("Jones, K.")]),
-        paragraph(vec![Text("Lee, M."), Object(InlineObject::FieldEnd)]),
-        paragraph(vec![field("TOC \\o"), Text("Contents"), Object(InlineObject::FieldEnd)]),
+        paragraph(vec![Text("Lee, M."), object(InlineObject::FieldEnd)]),
+        paragraph(vec![field("TOC \\o"), Text("Contents"), object(InlineObject::FieldEnd)]),
         paragraph(vec![Text("After")]),
     ]);
     let citation = Some(labels::CITATION.to_string());
@@ -84,9 +88,9 @@ fn bookmarks_follow_their_text_through_a_replace_and_ranges_stay_whole() {
     let start = |n: &str| InlineObject::BookmarkStart { name: n.into() };
     let end = |n: &str| InlineObject::BookmarkEnd { name: n.into() };
     let doc = document(vec![
-        paragraph(vec![Text("See "), Object(start("plan")), Text("the plan"), Object(end("plan")), Text(".")]),
-        paragraph(vec![Text("A "), Object(start("span")), Text("starts here")]),
-        paragraph(vec![Text("and ends"), Object(end("span")), Text(" here")]),
+        paragraph(vec![Text("See "), object(start("plan")), Text("the plan"), object(end("plan")), Text(".")]),
+        paragraph(vec![Text("A "), object(start("span")), Text("starts here")]),
+        paragraph(vec![Text("and ends"), object(end("span")), Text(" here")]),
     ]);
     let ids = ids::ids(&doc.body);
     let edited =

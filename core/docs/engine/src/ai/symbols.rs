@@ -197,6 +197,11 @@ fn lookup(table: &[(u8, char)], code: u8) -> Option<char> {
     table.iter().find(|(c, _)| *c == code).map(|(_, u)| *u)
 }
 
+/// The font a run's characters are shown in: a symbol's own font (`w:sym`), else the run's.
+pub fn font(props: &wordcraft_doc::CharProps) -> Option<&str> {
+    props.sym_font.as_deref().or(props.font.as_deref())
+}
+
 /// `c` as text without a font: itself, a symbol font's Unicode equivalent, or [`PLACEHOLDER`]
 /// for any other private-use character.
 pub fn shown(c: char, font: Option<&str>) -> char {

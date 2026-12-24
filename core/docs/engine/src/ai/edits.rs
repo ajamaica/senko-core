@@ -11,7 +11,7 @@ use wordcraft_doc::props::{Border, BorderStyle, Borders, Highlight, LineSpacing,
 use wordcraft_doc::{Align, Block, CharProps, Document, InlineObject, Paragraph, Rgb, StyleKind, TextColor};
 
 use super::import::{self, ListKind, ListRequest, Target};
-use super::{ListInfo, MAX_DEPTH, carry, ids, is_table, labels, list_info, markdown, on_twips};
+use super::{ListInfo, MAX_DEPTH, carry, direction, ids, is_table, labels, list_info, markdown, on_twips};
 use crate::{Error, ErrorCode, Result};
 
 pub const MAX_OPS: usize = 200;
@@ -548,7 +548,8 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
                 }
                 Some(import::allocate_in(numbering, req))
             };
-            let blocks = import::blocks_at_level(markdown, &target, base_level, &mut allocate);
+            let mut blocks = import::blocks_at_level(markdown, &target, base_level, &mut allocate);
+            direction::mark(&doc.styles, &mut blocks);
             if blocks.is_empty() {
                 return Err(invalid(format!("op {n}: the Markdown has no blocks; use delete to remove a block")));
             }
@@ -575,7 +576,7 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
                     at = after + 1;
                 }
                 let neighbor = at.checked_sub(1).and_then(|i| entries[i].block.as_para()).and_then(|p| list_info(&edited, p));
-                let new = import_entries(&mut edited.numbering, markdown, &mut next_uid, neighbor, None)?;
+                let new = import_entries(Arc::make_mut(&mut edited.numbering), markdown, &mut next_uid, neighbor, None)?;
                 let last = new.last().map(|e| e.uid);
                 entries.splice(at..at, new);
                 if let Some(last) = last {
@@ -588,7 +589,7 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
                 let own = entries[at].block.as_para().and_then(|p| list_info(&edited, p));
                 let neighbor =
                     own.or_else(|| at.checked_sub(1).and_then(|i| entries[i].block.as_para()).and_then(|p| list_info(&edited, p)));
-                let mut new = import_entries(&mut edited.numbering, markdown, &mut next_uid, neighbor, own)?;
+                let mut new = import_entries(Arc::make_mut(&mut edited.numbering), markdown, &mut next_uid, neighbor, own)?;
                 // Bookmarks follow their text; ranges that go on past the block stay whole.
                 let markers = carry::collect(std::slice::from_ref(&entries[at].block));
                 if !markers.is_empty() {
@@ -678,7 +679,11 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
                             } else if !*restart && let Some(info) = current.filter(|i| i.bullet == is_bullet) {
                                 info.num
                             } else {
-                                edited.numbering.add_list(if is_bullet { WordListKind::Bullet } else { WordListKind::Numbered })
+                                Arc::make_mut(&mut edited.numbering).add_list(if is_bullet {
+                                    WordListKind::Bullet
+                                } else {
+                                    WordListKind::Numbered
+                                })
                             };
                             p.props.numbering = Some(NumRef { num, level: *level });
                             if p.props.style.is_none() && target.styles.contains("ListParagraph") {
@@ -742,7 +747,16 @@ pub fn apply(doc: &Document, ops: &[Op]) -> Result<Outcome> {
                 }
                 let (w, h) = (on_twips(w), on_twips(h));
                 let key = edited.add_media(bytes, ext);
-                let obj = InlineObject::Image { media: key, w, h, alt: alt.clone(), float: Float::default(), crop: [0.0; 4], ole: None };
+                let obj = InlineObject::Image {
+                    media: key,
+                    w,
+                    h,
+                    alt: alt.clone(),
+                    float: Float::default(),
+                    crop: [0.0; 4],
+                    fx: Default::default(),
+                    ole: None,
+                };
                 let mut p = Paragraph::new();
                 p.props.align = *align;
                 let _ = p.insert_object(0, obj, &CharProps::default());

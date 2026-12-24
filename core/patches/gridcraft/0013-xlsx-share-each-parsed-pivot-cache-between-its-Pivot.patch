@@ -1,0 +1,100 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Sun, 11 Oct 2026 17:10:24 -0600
+Subject: [PATCH 13/18] xlsx: share each parsed pivot cache between its
+ PivotTables
+
+What: a parsed pivot cache is kept behind an `Arc`, and every PivotTable that uses it (through
+its own relationship or the workbook's cacheId) borrows it. `CacheIn` is no longer `Clone`, so
+the compiler refuses a copy per table.
+
+Why: the cache was already parsed once, but each PivotTable took a deep copy of it (every field
+and every shared item label), so many tables on one large cache paid for it again each.
+
+The model, the values, the warnings and the saved bytes are unchanged.
+
+Senko patch set over GridCraft fc9fd456. License: MIT OR Apache-2.0, as GridCraft.
+---
+ crates/xlsx/src/pivot/read.rs        |  8 +++---
+ crates/xlsx/src/tests/pivot_tests.rs | 38 ++++++++++++++++++++++++++++
+ 2 files changed, 43 insertions(+), 3 deletions(-)
+
+diff --git a/crates/xlsx/src/pivot/read.rs b/crates/xlsx/src/pivot/read.rs
+index 73bf94e2..c44280d5 100644
+--- a/crates/xlsx/src/pivot/read.rs
++++ b/crates/xlsx/src/pivot/read.rs
+@@ -26,7 +26,9 @@ impl FieldIn {
+     }
+ }
+ 
+-#[derive(Clone, Debug, Default)]
++/// Read once and shared by every PivotTable on it (not `Clone`: a copy per table would cost the
++/// cache's fields and labels again for each).
++#[derive(Debug, Default)]
+ struct CacheIn {
+     source: String,
+     fields: Vec<FieldIn>,
+@@ -77,7 +79,7 @@ pub struct SheetPivots {
+ #[derive(Default)]
+ pub struct CachesIn {
+     by_id: HashMap<u32, String>,
+-    parsed: HashMap<String, Option<CacheIn>>,
++    parsed: HashMap<String, Option<std::sync::Arc<CacheIn>>>,
+     next_id: u32,
+     /// The workbook's data connections (`connectionId` → whether it is the Data Model's).
+     connections: HashMap<u32, bool>,
+@@ -259,7 +261,7 @@ pub fn read_pivots(cx: &mut Ctx<'_>, caches: &mut CachesIn, sheet_part: &str, sh
+         let cache = match caches.parsed.get(&cache_part) {
+             Some(c) => c.clone(),
+             None => {
+-                let c = read_cache(cx, &cache_part, sheet_name, &caches.connections);
++                let c = read_cache(cx, &cache_part, sheet_name, &caches.connections).map(std::sync::Arc::new);
+                 caches.parsed.insert(cache_part.clone(), c.clone());
+                 c
+             }
+diff --git a/crates/xlsx/src/tests/pivot_tests.rs b/crates/xlsx/src/tests/pivot_tests.rs
+index 11722ec2..b9fb71bc 100644
+--- a/crates/xlsx/src/tests/pivot_tests.rs
++++ b/crates/xlsx/src/tests/pivot_tests.rs
+@@ -1046,3 +1046,41 @@ fn read_stats_count_part_reads_on_this_thread() {
+     let other = std::thread::spawn(crate::read_stats::take).join().unwrap();
+     assert!(other.is_empty(), "another thread has its own counts");
+ }
++
++/// Two PivotTables on one cache, both found through the workbook's cache id, are built from one
++/// parsed cache (`CacheIn` is not `Clone`, so neither takes a copy of it) and read alike.
++#[test]
++fn two_tables_on_one_cache_read_alike() {
++    let rels_extra = r#"<Relationship Id="rId9" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/pivotCacheDefinition" Target="pivotCache/pivotCacheDefinition1.xml"/>"#;
++    let table = |name: &str, at: &str| {
++        format!(
++            r#"<pivotTableDefinition name="{name}" cacheId="7"><location ref="{at}"/><pivotFields><pivotField axis="axisRow"><items><item x="0"/><item x="1"/><item t="default"/></items></pivotField><pivotField dataField="1"/></pivotFields><rowFields><field x="0"/></rowFields><dataFields><dataField name="Total" fld="1" subtotal="average"/></dataFields></pivotTableDefinition>"#
++        )
++    };
++    let sheet_rels = r#"<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/pivotTable" Target="../pivotTables/pivotTable1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/pivotTable" Target="../pivotTables/pivotTable2.xml"/></Relationships>"#;
++    let (first, second) = (table("First", "C1:D4"), table("Second", "G1:H4"));
++    let bytes = minimal(
++        "<sheetData/>",
++        &[
++            ("xl/worksheets/_rels/sheet1.xml.rels", sheet_rels),
++            ("xl/pivotTables/pivotTable1.xml", &first),
++            ("xl/pivotTables/pivotTable2.xml", &second),
++            ("xl/pivotCache/pivotCacheDefinition1.xml", GOOD_CACHE),
++        ],
++        rels_extra,
++        "",
++    );
++    let mut parts = unzip(&bytes);
++    let wbx = String::from_utf8(parts.remove("xl/workbook.xml").unwrap()).unwrap();
++    let wbx = wbx.replace("</workbook>", r#"<pivotCaches><pivotCache cacheId="7" r:id="rId9"/></pivotCaches></workbook>"#);
++    let mut list: Vec<(String, Vec<u8>)> = parts.into_iter().collect();
++    list.push(("xl/workbook.xml".into(), wbx.into_bytes()));
++    let refs: Vec<(&str, &[u8])> = list.iter().map(|(n, d)| (n.as_str(), d.as_slice())).collect();
++    let (wb, report) = read_xlsx(&super::make_zip(&refs)).unwrap();
++    let pts = &wb.sheet(0).unwrap().pivots;
++    assert_eq!(pts.len(), 2, "{:?}", report.warnings);
++    assert_eq!((pts[0].name.as_str(), pts[1].name.as_str()), ("First", "Second"));
++    assert_eq!(pts[0].source, pts[1].source);
++    assert_eq!(pts[0].rows, pts[1].rows);
++    assert_eq!(pts[0].values, pts[1].values);
++}

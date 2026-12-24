@@ -5,7 +5,7 @@
 //!
 //! Also the host's preferred languages (`WD_SET_LANGUAGES`), which pick the CJK face for Han
 //! characters in runs without a language and the language typed East Asian and right-to-left
-//! text is marked with (Senko patch 0003).
+//! text is marked with (Senko patch 0002).
 use std::collections::{BTreeMap, BTreeSet};
 
 use serde_json::{Value, json};

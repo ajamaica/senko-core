@@ -1,0 +1,91 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Tue, 13 Oct 2026 22:00:00 -0600
+Subject: [PATCH 01/18] xlsx: publish the .xls Workbook stream for a pre-scan
+
+What: `xls_workbook_stream(bytes)` returns the `Workbook` stream of a compound file as
+`read_xls` reads it: the root-level stream of that name, found and read with `craft-cfb` the
+way `craft-xls` finds and reads it, or `None` when the file has none. Nothing the reader does
+changes.
+
+Why: a caller that wants to bound the reader's work before it runs (records walked, shared
+formulas expanded, formula text decoded) has to see the bytes the reader will parse. The
+compound-file lookup is private to `craft-xls`, and a caller that reads the stream with another
+compound-file library may not see the same bytes (a hostile directory can hold two `Workbook`
+entries). `craft-xls` now bounds shared formulas itself (a template of at most 8,192 characters,
+262,144 expansions a sheet, 256 MiB of text), which is more than a phone should spend, so
+Senko's pre-scan (`policy/xls.rs`) still walks the stream first.
+
+Test: the stream comes back for a mini-stream and a regular-sector workbook, `None` for a BIFF5
+`Book` stream, an error for a file that isn't a compound file, and the workbook still reads.
+
+Senko patch set over GridCraft fc9fd456. License: MIT OR Apache-2.0, as GridCraft.
+---
+ crates/xlsx/src/lib.rs             |  2 +-
+ crates/xlsx/src/tests/xls_tests.rs | 14 ++++++++++++++
+ crates/xlsx/src/xls.rs             | 17 +++++++++++++++++
+ 3 files changed, 32 insertions(+), 1 deletion(-)
+
+diff --git a/crates/xlsx/src/lib.rs b/crates/xlsx/src/lib.rs
+index a1537533..78fc6af8 100644
+--- a/crates/xlsx/src/lib.rs
++++ b/crates/xlsx/src/lib.rs
+@@ -52,7 +52,7 @@ pub use csv::{MAX_CSV_BYTES, decode_text, read_csv, read_csv_with_report, write_
+ pub use ods::read_ods;
+ pub use package::MAX_PART;
+ pub use passthrough::rebase_links;
+-pub use xls::{read_xls, read_xls_with};
++pub use xls::{read_xls, read_xls_with, xls_workbook_stream};
+ pub use xlsb::read_xlsb;
+ 
+ /// Errors from reading or writing files.
+diff --git a/crates/xlsx/src/tests/xls_tests.rs b/crates/xlsx/src/tests/xls_tests.rs
+index bdc167e3..95082d28 100644
+--- a/crates/xlsx/src/tests/xls_tests.rs
++++ b/crates/xlsx/src/tests/xls_tests.rs
+@@ -889,3 +889,17 @@ fn xls_duplicate_sheet_names_are_refused() {
+     assert!(err.contains("already taken"), "{err}");
+     assert!(crate::xls::read_xls_budgeted(&file("One", "Two"), Default::default(), Default::default()).is_ok());
+ }
++
++#[test]
++fn the_workbook_stream_is_what_read_xls_reads() {
++    use crate::xls_workbook_stream;
++    let stream = sample(false);
++    assert_eq!(xls_workbook_stream(&compound("Workbook", &stream)).unwrap(), Some(stream.clone()));
++    // Big enough for the regular stream (not the mini stream).
++    let mut big = stream.clone();
++    big.resize(9000, 0);
++    assert_eq!(xls_workbook_stream(&compound("Workbook", &big)).unwrap(), Some(big));
++    assert_eq!(xls_workbook_stream(&compound("Book", &stream)).unwrap(), None);
++    assert!(xls_workbook_stream(b"not a compound file").is_err());
++    assert!(read_xls(&compound("Workbook", &stream)).is_ok());
++}
+diff --git a/crates/xlsx/src/xls.rs b/crates/xlsx/src/xls.rs
+index dbb27534..59281487 100644
+--- a/crates/xlsx/src/xls.rs
++++ b/crates/xlsx/src/xls.rs
+@@ -35,6 +35,23 @@ pub(crate) fn is_xls(bytes: &[u8]) -> bool {
+     x::is_xls(bytes)
+ }
+ 
++/// The `Workbook` stream of a compound file as [`read_xls`] reads it (the root-level stream of
++/// that name, read as `craft-xls` reads it), or `None` when the file has none. A caller can walk
++/// its records to bound the work before reading the file (a shared formula costs its full size
++/// in every cell that uses it).
++pub fn xls_workbook_stream(bytes: &[u8]) -> Result<Option<Vec<u8>>, IoError> {
++    /// `craft-xls`'s cap on the stream it reads.
++    const MAX_STREAM: u64 = 1 << 30;
++    let cf = craft_cfb::CompoundFile::open(bytes).map_err(|e| invalid(e.to_string()))?;
++    let Some(id) = cf.child(0, "Workbook").filter(|&id| cf.entry(id).is_some_and(|e| e.kind == craft_cfb::EntryKind::Stream)) else {
++        return Ok(None);
++    };
++    cf.read_capped(id, MAX_STREAM).map(Some).map_err(|e| match e {
++        craft_cfb::Error::LimitExceeded(_) => IoError::TooLarge("XLS: the Workbook stream is larger than 1 GiB".into()),
++        e => invalid(e.to_string()),
++    })
++}
++
+ /// Reads an Excel 97-2003 workbook, with the default [`FunctionInfo`]. Inspect the report's
+ /// warnings for what was skipped.
+ pub fn read_xls(bytes: &[u8]) -> Result<(Workbook, ReadReport), IoError> {

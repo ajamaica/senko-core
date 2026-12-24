@@ -66,8 +66,8 @@ pub struct NumbersCache {
 
 struct Counted {
     body: Vec<Arc<Block>>,
-    numbering: Numbering,
-    styles: StyleSheet,
+    numbering: Arc<Numbering>,
+    styles: Arc<StyleSheet>,
     numbers: Numbers,
 }
 
@@ -387,7 +387,7 @@ fn inline_in(p: &Paragraph, objects: Objects, cell: bool) -> String {
             Piece::Text(_, props) if props.del.is_some() => {}
             Piece::Text(text, props) => {
                 let code = props.shading == Some(import::CODE_SHADING) && is_code(text, props);
-                let text = if code { code_span(text, cell) } else { run_text(text, props.font.as_deref()) };
+                let text = if code { code_span(text, cell) } else { run_text(text, symbols::font(props)) };
                 if text.is_empty() {
                     continue;
                 }

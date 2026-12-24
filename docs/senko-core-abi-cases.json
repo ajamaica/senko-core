@@ -136,10 +136,10 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-e04b8d -->\n**bold***italic*under~~strike~~supfontcolornotbold**extras**mixed\n",
+              "content": "<!-- b:0-68e4af -->\n**bold***italic*under~~strike~~supfontcolornotbold**extras**mixed\n",
               "format": "markdown",
               "ids": [
-                "0-e04b8d"
+                "0-68e4af"
               ]
             },
             "status": 0
@@ -231,13 +231,13 @@
                       ],
                       "type": "paragraph"
                     },
-                    "id": "0-e04b8d"
+                    "id": "0-68e4af"
                   }
                 ]
               },
               "format": "json",
               "ids": [
-                "0-e04b8d"
+                "0-68e4af"
               ]
             },
             "status": 0
@@ -250,7 +250,7 @@
             "json": {
               "blocks": [
                 {
-                  "id": "0-e04b8d",
+                  "id": "0-68e4af",
                   "text": "bolditalicunderstrikesupfontcolornotboldextrasmixed",
                   "type": "paragraph"
                 }
@@ -279,10 +279,10 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-e04b8d -->\n**bold***italic*under~~strike~~supfontcolornotbold**extras**mixed\n",
+              "content": "<!-- b:0-68e4af -->\n**bold***italic*under~~strike~~supfontcolornotbold**extras**mixed\n",
               "format": "markdown",
               "ids": [
-                "0-e04b8d"
+                "0-68e4af"
               ]
             },
             "status": 0
@@ -956,11 +956,11 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-912705 -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-8b47c0 -->\n(empty)\n",
+              "content": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-f6acdb -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-8b47c0 -->\n(empty)\n",
               "format": "markdown",
               "ids": [
                 "0-f80220",
-                "1-912705",
+                "1-f6acdb",
                 "2-8b47c0"
               ]
             },
@@ -1080,7 +1080,7 @@
                       ],
                       "type": "table"
                     },
-                    "id": "1-912705"
+                    "id": "1-f6acdb"
                   },
                   {
                     "block": {
@@ -1093,7 +1093,7 @@
               "format": "json",
               "ids": [
                 "0-f80220",
-                "1-912705",
+                "1-f6acdb",
                 "2-8b47c0"
               ]
             },
@@ -1112,7 +1112,7 @@
                   "type": "paragraph"
                 },
                 {
-                  "id": "1-912705",
+                  "id": "1-f6acdb",
                   "text": "Shop Since Victrola 2000  empty left",
                   "type": "table"
                 },
@@ -1146,11 +1146,11 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-912705 -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-8b47c0 -->\n(empty)\n",
+              "content": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-f6acdb -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-8b47c0 -->\n(empty)\n",
               "format": "markdown",
               "ids": [
                 "0-f80220",
-                "1-912705",
+                "1-f6acdb",
                 "2-8b47c0"
               ]
             },
@@ -1168,12 +1168,12 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-34e353 -->\n| Merged |\n| --- |\n\n<!-- b:1-8b47c0 -->\n(empty)\n\n<!-- b:2-f751ad -->\n| inner | outer |\n| --- | --- |\n\n<!-- b:3-8b47c0 -->\n(empty)\n",
+              "content": "<!-- b:0-0eed5a -->\n| Merged |\n| --- |\n\n<!-- b:1-8b47c0 -->\n(empty)\n\n<!-- b:2-e70f9e -->\n| inner | outer |\n| --- | --- |\n\n<!-- b:3-8b47c0 -->\n(empty)\n",
               "format": "markdown",
               "ids": [
-                "0-34e353",
+                "0-0eed5a",
                 "1-8b47c0",
-                "2-f751ad",
+                "2-e70f9e",
                 "3-8b47c0"
               ]
             },
@@ -1214,7 +1214,7 @@
                       ],
                       "type": "table"
                     },
-                    "id": "0-34e353"
+                    "id": "0-0eed5a"
                   },
                   {
                     "block": {
@@ -1289,7 +1289,7 @@
                       ],
                       "type": "table"
                     },
-                    "id": "2-f751ad"
+                    "id": "2-e70f9e"
                   },
                   {
                     "block": {
@@ -1301,9 +1301,9 @@
               },
               "format": "json",
               "ids": [
-                "0-34e353",
+                "0-0eed5a",
                 "1-8b47c0",
-                "2-f751ad",
+                "2-e70f9e",
                 "3-8b47c0"
               ]
             },
@@ -1317,7 +1317,7 @@
             "json": {
               "blocks": [
                 {
-                  "id": "0-34e353",
+                  "id": "0-0eed5a",
                   "text": "Merged",
                   "type": "table"
                 },
@@ -1327,7 +1327,7 @@
                   "type": "paragraph"
                 },
                 {
-                  "id": "2-f751ad",
+                  "id": "2-e70f9e",
                   "text": "inner   outer",
                   "type": "table"
                 },
@@ -1361,12 +1361,12 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-34e353 -->\n| Merged |\n| --- |\n\n<!-- b:1-8b47c0 -->\n(empty)\n\n<!-- b:2-f751ad -->\n| inner | outer |\n| --- | --- |\n\n<!-- b:3-8b47c0 -->\n(empty)\n",
+              "content": "<!-- b:0-0eed5a -->\n| Merged |\n| --- |\n\n<!-- b:1-8b47c0 -->\n(empty)\n\n<!-- b:2-e70f9e -->\n| inner | outer |\n| --- | --- |\n\n<!-- b:3-8b47c0 -->\n(empty)\n",
               "format": "markdown",
               "ids": [
-                "0-34e353",
+                "0-0eed5a",
                 "1-8b47c0",
-                "2-f751ad",
+                "2-e70f9e",
                 "3-8b47c0"
               ]
             },
@@ -1384,11 +1384,11 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-628a6c -->\nOur machine: ![Espresso machine]()\n\n<!-- b:1-99a6dc -->\n![image]()\n",
+              "content": "<!-- b:0-628a6c -->\nOur machine: ![Espresso machine]()\n\n<!-- b:1-17a6bf -->\n![image]()\n",
               "format": "markdown",
               "ids": [
                 "0-628a6c",
-                "1-99a6dc"
+                "1-17a6bf"
               ]
             },
             "status": 0
@@ -1430,14 +1430,14 @@
                       ],
                       "type": "paragraph"
                     },
-                    "id": "1-99a6dc"
+                    "id": "1-17a6bf"
                   }
                 ]
               },
               "format": "json",
               "ids": [
                 "0-628a6c",
-                "1-99a6dc"
+                "1-17a6bf"
               ]
             },
             "status": 0
@@ -1455,7 +1455,7 @@
                   "type": "paragraph"
                 },
                 {
-                  "id": "1-99a6dc",
+                  "id": "1-17a6bf",
                   "text": "",
                   "type": "paragraph"
                 }
@@ -1484,11 +1484,11 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-628a6c -->\nOur machine: ![Espresso machine]()\n\n<!-- b:1-99a6dc -->\n![image]()\n",
+              "content": "<!-- b:0-628a6c -->\nOur machine: ![Espresso machine]()\n\n<!-- b:1-17a6bf -->\n![image]()\n",
               "format": "markdown",
               "ids": [
                 "0-628a6c",
-                "1-99a6dc"
+                "1-17a6bf"
               ]
             },
             "status": 0
@@ -1505,11 +1505,11 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-87d273 -->\nNoisywrd\n\n<!-- b:1-26bfd9 -->\n☺\n",
+              "content": "<!-- b:0-87d273 -->\nNoisywrd\n\n<!-- b:1-c98f94 -->\n☺\n",
               "format": "markdown",
               "ids": [
                 "0-87d273",
-                "1-26bfd9"
+                "1-c98f94"
               ]
             },
             "status": 0
@@ -1551,14 +1551,14 @@
                       ],
                       "type": "paragraph"
                     },
-                    "id": "1-26bfd9"
+                    "id": "1-c98f94"
                   }
                 ]
               },
               "format": "json",
               "ids": [
                 "0-87d273",
-                "1-26bfd9"
+                "1-c98f94"
               ]
             },
             "status": 0
@@ -1576,7 +1576,7 @@
                   "type": "paragraph"
                 },
                 {
-                  "id": "1-26bfd9",
+                  "id": "1-c98f94",
                   "text": "☺",
                   "type": "paragraph"
                 }
@@ -1605,11 +1605,11 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-87d273 -->\nNoisywrd\n\n<!-- b:1-26bfd9 -->\n☺\n",
+              "content": "<!-- b:0-87d273 -->\nNoisywrd\n\n<!-- b:1-c98f94 -->\n☺\n",
               "format": "markdown",
               "ids": [
                 "0-87d273",
-                "1-26bfd9"
+                "1-c98f94"
               ]
             },
             "status": 0
@@ -1927,10 +1927,10 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-88d963 -->\nInside control\n\n<!-- b:1-69973c -->\nAfter\n",
+              "content": "<!-- b:0-ee49fd -->\nInside control\n\n<!-- b:1-69973c -->\nAfter\n",
               "format": "markdown",
               "ids": [
-                "0-88d963",
+                "0-ee49fd",
                 "1-69973c"
               ]
             },
@@ -1954,7 +1954,7 @@
                       ],
                       "type": "paragraph"
                     },
-                    "id": "0-88d963"
+                    "id": "0-ee49fd"
                   },
                   {
                     "block": {
@@ -1972,7 +1972,7 @@
               },
               "format": "json",
               "ids": [
-                "0-88d963",
+                "0-ee49fd",
                 "1-69973c"
               ]
             },
@@ -1986,7 +1986,7 @@
             "json": {
               "blocks": [
                 {
-                  "id": "0-88d963",
+                  "id": "0-ee49fd",
                   "text": "Inside control",
                   "type": "paragraph"
                 },
@@ -2020,10 +2020,10 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-88d963 -->\nInside control\n\n<!-- b:1-69973c -->\nAfter\n",
+              "content": "<!-- b:0-ee49fd -->\nInside control\n\n<!-- b:1-69973c -->\nAfter\n",
               "format": "markdown",
               "ids": [
-                "0-88d963",
+                "0-ee49fd",
                 "1-69973c"
               ]
             },
@@ -2520,11 +2520,11 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-0eddda -->\nShops\n\n<!-- b:1-75777f -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-d2831c -->\n(empty)\n",
+              "content": "<!-- b:0-0eddda -->\nShops\n\n<!-- b:1-3c93c2 -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-d2831c -->\n(empty)\n",
               "format": "markdown",
               "ids": [
                 "0-0eddda",
-                "1-75777f",
+                "1-3c93c2",
                 "2-d2831c"
               ]
             },
@@ -2650,7 +2650,7 @@
                       ],
                       "type": "table"
                     },
-                    "id": "1-75777f"
+                    "id": "1-3c93c2"
                   },
                   {
                     "block": {
@@ -2664,7 +2664,7 @@
               "format": "json",
               "ids": [
                 "0-0eddda",
-                "1-75777f",
+                "1-3c93c2",
                 "2-d2831c"
               ]
             },
@@ -2684,7 +2684,7 @@
                   "type": "paragraph"
                 },
                 {
-                  "id": "1-75777f",
+                  "id": "1-3c93c2",
                   "text": "Shop Since Victrola 2000  empty left",
                   "type": "table"
                 },
@@ -2719,11 +2719,11 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-0eddda -->\nShops\n\n<!-- b:1-75777f -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-d2831c -->\n(empty)\n",
+              "content": "<!-- b:0-0eddda -->\nShops\n\n<!-- b:1-3c93c2 -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-d2831c -->\n(empty)\n",
               "format": "markdown",
               "ids": [
                 "0-0eddda",
-                "1-75777f",
+                "1-3c93c2",
                 "2-d2831c"
               ]
             },
@@ -3215,24 +3215,24 @@
             "json": {
               "blocks": 3,
               "changed": [
-                "1-0f4882"
+                "1-854179"
               ],
               "plainText": "Shops Shop Since Victrola 2000 empty left",
               "revision": 2
             },
             "status": 0
           },
-          "input": "[{\"id\":\"1-912705\",\"op\":\"set_run_props\",\"props\":{\"italic\":true}}]"
+          "input": "[{\"id\":\"1-f6acdb\",\"op\":\"set_run_props\",\"props\":{\"italic\":true}}]"
         },
         {
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-0f4882 -->\n| *Shop* | *Since* |\n| --- | --- |\n| *Victrola* | *2000* |\n|  | *empty left* |\n\n<!-- b:2-8b47c0 -->\n(empty)\n",
+              "content": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-854179 -->\n| *Shop* | *Since* |\n| --- | --- |\n| *Victrola* | *2000* |\n|  | *empty left* |\n\n<!-- b:2-8b47c0 -->\n(empty)\n",
               "format": "markdown",
               "ids": [
                 "0-f80220",
-                "1-0f4882",
+                "1-854179",
                 "2-8b47c0"
               ]
             },
@@ -3251,11 +3251,11 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-0f4882 -->\n| *Shop* | *Since* |\n| --- | --- |\n| *Victrola* | *2000* |\n|  | *empty left* |\n\n<!-- b:2-8b47c0 -->\n(empty)\n",
+              "content": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-854179 -->\n| *Shop* | *Since* |\n| --- | --- |\n| *Victrola* | *2000* |\n|  | *empty left* |\n\n<!-- b:2-8b47c0 -->\n(empty)\n",
               "format": "markdown",
               "ids": [
                 "0-f80220",
-                "1-0f4882",
+                "1-854179",
                 "2-8b47c0"
               ]
             },
@@ -3288,11 +3288,11 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-143a17 -->\n**Our machine:** ![Espresso machine]()\n\n<!-- b:1-99a6dc -->\n![image]()\n",
+              "content": "<!-- b:0-143a17 -->\n**Our machine:** ![Espresso machine]()\n\n<!-- b:1-17a6bf -->\n![image]()\n",
               "format": "markdown",
               "ids": [
                 "0-143a17",
-                "1-99a6dc"
+                "1-17a6bf"
               ]
             },
             "status": 0
@@ -3310,11 +3310,11 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-143a17 -->\n**Our machine:** ![Espresso machine]()\n\n<!-- b:1-99a6dc -->\n![image]()\n",
+              "content": "<!-- b:0-143a17 -->\n**Our machine:** ![Espresso machine]()\n\n<!-- b:1-17a6bf -->\n![image]()\n",
               "format": "markdown",
               "ids": [
                 "0-143a17",
-                "1-99a6dc"
+                "1-17a6bf"
               ]
             },
             "status": 0
@@ -3346,12 +3346,12 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-628a6c -->\nOur machine: ![Espresso machine]()\n\n<!-- b:1-3d0207 -->\nCaption\n\n<!-- b:2-99a6dc -->\n![image]()\n",
+              "content": "<!-- b:0-628a6c -->\nOur machine: ![Espresso machine]()\n\n<!-- b:1-3d0207 -->\nCaption\n\n<!-- b:2-17a6bf -->\n![image]()\n",
               "format": "markdown",
               "ids": [
                 "0-628a6c",
                 "1-3d0207",
-                "2-99a6dc"
+                "2-17a6bf"
               ]
             },
             "status": 0
@@ -3369,12 +3369,12 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-628a6c -->\nOur machine: ![Espresso machine]()\n\n<!-- b:1-3d0207 -->\nCaption\n\n<!-- b:2-99a6dc -->\n![image]()\n",
+              "content": "<!-- b:0-628a6c -->\nOur machine: ![Espresso machine]()\n\n<!-- b:1-3d0207 -->\nCaption\n\n<!-- b:2-17a6bf -->\n![image]()\n",
               "format": "markdown",
               "ids": [
                 "0-628a6c",
                 "1-3d0207",
-                "2-99a6dc"
+                "2-17a6bf"
               ]
             },
             "status": 0
@@ -3406,11 +3406,11 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-912705 -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-8b47c0 -->\n(empty)\n",
+              "content": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-f6acdb -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-8b47c0 -->\n(empty)\n",
               "format": "markdown",
               "ids": [
                 "0-f80220",
-                "1-912705",
+                "1-f6acdb",
                 "2-8b47c0"
               ]
             },
@@ -3429,11 +3429,11 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-912705 -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-8b47c0 -->\n(empty)\n",
+              "content": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-f6acdb -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-8b47c0 -->\n(empty)\n",
               "format": "markdown",
               "ids": [
                 "0-f80220",
-                "1-912705",
+                "1-f6acdb",
                 "2-8b47c0"
               ]
             },
@@ -3453,7 +3453,7 @@
             "json": {
               "blocks": 5,
               "changed": [
-                "3-9156f3",
+                "3-fb6cce",
                 "4-8b47c0"
               ],
               "plainText": "Hello, world. Second paragraph  A B 1 2",
@@ -3467,13 +3467,13 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-2d16af -->\nHello, world.\n\n<!-- b:1-2c0fa8 -->\nSecond paragraph \n\n<!-- b:2-8b47c0 -->\n(empty)\n\n<!-- b:3-9156f3 -->\n| **A** | **B** |\n| --- | --- |\n| 1 | **2** |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
+              "content": "<!-- b:0-2d16af -->\nHello, world.\n\n<!-- b:1-2c0fa8 -->\nSecond paragraph \n\n<!-- b:2-8b47c0 -->\n(empty)\n\n<!-- b:3-fb6cce -->\n| **A** | **B** |\n| --- | --- |\n| 1 | **2** |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
               "format": "markdown",
               "ids": [
                 "0-2d16af",
                 "1-2c0fa8",
                 "2-8b47c0",
-                "3-9156f3",
+                "3-fb6cce",
                 "4-8b47c0"
               ]
             },
@@ -3492,13 +3492,13 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-2d16af -->\nHello, world.\n\n<!-- b:1-2c0fa8 -->\nSecond paragraph \n\n<!-- b:2-8b47c0 -->\n(empty)\n\n<!-- b:3-9156f3 -->\n| **A** | **B** |\n| --- | --- |\n| 1 | **2** |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
+              "content": "<!-- b:0-2d16af -->\nHello, world.\n\n<!-- b:1-2c0fa8 -->\nSecond paragraph \n\n<!-- b:2-8b47c0 -->\n(empty)\n\n<!-- b:3-fb6cce -->\n| **A** | **B** |\n| --- | --- |\n| 1 | **2** |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
               "format": "markdown",
               "ids": [
                 "0-2d16af",
                 "1-2c0fa8",
                 "2-8b47c0",
-                "3-9156f3",
+                "3-fb6cce",
                 "4-8b47c0"
               ]
             },
@@ -3531,12 +3531,12 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-34e353 -->\n| Merged |\n| --- |\n\n<!-- b:1-8b47c0 -->\n(empty)\n\n<!-- b:2-f751ad -->\n| inner | outer |\n| --- | --- |\n\n<!-- b:3-8b47c0 -->\n(empty)\n",
+              "content": "<!-- b:0-0eed5a -->\n| Merged |\n| --- |\n\n<!-- b:1-8b47c0 -->\n(empty)\n\n<!-- b:2-e70f9e -->\n| inner | outer |\n| --- | --- |\n\n<!-- b:3-8b47c0 -->\n(empty)\n",
               "format": "markdown",
               "ids": [
-                "0-34e353",
+                "0-0eed5a",
                 "1-8b47c0",
-                "2-f751ad",
+                "2-e70f9e",
                 "3-8b47c0"
               ]
             },
@@ -3555,12 +3555,12 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-34e353 -->\n| Merged |\n| --- |\n\n<!-- b:1-8b47c0 -->\n(empty)\n\n<!-- b:2-f751ad -->\n| inner | outer |\n| --- | --- |\n\n<!-- b:3-8b47c0 -->\n(empty)\n",
+              "content": "<!-- b:0-0eed5a -->\n| Merged |\n| --- |\n\n<!-- b:1-8b47c0 -->\n(empty)\n\n<!-- b:2-e70f9e -->\n| inner | outer |\n| --- | --- |\n\n<!-- b:3-8b47c0 -->\n(empty)\n",
               "format": "markdown",
               "ids": [
-                "0-34e353",
+                "0-0eed5a",
                 "1-8b47c0",
-                "2-f751ad",
+                "2-e70f9e",
                 "3-8b47c0"
               ]
             },
@@ -3593,12 +3593,12 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-34e353 -->\n| Merged |\n| --- |\n\n<!-- b:1-8b47c0 -->\n(empty)\n\n<!-- b:2-f751ad -->\n| inner | outer |\n| --- | --- |\n\n<!-- b:3-8b47c0 -->\n(empty)\n",
+              "content": "<!-- b:0-0eed5a -->\n| Merged |\n| --- |\n\n<!-- b:1-8b47c0 -->\n(empty)\n\n<!-- b:2-e70f9e -->\n| inner | outer |\n| --- | --- |\n\n<!-- b:3-8b47c0 -->\n(empty)\n",
               "format": "markdown",
               "ids": [
-                "0-34e353",
+                "0-0eed5a",
                 "1-8b47c0",
-                "2-f751ad",
+                "2-e70f9e",
                 "3-8b47c0"
               ]
             },
@@ -3617,12 +3617,12 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-34e353 -->\n| Merged |\n| --- |\n\n<!-- b:1-8b47c0 -->\n(empty)\n\n<!-- b:2-f751ad -->\n| inner | outer |\n| --- | --- |\n\n<!-- b:3-8b47c0 -->\n(empty)\n",
+              "content": "<!-- b:0-0eed5a -->\n| Merged |\n| --- |\n\n<!-- b:1-8b47c0 -->\n(empty)\n\n<!-- b:2-e70f9e -->\n| inner | outer |\n| --- | --- |\n\n<!-- b:3-8b47c0 -->\n(empty)\n",
               "format": "markdown",
               "ids": [
-                "0-34e353",
+                "0-0eed5a",
                 "1-8b47c0",
-                "2-f751ad",
+                "2-e70f9e",
                 "3-8b47c0"
               ]
             },
@@ -3643,26 +3643,26 @@
               "blocks": 5,
               "changed": [
                 "2-8b47c0",
-                "3-80a392"
+                "3-98bde1"
               ],
               "plainText": "Shops Shop Since Victrola 2000 empty left X y",
               "revision": 2
             },
             "status": 0
           },
-          "input": "[{\"id\":\"1-912705\",\"markdown\":\"| X |\\n|---|\\n| y |\",\"op\":\"insert_after\"}]"
+          "input": "[{\"id\":\"1-f6acdb\",\"markdown\":\"| X |\\n|---|\\n| y |\",\"op\":\"insert_after\"}]"
         },
         {
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-912705 -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-8b47c0 -->\n(empty)\n\n<!-- b:3-80a392 -->\n| **X** |\n| --- |\n| y |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
+              "content": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-f6acdb -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-8b47c0 -->\n(empty)\n\n<!-- b:3-98bde1 -->\n| **X** |\n| --- |\n| y |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
               "format": "markdown",
               "ids": [
                 "0-f80220",
-                "1-912705",
+                "1-f6acdb",
                 "2-8b47c0",
-                "3-80a392",
+                "3-98bde1",
                 "4-8b47c0"
               ]
             },
@@ -3681,13 +3681,13 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-912705 -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-8b47c0 -->\n(empty)\n\n<!-- b:3-80a392 -->\n| **X** |\n| --- |\n| y |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
+              "content": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-f6acdb -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-8b47c0 -->\n(empty)\n\n<!-- b:3-98bde1 -->\n| **X** |\n| --- |\n| y |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
               "format": "markdown",
               "ids": [
                 "0-f80220",
-                "1-912705",
+                "1-f6acdb",
                 "2-8b47c0",
-                "3-80a392",
+                "3-98bde1",
                 "4-8b47c0"
               ]
             },
@@ -4022,11 +4022,11 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-628a6c -->\nOur machine: ![Espresso machine]()\n\n<!-- b:1-99a6dc -->\n![image]()\n",
+              "content": "<!-- b:0-628a6c -->\nOur machine: ![Espresso machine]()\n\n<!-- b:1-17a6bf -->\n![image]()\n",
               "format": "markdown",
               "ids": [
                 "0-628a6c",
-                "1-99a6dc"
+                "1-17a6bf"
               ]
             },
             "status": 0
@@ -4044,11 +4044,11 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-628a6c -->\nOur machine: ![Espresso machine]()\n\n<!-- b:1-99a6dc -->\n![image]()\n",
+              "content": "<!-- b:0-628a6c -->\nOur machine: ![Espresso machine]()\n\n<!-- b:1-17a6bf -->\n![image]()\n",
               "format": "markdown",
               "ids": [
                 "0-628a6c",
-                "1-99a6dc"
+                "1-17a6bf"
               ]
             },
             "status": 0
@@ -4065,20 +4065,20 @@
           "action": "WD_AGENT_EDIT",
           "expect": {
             "error": "protected_block",
-            "message": "op 1: block 1-99a6dc holds Image and can't be deleted",
+            "message": "op 1: block 1-17a6bf holds Image and can't be deleted",
             "status": 7
           },
-          "input": "[{\"id\":\"1-99a6dc\",\"op\":\"delete\"}]"
+          "input": "[{\"id\":\"1-17a6bf\",\"op\":\"delete\"}]"
         },
         {
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-628a6c -->\nOur machine: ![Espresso machine]()\n\n<!-- b:1-99a6dc -->\n![image]()\n",
+              "content": "<!-- b:0-628a6c -->\nOur machine: ![Espresso machine]()\n\n<!-- b:1-17a6bf -->\n![image]()\n",
               "format": "markdown",
               "ids": [
                 "0-628a6c",
-                "1-99a6dc"
+                "1-17a6bf"
               ]
             },
             "status": 0
@@ -4096,11 +4096,11 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-628a6c -->\nOur machine: ![Espresso machine]()\n\n<!-- b:1-99a6dc -->\n![image]()\n",
+              "content": "<!-- b:0-628a6c -->\nOur machine: ![Espresso machine]()\n\n<!-- b:1-17a6bf -->\n![image]()\n",
               "format": "markdown",
               "ids": [
                 "0-628a6c",
-                "1-99a6dc"
+                "1-17a6bf"
               ]
             },
             "status": 0
@@ -4119,25 +4119,25 @@
             "json": {
               "blocks": 4,
               "changed": [
-                "0-4e6e1a"
+                "0-877e71"
               ],
               "plainText": "Merged inner outer",
               "revision": 2
             },
             "status": 0
           },
-          "input": "[{\"id\":\"0-34e353\",\"op\":\"set_run_props\",\"props\":{\"bold\":true}}]"
+          "input": "[{\"id\":\"0-0eed5a\",\"op\":\"set_run_props\",\"props\":{\"bold\":true}}]"
         },
         {
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-4e6e1a -->\n| **Merged** |\n| --- |\n\n<!-- b:1-8b47c0 -->\n(empty)\n\n<!-- b:2-f751ad -->\n| inner | outer |\n| --- | --- |\n\n<!-- b:3-8b47c0 -->\n(empty)\n",
+              "content": "<!-- b:0-877e71 -->\n| **Merged** |\n| --- |\n\n<!-- b:1-8b47c0 -->\n(empty)\n\n<!-- b:2-e70f9e -->\n| inner | outer |\n| --- | --- |\n\n<!-- b:3-8b47c0 -->\n(empty)\n",
               "format": "markdown",
               "ids": [
-                "0-4e6e1a",
+                "0-877e71",
                 "1-8b47c0",
-                "2-f751ad",
+                "2-e70f9e",
                 "3-8b47c0"
               ]
             },
@@ -4156,12 +4156,12 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-4e6e1a -->\n| **Merged** |\n| --- |\n\n<!-- b:1-8b47c0 -->\n(empty)\n\n<!-- b:2-f751ad -->\n| inner | outer |\n| --- | --- |\n\n<!-- b:3-8b47c0 -->\n(empty)\n",
+              "content": "<!-- b:0-877e71 -->\n| **Merged** |\n| --- |\n\n<!-- b:1-8b47c0 -->\n(empty)\n\n<!-- b:2-e70f9e -->\n| inner | outer |\n| --- | --- |\n\n<!-- b:3-8b47c0 -->\n(empty)\n",
               "format": "markdown",
               "ids": [
-                "0-4e6e1a",
+                "0-877e71",
                 "1-8b47c0",
-                "2-f751ad",
+                "2-e70f9e",
                 "3-8b47c0"
               ]
             },
@@ -4241,20 +4241,20 @@
           "action": "WD_AGENT_EDIT",
           "expect": {
             "error": "invalid_ops",
-            "message": "op 1: set_style applies to paragraphs, and block 1-912705 is a table",
+            "message": "op 1: set_style applies to paragraphs, and block 1-f6acdb is a table",
             "status": 1
           },
-          "input": "[{\"id\":\"1-912705\",\"op\":\"set_style\",\"style\":\"Heading1\"}]"
+          "input": "[{\"id\":\"1-f6acdb\",\"op\":\"set_style\",\"style\":\"Heading1\"}]"
         },
         {
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-912705 -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-8b47c0 -->\n(empty)\n",
+              "content": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-f6acdb -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-8b47c0 -->\n(empty)\n",
               "format": "markdown",
               "ids": [
                 "0-f80220",
-                "1-912705",
+                "1-f6acdb",
                 "2-8b47c0"
               ]
             },
@@ -4273,11 +4273,11 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-912705 -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-8b47c0 -->\n(empty)\n",
+              "content": "<!-- b:0-f80220 -->\nShops\n\n<!-- b:1-f6acdb -->\n| Shop | Since |\n| --- | --- |\n| Victrola | 2000 |\n|  | empty left |\n\n<!-- b:2-8b47c0 -->\n(empty)\n",
               "format": "markdown",
               "ids": [
                 "0-f80220",
-                "1-912705",
+                "1-f6acdb",
                 "2-8b47c0"
               ]
             },
@@ -5242,7 +5242,7 @@
               "blocks": 5,
               "changed": [
                 "2-a0b97a",
-                "3-a1f89b",
+                "3-9ec986",
                 "4-8b47c0"
               ],
               "plainText": "Hello, world. Second paragraph  one Site two",
@@ -5256,13 +5256,13 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-2d16af -->\nHello, world.\n\n<!-- b:1-2c0fa8 -->\nSecond paragraph \n\n<!-- b:2-a0b97a -->\n- [one](https://one.example)\n\n<!-- b:3-a1f89b -->\n| **Site** |\n| --- |\n| [two](https://two.example) |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
+              "content": "<!-- b:0-2d16af -->\nHello, world.\n\n<!-- b:1-2c0fa8 -->\nSecond paragraph \n\n<!-- b:2-a0b97a -->\n- [one](https://one.example)\n\n<!-- b:3-9ec986 -->\n| **Site** |\n| --- |\n| [two](https://two.example) |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
               "format": "markdown",
               "ids": [
                 "0-2d16af",
                 "1-2c0fa8",
                 "2-a0b97a",
-                "3-a1f89b",
+                "3-9ec986",
                 "4-8b47c0"
               ]
             },
@@ -5281,13 +5281,13 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-2d16af -->\nHello, world.\n\n<!-- b:1-2c0fa8 -->\nSecond paragraph \n\n<!-- b:2-a0b97a -->\n- [one](https://one.example)\n\n<!-- b:3-a1f89b -->\n| **Site** |\n| --- |\n| [two](https://two.example) |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
+              "content": "<!-- b:0-2d16af -->\nHello, world.\n\n<!-- b:1-2c0fa8 -->\nSecond paragraph \n\n<!-- b:2-a0b97a -->\n- [one](https://one.example)\n\n<!-- b:3-9ec986 -->\n| **Site** |\n| --- |\n| [two](https://two.example) |\n\n<!-- b:4-8b47c0 -->\n(empty)\n",
               "format": "markdown",
               "ids": [
                 "0-2d16af",
                 "1-2c0fa8",
                 "2-a0b97a",
-                "3-a1f89b",
+                "3-9ec986",
                 "4-8b47c0"
               ]
             },
@@ -13840,6 +13840,13 @@
                 "blocks": [
                   {
                     "index": 0,
+                    "languageRuns": [
+                      {
+                        "end": 4,
+                        "lang": "en-US",
+                        "start": 0
+                      }
+                    ],
                     "len": 4,
                     "props": {
                       "style": "Heading1"
@@ -13850,6 +13857,13 @@
                   },
                   {
                     "index": 1,
+                    "languageRuns": [
+                      {
+                        "end": 15,
+                        "lang": "en-US",
+                        "start": 0
+                      }
+                    ],
                     "len": 15,
                     "style": "Normal",
                     "text": "We ship in May.",
@@ -13857,6 +13871,13 @@
                   },
                   {
                     "index": 2,
+                    "languageRuns": [
+                      {
+                        "end": 6,
+                        "lang": "en-US",
+                        "start": 0
+                      }
+                    ],
                     "len": 6,
                     "style": "Normal",
                     "text": "Later.",
@@ -13864,6 +13885,13 @@
                   },
                   {
                     "index": 3,
+                    "languageRuns": [
+                      {
+                        "end": 18,
+                        "lang": "en-US",
+                        "start": 0
+                      }
+                    ],
                     "len": 18,
                     "style": "Normal",
                     "text": "Next steps follow.",
@@ -13873,6 +13901,7 @@
                 "canRedo": false,
                 "canUndo": true,
                 "comments": 0,
+                "defaultLanguage": "en-US",
                 "pages": 1,
                 "parts": [],
                 "properties": {
@@ -13891,18 +13920,22 @@
                   {
                     "endBlock": 3,
                     "props": {
+                      "chapterSep": null,
+                      "chapterStyle": null,
                       "columns": {
                         "count": 1,
                         "separator": false,
                         "space": 36.0,
                         "widths": []
                       },
+                      "docGrid": null,
                       "footer": 36.0,
                       "footers": {
                         "default": null,
                         "even": null,
                         "first": null
                       },
+                      "footnoteColumns": null,
                       "gutter": 0.0,
                       "header": 36.0,
                       "headers": {
@@ -13916,11 +13949,14 @@
                       "marginLeft": 72.0,
                       "marginRight": 72.0,
                       "marginTop": 72.0,
+                      "noEndnote": null,
                       "pageBorders": null,
                       "pageH": 792.0,
                       "pageNumFormat": "decimal",
                       "pageNumStart": null,
                       "pageW": 612.0,
+                      "paperSrcFirst": null,
+                      "paperSrcOther": null,
                       "rtl": false,
                       "start": "nextPage",
                       "titlePage": false,
@@ -14054,6 +14090,13 @@
                 "blocks": [
                   {
                     "index": 0,
+                    "languageRuns": [
+                      {
+                        "end": 4,
+                        "lang": "en-US",
+                        "start": 0
+                      }
+                    ],
                     "len": 4,
                     "props": {
                       "style": "Heading1"
@@ -14064,6 +14107,23 @@
                   },
                   {
                     "index": 1,
+                    "languageRuns": [
+                      {
+                        "end": 3,
+                        "lang": "en-US",
+                        "start": 0
+                      },
+                      {
+                        "end": 7,
+                        "lang": "en-US",
+                        "start": 3
+                      },
+                      {
+                        "end": 15,
+                        "lang": "en-US",
+                        "start": 7
+                      }
+                    ],
                     "len": 15,
                     "runs": [
                       {
@@ -14080,6 +14140,13 @@
                   },
                   {
                     "index": 2,
+                    "languageRuns": [
+                      {
+                        "end": 18,
+                        "lang": "en-US",
+                        "start": 0
+                      }
+                    ],
                     "len": 18,
                     "style": "Normal",
                     "text": "Next steps follow.",
@@ -14089,6 +14156,7 @@
                 "canRedo": false,
                 "canUndo": true,
                 "comments": 0,
+                "defaultLanguage": "en-US",
                 "pages": 1,
                 "parts": [],
                 "properties": {
@@ -14107,18 +14175,22 @@
                   {
                     "endBlock": 2,
                     "props": {
+                      "chapterSep": null,
+                      "chapterStyle": null,
                       "columns": {
                         "count": 1,
                         "separator": false,
                         "space": 36.0,
                         "widths": []
                       },
+                      "docGrid": null,
                       "footer": 36.0,
                       "footers": {
                         "default": null,
                         "even": null,
                         "first": null
                       },
+                      "footnoteColumns": null,
                       "gutter": 0.0,
                       "header": 36.0,
                       "headers": {
@@ -14132,11 +14204,14 @@
                       "marginLeft": 72.0,
                       "marginRight": 72.0,
                       "marginTop": 72.0,
+                      "noEndnote": null,
                       "pageBorders": null,
                       "pageH": 792.0,
                       "pageNumFormat": "decimal",
                       "pageNumStart": null,
                       "pageW": 612.0,
+                      "paperSrcFirst": null,
+                      "paperSrcOther": null,
                       "rtl": false,
                       "start": "nextPage",
                       "titlePage": false,
@@ -14270,6 +14345,13 @@
                 "blocks": [
                   {
                     "index": 0,
+                    "languageRuns": [
+                      {
+                        "end": 4,
+                        "lang": "en-US",
+                        "start": 0
+                      }
+                    ],
                     "len": 4,
                     "props": {
                       "style": "Heading1"
@@ -14280,6 +14362,13 @@
                   },
                   {
                     "index": 1,
+                    "languageRuns": [
+                      {
+                        "end": 3,
+                        "lang": "en-US",
+                        "start": 0
+                      }
+                    ],
                     "len": 3,
                     "props": {
                       "style": "Heading2"
@@ -14290,6 +14379,13 @@
                   },
                   {
                     "index": 2,
+                    "languageRuns": [
+                      {
+                        "end": 1,
+                        "lang": "en-US",
+                        "start": 0
+                      }
+                    ],
                     "len": 1,
                     "list": {
                       "level": 0,
@@ -14308,6 +14404,13 @@
                   },
                   {
                     "index": 3,
+                    "languageRuns": [
+                      {
+                        "end": 1,
+                        "lang": "en-US",
+                        "start": 0
+                      }
+                    ],
                     "len": 1,
                     "list": {
                       "level": 0,
@@ -14328,6 +14431,7 @@
                 "canRedo": false,
                 "canUndo": true,
                 "comments": 0,
+                "defaultLanguage": "en-US",
                 "pages": 1,
                 "parts": [],
                 "properties": {
@@ -14346,18 +14450,22 @@
                   {
                     "endBlock": 3,
                     "props": {
+                      "chapterSep": null,
+                      "chapterStyle": null,
                       "columns": {
                         "count": 1,
                         "separator": false,
                         "space": 36.0,
                         "widths": []
                       },
+                      "docGrid": null,
                       "footer": 36.0,
                       "footers": {
                         "default": null,
                         "even": null,
                         "first": null
                       },
+                      "footnoteColumns": null,
                       "gutter": 0.0,
                       "header": 36.0,
                       "headers": {
@@ -14371,11 +14479,14 @@
                       "marginLeft": 72.0,
                       "marginRight": 72.0,
                       "marginTop": 72.0,
+                      "noEndnote": null,
                       "pageBorders": null,
                       "pageH": 792.0,
                       "pageNumFormat": "decimal",
                       "pageNumStart": null,
                       "pageW": 612.0,
+                      "paperSrcFirst": null,
+                      "paperSrcOther": null,
                       "rtl": false,
                       "start": "nextPage",
                       "titlePage": false,
@@ -14509,6 +14620,13 @@
                 "blocks": [
                   {
                     "index": 0,
+                    "languageRuns": [
+                      {
+                        "end": 4,
+                        "lang": "en-US",
+                        "start": 0
+                      }
+                    ],
                     "len": 4,
                     "props": {
                       "style": "Heading1"
@@ -14519,6 +14637,13 @@
                   },
                   {
                     "index": 1,
+                    "languageRuns": [
+                      {
+                        "end": 15,
+                        "lang": "en-US",
+                        "start": 0
+                      }
+                    ],
                     "len": 15,
                     "style": "Normal",
                     "text": "We ship in May.",
@@ -14526,6 +14651,13 @@
                   },
                   {
                     "index": 2,
+                    "languageRuns": [
+                      {
+                        "end": 18,
+                        "lang": "en-US",
+                        "start": 0
+                      }
+                    ],
                     "len": 18,
                     "style": "Normal",
                     "text": "Next steps follow.",
@@ -14533,6 +14665,13 @@
                   },
                   {
                     "index": 3,
+                    "languageRuns": [
+                      {
+                        "end": 14,
+                        "lang": "en-US",
+                        "start": 0
+                      }
+                    ],
                     "len": 14,
                     "style": "Normal",
                     "text": "In short: May.",
@@ -14542,6 +14681,7 @@
                 "canRedo": false,
                 "canUndo": true,
                 "comments": 0,
+                "defaultLanguage": "en-US",
                 "pages": 1,
                 "parts": [],
                 "properties": {
@@ -14560,18 +14700,22 @@
                   {
                     "endBlock": 3,
                     "props": {
+                      "chapterSep": null,
+                      "chapterStyle": null,
                       "columns": {
                         "count": 1,
                         "separator": false,
                         "space": 36.0,
                         "widths": []
                       },
+                      "docGrid": null,
                       "footer": 36.0,
                       "footers": {
                         "default": null,
                         "even": null,
                         "first": null
                       },
+                      "footnoteColumns": null,
                       "gutter": 0.0,
                       "header": 36.0,
                       "headers": {
@@ -14585,11 +14729,14 @@
                       "marginLeft": 72.0,
                       "marginRight": 72.0,
                       "marginTop": 72.0,
+                      "noEndnote": null,
                       "pageBorders": null,
                       "pageH": 792.0,
                       "pageNumFormat": "decimal",
                       "pageNumStart": null,
                       "pageW": 612.0,
+                      "paperSrcFirst": null,
+                      "paperSrcOther": null,
                       "rtl": false,
                       "start": "nextPage",
                       "titlePage": false,
@@ -14720,6 +14867,13 @@
                 "blocks": [
                   {
                     "index": 0,
+                    "languageRuns": [
+                      {
+                        "end": 4,
+                        "lang": "en-US",
+                        "start": 0
+                      }
+                    ],
                     "len": 4,
                     "props": {
                       "style": "Heading1"
@@ -14730,6 +14884,13 @@
                   },
                   {
                     "index": 1,
+                    "languageRuns": [
+                      {
+                        "end": 15,
+                        "lang": "en-US",
+                        "start": 0
+                      }
+                    ],
                     "len": 15,
                     "style": "Normal",
                     "text": "We ship in May.",
@@ -14754,6 +14915,13 @@
                   },
                   {
                     "index": 3,
+                    "languageRuns": [
+                      {
+                        "end": 18,
+                        "lang": "en-US",
+                        "start": 0
+                      }
+                    ],
                     "len": 18,
                     "style": "Normal",
                     "text": "Next steps follow.",
@@ -14763,6 +14931,7 @@
                 "canRedo": false,
                 "canUndo": true,
                 "comments": 0,
+                "defaultLanguage": "en-US",
                 "pages": 1,
                 "parts": [],
                 "properties": {
@@ -14781,18 +14950,22 @@
                   {
                     "endBlock": 3,
                     "props": {
+                      "chapterSep": null,
+                      "chapterStyle": null,
                       "columns": {
                         "count": 1,
                         "separator": false,
                         "space": 36.0,
                         "widths": []
                       },
+                      "docGrid": null,
                       "footer": 36.0,
                       "footers": {
                         "default": null,
                         "even": null,
                         "first": null
                       },
+                      "footnoteColumns": null,
                       "gutter": 0.0,
                       "header": 36.0,
                       "headers": {
@@ -14806,11 +14979,14 @@
                       "marginLeft": 72.0,
                       "marginRight": 72.0,
                       "marginTop": 72.0,
+                      "noEndnote": null,
                       "pageBorders": null,
                       "pageH": 792.0,
                       "pageNumFormat": "decimal",
                       "pageNumStart": null,
                       "pageW": 612.0,
+                      "paperSrcFirst": null,
+                      "paperSrcOther": null,
                       "rtl": false,
                       "start": "nextPage",
                       "titlePage": false,
@@ -15274,6 +15450,13 @@
                 "blocks": [
                   {
                     "index": 0,
+                    "languageRuns": [
+                      {
+                        "end": 13,
+                        "lang": "en-US",
+                        "start": 0
+                      }
+                    ],
                     "len": 13,
                     "style": "Normal",
                     "text": "Hello, world.",
@@ -15281,6 +15464,13 @@
                   },
                   {
                     "index": 1,
+                    "languageRuns": [
+                      {
+                        "end": 8,
+                        "lang": "en-US",
+                        "start": 0
+                      }
+                    ],
                     "len": 8,
                     "style": "Normal",
                     "text": "Inserted",
@@ -15288,6 +15478,13 @@
                   },
                   {
                     "index": 2,
+                    "languageRuns": [
+                      {
+                        "end": 17,
+                        "lang": "en-US",
+                        "start": 0
+                      }
+                    ],
                     "len": 17,
                     "style": "Normal",
                     "text": "Second paragraph ",
@@ -15304,6 +15501,7 @@
                 "canRedo": false,
                 "canUndo": true,
                 "comments": 0,
+                "defaultLanguage": "en-US",
                 "pages": 1,
                 "parts": [],
                 "properties": {
@@ -15322,18 +15520,22 @@
                   {
                     "endBlock": 3,
                     "props": {
+                      "chapterSep": null,
+                      "chapterStyle": null,
                       "columns": {
                         "count": 1,
                         "separator": false,
                         "space": 36.0,
                         "widths": []
                       },
+                      "docGrid": null,
                       "footer": 36.0,
                       "footers": {
                         "default": null,
                         "even": null,
                         "first": null
                       },
+                      "footnoteColumns": null,
                       "gutter": 0.0,
                       "header": 36.0,
                       "headers": {
@@ -15347,11 +15549,14 @@
                       "marginLeft": 72.0,
                       "marginRight": 72.0,
                       "marginTop": 72.0,
+                      "noEndnote": null,
                       "pageBorders": null,
                       "pageH": 792.0,
                       "pageNumFormat": "decimal",
                       "pageNumStart": null,
                       "pageW": 612.0,
+                      "paperSrcFirst": null,
+                      "paperSrcOther": null,
                       "rtl": false,
                       "start": "nextPage",
                       "titlePage": false,
@@ -15811,7 +16016,7 @@
                   "type": "paragraph"
                 },
                 {
-                  "id": "5-b270f2",
+                  "id": "5-a64e58",
                   "text": "Item Cost Tea 3",
                   "type": "table"
                 },
@@ -15881,7 +16086,7 @@
                   "type": "paragraph"
                 },
                 {
-                  "id": "5-b270f2",
+                  "id": "5-a64e58",
                   "text": "Item Cost Tea 3",
                   "type": "table"
                 },
@@ -16241,7 +16446,7 @@
                       ],
                       "type": "table"
                     },
-                    "id": "1-912705"
+                    "id": "1-f6acdb"
                   },
                   {
                     "block": {
@@ -16254,7 +16459,7 @@
               "format": "json",
               "ids": [
                 "0-f80220",
-                "1-912705",
+                "1-f6acdb",
                 "2-8b47c0"
               ]
             },
@@ -16394,7 +16599,7 @@
                   "type": "paragraph"
                 },
                 {
-                  "id": "1-912705",
+                  "id": "1-f6acdb",
                   "text": "Shop Since Victrola 2000  empty left",
                   "type": "table"
                 },
@@ -16422,7 +16627,7 @@
             "json": {
               "blocks": [
                 {
-                  "id": "0-34e353",
+                  "id": "0-0eed5a",
                   "text": "Merged",
                   "type": "table"
                 },
@@ -16432,7 +16637,7 @@
                   "type": "paragraph"
                 },
                 {
-                  "id": "2-f751ad",
+                  "id": "2-e70f9e",
                   "text": "inner   outer",
                   "type": "table"
                 },
@@ -16465,7 +16670,7 @@
                   "type": "paragraph"
                 },
                 {
-                  "id": "1-99a6dc",
+                  "id": "1-17a6bf",
                   "text": "",
                   "type": "paragraph"
                 }
@@ -16575,7 +16780,7 @@
                   "type": "paragraph"
                 },
                 {
-                  "id": "1-912705",
+                  "id": "1-f6acdb",
                   "text": "Shop Since Victrola 2000  empty left",
                   "type": "table"
                 },
@@ -16798,7 +17003,7 @@
                   "type": "paragraph"
                 },
                 {
-                  "id": "1-99a6dc",
+                  "id": "1-17a6bf",
                   "text": "",
                   "type": "paragraph"
                 }
@@ -17067,6 +17272,13 @@
                 "blocks": [
                   {
                     "index": 0,
+                    "languageRuns": [
+                      {
+                        "end": 4,
+                        "lang": "en-US",
+                        "start": 0
+                      }
+                    ],
                     "len": 4,
                     "style": "Normal",
                     "text": "Two.",
@@ -17076,6 +17288,7 @@
                 "canRedo": false,
                 "canUndo": true,
                 "comments": 0,
+                "defaultLanguage": "en-US",
                 "pages": 1,
                 "parts": [],
                 "properties": {
@@ -17094,18 +17307,22 @@
                   {
                     "endBlock": 0,
                     "props": {
+                      "chapterSep": null,
+                      "chapterStyle": null,
                       "columns": {
                         "count": 1,
                         "separator": false,
                         "space": 36.0,
                         "widths": []
                       },
+                      "docGrid": null,
                       "footer": 36.0,
                       "footers": {
                         "default": null,
                         "even": null,
                         "first": null
                       },
+                      "footnoteColumns": null,
                       "gutter": 0.0,
                       "header": 36.0,
                       "headers": {
@@ -17119,11 +17336,14 @@
                       "marginLeft": 72.0,
                       "marginRight": 72.0,
                       "marginTop": 72.0,
+                      "noEndnote": null,
                       "pageBorders": null,
                       "pageH": 792.0,
                       "pageNumFormat": "decimal",
                       "pageNumStart": null,
                       "pageW": 612.0,
+                      "paperSrcFirst": null,
+                      "paperSrcOther": null,
                       "rtl": false,
                       "start": "nextPage",
                       "titlePage": false,
@@ -17273,6 +17493,13 @@
                 "blocks": [
                   {
                     "index": 0,
+                    "languageRuns": [
+                      {
+                        "end": 4,
+                        "lang": "en-US",
+                        "start": 0
+                      }
+                    ],
                     "len": 4,
                     "style": "Normal",
                     "text": "One.",
@@ -17282,6 +17509,7 @@
                 "canRedo": false,
                 "canUndo": true,
                 "comments": 0,
+                "defaultLanguage": "en-US",
                 "pages": 1,
                 "parts": [],
                 "properties": {
@@ -17300,18 +17528,22 @@
                   {
                     "endBlock": 0,
                     "props": {
+                      "chapterSep": null,
+                      "chapterStyle": null,
                       "columns": {
                         "count": 1,
                         "separator": false,
                         "space": 36.0,
                         "widths": []
                       },
+                      "docGrid": null,
                       "footer": 36.0,
                       "footers": {
                         "default": null,
                         "even": null,
                         "first": null
                       },
+                      "footnoteColumns": null,
                       "gutter": 0.0,
                       "header": 36.0,
                       "headers": {
@@ -17325,11 +17557,14 @@
                       "marginLeft": 72.0,
                       "marginRight": 72.0,
                       "marginTop": 72.0,
+                      "noEndnote": null,
                       "pageBorders": null,
                       "pageH": 792.0,
                       "pageNumFormat": "decimal",
                       "pageNumStart": null,
                       "pageW": 612.0,
+                      "paperSrcFirst": null,
+                      "paperSrcOther": null,
                       "rtl": false,
                       "start": "nextPage",
                       "titlePage": false,
@@ -17556,7 +17791,7 @@
       "action": "open",
       "expect": {
         "encrypted": false,
-        "text": "Coffee is badgreat",
+        "text": "Coffee is great",
         "warnings": []
       },
       "file": "fixtures/12-tracked-changes.docx",
@@ -17698,8 +17933,11 @@
     {
       "action": "open",
       "expect": {
-        "error": "unreadable",
-        "status": 5
+        "encrypted": false,
+        "text": "Quarterly notes\nThis document was saved in the Word 97-2003 format.\nBold, italic and plain text.\n\t•\tFirst item\n\t•\tSecond item",
+        "warnings": [
+          "This is a Word 97-2003 document (.doc). Senko saves it as a Word document (.docx)."
+        ]
       },
       "file": "wordcraft/d03-textedit.doc",
       "name": "wordcraft/d03-textedit.doc"
@@ -17955,6 +18193,348 @@
       },
       "name": "blocked/tools.macros",
       "request": "{\"id\":\"tools.macros\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/font.add",
+      "request": "{\"id\":\"font.add\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/font.remove",
+      "request": "{\"id\":\"font.remove\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/font.loadSystem",
+      "request": "{\"id\":\"font.loadSystem\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/proof.packs",
+      "request": "{\"id\":\"proof.packs\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/proof.installPack",
+      "request": "{\"id\":\"proof.installPack\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/proof.removePack",
+      "request": "{\"id\":\"proof.removePack\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/view.switchWindows",
+      "request": "{\"id\":\"view.switchWindows\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/view.arrangeAll",
+      "request": "{\"id\":\"view.arrangeAll\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/view.sideBySide",
+      "request": "{\"id\":\"view.sideBySide\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/view.syncScroll",
+      "request": "{\"id\":\"view.syncScroll\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/view.fullScreen",
+      "request": "{\"id\":\"view.fullScreen\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/view.fullScreenView",
+      "request": "{\"id\":\"view.fullScreenView\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/file.closeDocument",
+      "request": "{\"id\":\"file.closeDocument\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/file.rename",
+      "request": "{\"id\":\"file.rename\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/file.printPdf",
+      "request": "{\"id\":\"file.printPdf\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/file.listTemplates",
+      "request": "{\"id\":\"file.listTemplates\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/object.saveEmbedded",
+      "request": "{\"id\":\"object.saveEmbedded\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/styles.copyFrom",
+      "request": "{\"id\":\"styles.copyFrom\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/mailings.printDocuments",
+      "request": "{\"id\":\"mailings.printDocuments\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/tools.templates",
+      "request": "{\"id\":\"tools.templates\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/tools.attachTemplate",
+      "request": "{\"id\":\"tools.attachTemplate\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/tools.linkStyles",
+      "request": "{\"id\":\"tools.linkStyles\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/tools.updateStyles",
+      "request": "{\"id\":\"tools.updateStyles\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/styles.organizer",
+      "request": "{\"id\":\"styles.organizer\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/defaults.reset",
+      "request": "{\"id\":\"defaults.reset\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/view.markdownSource",
+      "request": "{\"id\":\"view.markdownSource\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/view.markdownSourceText",
+      "request": "{\"id\":\"view.markdownSourceText\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/edit.findReplace",
+      "request": "{\"id\":\"edit.findReplace\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/tools.search",
+      "request": "{\"id\":\"tools.search\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/view.interfaceTheme",
+      "request": "{\"id\":\"view.interfaceTheme\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/view.paperColor",
+      "request": "{\"id\":\"view.paperColor\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/view.textSmoothing",
+      "request": "{\"id\":\"view.textSmoothing\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/view.stylesPaneDock",
+      "request": "{\"id\":\"view.stylesPaneDock\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/view.accessibilityPane",
+      "request": "{\"id\":\"view.accessibilityPane\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/view.altTextPane",
+      "request": "{\"id\":\"view.altTextPane\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/view.formatShapePane",
+      "request": "{\"id\":\"view.formatShapePane\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/smartArt.textPane",
+      "request": "{\"id\":\"smartArt.textPane\",\"params\":{}}"
+    },
+    {
+      "action": "run",
+      "expect": {
+        "error": "blocked",
+        "status": 7
+      },
+      "name": "blocked/review.language.preferred",
+      "request": "{\"id\":\"review.language.preferred\",\"params\":{}}"
     },
     {
       "action": "run",

@@ -532,7 +532,10 @@ fn build(deck: &mut Deck) {
         let start = ["onClick", "withPrevious", "afterPrevious"][i % 3];
         animate.push(("animation.add", json!({"ids":[id],"effect":effect["id"],"class":effect["class"],"duration":20,"start":start})));
     }
-    edit(deck, &animate);
+    // The gallery holds more effects than one batch may carry.
+    for part in animate.chunks(100) {
+        edit(deck, part);
+    }
     edit(
         deck,
         &[
@@ -726,16 +729,21 @@ fn the_company_deck_is_built_and_survives_its_own_file() {
 fn pptx_does_not_carry(difference: &str) -> bool {
     let animation =
         |keys: &[&str]| difference.contains(".animations[") && keys.iter().any(|key| difference.contains(&format!("].{key}: ")));
-    // Charts PowerPoint has no classic part for come back as the nearest classic chart.
-    difference.contains(".chart.type: ")
+    // A surface chart comes back as an area chart and a combination chart as its first series' type.
+    difference.contains(".chart.type: \"Surface\" => \"Area\"")
+        || difference.contains(".chart.type: \"Combo\" => \"Clustered Column\"")
         // Scatter and bubble charts come back with their categories numbered.
         || difference.contains(".chart.categories[")
-        // A reply to a comment comes back as a comment of its own.
-        || difference.contains(".comments: ")
+        // Waterfall, funnel, histogram, Pareto, treemap and sunburst charts plot one series, and one is written.
+        || (difference.contains(".chart.series: ") && difference.ends_with("=> [{\"name\":\"Revenue\",\"values\":[1.5,2.5,-3.0,4.0]}]"))
         // A pen stroke comes back as a group of freeform pieces.
         || difference.contains(".kind: \"ink\" => \"group\"") || difference.contains(".children: null => ")
+        // The pieces of a diagram come back unnamed and placed from the diagram's corner; they draw where they were.
+        || (difference.contains("\"Links\".shapes[16].children[") && (difference.contains("].name: ") || difference.contains("].box[")))
         // An animation comes back with the preset's defaults written out, and a few options are renamed or dropped.
-        || animation(&["presetSubtype", "color", "amount", "option", "effect", "durationMs"])
+        // An effect with a delay comes back after the effects that start with it, and the wait before the next
+        // effect is counted into that effect's delay.
+        || animation(&["presetSubtype", "color", "amount", "option", "effect", "durationMs", "delayMs", "repeat", "presetId"])
 }
 
 #[test]
@@ -756,6 +764,19 @@ fn powerpoint_export_and_reimport_keep_what_the_format_carries() {
     assert_eq!(titles(&after), titles(&before));
     assert_eq!(after["sections"].to_string().matches("\"name\"").count(), 4);
     assert_eq!(after["slideSize"], before["slideSize"]);
+    // Comments come back with their replies under them and their resolved mark.
+    let (mut deck, mut back) = (deck, back);
+    let review = before["slides"].as_array().unwrap().iter().position(|s| s["title"] == "Review").unwrap();
+    let comments = |deck: &mut Deck| {
+        edit(deck, &[("slide.go", json!({"index":review}))]);
+        let list = deck.query("comment.list", &json!({})).unwrap();
+        let said = |c: &Value| {
+            json!([c["text"], c["resolved"], c["replies"].as_array().unwrap().iter().map(|r| r["text"].clone()).collect::<Vec<_>>()])
+        };
+        list.as_array().unwrap().iter().map(said).collect::<Vec<_>>()
+    };
+    assert_eq!(comments(&mut back), comments(&mut deck));
+    assert_eq!(comments(&mut back)[0], json!(["Is this the audited figure? ✓", true, ["Yes, signed off Tuesday."]]));
     let mut lost = Vec::new();
     for index in 0..before["slides"].as_array().unwrap().len() {
         let (a, b) = (content(&deck, index), content(&back, index));
@@ -1109,10 +1130,10 @@ fn a_thirty_by_thirty_table_and_very_long_text_hold() {
     assert_eq!(back.query("slide.inspect", &json!({"index":1})).unwrap()["shapes"][0]["table"]["cells"][29][29], "r29c29 ✓");
 }
 
-/// Writing every cell of a 30 by 30 table one edit at a time takes the pinned engine about 45 ms a cell in a test
-/// build: it lays the whole table out again for each cell. That is 40 seconds here, so this runs on request only.
+/// Writing every cell of a 30 by 30 table one edit at a time takes the pinned engine about 50 ms a cell in a test
+/// build: it lays the whole table out again for each cell. That is 45 seconds here, so this runs on request only.
 #[test]
-#[ignore = "about 40 s in a test build: the pinned engine lays out all 900 cells again for every cell written"]
+#[ignore = "about 45 s in a test build: the pinned engine lays out all 900 cells again for every cell written"]
 fn every_cell_of_a_thirty_by_thirty_table_takes_text() {
     let mut deck = Deck::create(&json!({})).unwrap();
     edit(&mut deck, &[("slide.new", json!({"layout":"blank"}))]);
@@ -1128,9 +1149,8 @@ fn every_cell_of_a_thirty_by_thirty_table_takes_text() {
     assert_eq!(Deck::open("table.deckcraft", &native).unwrap().native_bytes().unwrap(), native);
 }
 
-/// A PDF renders every slide: 300 of them take most of a minute in a test build.
+/// A PDF of 300 slides, every one rendered.
 #[test]
-#[ignore = "most of a minute in a test build: a PDF renders every one of the 300 slides"]
 fn three_hundred_slides_export_to_pdf() {
     let mut deck = Deck::create(&json!({})).unwrap();
     for chunk in 0..3 {
@@ -1139,6 +1159,6 @@ fn three_hundred_slides_export_to_pdf() {
             .collect();
         edit(&mut deck, &ops);
     }
-    let pdf = deck.export("pdf", &json!({"dpi":36})).unwrap();
+    let pdf = timed(30_000, "exporting 300 slides to PDF", || deck.export("pdf", &json!({"dpi":36})).unwrap());
     assert!(pdf.starts_with(b"%PDF-"));
 }

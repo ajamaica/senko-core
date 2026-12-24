@@ -1,0 +1,155 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Arturo Jamaica <me@arturojamaica.com>
+Date: Thu, 24 Dec 2026 03:01:03 -0600
+Subject: [PATCH] pdf: embed fonts from shared bytes
+
+What: `FontFace::shared_data` returns a face's file bytes without a copy (the compiled-in slice,
+or the buffer the face was added from), and PDF export builds the backend font from those, with
+the same size and variation limits and the same unwind guard as `craft_pdf::write::font`.
+
+Why: the backend embeds only the glyphs a PDF uses, but `write::font` first copies each used
+face's whole file. A CJK fallback face copied tens of megabytes per face per export, which is
+what runs a phone out of memory.
+
+The PDF bytes are unchanged.
+
+Senko patch set over WordCraft v0.22.0 (e059dd7e). License: MIT OR Apache-2.0, as WordCraft.
+---
+ crates/fonts/src/fontdb.rs       |  2 +-
+ crates/fonts/src/fontdb/face.rs  | 18 ++++++++++++++++++
+ crates/fonts/src/fontdb/tests.rs | 11 +++++++++++
+ crates/fonts/src/lib.rs          |  6 +++---
+ crates/pdf/src/exporter.rs       | 28 +++++++++++++++++++++++++++-
+ 5 files changed, 60 insertions(+), 5 deletions(-)
+
+diff --git a/crates/fonts/src/fontdb.rs b/crates/fonts/src/fontdb.rs
+index b2bb63c29..267a71ae8 100644
+--- a/crates/fonts/src/fontdb.rs
++++ b/crates/fonts/src/fontdb.rs
+@@ -25,7 +25,7 @@ mod lookup;
+ mod names;
+ 
+ use face::{BUNDLED, FontBytes};
+-pub use face::{FALLBACK_FAMILY, FaceRef, FontFace, UnscaledMetrics, bundled, bundled_inter};
++pub use face::{FALLBACK_FAMILY, FaceRef, FontFace, SharedFontData, UnscaledMetrics, bundled, bundled_inter};
+ #[cfg(test)]
+ use fallback_data::{Coverage, RUN_FALLBACK_CACHE_CHARS, SYS_FALLBACK_MAX_FILE, file_coverage, ranges_hold};
+ #[cfg(not(target_arch = "wasm32"))]
+diff --git a/crates/fonts/src/fontdb/face.rs b/crates/fonts/src/fontdb/face.rs
+index 1011f25c6..533752430 100644
+--- a/crates/fonts/src/fontdb/face.rs
++++ b/crates/fonts/src/fontdb/face.rs
+@@ -48,6 +48,15 @@ pub(super) enum FontBytes {
+     Owned(Arc<Vec<u8>>),
+ }
+ 
++/// A face's file bytes without a copy ([`FontFace::shared_data`]).
++#[derive(Clone)]
++pub enum SharedFontData {
++    /// A font compiled into the program.
++    Static(&'static [u8]),
++    /// A font file added at run time, shared with the database.
++    Owned(Arc<Vec<u8>>),
++}
++
+ /// One loaded font face.
+ pub struct FontFace {
+     pub(super) id: u32,
+@@ -205,6 +214,15 @@ impl FontFace {
+             FontBytes::Owned(v) => v.as_slice(),
+         }
+     }
++    /// The face's file bytes, shared rather than copied: the compiled-in slice, or the buffer the
++    /// face was added from (one buffer for every face of a collection). Embedding a font in an
++    /// export takes this, so a 50 MB CJK collection isn't copied for each face a PDF uses.
++    pub fn shared_data(&self) -> SharedFontData {
++        match &self.bytes {
++            FontBytes::Static(b) => SharedFontData::Static(b),
++            FontBytes::Owned(v) => SharedFontData::Owned(v.clone()),
++        }
++    }
+     pub fn skrifa(&self) -> Option<skrifa::FontRef<'_>> {
+         skrifa::FontRef::from_index(self.data(), self.index).ok()
+     }
+diff --git a/crates/fonts/src/fontdb/tests.rs b/crates/fonts/src/fontdb/tests.rs
+index 4ce626036..099e899c6 100644
+--- a/crates/fonts/src/fontdb/tests.rs
++++ b/crates/fonts/src/fontdb/tests.rs
+@@ -496,3 +496,14 @@ fn missing_calibri_without_carlito_reports_the_drawn_fallback() {
+     assert!(!crate::word::metric_compatible(word, &resolved.face.family));
+     assert!(db.has_family(&resolved.face.family), "the notice names the face actually drawn");
+ }
++
++/// A face added at run time shares its file's buffer: an export that embeds it copies nothing.
++#[test]
++fn added_faces_share_their_file() {
++    let buffer = std::sync::Arc::new(super::BUNDLED[0].to_vec());
++    let face = super::make_face(super::FontBytes::Owned(buffer.clone()), 0, "T".into(), "Regular".into(), "T".into(), Vec::new()).unwrap();
++    match face.shared_data() {
++        super::SharedFontData::Owned(shared) => assert!(std::sync::Arc::ptr_eq(&shared, &buffer)),
++        super::SharedFontData::Static(_) => panic!("an added face is owned"),
++    }
++}
+diff --git a/crates/fonts/src/lib.rs b/crates/fonts/src/lib.rs
+index 667d513ac..9ea0ba2fe 100644
+--- a/crates/fonts/src/lib.rs
++++ b/crates/fonts/src/lib.rs
+@@ -18,9 +18,9 @@ pub mod word;
+ 
+ pub use cjk::EastAsian;
+ pub use fontdb::{
+-    FALLBACK_FAMILY, FONT_FILE_EXTS, FaceRef, FontDb, FontFace, FontFormat, Installed, LocalName, MAX_FONT_FILE_BYTES, UnscaledMetrics, UserFont,
+-    UserFontError, base_style, bundled, bundled_inter, decode_font_file, is_font_file_name, legacy_family, name_language_matches, sniff,
+-    system_font_dirs,
++    FALLBACK_FAMILY, FONT_FILE_EXTS, FaceRef, FontDb, FontFace, FontFormat, Installed, LocalName, MAX_FONT_FILE_BYTES, SharedFontData,
++    UnscaledMetrics, UserFont, UserFontError, base_style, bundled, bundled_inter, decode_font_file, is_font_file_name, legacy_family,
++    name_language_matches, sniff, system_font_dirs,
+ };
+ pub use harfrust::Feature;
+ use harfrust::{Buffer, Direction, ShapeOptions, ShapePlan, ShapePlanKey, ShaperFont, Tag};
+diff --git a/crates/pdf/src/exporter.rs b/crates/pdf/src/exporter.rs
+index f45eee865..b644da2c1 100644
+--- a/crates/pdf/src/exporter.rs
++++ b/crates/pdf/src/exporter.rs
+@@ -88,6 +88,32 @@ pub(crate) struct Exporter<'a> {
+     pub(crate) bookmarks: std::cell::OnceCell<(HashMap<String, wordcraft_doc::Pos>, HashMap<String, wordcraft_doc::Pos>)>,
+ }
+ 
++/// The face as a font the backend subsets, from the file bytes it shares with the font database:
++/// `write::font` with the same limits and unwind guard, without its copy of the whole file (a CJK
++/// collection is tens of megabytes, copied once per face a PDF uses).
++fn shared_font(face: &FaceRef, variations: Option<&[([u8; 4], f32)]>) -> Result<Font, WriteError> {
++    if face.data().len() > write::MAX_FONT_BYTES {
++        return Err(WriteError::FontLimit);
++    }
++    if variations.is_some_and(|coords| coords.len() > write::MAX_FONT_VARIATIONS || coords.iter().any(|(_, value)| !value.is_finite())) {
++        return Err(WriteError::FontVariations);
++    }
++    let data: krilla::Data = match face.shared_data() {
++        wordcraft_fonts::SharedFontData::Static(bytes) => bytes.into(),
++        wordcraft_fonts::SharedFontData::Owned(bytes) => bytes.into(),
++    };
++    write::guard(|| {
++        let font = match variations {
++            None => Font::new(data, face.index()),
++            Some(coords) => {
++                let coords: Vec<_> = coords.iter().map(|(tag, value)| (krilla::text::Tag::new(tag), *value)).collect();
++                Font::new_variable(data, face.index(), &coords)
++            }
++        };
++        font.ok_or(WriteError::InvalidFont)
++    })
++}
++
+ impl Exporter<'_> {
+     fn font(&mut self, face: &FaceRef) -> Option<Font> {
+         if self.outlined.contains(&face.id()) {
+@@ -98,7 +124,7 @@ impl Exporter<'_> {
+             .entry(face.id())
+             .or_insert_with(|| {
+                 let variations = face.is_variable().then_some(face.coords.as_slice());
+-                let font = match write::font(face.data(), face.index(), variations) {
++                let font = match shared_font(face, variations) {
+                     Ok(font) => Some(font),
+                     // Keep WordCraft's existing policy: unreadable faces are skipped.
+                     Err(WriteError::InvalidFont) => None,
