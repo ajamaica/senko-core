@@ -132,7 +132,11 @@ pub fn export(doc: &Document, blocks: &[Arc<Block>]) -> String {
                 continue;
             };
             let para = block.as_para();
-            if let Some(list) = para.and_then(|p| list_info(doc, p)) {
+            if para.is_some_and(is_quote) {
+                // A quote's items have no blocks of their own.
+                item = None;
+                (text, is_list)
+            } else if let Some(list) = para.and_then(|p| list_info(doc, p)) {
                 // Its text starts after the marker: as far as the item's own blocks are indented.
                 let marker = if list.bullet { 2 } else { para.map_or(1, |p| numbers.of_item(p)).to_string().len() + 2 };
                 item = Some((list.num, 2 * list.level as usize + marker));
@@ -232,7 +236,9 @@ fn paragraph_markdown(doc: &Document, p: &Paragraph, objects: Objects, numbers: 
     }
     if let Some(list) = list_info(doc, p) {
         let marker = if list.bullet { "- ".to_string() } else { format!("{}. ", numbers.of_item(p)) };
-        return Some(("  ".repeat(list.level as usize) + &marker + &inline(p, objects), true));
+        // An item of a block quote is in the quote's style (E.2).
+        let quote = if is_quote(p) { "> " } else { "" };
+        return Some((quote.to_string() + &"  ".repeat(list.level as usize) + &marker + &inline(p, objects), true));
     }
     if is_page_break_only(p) {
         return Some(("---".into(), false));
@@ -245,10 +251,20 @@ fn paragraph_markdown(doc: &Document, p: &Paragraph, objects: Objects, numbers: 
         Some("Title" | "Heading1") => "# ",
         Some("Heading2") => "## ",
         Some("Heading3") => "### ",
-        Some("Quote") => "> ",
+        Some("Quote") => &"> ".repeat(quote_depth(p)),
         _ => "",
     };
     Some((prefix.to_string() + &text, false))
+}
+
+fn is_quote(p: &Paragraph) -> bool {
+    p.props.style.as_deref() == Some("Quote")
+}
+
+/// How deep a quote is nested: 1, and one more for each step of the import's indent (E.2).
+fn quote_depth(p: &Paragraph) -> usize {
+    let steps = p.props.indent_left.map_or(0.0, |indent| indent / import::NESTED_QUOTE_INDENT);
+    if steps.fract() == 0.0 && (1.0..import::MAX_QUOTE_DEPTH as f32).contains(&steps) { 1 + steps as usize } else { 1 }
 }
 
 /// Text that is only page breaks (at least one); markers and other objects without a picture

@@ -480,3 +480,24 @@ fn a_paragraph_underlined_with_equals_signs_is_a_heading() {
         "# Annual *Report*\n\n# Intro over two lines\n\nBody text\n\n---\n\nAfter the break.\n\n===\n\na == b ==\n"
     );
 }
+
+/// E.2: a block quote holds list items and quotes of its own, and they export as written.
+#[test]
+fn a_quote_holds_lists_and_nested_quotes() {
+    let md = "> Intro to the quote\n> - first point\n> - second *point*\n>   1. nested step\n>\n> > A nested quote\n> > on two lines\n> > > Deeper\n>\n> Back out.\n\n- outside\n> - inside\n> 4. numbered\n";
+    let mut document = DocsDocument::create().expect("create");
+    document.set_markdown(1, md).expect("markdown");
+    let exported = document.markdown().expect("export");
+    assert_eq!(
+        exported,
+        "> Intro to the quote\n\n> - first point\n> - second *point*\n>   1. nested step\n\n> > A nested quote on two lines\n\n> > > Deeper\n\n> Back out.\n\n- outside\n> - inside\n> 4. numbered\n"
+    );
+    let body = &document.document().body;
+    let lists: Vec<Option<u32>> = body.iter().map(|b| b.as_para().and_then(|p| p.props.numbering).map(|n| n.num)).collect();
+    assert_eq!(lists[1], lists[2], "the quote's two points are one list");
+    assert_ne!(lists[7], lists[8], "an item outside the quote and one inside are two lists");
+    assert!(body.iter().enumerate().all(|(i, b)| i == 7 || b.as_para().is_some_and(|p| p.props.style.as_deref() == Some("Quote"))));
+    let mut again = DocsDocument::create().expect("create");
+    again.set_markdown(1, &exported).expect("markdown");
+    assert_eq!(again.document().body, document.document().body, "the export reads back as the same blocks");
+}

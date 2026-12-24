@@ -13,6 +13,10 @@ pub const CODE_SHADING: Rgb = Rgb(0xF3, 0xF4, 0xF6);
 pub const CODE_BLOCK_SHADING: Rgb = Rgb(0xF5, 0xF5, 0xF5);
 /// The space after the last line of a code block, points; its other lines have none.
 pub const CODE_SPACE_AFTER: f32 = 6.0;
+/// The left indent of a quote in a quote, points, for each level past the first.
+pub const NESTED_QUOTE_INDENT: f32 = 24.0;
+/// How deep quotes nest: deeper ones stay at this level.
+pub const MAX_QUOTE_DEPTH: usize = 9;
 pub const TABLE_HEADER_SHADING: Rgb = Rgb(0xF0, 0xF4, 0xF8);
 pub const MAX_TABLE_ROWS: usize = 200;
 pub const MAX_TABLE_COLUMNS: usize = 10;
@@ -255,6 +259,8 @@ struct ListItem<'a> {
     start: Option<u32>,
     /// Task list checkbox (`- [ ]` / `- [x]`) when `kind == ListKind::Bullet`.
     task: Option<bool>,
+    /// The item is in a block quote (`> - item`).
+    quote: bool,
     text: &'a [char],
 }
 
@@ -294,7 +300,7 @@ fn list_item(line: &[char]) -> Option<ListItem<'_>> {
             _ => {}
         }
     }
-    Some(ListItem { kind, indent, content_indent: indent + marker + indent_width(after), start, task, text })
+    Some(ListItem { kind, indent, content_indent: indent + marker + indent_width(after), start, task, quote: false, text })
 }
 
 fn is_page_break(line: &[char]) -> bool {
@@ -381,7 +387,8 @@ struct OpenList {
 enum Pending<'a> {
     None,
     Paragraph(Vec<Vec<char>>),
-    Quote(Vec<Vec<char>>),
+    /// A quote's lines, and how deep it is nested (1 for `> text`).
+    Quote(Vec<Vec<char>>, usize),
     Item(ListItem<'a>, Vec<Vec<char>>),
     /// A loose item's continuation paragraph (E.5).
     Loose(Vec<Vec<char>>),
@@ -416,6 +423,8 @@ struct BlockParser<'t> {
     item_text_indent: Option<usize>,
     /// A blank line was seen since the last item or loose paragraph started.
     blank_since_item: bool,
+    /// The open lists are those of a block quote: its items and the ones outside never share one.
+    quoted_lists: bool,
     /// The level of an item with no indent: 0, or the level of the list item being replaced.
     base_level: usize,
 }
@@ -429,6 +438,7 @@ impl<'t> BlockParser<'t> {
             indent_stack: Vec::new(),
             item_text_indent: None,
             blank_since_item: false,
+            quoted_lists: false,
             base_level: 0,
         }
     }
@@ -487,25 +497,42 @@ impl<'t> BlockParser<'t> {
                 self.flush(&mut pending, allocate);
                 self.append_block(Block::Para(paragraph(None, vec![(PAGE_BREAK.to_string(), CharProps::default())])));
             } else if let Some(s) = up_to_3_spaces(line).filter(|s| s.first() == Some(&'>')) {
-                let mut text = &s[1..];
-                if text.first() == Some(&' ') {
-                    text = &text[1..];
-                }
-                let text = trimmed_leading(text);
-                if let Pending::Quote(parts) = &mut pending {
-                    if text.is_empty() {
-                        self.flush(&mut pending, allocate);
-                    } else {
-                        push_line(parts, text.to_vec(), after_spaces);
+                // Every `>` (each with the space after it) is one level of quote; what follows
+                // the last is the quote's text, or a list item of the quote.
+                let mut text = s;
+                let mut depth = 0;
+                while let Some(inner) = up_to_3_spaces(text).filter(|inner| inner.first() == Some(&'>')) {
+                    text = &inner[1..];
+                    if text.first() == Some(&' ') {
+                        text = &text[1..];
                     }
+                    depth += 1;
+                }
+                let depth = depth.min(MAX_QUOTE_DEPTH);
+                let words = trimmed_leading(text);
+                if words.is_empty() {
+                    self.flush(&mut pending, allocate);
+                } else if let Some(mut item) = list_item(text) {
+                    self.flush(&mut pending, allocate);
+                    if !self.quoted_lists {
+                        self.close_lists();
+                    }
+                    self.quoted_lists = true;
+                    item.quote = true;
+                    pending = Pending::Item(item, vec![item.text.to_vec()]);
+                } else if let Pending::Quote(parts, open) = &mut pending
+                    && *open == depth
+                {
+                    push_line(parts, words.to_vec(), after_spaces);
                 } else {
                     self.flush(&mut pending, allocate);
-                    if !text.is_empty() {
-                        pending = Pending::Quote(vec![text.to_vec()]);
-                    }
+                    pending = Pending::Quote(vec![words.to_vec()], depth);
                 }
             } else if let Some(item) = list_item(line) {
                 self.flush(&mut pending, allocate);
+                if self.quoted_lists {
+                    self.close_lists();
+                }
                 pending = Pending::Item(item, vec![item.text.to_vec()]);
                 self.item_text_indent = Some(item.content_indent);
                 self.blank_since_item = false;
@@ -574,10 +601,13 @@ impl<'t> BlockParser<'t> {
                 let runs = inline_parse(&parts.join(&' '), &CharProps::default(), self.target.hyperlink_style);
                 self.append_block(Block::Para(paragraph(None, runs)));
             }
-            Pending::Quote(parts) => {
+            Pending::Quote(parts, depth) => {
                 let runs = inline_parse(&parts.join(&' '), &CharProps::default(), self.target.hyperlink_style);
-                let style = self.style("Quote");
-                self.append_block(Block::Para(paragraph(style, runs)));
+                let mut p = paragraph(self.style("Quote"), runs);
+                if depth > 1 {
+                    p.props.indent_left = Some(NESTED_QUOTE_INDENT * (depth - 1) as f32);
+                }
+                self.append_block(Block::Para(p));
             }
             Pending::Item(item, parts) => self.append_item(&item, &parts.join(&' '), allocate),
             Pending::Loose(parts) => {
@@ -635,7 +665,9 @@ impl<'t> BlockParser<'t> {
             self.blocks.push(Block::Para(paragraph(None, runs)));
             return;
         };
-        let mut p = paragraph(self.style("ListParagraph"), inline_parse(&body_chars, &CharProps::default(), self.target.hyperlink_style));
+        // A quote's item is in the quote's style, so it reads and exports as part of the quote.
+        let style = if item.quote { self.style("Quote").or(self.style("ListParagraph")) } else { self.style("ListParagraph") };
+        let mut p = paragraph(style, inline_parse(&body_chars, &CharProps::default(), self.target.hyperlink_style));
         p.props.numbering = Some(NumRef { num, level: level as u8 });
         self.blocks.push(Block::Para(p));
     }
@@ -644,6 +676,7 @@ impl<'t> BlockParser<'t> {
         self.open = [None; 9];
         self.indent_stack.clear();
         self.item_text_indent = None;
+        self.quoted_lists = false;
     }
 
     /// Any block other than a list item closes every open list.
