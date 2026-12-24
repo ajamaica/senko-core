@@ -152,3 +152,45 @@ fn a_list_of_one_names_the_object_for_single_object_commands() {
     let error = refused(&mut deck, "text.set", json!({"ids":[first, second],"text":"Both"}));
     assert_eq!(error, "`text.set` changes one object at a time. Give `id`, not a list of `ids`.");
 }
+
+fn slide(deck: &Deck) -> Value {
+    deck.query("slide.inspect", &json!({})).unwrap()
+}
+
+#[test]
+fn a_whole_number_written_as_a_decimal_is_read() {
+    let mut deck = Deck::create(&json!({})).unwrap();
+    run(&mut deck, "slide.new", json!({"layout":"blank"}));
+    let table = run(&mut deck, "insert.table", json!({"rows":4.0,"cols":2.0}))["id"].clone();
+    let cells = slide(&deck)["shapes"][0]["table"]["cells"].clone();
+    assert_eq!((cells.as_array().unwrap().len(), cells[0].as_array().unwrap().len()), (4, 2), "{cells}");
+    run(&mut deck, "text.set", json!({"id":table,"cell":[3.0, 1.0],"text":"last"}));
+    assert_eq!(slide(&deck)["shapes"][0]["table"]["cells"][3][1], "last");
+    run(&mut deck, "slide.go", json!({"index":0.0}));
+    assert_eq!(document(&deck)["selection"]["slide"], 0);
+}
+
+#[test]
+fn a_number_the_engine_would_ignore_is_refused() {
+    let mut deck = Deck::create(&json!({})).unwrap();
+    run(&mut deck, "slide.new", json!({"layout":"blank"}));
+    let table = run(&mut deck, "insert.table", json!({"rows":2,"cols":2}))["id"].clone();
+    for (id, params, error) in [
+        ("insert.table", json!({"rows":"3","cols":3}), "`rows` must be a number."),
+        ("insert.table", json!({"rows":2.5,"cols":3}), "`rows` must be a whole number, 0 or more."),
+        ("insert.table", json!({"rows":3,"cols":-2}), "`cols` must be a whole number, 0 or more."),
+        ("slide.move", json!({"from":-1,"to":0}), "`from` must be a whole number, 0 or more."),
+        ("slide.go", json!({"index":-1}), "`index` must be a whole number, 0 or more."),
+        ("slide.go", json!({"index":"1"}), "`index` must be a number."),
+        ("slide.delete", json!({"index":0.5}), "`index` must be a whole number, 0 or more."),
+        ("transition.set", json!({"kind":"fade","duration":0.5}), "`duration` must be a whole number of milliseconds, 0 or more."),
+        ("animation.timing", json!({"index":0,"delay":-100}), "`delay` must be a whole number of milliseconds, 0 or more."),
+        ("text.set", json!({"id":table,"cell":"0,0","text":"x"}), "`cell` must be a table cell written `[row, column]`, both counted from 0."),
+        ("text.set", json!({"id":table,"cell":[-1, 0],"text":"x"}), "`cell` must be a table cell written `[row, column]`, both counted from 0."),
+        ("text.set", json!({"id":table,"cell":[0],"text":"x"}), "`cell` must be a table cell written `[row, column]`, both counted from 0."),
+        ("table.merge", json!({"id":table,"from":[0, 0],"to":[1.5, 1]}), "`to` must be a table cell written `[row, column]`, both counted from 0."),
+        ("table.cellFill", json!({"id":table,"color":"#FF0000","cells":[[0, 0], [0, -1]]}), "`cells` must be a table cell written `[row, column]`, both counted from 0."),
+    ] {
+        assert_eq!(refused(&mut deck, id, params.clone()), error, "{id} {params}");
+    }
+}

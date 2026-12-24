@@ -10,6 +10,7 @@ impl Deck {
     /// Runs on the draft, before the engine. Returns the parameters to hand the engine.
     pub(crate) fn admit(&mut self, id: &str, params: &Value) -> Result<Value> {
         let mut params = params.clone();
+        whole_numbers(&mut params)?;
         self.name_targets(id, &mut params)?;
         Ok(params)
     }
@@ -57,4 +58,56 @@ impl Deck {
         }
         Ok(())
     }
+}
+
+/// Parameters the engine reads as whole numbers. It drops a negative or fractional one, and a number written as text,
+/// and then uses its default or the current slide. Times are in milliseconds.
+const WHOLE: &[&str] = &[
+    "index", "at", "rows", "cols", "row", "col", "count", "master", "slide", "duration", "delay", "trigger", "layout", "style", "start",
+    "repeat", "from", "to", "trimStart", "trimEnd", "fadeIn", "fadeOut", "after",
+];
+/// The ones that are a number in every command that takes them.
+const ALWAYS_NUMBERS: &[&str] = &["index", "at", "rows", "cols", "row", "col", "count", "master", "slide", "duration", "delay"];
+const MILLISECONDS: &[&str] = &["duration", "delay", "trimStart", "trimEnd", "fadeIn", "fadeOut", "after"];
+
+/// A host may write 3 as 3.0; the engine would not read that either, so it is rewritten.
+fn whole_numbers(params: &mut Value) -> Result<()> {
+    let Some(map) = params.as_object_mut() else { return Ok(()) };
+    for (key, value) in map.iter_mut() {
+        let key = key.as_str();
+        match value {
+            Value::Null => {}
+            Value::Number(_) if WHOLE.contains(&key) => whole(key, value)?,
+            // A table cell or a range of cells: `[row, column]`.
+            Value::Array(_) if ["cell", "from", "to"].contains(&key) => cell(key, value)?,
+            Value::Array(cells) if key == "cells" => cells.iter_mut().try_for_each(|pair| cell(key, pair))?,
+            Value::Array(items) if key == "slides" => items.iter_mut().try_for_each(|item| whole(key, item))?,
+            _ if key == "cell" => cell(key, value)?,
+            _ if ALWAYS_NUMBERS.contains(&key) => return Err(format!("`{key}` must be a number.")),
+            _ => {}
+        }
+    }
+    Ok(())
+}
+
+fn whole(key: &str, value: &mut Value) -> Result<()> {
+    if value.is_u64() {
+        return Ok(());
+    }
+    match value.as_f64() {
+        Some(n) if value.is_number() && n >= 0.0 && n.fract() == 0.0 && n <= 4_294_967_295.0 => {
+            *value = json!(n as u64);
+            Ok(())
+        }
+        _ if MILLISECONDS.contains(&key) => Err(format!("`{key}` must be a whole number of milliseconds, 0 or more.")),
+        _ => Err(format!("`{key}` must be a whole number, 0 or more.")),
+    }
+}
+
+fn cell(key: &str, value: &mut Value) -> Result<()> {
+    match value.as_array_mut() {
+        Some(pair) if pair.len() == 2 => pair.iter_mut().try_for_each(|n| whole(key, n)).ok(),
+        _ => None,
+    }
+    .ok_or_else(|| format!("`{key}` must be a table cell written `[row, column]`, both counted from 0."))
 }
