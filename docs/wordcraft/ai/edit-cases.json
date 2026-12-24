@@ -82,7 +82,7 @@
       "2-4c9ff2",
       "4-39e0fc"
     ],
-    "expected": "<!-- b:0-884bf4 -->\n- Beans\n\n<!-- b:1-43a436 -->\n  - Arabica\n\n<!-- b:2-4c9ff2 -->\n1. Grind\n\n<!-- b:3-c258da -->\n1. Brew\n\n<!-- b:4-39e0fc -->\n# Not a list\n\n<!-- b:5-432d7a -->\nUnknown list\n",
+    "expected": "<!-- b:0-884bf4 -->\n- Beans\n\n<!-- b:1-43a436 -->\n  - Arabica\n\n<!-- b:2-4c9ff2 -->\n1. Grind\n\n<!-- b:3-c258da -->\n2. Brew\n\n<!-- b:4-39e0fc -->\n# Not a list\n\n<!-- b:5-432d7a -->\nUnknown list\n",
     "fixture": "fixtures/04-lists",
     "name": "set-style-keeps-the-list",
     "ops": [

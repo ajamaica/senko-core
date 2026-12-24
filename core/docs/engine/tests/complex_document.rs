@@ -175,10 +175,12 @@ const EXPORTED: [&str; 38] = [
     "Emoji: 👨‍👩‍👧‍👦 👍🏽 🏳️‍🌈 🇲🇽 é (combining) ñ ǘ Z̷a̴l̵g̶o̷.",
     // Levels 4 to 6 are level 3 (E.2).
     "### 1\\.1.1 Level four\n\n### Level five\n\n### Level six\n\n\\####### Seven hashes is not a heading",
-    "- Top A\n  - Child A1\n    - Grandchild A1a\n      - Great-grandchild\n  - Child A2\n- Top B\n  1. Numbered child\n  1. Second numbered child\n    - bullet under number\n- Top C\n",
-    "1. First\n1. Second continuation of second\n1. Third\n\nParagraph between lists.\n\n1. Restarted one\n1. Restarted two\n1. Paren one\n1. Paren two\n",
-    "- Star bullet\n- Plus bullet\n- ☐ Todo item\n- ☑ Done item\n- ☑ Done upper\n- Loose item one\n- Loose item two\n\nContinuation paragraph of loose item two.\n",
-    "1. Step with code:\n\n```\nnpm install\n  indented line\n```\n\n1. Step with deeper code:\n\n```\ndef f(x):\n    return x * 2\n```\n\n1. Last step\n",
+    "- Top A\n  - Child A1\n    - Grandchild A1a\n      - Great-grandchild\n  - Child A2\n- Top B\n  1. Numbered child\n  2. Second numbered child\n    - bullet under number\n- Top C\n",
+    // Items are written with the numbers they show; a list goes on over blank lines (E.5).
+    "1. First\n2. Second continuation of second\n3. Third\n\nParagraph between lists.\n\n1. Restarted one\n2. Restarted two\n3. Paren one\n4. Paren two\n",
+    "- Star bullet\n- Plus bullet\n- ☐ Todo item\n- ☑ Done item\n- ☑ Done upper\n- Loose item one\n- Loose item two\n\n  Continuation paragraph of loose item two.\n",
+    // An item's code block is indented under it, and the list goes on.
+    "1. Step with code:\n\n   ```\n   npm install\n     indented line\n   ```\n\n2. Step with deeper code:\n\n   ```\n   def f(x):\n       return x * 2\n   ```\n\n3. Last step\n",
     "> A block quote with **bold** continued on a second line.\n\n> Second quote paragraph.\n",
     "```\nfn main() {\n    let x = vec![1, 2, 3];\n    println!(\"{:?} | {}\", x, \"a_b * c\");\n}\n\n// trailing comment\n```\n",
     "````\ntilde fence with ``` inside\n````\n\n```\nsecond block right after\n```\n",

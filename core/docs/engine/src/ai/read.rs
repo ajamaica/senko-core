@@ -5,18 +5,18 @@ use serde_json::{Map, Value, json};
 use wordcraft_doc::para::{COLUMN_BREAK, LINE_BREAK, PAGE_BREAK};
 use wordcraft_doc::{Block, Document, Paragraph};
 
-use super::markdown::{self, Objects};
+use super::markdown::{self, Numbers, Objects};
 use super::{Piece, canonical, ids, list_info, paragraphs, pieces, symbols};
 
 /// Section C: one block's text: its Markdown with chips, or `(empty)` when it exports nothing.
-pub fn block_text(doc: &Document, block: &Block) -> String {
-    markdown::block(doc, block, Objects::Chips).unwrap_or_else(|| "(empty)".into())
+pub fn block_text(doc: &Document, block: &Block, numbers: &Numbers) -> String {
+    markdown::block(doc, block, Objects::Chips, numbers).unwrap_or_else(|| "(empty)".into())
 }
 
 /// Section C: for each selected block, `<!-- b:ID -->`, its text and a blank line; one final
 /// newline (empty text for no blocks).
-pub fn markdown(doc: &Document, body: &[Arc<Block>], ids: &[String], selected: &[usize]) -> String {
-    selected.iter().map(|&i| format!("<!-- b:{} -->\n{}\n", ids[i], block_text(doc, &body[i]))).collect::<Vec<_>>().join("\n")
+pub fn markdown(doc: &Document, body: &[Arc<Block>], ids: &[String], selected: &[usize], numbers: &Numbers) -> String {
+    selected.iter().map(|&i| format!("<!-- b:{} -->\n{}\n", ids[i], block_text(doc, &body[i], numbers))).collect::<Vec<_>>().join("\n")
 }
 
 /// `--format json`: `{"blocks":[{"id","block"}]}` with each block's canonical JSON.

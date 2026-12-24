@@ -288,7 +288,7 @@ fn a_paragraph_that_starts_like_a_numbered_item_reads_back_as_a_paragraph() {
     let lists: Vec<bool> = document.document().body.iter().map(|b| b.as_para().is_some_and(|p| p.props.numbering.is_some())).collect();
     assert_eq!(lists, [false, false, true]);
     let exported = document.markdown().expect("export");
-    assert_eq!(exported, "1\\) Scope of work\n\n2\\. Fees\n\n1. a real item\n");
+    assert_eq!(exported, "1\\) Scope of work\n\n2\\. Fees\n\n3. a real item\n");
     let mut again = DocsDocument::create().expect("create");
     again.set_markdown(1, &exported).expect("markdown");
     assert_eq!(again.markdown().expect("export"), exported);
@@ -358,4 +358,39 @@ fn two_code_blocks_in_a_row_are_exported_as_two_fences() {
     let mut again = DocsDocument::create().expect("create");
     again.set_markdown(1, &exported).expect("markdown");
     assert_eq!(again.document().body, document.document().body, "the export reads back as the same blocks");
+}
+
+#[test]
+fn numbered_lists_keep_their_numbers_and_their_items_blocks() {
+    // A list that starts at 3, with a code block and a loose paragraph in its items, a nested
+    // list, and a paragraph it goes on after.
+    let md = "3. Third\n4. Fourth\n\n   ```\n   let x = 1;\n\n     indented\n   ```\n\n5. Fifth\n\n   Loose under fifth.\n\n6. Sixth\n  1. nested\n  2. nested two\n\nBetween.\n\n7. Seventh\n\n```\nnot in the item\n```\n\n1. Another list\n";
+    let mut document = DocsDocument::create().expect("create");
+    document.set_markdown(1, md).expect("markdown");
+    let exported = document.markdown().expect("export");
+    assert_eq!(exported, md);
+    let mut again = DocsDocument::create().expect("create");
+    again.set_markdown(1, &exported).expect("markdown");
+    assert_eq!(again.document().body, document.document().body, "the export reads back as the same blocks");
+
+    // What the agent reads has the numbers too, and an item replaced with what was read (or with
+    // the `1.` many write for every item) stays in its list, at its place.
+    let before = ids(&mut document);
+    let read = document
+        .read_blocks(&ReadRequest { blocks: Some(vec![before[0].clone(), before[1].clone(), before[5].clone()]), ..Default::default() })
+        .expect("read");
+    assert_eq!(
+        read["content"],
+        json!(format!("<!-- b:{} -->\n3. Third\n\n<!-- b:{} -->\n4. Fourth\n\n<!-- b:{} -->\n5. Fifth\n", before[0], before[1], before[5]))
+    );
+    let ops = json!([
+        {"op": "replace", "id": before[0], "markdown": "3. Third, changed"},
+        {"op": "replace", "id": before[1], "markdown": "4. Fourth, changed"},
+        {"op": "replace", "id": before[5], "markdown": "1. Fifth, changed"},
+    ])
+    .to_string();
+    let revision = document.revision();
+    document.agent_edit(revision, ops.as_bytes()).expect("edit");
+    let changed = md.replace("Third", "Third, changed").replace("Fourth", "Fourth, changed").replace("Fifth\n", "Fifth, changed\n");
+    assert_eq!(document.markdown().expect("export"), changed);
 }

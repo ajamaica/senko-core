@@ -68,7 +68,7 @@ fn citations_are_protected_across_their_paragraphs() {
     }
     assert!(edits::apply(&doc, &ops(serde_json::json!([{"op": "delete", "id": ids[6]}]))).is_ok());
     // Read shows the citation's current text.
-    assert_eq!(read::block_text(&doc, &doc.body[1]), "As shown (Smith 2020).");
+    assert_eq!(read::block_text(&doc, &doc.body[1], &senko_docs_engine::ai::markdown::Numbers::of(&doc)), "As shown (Smith 2020).");
     // Draft can't rewrite text inside a citation, but it can beside it.
     let at = |off: usize| Pos::body(1, off);
     let inside = draft::target(&doc, &at(14), &at(18), false).expect_err("protected");

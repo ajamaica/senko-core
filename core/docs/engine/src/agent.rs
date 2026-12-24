@@ -104,13 +104,14 @@ impl DocsDocument {
                 // Whole blocks up to the limit, the first one always: a page the agent can carry,
                 // and `next` to continue from.
                 let limit = request.limit.unwrap_or(READ_LIMIT);
+                let numbers = markdown::Numbers::of(doc);
                 let mut total = 0;
                 let mut kept = 0;
                 for &i in &selected {
                     let piece = if format == "json" {
                         read::json(doc, &doc.body, &ids, &[i]).to_string().chars().count()
                     } else {
-                        read::markdown(doc, &doc.body, &ids, &[i]).chars().count() + 1
+                        read::markdown(doc, &doc.body, &ids, &[i], &numbers).chars().count() + 1
                     };
                     if kept > 0 && total + piece > limit {
                         break;
@@ -123,7 +124,7 @@ impl DocsDocument {
                 let content = if format == "json" {
                     read::json(doc, &doc.body, &ids, shown)
                 } else {
-                    json!(read::markdown(doc, &doc.body, &ids, shown))
+                    json!(read::markdown(doc, &doc.body, &ids, shown, &numbers))
                 };
                 let mut out = json!({"format": format, "content": content, "ids": ids});
                 if let Some(next) = next {

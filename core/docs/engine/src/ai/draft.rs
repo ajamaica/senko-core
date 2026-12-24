@@ -67,10 +67,11 @@ pub fn selection_message(before: &str, selected: &str, after: &str, instruction:
 /// The last 6,000 code points of the blocks' Markdown export. Only as many blocks as the limit
 /// needs are exported, walking back from the end.
 pub fn before(doc: &Document, blocks: &[Arc<Block>]) -> String {
+    let numbers = markdown::Numbers::of(doc);
     let (mut start, mut count) = (blocks.len(), 0);
     while start > 0 && count < BEFORE_LIMIT {
         start -= 1;
-        if let Some(text) = markdown::block(doc, &blocks[start], Objects::Omit) {
+        if let Some(text) = markdown::block(doc, &blocks[start], Objects::Omit, &numbers) {
             // The block's text and at least one separator or the final newline.
             count += text.chars().count() + 1;
         }
@@ -81,9 +82,10 @@ pub fn before(doc: &Document, blocks: &[Arc<Block>]) -> String {
 /// The first 2,000 code points of the blocks' Markdown export. Only as many blocks as the limit
 /// needs are exported, walking on from the start.
 pub fn after(doc: &Document, blocks: &[Arc<Block>]) -> String {
+    let numbers = markdown::Numbers::of(doc);
     let (mut end, mut count) = (0, 0);
     while end < blocks.len() && count <= AFTER_LIMIT {
-        if let Some(text) = markdown::block(doc, &blocks[end], Objects::Omit) {
+        if let Some(text) = markdown::block(doc, &blocks[end], Objects::Omit, &numbers) {
             count += text.chars().count();
         }
         end += 1;

@@ -330,7 +330,7 @@
         "3-c258da, 0-5c2b1b,3-c258da"
       ],
       "data": {
-        "content": "<!-- b:0-5c2b1b -->\n- Beans\n\n<!-- b:3-c258da -->\n1. Brew\n",
+        "content": "<!-- b:0-5c2b1b -->\n- Beans\n\n<!-- b:3-c258da -->\n2. Brew\n",
         "format": "markdown",
         "path": "/var/senko/shared/Documents/My Lists.docx",
         "title": "My Lists"

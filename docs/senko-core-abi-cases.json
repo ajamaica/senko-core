@@ -524,7 +524,7 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-5c2b1b -->\n- Beans\n\n<!-- b:1-43a436 -->\n  - Arabica\n\n<!-- b:2-4433e8 -->\n1. Grind\n\n<!-- b:3-c258da -->\n1. Brew\n\n<!-- b:4-fed61b -->\nNot a list\n\n<!-- b:5-432d7a -->\nUnknown list\n",
+              "content": "<!-- b:0-5c2b1b -->\n- Beans\n\n<!-- b:1-43a436 -->\n  - Arabica\n\n<!-- b:2-4433e8 -->\n1. Grind\n\n<!-- b:3-c258da -->\n2. Brew\n\n<!-- b:4-fed61b -->\nNot a list\n\n<!-- b:5-432d7a -->\nUnknown list\n",
               "format": "markdown",
               "ids": [
                 "0-5c2b1b",
@@ -723,7 +723,7 @@
           "action": "WD_MARKDOWN",
           "expect": {
             "status": 0,
-            "text": "- Beans\n  - Arabica\n1. Grind\n1. Brew\n\nNot a list\n\nUnknown list\n"
+            "text": "- Beans\n  - Arabica\n1. Grind\n2. Brew\n\nNot a list\n\nUnknown list\n"
           },
           "input": ""
         }
@@ -737,7 +737,7 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-5c2b1b -->\n- Beans\n\n<!-- b:1-43a436 -->\n  - Arabica\n\n<!-- b:2-4433e8 -->\n1. Grind\n\n<!-- b:3-c258da -->\n1. Brew\n\n<!-- b:4-fed61b -->\nNot a list\n\n<!-- b:5-432d7a -->\nUnknown list\n",
+              "content": "<!-- b:0-5c2b1b -->\n- Beans\n\n<!-- b:1-43a436 -->\n  - Arabica\n\n<!-- b:2-4433e8 -->\n1. Grind\n\n<!-- b:3-c258da -->\n2. Brew\n\n<!-- b:4-fed61b -->\nNot a list\n\n<!-- b:5-432d7a -->\nUnknown list\n",
               "format": "markdown",
               "ids": [
                 "0-5c2b1b",
@@ -2269,7 +2269,7 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-ad67b3 -->\n- Beans\n\n<!-- b:1-fc4e08 -->\n  - Arabica\n\n<!-- b:2-926937 -->\n1. Grind\n\n<!-- b:3-8c7575 -->\n1. Brew\n\n<!-- b:4-4dde3c -->\nNot a list\n\n<!-- b:5-5681c5 -->\n1. Unknown list\n",
+              "content": "<!-- b:0-ad67b3 -->\n- Beans\n\n<!-- b:1-fc4e08 -->\n  - Arabica\n\n<!-- b:2-926937 -->\n1. Grind\n\n<!-- b:3-8c7575 -->\n2. Brew\n\n<!-- b:4-4dde3c -->\nNot a list\n\n<!-- b:5-5681c5 -->\n1. Unknown list\n",
               "format": "markdown",
               "ids": [
                 "0-ad67b3",
@@ -2481,7 +2481,7 @@
           "action": "WD_MARKDOWN",
           "expect": {
             "status": 0,
-            "text": "- Beans\n  - Arabica\n1. Grind\n1. Brew\n\nNot a list\n\n1. Unknown list\n"
+            "text": "- Beans\n  - Arabica\n1. Grind\n2. Brew\n\nNot a list\n\n1. Unknown list\n"
           },
           "input": ""
         }
@@ -2495,7 +2495,7 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-ad67b3 -->\n- Beans\n\n<!-- b:1-fc4e08 -->\n  - Arabica\n\n<!-- b:2-926937 -->\n1. Grind\n\n<!-- b:3-8c7575 -->\n1. Brew\n\n<!-- b:4-4dde3c -->\nNot a list\n\n<!-- b:5-5681c5 -->\n1. Unknown list\n",
+              "content": "<!-- b:0-ad67b3 -->\n- Beans\n\n<!-- b:1-fc4e08 -->\n  - Arabica\n\n<!-- b:2-926937 -->\n1. Grind\n\n<!-- b:3-8c7575 -->\n2. Brew\n\n<!-- b:4-4dde3c -->\nNot a list\n\n<!-- b:5-5681c5 -->\n1. Unknown list\n",
               "format": "markdown",
               "ids": [
                 "0-ad67b3",
@@ -3046,7 +3046,7 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-884bf4 -->\n- Beans\n\n<!-- b:1-43a436 -->\n  - Arabica\n\n<!-- b:2-4c9ff2 -->\n1. Grind\n\n<!-- b:3-c258da -->\n1. Brew\n\n<!-- b:4-39e0fc -->\n# Not a list\n\n<!-- b:5-432d7a -->\nUnknown list\n",
+              "content": "<!-- b:0-884bf4 -->\n- Beans\n\n<!-- b:1-43a436 -->\n  - Arabica\n\n<!-- b:2-4c9ff2 -->\n1. Grind\n\n<!-- b:3-c258da -->\n2. Brew\n\n<!-- b:4-39e0fc -->\n# Not a list\n\n<!-- b:5-432d7a -->\nUnknown list\n",
               "format": "markdown",
               "ids": [
                 "0-884bf4",
@@ -3072,7 +3072,7 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-884bf4 -->\n- Beans\n\n<!-- b:1-43a436 -->\n  - Arabica\n\n<!-- b:2-4c9ff2 -->\n1. Grind\n\n<!-- b:3-c258da -->\n1. Brew\n\n<!-- b:4-39e0fc -->\n# Not a list\n\n<!-- b:5-432d7a -->\nUnknown list\n",
+              "content": "<!-- b:0-884bf4 -->\n- Beans\n\n<!-- b:1-43a436 -->\n  - Arabica\n\n<!-- b:2-4c9ff2 -->\n1. Grind\n\n<!-- b:3-c258da -->\n2. Brew\n\n<!-- b:4-39e0fc -->\n# Not a list\n\n<!-- b:5-432d7a -->\nUnknown list\n",
               "format": "markdown",
               "ids": [
                 "0-884bf4",
@@ -16272,7 +16272,7 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-5c2b1b -->\n- Beans\n\n<!-- b:3-c258da -->\n1. Brew\n",
+              "content": "<!-- b:0-5c2b1b -->\n- Beans\n\n<!-- b:3-c258da -->\n2. Brew\n",
               "format": "markdown",
               "ids": [
                 "0-5c2b1b",

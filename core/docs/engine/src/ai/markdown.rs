@@ -2,12 +2,15 @@
 //! `.docx` attachment) and, with chips, the agent's reading of one block (SPEC C). Lossy by
 //! design: of the formatting, only bold, italic and strikethrough set directly on runs survive,
 //! and the code blocks and code spans the import makes.
+use std::collections::HashMap;
 use std::sync::Arc;
 
+use wordcraft_doc::numbering::{Counters, Level, Numbering};
 use wordcraft_doc::para::{COLUMN_BREAK, LINE_BREAK, PAGE_BREAK};
+use wordcraft_doc::section::NumFormat;
 use wordcraft_doc::{Block, CharProps, Document, Paragraph, Table};
 
-use super::{MAX_DEPTH, Piece, import, labels, list_info, pieces, symbols};
+use super::{MAX_DEPTH, Piece, import, labels, list_info, paragraphs, pieces, symbols};
 
 /// How objects other than pictures are written: left out (export) or as `[[preserved: LABEL]]`
 /// chips (the agent's read).
@@ -17,11 +20,98 @@ pub enum Objects {
     Chips,
 }
 
+/// The number each numbered list item of a document shows, counted as WordCraft lays the lists
+/// out: start numbers, restarts and lists that go on after other blocks included. Counted once
+/// for an export or a read, over the whole body (table cells too, whose items count).
+pub struct Numbers(HashMap<usize, u32>);
+
+impl Numbers {
+    pub fn of(doc: &Document) -> Numbers {
+        let numbering = counted(&doc.numbering);
+        let mut counters = Counters::default();
+        let mut numbers = HashMap::new();
+        for p in doc.body.iter().flat_map(|b| paragraphs(b)) {
+            let list = p.props.numbering.or_else(|| doc.styles.resolve_para(&p.props).numbering).filter(|n| n.num != 0);
+            if let Some(list) = list
+                && let Some((label, _)) = counters.next_label(&numbering, list.num, list.level)
+                && let Ok(number) = label.parse()
+            {
+                numbers.insert(Self::key(p), number);
+            }
+        }
+        Numbers(numbers)
+    }
+
+    fn key(p: &Paragraph) -> usize {
+        std::ptr::from_ref(p) as usize
+    }
+
+    /// The number of a numbered item of the document's body; 1 for any other paragraph.
+    fn of_item(&self, p: &Paragraph) -> u32 {
+        self.0.get(&Self::key(p)).copied().unwrap_or(1)
+    }
+}
+
+/// `numbering` with every numbered level's label reduced to its own counter in decimal, so the
+/// label WordCraft's counters give is the item's number whatever the list shows (`c)`, `iv.`,
+/// `2.1.3`). The starts, restarts and overrides that decide the count stay.
+fn counted(numbering: &Numbering) -> Numbering {
+    let mut counted = numbering.clone();
+    let plain = |index: usize, level: &mut Level| {
+        if !matches!(level.format, NumFormat::Bullet | NumFormat::None) {
+            level.format = NumFormat::Decimal;
+            level.text = format!("%{}", index + 1);
+            level.legal = false;
+        }
+    };
+    for list in &mut counted.abstracts {
+        list.levels.iter_mut().enumerate().for_each(|(index, level)| plain(index, level));
+    }
+    for num in &mut counted.nums {
+        num.level_overrides.iter_mut().for_each(|(index, level)| plain(*index as usize, level));
+    }
+    counted
+}
+
+/// A paragraph that continues a list item (E.5 "Loose items"): in the `ListParagraph` style, with
+/// no list of its own.
+fn is_loose(doc: &Document, p: &Paragraph) -> bool {
+    p.props.style.as_deref() == Some("ListParagraph") && list_info(doc, p).is_none() && code_line(p).is_none()
+}
+
+/// For each block, the list that goes on after it: the `num` of the first list item that follows
+/// with only code lines and loose paragraphs in between (itself, for a list item).
+fn lists_after(doc: &Document, blocks: &[Arc<Block>]) -> Vec<Option<u32>> {
+    let mut after = vec![None; blocks.len() + 1];
+    for (at, block) in blocks.iter().enumerate().rev() {
+        after[at] = match block.as_para() {
+            Some(p) => match list_info(doc, p) {
+                Some(list) => Some(list.num),
+                None if code_line(p).is_some() || is_loose(doc, p) => after[at + 1],
+                None => None,
+            },
+            None => None,
+        };
+    }
+    after
+}
+
+/// `text` with every line that isn't empty indented by `width` spaces.
+fn indented(text: &str, width: usize) -> String {
+    let indent = " ".repeat(width);
+    text.split('\n').map(|line| if line.is_empty() { String::new() } else { format!("{indent}{line}") }).collect::<Vec<_>>().join("\n")
+}
+
 /// The Markdown export of `blocks`: each exported block separated from the one before by a blank
 /// line, two list items by one newline; one final newline, or empty when nothing is exported.
 pub fn export(doc: &Document, blocks: &[Arc<Block>]) -> String {
+    let numbers = Numbers::of(doc);
+    let lists_after = lists_after(doc, blocks);
     let mut out = String::new();
     let mut previous_was_list = false;
+    // The last list item's list and the indent of its text, while only blocks of that item
+    // (code blocks and loose paragraphs) have followed it.
+    let mut item: Option<(u32, usize)> = None;
     let mut at = 0;
     while at < blocks.len() {
         // The lines of a code block are one fence. The block ends with the line that has space
@@ -36,11 +126,35 @@ pub fn export(doc: &Document, blocks: &[Arc<Block>]) -> String {
         }
         let (text, is_list) = if code.is_empty() {
             at += 1;
-            let Some(exported) = block_markdown(doc, &blocks[at - 1], Objects::Omit) else { continue };
-            exported
+            let block = &blocks[at - 1];
+            let Some((text, is_list)) = block_markdown(doc, block, Objects::Omit, &numbers) else {
+                item = None;
+                continue;
+            };
+            let para = block.as_para();
+            if let Some(list) = para.and_then(|p| list_info(doc, p)) {
+                // Its text starts after the marker: as far as the item's own blocks are indented.
+                let marker = if list.bullet { 2 } else { para.map_or(1, |p| numbers.of_item(p)).to_string().len() + 2 };
+                item = Some((list.num, 2 * list.level as usize + marker));
+                (text, is_list)
+            } else if let Some((_, indent)) = item.filter(|_| para.is_some_and(|p| is_loose(doc, p))) {
+                // A loose paragraph of the item, indented under its text (E.5).
+                (indented(&text, indent), is_list)
+            } else {
+                item = None;
+                (text, is_list)
+            }
         } else {
             at += code.len();
-            (fenced(&code), false)
+            // A code block of an item whose list goes on after it is indented under the item's
+            // text, so the list stays open and the next item keeps its place (E.2).
+            match item {
+                Some((num, indent)) if lists_after[at] == Some(num) => (indented(&fenced(&code), indent), false),
+                _ => {
+                    item = None;
+                    (fenced(&code), false)
+                }
+            }
         };
         if !out.is_empty() {
             out.push_str(if previous_was_list && is_list { "\n" } else { "\n\n" });
@@ -55,13 +169,13 @@ pub fn export(doc: &Document, blocks: &[Arc<Block>]) -> String {
 }
 
 /// One block's Markdown, or `None` when it exports nothing.
-pub fn block(doc: &Document, block: &Block, objects: Objects) -> Option<String> {
-    block_markdown(doc, block, objects).map(|(text, _)| text)
+pub fn block(doc: &Document, block: &Block, objects: Objects, numbers: &Numbers) -> Option<String> {
+    block_markdown(doc, block, objects, numbers).map(|(text, _)| text)
 }
 
-fn block_markdown(doc: &Document, block: &Block, objects: Objects) -> Option<(String, bool)> {
+fn block_markdown(doc: &Document, block: &Block, objects: Objects, numbers: &Numbers) -> Option<(String, bool)> {
     match block {
-        Block::Para(p) => paragraph_markdown(doc, p, objects),
+        Block::Para(p) => paragraph_markdown(doc, p, objects, numbers),
         Block::Table(t) => (!t.rows.is_empty()).then(|| (table_markdown(t, objects), false)),
     }
 }
@@ -112,13 +226,13 @@ fn code_span(text: &str, cell: bool) -> String {
     format!("{ticks}{pad}{code}{pad}{ticks}")
 }
 
-fn paragraph_markdown(doc: &Document, p: &Paragraph, objects: Objects) -> Option<(String, bool)> {
+fn paragraph_markdown(doc: &Document, p: &Paragraph, objects: Objects, numbers: &Numbers) -> Option<(String, bool)> {
     if let Some(line) = code_line(p) {
         return Some((fenced(&[line]), false));
     }
     if let Some(list) = list_info(doc, p) {
-        let marker = if list.bullet { "- " } else { "1. " };
-        return Some(("  ".repeat(list.level as usize) + marker + &inline(p, objects), true));
+        let marker = if list.bullet { "- ".to_string() } else { format!("{}. ", numbers.of_item(p)) };
+        return Some(("  ".repeat(list.level as usize) + &marker + &inline(p, objects), true));
     }
     if is_page_break_only(p) {
         return Some(("---".into(), false));
