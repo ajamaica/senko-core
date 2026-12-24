@@ -899,8 +899,15 @@ fn spills_circles_three_d_references_and_names() {
     assert_eq!((read["rows"].clone(), read["range"].clone()), (json!(10), json!("C2:C11")), "{read}");
     assert!(read["markdown"].as_str().is_some_and(|m| m.ends_with("| 11 | 100 |\n")), "{read}");
     // Names Excel refuses fail in words, and deleting a name leaves #NAME? behind.
-    for bad in ["Bad Name", "A1", "R1C1", "1abc"] {
-        fails(&mut wb, json!([c("formulas.defineName", json!({"name": bad, "refersTo": "=1"}))]), "formulas.defineName");
+    for (bad, why) in [
+        ("Bad Name", "can't contain a space"),
+        ("A1", "reads as a cell reference"),
+        ("R1C1", "reads as a cell reference"),
+        ("1abc", "must start with a letter"),
+        ("net-sales", "can't contain `-`"),
+        ("", "can't be empty"),
+    ] {
+        fails(&mut wb, json!([c("formulas.defineName", json!({"name": bad, "refersTo": "=1"}))]), why);
     }
     must(&mut wb, json!([c("formulas.deleteName", json!({"name": "Units"}))]));
     assert_eq!(show(&value(&wb, "Calc", "A27")), "#NAME?");
@@ -1486,6 +1493,79 @@ fn csv_and_tsv_hold_one_sheet_and_say_what_they_drop() {
     assert!(ask(&wb, json!({"op": "summarize", "before": revision})).get("notSaved").is_none());
 }
 
+/// What belongs to a cell goes where the cell goes, and what is read from a cell can be written
+/// back as it was read.
+#[test]
+fn what_a_cell_holds_travels_with_it_and_reads_back() {
+    let mut wb = SheetsWorkbook::create().expect("create");
+    sales(&mut wb);
+    must(
+        &mut wb,
+        json!([
+            c("sheet.activate", json!({"sheet": "Data"})),
+            c("review.newNote", json!({"cell": "A2", "text": "first North row"})),
+            c("review.newComment", json!({"cell": "C11", "text": "the largest", "author": "Ann"})),
+            c("insert.link", json!({"cell": "B3", "target": "https://example.com/coffee"})),
+            c("data.sort", json!({"range": "A1:D11", "header": true, "keys": [{"column": "C", "order": "desc"}]})),
+        ]),
+    );
+    // The row with 100 units is first now, and the row with 10 last: their note, comment and
+    // link went with them.
+    let data = &wb.workbook().expect("a workbook").sheets[0];
+    let mut notes: Vec<(String, &str)> = data.comments.iter().map(|(cell, note)| (cell.a1(), note.text.as_str())).collect();
+    notes.sort();
+    assert_eq!(notes, [("A11".to_string(), "first North row"), ("C2".to_string(), "the largest")]);
+    assert_eq!(data.hyperlinks.keys().map(|cell| cell.a1()).collect::<Vec<_>>(), ["B10"]);
+    assert_eq!((number(&wb, "Data", "C2"), number(&wb, "Data", "C10"), number(&wb, "Data", "C11")), (100.0, 20.0, 10.0));
+
+    // Text typed with an apostrophe reads back with it, so writing what was read keeps it text.
+    must(&mut wb, json!([set("F1", "'007"), set("F2", "'=SUM(1,2)"), set("F3", "'3/15/2023"), set("F4", "plain"), set("F5", "12")]));
+    for (cell, input, shown) in [
+        ("F1", "'007", "\"007\""),
+        ("F2", "'=SUM(1,2)", "\"=SUM(1,2)\""),
+        ("F3", "'3/15/2023", "\"3/15/2023\""),
+        ("F4", "plain", "\"plain\""),
+        ("F5", "12", "12"),
+    ] {
+        let read = must(&mut wb, json!([c("cell.get", json!({"cell": cell}))]));
+        let read = read["results"][0]["input"].as_str().expect("an input").to_string();
+        assert_eq!(read, input, "{cell}");
+        must(&mut wb, json!([set(cell, &read)]));
+        assert_eq!(show(&value(&wb, "Data", cell)), shown, "{cell} written back as read");
+    }
+
+    // Text that doesn't fit on the sheet is refused whole, not cut at the edge.
+    fails(&mut wb, json!([c("edit.paste", json!({"at": "XFD1", "text": "a\tb"}))]), "doesn't fit on the sheet");
+    fails(&mut wb, json!([c("edit.paste", json!({"at": "A1048576", "text": "a\nb"}))]), "doesn't fit on the sheet");
+    must(&mut wb, json!([c("edit.paste", json!({"at": "XFC1048576", "text": "a\tb"}))]));
+    assert_eq!(show(&value(&wb, "Data", "XFD1048576")), "\"b\"");
+
+    // In an editor, cells cut and pasted elsewhere take the rules and charts that read them along.
+    must(
+        &mut wb,
+        json!([
+            c(
+                "home.conditionalFormat",
+                json!({"range": "A2:A11", "rule": {"type": "expression", "formula": "=$C2>50", "preset": "greenFill"}})
+            ),
+            c("data.validation", json!({"range": "H2", "type": "list", "formula1": "=$B$2:$B$11"})),
+            c("insert.chart", json!({"range": "C1:C11", "type": "column"})),
+        ]),
+    );
+    for (id, params) in [("edit.cut", json!({"range": "B1:C11"})), ("edit.paste", json!({"at": "J1"}))] {
+        let revision = wb.revision();
+        wb.run(revision, id, params).expect(id);
+    }
+    let data = &wb.workbook().expect("a workbook").sheets[0];
+    let rule = data.cond_formats.iter().find_map(|cf| match &cf.rule {
+        gridcraft_model::CfRule::Expression { formula, .. } => Some(formula.as_str()),
+        _ => None,
+    });
+    assert_eq!(rule, Some("$K2>50"));
+    assert_eq!(data.validations.iter().map(|dv| dv.f1.as_str()).collect::<Vec<_>>(), ["$J$2:$J$11"]);
+    assert!(data.charts[0].series.iter().all(|series| series.values.contains("$K$2:$K$11")), "{:?}", data.charts[0].series);
+}
+
 // ------------------------------------------------------------------------------------- history
 
 #[test]
@@ -1740,10 +1820,40 @@ fn a_paste_as_large_as_an_edit_may_be_lands_whole() {
     assert!(matches!(value(&wb, "Edges", "A7"), Cell::Error(_)), "{:?}", value(&wb, "Edges", "A7"));
 }
 
-/// Ranges that grow with their row are quadratic work for the calculator: 20,000 running sums
-/// read 200 million cells, and a whole-column VLOOKUP reads the used column for every call.
+/// A column of lookups into one table reads the table once for them all: each of 3,000
+/// whole-column lookups into 10,000 rows used to copy the whole table out of the sheet.
 #[test]
-#[ignore = "about ten minutes in a test build: every formula reads thousands of cells"]
+fn a_column_of_lookups_reads_its_table_once() {
+    let mut wb = SheetsWorkbook::create().expect("create");
+    let rows: String = (1..=10_000).map(|i| format!("{i}\tname {i}\t{}\n", i * 3)).collect();
+    let started = std::time::Instant::now();
+    must(
+        &mut wb,
+        json!([
+            c("edit.paste", json!({"at": "A1", "text": rows})),
+            set("E1", "=VLOOKUP(A1,A:C,3,FALSE)"),
+            c("edit.fillDown", json!({"range": "E1:E1000"})),
+            set("F1", "=INDEX(B:B,MATCH(A1*10,A:A,0))"),
+            c("edit.fillDown", json!({"range": "F1:F1000"})),
+            set("G1", "=XLOOKUP(\"name \"&A1,B:B,C:C)"),
+            c("edit.fillDown", json!({"range": "G1:G1000"})),
+        ]),
+    );
+    assert_eq!(number(&wb, "Sheet1", "E1000"), 3_000.0);
+    assert_eq!(show(&value(&wb, "Sheet1", "F1000")), "\"name 10000\"");
+    assert_eq!(number(&wb, "Sheet1", "G1000"), 3_000.0);
+    // A change in the table reaches every lookup that reads it.
+    must(&mut wb, json!([set("C1000", "-1"), set("B10000", "last")]));
+    assert_eq!((number(&wb, "Sheet1", "E1000"), number(&wb, "Sheet1", "G1000")), (-1.0, -1.0));
+    assert_eq!(show(&value(&wb, "Sheet1", "F1000")), "\"last\"");
+    assert_eq!(number(&wb, "Sheet1", "E999"), 2_997.0);
+    assert!(started.elapsed() < std::time::Duration::from_secs(30), "the lookups took {:?}", started.elapsed());
+}
+
+/// Ranges that grow with their row are quadratic work for the calculator: 20,000 running sums
+/// read 200 million cells.
+#[test]
+#[ignore = "minutes in a test build: every running sum reads all the cells above it"]
 fn running_sums_and_whole_column_lookups_stay_correct_at_size() {
     let mut wb = SheetsWorkbook::create().expect("create");
     must(
