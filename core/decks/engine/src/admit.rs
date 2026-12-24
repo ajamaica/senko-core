@@ -11,6 +11,7 @@ impl Deck {
     pub(crate) fn admit(&mut self, id: &str, params: &Value) -> Result<Value> {
         let mut params = params.clone();
         whole_numbers(&mut params)?;
+        choices(id, &mut params)?;
         self.name_targets(id, &mut params)?;
         Ok(params)
     }
@@ -110,4 +111,167 @@ fn cell(key: &str, value: &mut Value) -> Result<()> {
         _ => None,
     }
     .ok_or_else(|| format!("`{key}` must be a table cell written `[row, column]`, both counted from 0."))
+}
+
+const ALIGN: &[&str] = &["left", "center", "centre", "ctr", "right", "r", "justify", "just", "justifyLow", "justLow", "distributed", "dist"];
+const CHART: &[&str] = &[
+    "column", "bar", "clusteredBar", "line", "pie", "doughnut", "donut", "area", "scatter", "xy", "stackedColumn", "stackedBar", "stackedArea",
+    "percentColumn", "percentBar", "lineMarkers", "lineWithMarkers", "stackedLine", "bubble", "radar", "filledRadar", "surface", "stock",
+    "waterfall", "funnel", "histogram", "pareto", "treemap", "sunburst", "boxWhisker", "box", "combo",
+];
+const ANIMATION_CLASS: &[&str] = &["entrance", "emphasis", "emph", "exit", "motionPath", "motion", "path", "media"];
+const ANIMATION_START: &[&str] = &["onClick", "withPrevious", "with", "afterPrevious", "after"];
+const LINE_END: &[&str] = &["none", "triangle", "stealth", "diamond", "oval", "arrow"];
+const GRADIENT: &[&str] = &["linear", "radial", "circle", "rectangular", "rect", "path", "shape"];
+/// Every pattern a presentation file can name; the engine writes the name into the file as it is.
+const PATTERN: &[&str] = &[
+    "pct5", "pct10", "pct20", "pct25", "pct30", "pct40", "pct50", "pct60", "pct70", "pct75", "pct80", "pct90", "horz", "vert", "ltHorz",
+    "ltVert", "dkHorz", "dkVert", "narHorz", "narVert", "dashHorz", "dashVert", "cross", "dnDiag", "upDiag", "ltDnDiag", "ltUpDiag",
+    "dkDnDiag", "dkUpDiag", "wdDnDiag", "wdUpDiag", "dashDnDiag", "dashUpDiag", "diagCross", "smCheck", "lgCheck", "smGrid", "lgGrid",
+    "dotGrid", "smConfetti", "lgConfetti", "horzBrick", "diagBrick", "solidDmnd", "openDmnd", "dotDmnd", "plaid", "sphere", "weave",
+    "divot", "shingle", "wave", "trellis", "zigZag",
+];
+
+/// The words each command takes for a parameter: what the forms offer, plus the other spellings the engine reads.
+/// Anything else the engine either turns into its default (left, top, column, entrance, on click) or writes into the
+/// saved file as it is, where another presentation program rejects it.
+const CHOICES: &[(&[&str], &str, &[&str])] = &[
+    (&["format.align"], "align", ALIGN),
+    (&["format.paragraph"], "align", &["left", "center", "right", "justify", "distributed"]),
+    (&["format.anchor"], "anchor", &["top", "middle", "center", "ctr", "bottom", "b"]),
+    (&["format.direction"], "dir", &["horizontal", "rotate90", "vert", "rotate270", "vert270", "stacked"]),
+    (&["format.autofit"], "mode", &["none", "shrink", "resize", "shape"]),
+    (&["format.case"], "mode", &["sentence", "lower", "upper", "title", "toggle"]),
+    (&["format.caps"], "caps", &["none", "small", "all"]),
+    (
+        &["format.underline"],
+        "style",
+        &[
+            "none", "words", "sng", "dbl", "heavy", "dotted", "dottedHeavy", "dash", "dashHeavy", "dashLong", "dashLongHeavy", "dotDash",
+            "dotDashHeavy", "dotDotDash", "dotDotDashHeavy", "wavy", "wavyHeavy", "wavyDbl",
+        ],
+    ),
+    (
+        &["format.numbering"],
+        "scheme",
+        &[
+            "arabicPeriod", "arabicParenR", "arabicParenBoth", "arabicPlain", "romanUcPeriod", "romanLcPeriod", "romanUcParenR",
+            "romanLcParenR", "romanUcParenBoth", "romanLcParenBoth", "alphaUcPeriod", "alphaLcPeriod", "alphaUcParenR", "alphaLcParenR",
+            "alphaUcParenBoth", "alphaLcParenBoth", "circleNumDbPlain", "circleNumWdBlackPlain", "circleNumWdWhitePlain",
+        ],
+    ),
+    (&["shape.flip"], "axis", &["horizontal", "vertical"]),
+    (
+        &["shape.line"],
+        "dash",
+        &["solid", "dot", "dash", "lgDash", "dashDot", "lgDashDot", "lgDashDotDot", "sysDash", "sysDot", "sysDashDot", "sysDashDotDot"],
+    ),
+    (&["shape.line"], "head", LINE_END),
+    (&["shape.line"], "tail", LINE_END),
+    (&["shape.line"], "cap", &["flat", "round", "square"]),
+    (&["shape.line"], "join", &["round", "bevel", "miter"]),
+    (&["shape.fill", "design.background"], "pattern.preset", PATTERN),
+    (&["shape.fill", "design.background"], "gradient.kind", GRADIENT),
+    (&["shape.effects"], "shadow", &["none", "outer", "inner", "perspective", "bottom", "center"]),
+    (&["shape.effects"], "reflection", &["none", "tight", "half", "full"]),
+    (
+        &["shape.effects"],
+        "bevel",
+        &[
+            "none", "circle", "relaxedInset", "cross", "coolSlant", "angle", "softRound", "convex", "slope", "divot", "riblet", "hardEdge",
+            "artDeco",
+        ],
+    ),
+    (&["arrange.align"], "edge", &["left", "center", "right", "top", "middle", "bottom"]),
+    (&["arrange.align", "arrange.distribute"], "to", &["slide", "selection"]),
+    (&["arrange.distribute"], "dir", &["horizontal", "vertical"]),
+    (
+        &["insert.actionButton"],
+        "kind",
+        &[
+            "back", "previous", "forward", "next", "beginning", "end", "home", "information", "return", "movie", "document", "sound", "help",
+            "custom",
+        ],
+    ),
+    (&["insert.smartArt"], "kind", &["list", "process", "cycle", "hierarchy", "pyramid", "matrix"]),
+    (&["master.insertPlaceholder"], "kind", &["content", "text", "picture", "chart", "table", "media"]),
+    (&["insert.chart", "chart.type"], "type", CHART),
+    (&["chart.options"], "legend", &["b", "t", "l", "r", "tr"]),
+    (&["animation.add", "animation.set"], "class", ANIMATION_CLASS),
+    (&["animation.add", "animation.set", "animation.timing"], "start", ANIMATION_START),
+    (&["animation.options"], "textBuild", &["asOne", "byParagraph", "byWord", "byLetter"]),
+    (&["show.setup"], "type", &["speaker", "browsed", "kiosk"]),
+    (&["design.slideSize"], "scale", &["ensureFit", "maximize", "none"]),
+    (&["text.delete"], "dir", &["backward", "forward", "wordBackward", "wordForward"]),
+];
+
+/// Where a chart's legend goes, in the words people use for the engine's one-letter codes.
+const LEGEND_WORDS: &[(&str, &str)] = &[("bottom", "b"), ("top", "t"), ("left", "l"), ("right", "r"), ("topRight", "tr")];
+
+fn choices(id: &str, params: &mut Value) -> Result<()> {
+    if id == "chart.options"
+        && let Some(word) = params.get("legend").and_then(Value::as_str)
+    {
+        if word == "none" {
+            params["legend"] = Value::Null;
+        } else if let Some((_, code)) = LEGEND_WORDS.iter().find(|(name, _)| *name == word) {
+            params["legend"] = json!(code);
+        }
+    }
+    for (commands, key, allowed) in CHOICES {
+        if !commands.contains(&id) {
+            continue;
+        }
+        let value = key.split('.').try_fold(&*params, |value, part| value.get(part));
+        let Some(value) = value.filter(|value| !value.is_null()) else { continue };
+        // The engine compares chart types without case, spaces, hyphens or underscores.
+        let plain = |word: &str| word.to_ascii_lowercase().replace(['-', '_', ' '], "");
+        let known = value.as_str().is_some_and(|word| {
+            if *key == "type" && id != "show.setup" { allowed.iter().any(|a| plain(a) == plain(word)) } else { allowed.contains(&word) }
+        });
+        // A shadow may also be spelled out as an object, and that is not a choice.
+        if !known && !(*key == "shadow" && value.is_object()) {
+            let given = value.as_str().map_or_else(|| value.to_string(), |word| format!("`{word}`"));
+            return Err(format!("`{id}` has no {key} {given}. Use one of: {}.", allowed.join(", ")));
+        }
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Every value a form offers for a checked parameter is one the check lets through.
+    #[test]
+    fn every_choice_the_forms_offer_is_admitted() {
+        let catalog: Value = serde_json::from_str(include_str!("../controls.json")).unwrap();
+        let mut offered = 0;
+        for control in catalog["controls"].as_array().unwrap() {
+            let id = control["id"].as_str().unwrap();
+            for field in control["fields"].as_array().unwrap() {
+                let (Some(key), Some(options)) = (field["key"].as_str(), field["options"].as_array()) else { continue };
+                for option in options {
+                    let mut params = json!({});
+                    let mut slot = &mut params;
+                    for part in key.split('.') {
+                        slot = &mut slot[part];
+                    }
+                    *slot = option.clone();
+                    choices(id, &mut params).unwrap_or_else(|error| panic!("{id} {key} {option}: {error}"));
+                    offered += 1;
+                }
+            }
+        }
+        assert!(offered > 200, "{offered}");
+    }
+
+    #[test]
+    fn every_checked_choice_belongs_to_a_command() {
+        for (commands, _, _) in CHOICES {
+            for id in *commands {
+                assert!(deckcraft_engine::find_command(id).is_some(), "{id}");
+            }
+        }
+    }
 }

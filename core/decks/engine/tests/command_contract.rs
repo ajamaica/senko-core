@@ -194,3 +194,83 @@ fn a_number_the_engine_would_ignore_is_refused() {
         assert_eq!(refused(&mut deck, id, params.clone()), error, "{id} {params}");
     }
 }
+
+#[test]
+fn a_word_the_engine_does_not_know_is_refused() {
+    let (mut deck, first, second) = two_boxes();
+    let table = run(&mut deck, "insert.table", json!({"rows":2,"cols":2}))["id"].clone();
+    let chart = run(&mut deck, "insert.chart", json!({"type":"pie"}))["id"].clone();
+    run(&mut deck, "animation.add", json!({"ids":[first],"effect":"fade"}));
+    let _ = table;
+    for (id, params, key) in [
+        ("format.align", json!({"id":first,"align":"middle"}), "align"),
+        ("format.paragraph", json!({"id":first,"align":"centre"}), "align"),
+        ("format.anchor", json!({"id":first,"anchor":"centre"}), "anchor"),
+        ("format.direction", json!({"id":first,"dir":"vertical"}), "dir"),
+        ("format.autofit", json!({"id":first,"mode":"fit"}), "mode"),
+        ("format.case", json!({"id":first,"mode":"UPPER"}), "mode"),
+        ("format.caps", json!({"id":first,"caps":"smallCaps"}), "caps"),
+        ("format.underline", json!({"id":first,"on":true,"style":"double"}), "style"),
+        ("format.numbering", json!({"id":first,"on":true,"scheme":"roman"}), "scheme"),
+        ("shape.flip", json!({"id":first,"axis":"x"}), "axis"),
+        ("shape.line", json!({"id":first,"dash":"dotted"}), "dash"),
+        ("shape.line", json!({"id":first,"head":"circle"}), "head"),
+        ("shape.line", json!({"id":first,"tail":"open"}), "tail"),
+        ("shape.line", json!({"id":first,"cap":"butt"}), "cap"),
+        ("shape.line", json!({"id":first,"join":"mitre"}), "join"),
+        ("shape.fill", json!({"id":first,"pattern":{"preset":"stripes","fg":"#000000","bg":"#FFFFFF"}}), "pattern.preset"),
+        ("design.background", json!({"pattern":{"preset":"stripes","fg":"#000000","bg":"#FFFFFF"}}), "pattern.preset"),
+        ("shape.fill", json!({"id":first,"gradient":{"kind":"conic","stops":[[0, "#000000"], [1, "#FFFFFF"]]}}), "gradient.kind"),
+        ("shape.effects", json!({"id":first,"shadow":"drop"}), "shadow"),
+        ("shape.effects", json!({"id":first,"reflection":"mirror"}), "reflection"),
+        ("shape.effects", json!({"id":first,"bevel":"round"}), "bevel"),
+        ("arrange.align", json!({"ids":[first, second],"edge":"centre"}), "edge"),
+        ("arrange.align", json!({"ids":[first, second],"edge":"left","to":"page"}), "to"),
+        ("arrange.distribute", json!({"ids":[first, second],"dir":"h"}), "dir"),
+        ("insert.actionButton", json!({"kind":"play"}), "kind"),
+        ("insert.smartArt", json!({"kind":"timeline","items":["a", "b"]}), "kind"),
+        ("insert.chart", json!({"type":"gantt"}), "type"),
+        ("chart.type", json!({"id":chart,"type":"spline"}), "type"),
+        ("chart.options", json!({"id":chart,"legend":"middle"}), "legend"),
+        ("animation.add", json!({"ids":[second],"effect":"fade","class":"enter"}), "class"),
+        ("animation.add", json!({"ids":[second],"effect":"fade","start":"auto"}), "start"),
+        ("animation.timing", json!({"index":0,"start":"click"}), "start"),
+        ("animation.options", json!({"index":0,"textBuild":"byLine"}), "textBuild"),
+        ("show.setup", json!({"type":"window"}), "type"),
+        ("design.slideSize", json!({"preset":"Standard (4:3)","scale":"stretch"}), "scale"),
+        ("format.align", json!({"id":first,"align":7}), "align"),
+    ] {
+        let error = refused(&mut deck, id, params.clone());
+        assert!(error.starts_with(&format!("`{id}` has no {key} ")) && error.contains("Use one of: "), "{id} {params}: {error}");
+    }
+}
+
+#[test]
+fn the_other_spellings_the_engine_reads_still_work() {
+    let (mut deck, first, second) = two_boxes();
+    let chart = run(&mut deck, "insert.chart", json!({"type":"Line with markers"}))["id"].clone();
+    for (id, params) in [
+        ("format.align", json!({"id":first,"align":"centre"})),
+        ("format.align", json!({"id":first,"align":"justLow"})),
+        ("format.anchor", json!({"id":first,"anchor":"center"})),
+        ("format.direction", json!({"id":first,"dir":"vert270"})),
+        ("format.autofit", json!({"id":first,"mode":"shape"})),
+        ("format.underline", json!({"id":first,"on":true,"style":"wavyDbl"})),
+        ("shape.fill", json!({"id":first,"pattern":{"preset":"zigZag","fg":"#000000","bg":"#FFFFFF"}})),
+        ("shape.fill", json!({"id":first,"gradient":{"kind":"rect","stops":[[0, "#000000"], [1, "#FFFFFF"]]}})),
+        ("shape.effects", json!({"id":first,"shadow":{"color":"#000000","blur":6,"dist":2}})),
+        ("shape.effects", json!({"id":first,"shadow":"bottom","bevel":"artDeco"})),
+        ("insert.actionButton", json!({"kind":"next"})),
+        ("chart.type", json!({"id":chart,"type":"stacked-bar"})),
+        ("chart.type", json!({"id":chart,"type":"donut"})),
+        ("chart.options", json!({"id":chart,"legend":"bottom"})),
+        ("chart.options", json!({"id":chart,"legend":"none"})),
+        ("chart.options", json!({"id":chart,"legend":null})),
+        ("animation.add", json!({"ids":[second],"effect":"spin","class":"emph","start":"with"})),
+        ("show.setup", json!({"type":"kiosk"})),
+    ] {
+        run(&mut deck, id, params);
+    }
+    run(&mut deck, "chart.options", json!({"id":chart,"legend":"right"}));
+    assert_eq!(shape(&deck, &chart)["shape"]["kind"]["legend"], "r");
+}
