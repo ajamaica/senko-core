@@ -117,3 +117,31 @@ fn links_round_trip_through_markdown() {
     assert_eq!(p.runs[1].props.style.as_deref(), Some("Hyperlink"));
     assert_eq!(markdown::export(&doc, &body), "Go [here](https://a.b/c_\\(d\\)) or [*there*](#mark), not \\[x\\] (y).\n");
 }
+
+/// E.3: a link's target may hold balanced parentheses, a title after it is not part of it, and
+/// `<URL>` loses its angle brackets.
+#[test]
+fn link_targets_take_balanced_parentheses_and_leave_titles_out() {
+    let doc = document(vec![]);
+    let target = import::Target::of(&doc);
+    let links = |markdown: &str| -> Vec<(String, Option<String>)> {
+        let blocks = import::blocks(markdown, &target, &mut |_| None);
+        let Block::Para(p) = &blocks[0] else { panic!("a paragraph") };
+        p.run_ranges().map(|(range, props)| (p.text[range].to_string(), props.link.clone())).collect()
+    };
+    let wiki = "https://en.wikipedia.org/wiki/Rust_(programming_language)";
+    assert_eq!(
+        links(&format!("See [Rust]({wiki}) (the language).")),
+        vec![("See ".into(), None), ("Rust".into(), Some(wiki.into())), (" (the language).".into(), None)]
+    );
+    assert_eq!(links("[a](https://a.b/c \"A (title)\")"), vec![("a".into(), Some("https://a.b/c".into()))]);
+    assert_eq!(links("[a](https://a.b/c 'Title')"), vec![("a".into(), Some("https://a.b/c".into()))]);
+    assert_eq!(links("[a](<https://a.b/c d>)"), vec![("a".into(), Some("https://a.b/c d".into()))]);
+    // Escaped parentheses still read as before, and an unclosed target is no link.
+    assert_eq!(links("[a](https://a.b/\\(c)"), vec![("a".into(), Some("https://a.b/(c".into()))]);
+    assert_eq!(links("[a](https://a.b/(c"), vec![("[a](https://a.b/(c".into(), None)]);
+    // The export escapes parentheses, so the target reads back exactly.
+    let body: Vec<Arc<Block>> = import::blocks(&format!("[Rust]({wiki})"), &target, &mut |_| None).into_iter().map(Arc::new).collect();
+    let exported = markdown::export(&doc, &body);
+    assert_eq!(links(exported.trim_end()), vec![("Rust".into(), Some(wiki.into()))]);
+}

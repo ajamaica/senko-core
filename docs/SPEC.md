@@ -330,6 +330,7 @@ Pinned by `wordcraft/ai/read/<fixture>.md` for every fixture.
    - `highlight` is one of `yellow green cyan magenta blue red darkBlue darkCyan darkGreen darkMagenta darkRed darkYellow darkGray lightGray black white none`.
 
    Accepted `set_para_props` values (paragraphs only): `align` (`left|center|right|justify`), `space_before`, `space_after`, `indent_left`, `indent_right`, `indent_first` (points), `line_spacing` (multiplier > 0), `shading`, `border_bottom`, `border_left` (6 hex digits), `keep_next`, `page_break_before` (booleans).
+   Lengths in points are rounded to twips (1/20 pt) and `line_spacing` to 240ths, as a `.docx` holds them, so the block keeps its id once the file is saved and opened again (A.3).
    Accepted `set_table_props` values (tables only): `columns` (array of positive widths in pt), `header_row` (boolean), `header_shading` and `stripe_shading` (6 hex digits or `null`), `borders` (`all|horizontal|none`).
 
    Any other value is `invalid_ops`.
@@ -392,7 +393,7 @@ Pinned by `wordcraft/ai/edit-cases.json` (the shared cases with the new ids) and
      - Each closer takes the nearest unmatched opener of the same delimiter, and the text between gets that formatting. Openers between them stay open, so `***x***` is bold and italic.
    - **Literal text:** `` `x` `` is literal text rendered in `Courier New` with `#F3F4F6` shading (a code span closes at the next run of exactly as many backticks; unclosed backticks are literal). `\` before ASCII punctuation is an escape.
    - **Breaks:** `<br>`, `<br/>`, `<br />` and a literal U+2028 become WordCraft's line break, U+000A.
-   - **Links:** `[TEXT](URL)` is a hyperlink: TEXT's runs get `link = URL` (with backslash escapes removed), in the `Hyperlink` character style when the document defines it. TEXT runs to the first unescaped `]`, which `(` must follow at once; URL runs to the first unescaped `)`. A link to a bookmark is `#NAME`. `![alt](url)` is dropped.
+   - **Links:** `[TEXT](URL)` is a hyperlink: TEXT's runs get `link = URL` (with backslash escapes removed), in the `Hyperlink` character style when the document defines it. TEXT runs to the first unescaped `]`, which `(` must follow at once; URL runs to the `)` that closes that `(`, so it may hold balanced unescaped parentheses (`https://en.wikipedia.org/wiki/Rust_(programming_language)`). A title after the URL (`URL "Title"`, `URL 'Title'`, `URL (Title)`) is left out, and `<URL>` loses its angle brackets. A link to a bookmark is `#NAME`. `![alt](url)` is dropped.
    - **HTML:** the entities `&amp;`, `&lt;` and `&gt;` are decoded. Any other HTML stays as literal text.
 4. **Styles.** Paragraph styles are set only when the document defines them. `ListParagraph` goes on list items. Without `Heading1`–`Heading3`, a heading is a plain paragraph whose runs are bold.
 5. **Lists:**
@@ -409,7 +410,7 @@ Pinned by `wordcraft/ai/edit-cases.json` (the shared cases with the new ids) and
 
 Pinned by `wordcraft/ai/markdown-import.json` through `WD_PARSE_MARKDOWN` (each case gives the Markdown, the styles, `hasTableGrid`, and the expected canonical JSON; lists are numbered 100, 101, … in the order they start, or not at all with `"numbering": false`; a case with `"mode": "inlines"` gives a `base`).
 
-**Cost.** Import is linear in the input's length: each `]` and `)` search, each code span's closing run and each closer's opener (one stack per delimiter) is found without rescanning, and emphasis is marked with difference arrays.
+**Cost.** Import is linear in the input's length: each `]` search, each `(`'s closing `)`, each code span's closing run and each closer's opener (one stack per delimiter) is found without rescanning, and emphasis is marked with difference arrays.
 
 ### F. Documents open in the editor
 

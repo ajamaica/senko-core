@@ -1,6 +1,6 @@
 //! Markdown import: the dialect the model writes (SPEC "Agent tool and Draft with Senko" E), into
-//! WordCraft blocks. Works on code points. Linear in the input: every `]` and `)` search, every
-//! code span's closing run and every closer's opener is found without rescanning.
+//! WordCraft blocks. Works on code points. Linear in the input: every `]` search, every `(`'s
+//! closing `)`, every code span's closing run and every closer's opener is found without rescanning.
 use std::collections::{BTreeSet, HashMap};
 use std::rc::Rc;
 
@@ -742,6 +742,25 @@ fn unescape(s: &[char]) -> String {
     out
 }
 
+/// The target between a link's parentheses: `<URL>` without its angle brackets, a title after
+/// the URL (`URL "Title"`, `URL 'Title'`, `URL (Title)`) left out, and escapes removed.
+fn link_target(raw: &[char]) -> String {
+    let mut target = trimmed_trailing(trimmed_leading(raw));
+    if let Some(space) = target.iter().position(|c| is_space(*c)) {
+        let title = trimmed_leading(&target[space..]);
+        let quoted = title.len() >= 2
+            && matches!((title[0], title[title.len() - 1]), ('"', '"') | ('\'', '\'') | ('(', ')'))
+            && !title[1..title.len() - 1].contains(&title[title.len() - 1]);
+        if quoted {
+            target = &target[..space];
+        }
+    }
+    if target.len() >= 2 && target[0] == '<' && target[target.len() - 1] == '>' {
+        target = &target[1..target.len() - 1];
+    }
+    unescape(target)
+}
+
 const ASCII_PUNCTUATION: &str = "!\"#$%&'()*+,-./:;<=>?@[\\]^_`{|}~";
 
 /// General categories L and Nd.
@@ -782,14 +801,31 @@ fn tokenize(s: &[char]) -> Vec<Piece> {
         next
     };
     let next_bracket = next_unescaped(']');
-    let next_paren = next_unescaped(')');
+    // The `)` that closes each unescaped `(`, so a target may hold balanced parentheses
+    // (`https://en.wikipedia.org/wiki/Rust_(programming_language)`). One pass with a stack.
+    let mut closing_paren = vec![n; n];
+    let mut open_parens: Vec<usize> = Vec::new();
+    let mut p = 0;
+    while p < n {
+        match s[p] {
+            '\\' => p += 1,
+            '(' => open_parens.push(p),
+            ')' => {
+                if let Some(open) = open_parens.pop() {
+                    closing_paren[open] = p;
+                }
+            }
+            _ => {}
+        }
+        p += 1;
+    }
     // `[text](url)` starting at `i`: the index of `]` and the index after `)`.
     let link = |i: usize| -> Option<(usize, usize)> {
         let j = *next_bracket.get(i + 1)?;
         if j + 1 >= n || s[j + 1] != '(' {
             return None;
         }
-        let k = *next_paren.get(j + 2)?;
+        let k = closing_paren[j + 1];
         (k < n).then_some((j, k + 1))
     };
     // Code spans: the maximal backtick runs, by length, in order. A span from a run closes at the
@@ -870,7 +906,7 @@ fn tokenize(s: &[char]) -> Vec<Piece> {
                 if let Some((close, end)) = link(i) {
                     skips.insert(close, end);
                     closing.insert(close, links.len());
-                    links.push((pieces.len(), None, Rc::from(unescape(&s[close + 2..end - 1]))));
+                    links.push((pieces.len(), None, Rc::from(link_target(&s[close + 2..end - 1]))));
                 } else {
                     literal(&mut pieces, &s[i..i + 1]);
                 }
