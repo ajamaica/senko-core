@@ -13,6 +13,7 @@ impl Deck {
         whole_numbers(&mut params)?;
         choices(id, &mut params)?;
         self.name_targets(id, &mut params)?;
+        colors(id, &params)?;
         Ok(params)
     }
 
@@ -59,6 +60,7 @@ impl Deck {
         }
         Ok(())
     }
+
 }
 
 /// Parameters the engine reads as whole numbers. It drops a negative or fractional one, and a number written as text,
@@ -273,5 +275,53 @@ mod tests {
                 assert!(deckcraft_engine::find_command(id).is_some(), "{id}");
             }
         }
+    }
+}
+
+/// The engine treats a color it cannot read as no color given: the fill is cleared, or a default is used.
+fn colors(id: &str, params: &Value) -> Result<()> {
+    let check = |name: &str, value: Option<&Value>| match value {
+        None | Some(Value::Null) => Ok(()),
+        Some(value) if is_color(value) => Ok(()),
+        Some(value) => Err(format!(
+            "`{name}` is not a color: {value}. Use #RRGGBB, a theme color such as accent1 or tx1, or a color name such as red."
+        )),
+    };
+    check("color", params.get("color"))?;
+    for (group, keys) in [("pattern", &["fg", "bg"][..]), ("shadow", &["color"]), ("glow", &["color"])] {
+        for key in keys {
+            check(&format!("{group}.{key}"), params.get(group).and_then(|group| group.get(key)))?;
+        }
+    }
+    if let Some(gradient) = params.get("gradient").filter(|gradient| !gradient.is_null()) {
+        let stops = gradient.get("stops").and_then(Value::as_array).map(Vec::as_slice).unwrap_or_default();
+        let good = |stop: &Value| stop.get(0).and_then(Value::as_f64).is_some_and(f64::is_finite) && stop.get(1).is_some_and(is_color);
+        if stops.len() < 2 || !stops.iter().all(good) {
+            return Err("`gradient.stops` is two or more `[position from 0 to 1, color]` pairs, such as [[0, \"#C26742\"], [1, \"accent2\"]].".into());
+        }
+    }
+    if id == "design.colors" {
+        for (slot, value) in params.get("colors").and_then(Value::as_object).into_iter().flatten() {
+            if model::SchemeSlot::from_xml(slot).is_none() {
+                return Err(format!("`{slot}` is not a theme color. Use dk1, lt1, dk2, lt2, accent1 to accent6, hlink or folHlink."));
+            }
+            if !value.as_str().is_some_and(|hex| model::Rgba::from_hex(hex).is_some()) {
+                return Err(format!("`colors.{slot}` is not a color: {value}. Use #RRGGBB."));
+            }
+        }
+    }
+    Ok(())
+}
+
+fn is_color(value: &Value) -> bool {
+    let hex = |text: &str| model::Rgba::from_hex(text).is_some();
+    let theme = |text: &str| model::SchemeSlot::from_xml(text).is_some();
+    match value {
+        Value::String(text) => theme(text) || hex(text) || deckcraft_color::preset(text).is_some(),
+        Value::Object(parts) => match parts.get("scheme") {
+            Some(scheme) => scheme.as_str().is_some_and(theme),
+            None => parts.get("rgb").and_then(Value::as_str).is_some_and(hex),
+        },
+        _ => false,
     }
 }

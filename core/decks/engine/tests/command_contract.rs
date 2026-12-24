@@ -274,3 +274,34 @@ fn the_other_spellings_the_engine_reads_still_work() {
     run(&mut deck, "chart.options", json!({"id":chart,"legend":"right"}));
     assert_eq!(shape(&deck, &chart)["shape"]["kind"]["legend"], "r");
 }
+
+#[test]
+fn a_color_the_engine_cannot_read_is_refused() {
+    let (mut deck, first, _) = two_boxes();
+    let table = run(&mut deck, "insert.table", json!({"rows":2,"cols":2}))["id"].clone();
+    for (id, params, name) in [
+        ("shape.fill", json!({"id":first,"color":"#GGHHII"}), "color"),
+        ("shape.fill", json!({"id":first,"color":"accent9"}), "color"),
+        ("shape.fill", json!({"id":first,"color":16711680}), "color"),
+        ("shape.fill", json!({"id":first,"color":{"scheme":"accent9"}}), "color"),
+        ("shape.line", json!({"id":first,"color":"rgb(255,0,0)"}), "color"),
+        ("format.highlight", json!({"id":first,"color":"brightest"}), "color"),
+        ("table.cellFill", json!({"id":table,"color":"nope","cells":[[0, 0]]}), "color"),
+        ("design.background", json!({"color":"#12"}), "color"),
+        ("shape.fill", json!({"id":first,"pattern":{"preset":"pct5","fg":"nope","bg":"#FFFFFF"}}), "pattern.fg"),
+        ("shape.effects", json!({"id":first,"shadow":{"color":"nope"}}), "shadow.color"),
+        ("shape.effects", json!({"id":first,"glow":{"color":"nope","radius":4}}), "glow.color"),
+    ] {
+        let error = refused(&mut deck, id, params.clone());
+        assert!(error.starts_with(&format!("`{name}` is not a color: ")), "{id} {params}: {error}");
+    }
+    for gradient in [json!({"stops":[[0, "#000000"]]}), json!({"stops":[[0, "#000000"], [1, "nope"]]}), json!({"stops":"red,blue"}), json!("red")] {
+        assert!(refused(&mut deck, "shape.fill", json!({"id":first,"gradient":gradient})).starts_with("`gradient.stops` is two or more"));
+    }
+    assert!(refused(&mut deck, "design.colors", json!({"colors":{"accent9":"#FF0000"}})).starts_with("`accent9` is not a theme color."));
+    assert!(refused(&mut deck, "design.colors", json!({"colors":{"accent1":"red-ish"}})).starts_with("`colors.accent1` is not a color"));
+    for color in [json!("#F00"), json!("FF0000"), json!("#FF000080"), json!("accent2"), json!("tx1"), json!("red"), json!({"scheme":"accent1","lumMod":75000}), json!({"rgb":"#336699"})] {
+        run(&mut deck, "shape.fill", json!({"id":first,"color":color}));
+    }
+    run(&mut deck, "design.colors", json!({"colors":{"accent1":"#C26742"}}));
+}
