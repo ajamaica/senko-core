@@ -105,7 +105,7 @@ nothing as one undo step. Ranges are A1 ("B2", "A1:C9"); sheet is a name or 0-ba
   data.sortAscending|sortDescending {range, column?}  data.sort {range, header?, keys}
   data.filter {range}  data.clearFilter {}  data.validation {range, type, ...}
   formulas.defineName {name, refersTo, scope?}  formulas.deleteName {name, scope?}
-  review.newComment|newNote {cell, text, author?}
+  review.newComment|newNote {cell, text, author?}  (replaces the cell's comment or note)
   home.rowHeight {rows, height}  home.columnWidth {cols, width}  (sizes in points times 4/3)
   home.autofitRowHeight {rows}  home.autofitColumnWidth {cols}
   selection.set {range}  cell.get {cell}  selection.stats {}  history.list {}
@@ -394,6 +394,9 @@ then the engine.
   `home.unhideColumns`), and indent (`home.increaseIndent`, `home.decreaseIndent`).
 - PivotTables are the editors' only: `insert.pivotTable`, `pivot.*` and other unlisted commands are
   refused (`not_allowed`). `outline` gives each sheet's charts and PivotTables (counts).
+  - `review.newComment` and `review.newNote` on a cell that already has a comment or a note
+    replace it, replies included: GridCraft keeps one per cell, and the commands that reply to
+    or delete a comment are not in the agent's list. `cell.get` shows a cell's `comment` first.
 - Refused as `blocked`: any other command (`not_allowed`), a command Senko blocks (`blocked`,
   spec §5.3), and any command with a `path` parameter (`path`).
 - An edit is all or nothing, one undo step labelled "Senko Edit", 1 to 256 commands. Its
