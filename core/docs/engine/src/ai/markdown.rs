@@ -89,42 +89,6 @@ fn is_page_break_only(p: &Paragraph) -> bool {
     saw_break
 }
 
-/// The inline Markdown being written: the open emphasis markers and the open link.
-struct Writer<'a> {
-    out: String,
-    open: Vec<&'static str>,
-    link: Option<&'a str>,
-}
-
-impl<'a> Writer<'a> {
-    /// Closes the open markers in reverse order and opens `wanted`, when they differ.
-    fn markers(&mut self, wanted: Vec<&'static str>) {
-        if wanted != self.open {
-            self.open.iter().rev().for_each(|m| self.out.push_str(m));
-            wanted.iter().for_each(|m| self.out.push_str(m));
-            self.open = wanted;
-        }
-    }
-
-    /// Closes the open link (`](URL)`) and opens `wanted` (`[`), when they differ. Emphasis never
-    /// crosses a link's brackets.
-    fn link(&mut self, wanted: Option<&'a str>) {
-        if wanted == self.link {
-            return;
-        }
-        self.markers(Vec::new());
-        if let Some(url) = self.link.take() {
-            self.out.push_str("](");
-            self.out.push_str(&link_target(url));
-            self.out.push(')');
-        }
-        if wanted.is_some() {
-            self.out.push('[');
-        }
-        self.link = wanted;
-    }
-}
-
 /// A link's target in Markdown: `\`, `(` and `)` backslash-escaped, so the URL runs to the first
 /// unescaped `)` (the import's rule) and comes back exactly. Links to a bookmark are `#NAME`.
 pub fn link_target(url: &str) -> String {
@@ -139,10 +103,30 @@ pub fn link_target(url: &str) -> String {
 }
 
 /// Bold → `**`, italic → `*`, strike → `~~`, from the runs' own formatting, and hyperlinks as
-/// `[TEXT](URL)`. Markers change only where the formatting changes; a link, a picture, a chip and
-/// the end close them all. Tracked deletions are left out.
+/// `[TEXT](URL)`. Emphasis is nested ([`emphasized`]) and never crosses a link's brackets; a
+/// picture and a chip end it too. Tracked deletions are left out.
 pub fn inline(p: &Paragraph, objects: Objects) -> String {
-    let mut w = Writer { out: String::new(), open: Vec::new(), link: None };
+    let mut out = String::new();
+    // The text since the last link bracket, picture or chip: each run's text and its markers.
+    let mut stretch: Vec<(String, u8)> = Vec::new();
+    let mut link: Option<&str> = None;
+    fn flush(out: &mut String, stretch: &mut Vec<(String, u8)>, link: Option<&str>) {
+        if stretch.is_empty() {
+            return;
+        }
+        let text = emphasized(stretch);
+        stretch.clear();
+        match link {
+            Some(url) => {
+                out.push('[');
+                out.push_str(&text);
+                out.push_str("](");
+                out.push_str(&link_target(url));
+                out.push(')');
+            }
+            None => out.push_str(&text),
+        }
+    }
     for piece in pieces(p) {
         match piece {
             Piece::Text(_, props) if props.del.is_some() => {}
@@ -151,49 +135,152 @@ pub fn inline(p: &Paragraph, objects: Objects) -> String {
                 if text.is_empty() {
                     continue;
                 }
-                w.link(props.link.as_deref());
-                w.markers(markers(props));
-                w.out.push_str(&text);
+                if props.link.as_deref() != link {
+                    flush(&mut out, &mut stretch, link);
+                    link = props.link.as_deref();
+                }
+                stretch.push((text, markers(props)));
             }
             Piece::Object(o, props) if props.del.is_none() => {
-                if let wordcraft_doc::InlineObject::Image { alt, .. } = o {
-                    w.link(None);
-                    w.markers(Vec::new());
-                    w.out.push_str("![");
-                    w.out.push_str(&escape(if alt.is_empty() { "image" } else { alt }));
-                    w.out.push_str("]()");
-                } else if objects == Objects::Chips
-                    && let Some(label) = labels::object(o)
-                {
-                    w.link(None);
-                    w.markers(Vec::new());
-                    w.out.push_str(&chip(&label));
+                let written = if let wordcraft_doc::InlineObject::Image { alt, .. } = o {
+                    Some(format!("![{}]()", escape(if alt.is_empty() { "image" } else { alt })))
+                } else if objects == Objects::Chips {
+                    labels::object(o).map(|label| chip(&label))
+                } else {
+                    None
+                };
+                if let Some(written) = written {
+                    flush(&mut out, &mut stretch, link);
+                    link = None;
+                    out.push_str(&written);
                 }
             }
             Piece::Object(..) => {}
         }
     }
-    w.link(None);
-    w.markers(Vec::new());
-    w.out
+    flush(&mut out, &mut stretch, link);
+    out
+}
+
+/// The markers, outermost first when a run opens several at once and nothing later decides.
+const MARKERS: [&str; 3] = ["**", "*", "~~"];
+const BOLD: u8 = 1;
+const ITALIC: u8 = 2;
+const STRIKE: u8 = 4;
+
+fn markers(props: &CharProps) -> u8 {
+    let on = |value: Option<bool>, marker: u8| if value == Some(true) { marker } else { 0 };
+    on(props.bold, BOLD) | on(props.italic, ITALIC) | on(props.strike, STRIKE)
+}
+
+/// Every nesting of the markers in `set`, each as marker indices from the outermost in.
+fn nestings(set: u8) -> Vec<Vec<u8>> {
+    let members: Vec<u8> = (0..3).filter(|m| set & (1 << m) != 0).collect();
+    match members[..] {
+        [] => vec![Vec::new()],
+        [a] => vec![vec![a]],
+        [a, b] => vec![vec![a, b], vec![b, a]],
+        _ => vec![vec![0, 1, 2], vec![0, 2, 1], vec![1, 0, 2], vec![1, 2, 0], vec![2, 0, 1], vec![2, 1, 0]],
+    }
+}
+
+/// How many markers are written going from the nesting `from` to `to`: those of `from` past
+/// their common start are closed, then those of `to` opened. `None` when the import would read
+/// them otherwise: with no white space between them, a closing and an opening `*` with only `**`
+/// between are one run of asterisks, which reads as `**` pairs.
+fn change(from: &[u8], to: &[u8], apart: bool) -> Option<usize> {
+    let keep = from.iter().zip(to).take_while(|(a, b)| a == b).count();
+    let (closed, opened) = (&from[keep..], &to[keep..]);
+    let (italic, strike) = (ITALIC.trailing_zeros() as u8, STRIKE.trailing_zeros() as u8);
+    if !apart
+        && let Some(c) = closed.iter().position(|m| *m == italic)
+        && let Some(o) = opened.iter().position(|m| *m == italic)
+        && !closed[..c].contains(&strike)
+        && !opened[..o].contains(&strike)
+    {
+        return None;
+    }
+    Some(closed.len() + opened.len())
+}
+
+/// Text stretches with their markers as nested emphasis, with as few markers as can be: a marker
+/// stays open while the text keeps it (`**bold *and italic* bold**`), and one that must close
+/// around another is opened again after it. A marker opens right before text and closes right
+/// after it, so the white space where formatting changes is written outside the markers (a
+/// delimiter next to a space is not one, for the import or for other Markdown readers).
+fn emphasized(stretch: &[(String, u8)]) -> String {
+    // Each part: white space, text that starts and ends with none, white space; and its markers.
+    let mut parts: Vec<(String, &str, String, u8)> = Vec::new();
+    let mut before = String::new();
+    for (text, set) in stretch {
+        let core = text.trim_matches(char::is_whitespace);
+        if core.is_empty() {
+            // White space alone decides no marker: it goes between its neighbours'.
+            match parts.last_mut() {
+                Some(last) => last.2.push_str(text),
+                None => before.push_str(text),
+            }
+            continue;
+        }
+        let start = text.len() - text.trim_start_matches(char::is_whitespace).len();
+        let lead = std::mem::take(&mut before) + &text[..start];
+        parts.push((lead, core, text[start + core.len()..].to_string(), *set));
+    }
+    if parts.is_empty() {
+        return before;
+    }
+    // The cheapest nesting for every part: `best[i][n]` is the fewest markers written up to part
+    // `i` when it is nested as `options[i][n]`, and the nesting of part `i - 1` that gives it.
+    let options: Vec<Vec<Vec<u8>>> = parts.iter().map(|p| nestings(p.3)).collect();
+    let mut best: Vec<Vec<(usize, usize)>> = vec![options[0].iter().map(|n| (n.len(), 0)).collect()];
+    for i in 1..parts.len() {
+        let apart = !parts[i - 1].2.is_empty() || !parts[i].0.is_empty();
+        let row = options[i]
+            .iter()
+            .map(|to| {
+                let mut least = (usize::MAX, 0);
+                for (n, from) in options[i - 1].iter().enumerate() {
+                    if let Some(cost) = change(from, to, apart)
+                        && best[i - 1][n].0 != usize::MAX
+                        && best[i - 1][n].0 + cost < least.0
+                    {
+                        least = (best[i - 1][n].0 + cost, n);
+                    }
+                }
+                least
+            })
+            .collect();
+        best.push(row);
+    }
+    let last = parts.len() - 1;
+    let mut chosen = vec![0; parts.len()];
+    chosen[last] = (0..options[last].len()).min_by_key(|n| best[last][*n].0.saturating_add(options[last][*n].len())).unwrap_or(0);
+    for i in (1..parts.len()).rev() {
+        chosen[i - 1] = best[i][chosen[i]].1;
+    }
+    let mut out = String::new();
+    let mut open: &[u8] = &[];
+    for (i, (lead, core, trail, _)) in parts.iter().enumerate() {
+        let to = &options[i][chosen[i]][..];
+        let keep = open.iter().zip(to).take_while(|(a, b)| a == b).count();
+        let closers: String = open[keep..].iter().rev().map(|m| MARKERS[*m as usize]).collect();
+        // The white space before this text: after the markers that close, before those that open.
+        let at = out.len() - out.chars().rev().take_while(|c| c.is_whitespace()).map(char::len_utf8).sum::<usize>();
+        out.insert_str(at, &closers);
+        out.push_str(lead);
+        to[keep..].iter().for_each(|m| out.push_str(MARKERS[*m as usize]));
+        out.push_str(core);
+        out.push_str(trail);
+        open = to;
+    }
+    let closers: String = open.iter().rev().map(|m| MARKERS[*m as usize]).collect();
+    let at = out.len() - out.chars().rev().take_while(|c| c.is_whitespace()).map(char::len_utf8).sum::<usize>();
+    out.insert_str(at, &closers);
+    out
 }
 
 pub fn chip(label: &str) -> String {
     format!("[[preserved: {label}]]")
-}
-
-fn markers(props: &CharProps) -> Vec<&'static str> {
-    let mut wanted = Vec::new();
-    if props.bold == Some(true) {
-        wanted.push("**");
-    }
-    if props.italic == Some(true) {
-        wanted.push("*");
-    }
-    if props.strike == Some(true) {
-        wanted.push("~~");
-    }
-    wanted
 }
 
 /// A line break becomes `<br>`, page and column breaks are dropped, tabs stay, a symbol font's
@@ -307,7 +394,7 @@ mod tests {
     #[test]
     fn markers_change_only_where_the_formatting_does() {
         let p = paragraph(&[run("a", false, false), run("b", true, false), run("c", true, true), run("d", true, false)]);
-        assert_eq!(inline(&p, Objects::Omit), "a**b*****c*****d**");
+        assert_eq!(inline(&p, Objects::Omit), "a**b*c*d**");
         let escaped = paragraph(&[run("1. *x* <y> & z\nw\u{c}", false, false)]);
         assert_eq!(inline(&escaped, Objects::Omit), "1. \\*x\\* \\<y\\> \\& z<br>w");
     }

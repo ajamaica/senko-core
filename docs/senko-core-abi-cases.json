@@ -3170,7 +3170,7 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-9739bc -->\n***Raw bold**** and theme color*\n\n<!-- b:1-b86dc8 -->\nSecond\n",
+              "content": "<!-- b:0-9739bc -->\n***Raw bold** and theme color*\n\n<!-- b:1-b86dc8 -->\nSecond\n",
               "format": "markdown",
               "ids": [
                 "0-9739bc",
@@ -3192,7 +3192,7 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-9739bc -->\n***Raw bold**** and theme color*\n\n<!-- b:1-b86dc8 -->\nSecond\n",
+              "content": "<!-- b:0-9739bc -->\n***Raw bold** and theme color*\n\n<!-- b:1-b86dc8 -->\nSecond\n",
               "format": "markdown",
               "ids": [
                 "0-9739bc",
@@ -3288,7 +3288,7 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-143a17 -->\n**Our machine: **![Espresso machine]()\n\n<!-- b:1-99a6dc -->\n![image]()\n",
+              "content": "<!-- b:0-143a17 -->\n**Our machine:** ![Espresso machine]()\n\n<!-- b:1-99a6dc -->\n![image]()\n",
               "format": "markdown",
               "ids": [
                 "0-143a17",
@@ -3310,7 +3310,7 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-143a17 -->\n**Our machine: **![Espresso machine]()\n\n<!-- b:1-99a6dc -->\n![image]()\n",
+              "content": "<!-- b:0-143a17 -->\n**Our machine:** ![Espresso machine]()\n\n<!-- b:1-99a6dc -->\n![image]()\n",
               "format": "markdown",
               "ids": [
                 "0-143a17",
@@ -5092,7 +5092,7 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-4a71d4 -->\n**Visit **[**Victrola**](https://victrolacoffee.com)**.**\n",
+              "content": "<!-- b:0-4a71d4 -->\n**Visit** [**Victrola**](https://victrolacoffee.com)**.**\n",
               "format": "markdown",
               "ids": [
                 "0-4a71d4"
@@ -5113,7 +5113,7 @@
           "action": "WD_READ_BLOCKS",
           "expect": {
             "json": {
-              "content": "<!-- b:0-4a71d4 -->\n**Visit **[**Victrola**](https://victrolacoffee.com)**.**\n",
+              "content": "<!-- b:0-4a71d4 -->\n**Visit** [**Victrola**](https://victrolacoffee.com)**.**\n",
               "format": "markdown",
               "ids": [
                 "0-4a71d4"

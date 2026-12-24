@@ -145,3 +145,50 @@ fn link_targets_take_balanced_parentheses_and_leave_titles_out() {
     let exported = markdown::export(&doc, &body);
     assert_eq!(links(exported.trim_end()), vec![("Rust".into(), Some(wiki.into()))]);
 }
+
+/// "Markdown export": emphasis is nested, with the white space where it changes outside the
+/// markers, so what is written reads back as the same formatting on the same text. Every
+/// sequence of four runs over the eight combinations of bold, italic and strike, apart or not.
+#[test]
+fn exported_emphasis_reads_back_as_written() {
+    let doc = document(vec![]);
+    let target = import::Target::of(&doc);
+    let props = |set: usize| CharProps {
+        bold: (set & 1 != 0).then_some(true),
+        italic: (set & 2 != 0).then_some(true),
+        strike: (set & 4 != 0).then_some(true),
+        ..CharProps::default()
+    };
+    // Per character that isn't a space: its formatting.
+    let look = |p: &Paragraph| -> Vec<(char, usize)> {
+        let mut out = Vec::new();
+        for (range, props) in p.run_ranges() {
+            let set = usize::from(props.bold == Some(true))
+                | usize::from(props.italic == Some(true)) << 1
+                | usize::from(props.strike == Some(true)) << 2;
+            out.extend(p.text[range].chars().filter(|c| *c != ' ').map(|c| (c, set)));
+        }
+        out
+    };
+    for texts in [["a", "b", "c", "d"], ["a ", "b", " c", "d"], ["a ", " b ", "c", " d"], [" a", " ", "c ", "d "]] {
+        for sets in 0..8usize.pow(4) {
+            let mut p = Paragraph::new();
+            for (i, text) in texts.iter().enumerate() {
+                let at = p.text.len();
+                p.insert_text(at, text, &props(sets >> (3 * i) & 7)).expect("insert");
+            }
+            let written = markdown::inline(&p, markdown::Objects::Omit);
+            let blocks = import::blocks(&written, &target, &mut |_| None);
+            let Some(Block::Para(read)) = blocks.first() else { panic!("{written:?} is no paragraph") };
+            assert_eq!(read.text, p.text.trim(), "{written:?}");
+            assert_eq!(look(read), look(&p), "{written:?}");
+        }
+    }
+    // A marker stays open while the text keeps it.
+    let mut p = Paragraph::new();
+    for (text, set) in [("bold with ", 1), ("nested italic", 3), (" inside, ", 1), ("struck ", 4), ("bold", 5), (" text", 4)] {
+        let at = p.text.len();
+        p.insert_text(at, text, &props(set)).expect("insert");
+    }
+    assert_eq!(markdown::inline(&p, markdown::Objects::Omit), "**bold with *nested italic* inside,** ~~struck **bold** text~~");
+}
