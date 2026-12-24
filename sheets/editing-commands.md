@@ -20,6 +20,14 @@ file's tables, after an edit, an undo and a copy, and finds each one present and
   `cols`, `at`, `sheet`). Send it every time.
   - GridCraft also keeps a session selection (`selection.set`). A command sent without its range
     acts on that selection, and a command without `sheet` acts on the active sheet.
+  - A command of the agent's list (agent.md, "Commands an edit may run") runs on the sheet it
+    names, with `sheet` or with a sheet in its `range`, `cell`, `at`, `rows` or `cols`
+    (`"Data!A1:D11"`), whichever sheet is on screen; the active sheet is the same after it. Many
+    GridCraft commands (the sorts, the filter, the freezes, hide and unhide, row height and
+    column width) act on the active sheet alone, so Senko makes the named sheet active while
+    the command runs. A sheet the workbook doesn't have is refused as `invalid`, and the message
+    names it. Commands whose `sheet` is their subject (`sheet.*`, `selection.*`,
+    `home.insertSheet`, `home.deleteSheet`) are passed as they are.
   - The editors keep their own selection and pass ranges, so the engine and the screen never
     disagree. When the editor moves the selection, it can mirror it with `selection.set` (see
     Selection) for the AI agent and for `range`-less shortcuts.

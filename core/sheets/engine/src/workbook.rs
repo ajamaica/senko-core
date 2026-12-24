@@ -324,9 +324,23 @@ impl SheetsWorkbook {
         }
     }
 
-    /// Runs one command, a panic in GridCraft caught as an error.
+    /// Runs one command on the sheet it names ([`params::other_sheet`]): that sheet is made
+    /// active for the command and the sheet that was active is active again after it, whether
+    /// it succeeded or not. The active sheet is view state, so this alone changes nothing a
+    /// file or the history keeps.
     fn execute(&mut self, id: &str, params: &Value) -> Result<Value> {
-        guarded(|| self.session.execute(id, params.clone()).map_err(Error::engine))
+        let named = params::other_sheet(self.workbook()?, id, params)?;
+        let home = self.workbook()?.active_sheet;
+        if let Some(sheet) = named {
+            self.session.doc_mut().map_err(Error::engine)?.wb_switch_sheet(sheet);
+        }
+        let result = guarded(|| self.session.execute(id, params.clone()).map_err(Error::engine));
+        if named.is_some()
+            && let Ok(d) = self.session.doc_mut()
+        {
+            d.wb_switch_sheet(home);
+        }
+        result
     }
 
     /// [`series::check`] against the session's workbook and selection.

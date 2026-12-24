@@ -101,6 +101,49 @@ fn date_bound(text: &str, dates: DateSystem) -> Option<String> {
     }
 }
 
+/// Commands whose `sheet` is the sheet they change, make, move a thing to, or switch to, and
+/// that GridCraft reads as such.
+fn sheet_is_its_subject(id: &str) -> bool {
+    id.starts_with("sheet.") || id.starts_with("selection.") || matches!(id, "home.insertSheet" | "home.deleteSheet")
+}
+
+/// The sheet a command of the agent's list names, when it isn't the active one: its `sheet` (a
+/// name or a 0-based index), else the sheet written before its range (`Data!A1:C9`).
+///
+/// GridCraft runs many commands on the active sheet whatever they name: a sort, a filter, a
+/// freeze, a row height or a hidden column sent with `sheet: "Data"` changed the sheet on screen
+/// instead, without a word. [`SheetsWorkbook`](crate::SheetsWorkbook) makes the named sheet
+/// active while such a command runs. A sheet that doesn't exist is refused here, since those
+/// commands wouldn't notice.
+pub fn other_sheet(wb: &gridcraft_model::Workbook, id: &str, params: &Value) -> Result<Option<usize>> {
+    if !crate::agent::allowed(id) || sheet_is_its_subject(id) {
+        return Ok(None);
+    }
+    let named = |name: &str| {
+        wb.sheet_index(name)
+            .ok_or_else(|| refuse(format!("`{id}` names the sheet \"{name}\", and the workbook has no sheet of that name.")))
+    };
+    let target = match params.get("sheet") {
+        Some(Value::String(name)) => Some(named(name)?),
+        Some(Value::Number(n)) => {
+            let index = n.as_u64().and_then(|i| usize::try_from(i).ok()).filter(|i| *i < wb.sheets.len());
+            Some(index.ok_or_else(|| {
+                refuse(format!(
+                    "`{id}` names sheet {n}, and the workbook's sheets are numbered 0 to {}.",
+                    wb.sheets.len().saturating_sub(1)
+                ))
+            })?)
+        }
+        _ => ["range", "cell", "at", "rows", "cols"]
+            .iter()
+            .filter_map(|key| params.get(*key).and_then(Value::as_str))
+            .find_map(|text| text.rsplit_once('!'))
+            .map(|(sheet, _)| named(&sheet.trim_matches('\'').replace("''", "'")))
+            .transpose()?,
+    };
+    Ok(target.filter(|index| *index != wb.active_sheet))
+}
+
 /// `params` in the shape GridCraft reads, when the caller sent another natural one:
 /// - `cell.set`: a JSON number or boolean `input` (or `value`) becomes the text typed for it;
 /// - the whole-row and whole-column commands: `rows: "3"` (or `3`) and `cols: "B"` become `"3:3"`
