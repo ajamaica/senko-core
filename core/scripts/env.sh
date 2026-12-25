@@ -18,9 +18,19 @@ export RUSTUP_TOOLCHAIN=1.95.0
 SENKO_CORE_HOME="$ROOT"
 if [ -z "${CI:-}" ] && [ "${SENKO_CORE_SHARED:-1}" != 0 ]; then
     COMMON=$(git -C "$ROOT" rev-parse --path-format=absolute --git-common-dir 2>/dev/null || true)
+    CORE_MAIN=
     case "$COMMON" in
-        */.git) if [ -d "${COMMON%/.git}/deps" ]; then SENKO_CORE_HOME="${COMMON%/.git}"; fi ;;
+        */.git) CORE_MAIN="${COMMON%/.git}" ;;
+        */.git/modules/*)
+            # The main checkout is a submodule of another repository: its git directory is
+            # outside it and records where it is (core.worktree, relative to that directory).
+            CORE_MAIN=$(git config --file "$COMMON/config" core.worktree 2>/dev/null || true)
+            case "$CORE_MAIN" in
+                ''|/*) ;;
+                *) CORE_MAIN=$(CDPATH= cd -- "$COMMON/$CORE_MAIN" 2>/dev/null && pwd) || CORE_MAIN= ;;
+            esac ;;
     esac
+    if [ -n "$CORE_MAIN" ] && [ -d "$CORE_MAIN/deps" ]; then SENKO_CORE_HOME="$CORE_MAIN"; fi
 fi
 export CARGO_TARGET_DIR="${CARGO_TARGET_DIR:-$SENKO_CORE_HOME/deps/.cache/core-target}"
 SENKO_CORE_PREBUILT="${SENKO_CORE_PREBUILT:-$SENKO_CORE_HOME/deps/.cache/core-prebuilt}"
