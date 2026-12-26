@@ -2377,6 +2377,30 @@ fn git_project() -> Project {
     project
 }
 
+const GIT_INIT: u32 = 122;
+
+/// SE_GIT_INIT makes a plain project folder a repository on `main` with every file untracked,
+/// and leaves a folder that already has a `.git` alone.
+#[test]
+fn init_makes_the_project_a_repository() {
+    let _g = serial();
+    let project = Project::new(&[("a.txt", "one\n")]);
+    let out = send(GIT_STATUS, project.id, 0, json!({}));
+    assert_eq!(out.status, INVALID, "a folder with no repository");
+    let out = send(GIT_INIT, project.id, 0, json!({}));
+    assert_eq!(out.status, OK, "{}", out.json());
+    let status = out.json();
+    assert_eq!(status["branch"], "main", "{status}");
+    assert_eq!(status["files"][0]["path"], "a.txt", "{status}");
+    assert_eq!(status["files"][0]["worktree"], "untracked", "{status}");
+    assert!(project.root().join(".git/HEAD").is_file());
+    let out = send(GIT_STATUS, project.id, 0, json!({}));
+    assert_eq!(out.status, OK, "the status reads the new repository");
+    let out = send(GIT_INIT, project.id, 0, json!({}));
+    assert_eq!(out.status, INVALID, "a second init is refused");
+    assert_eq!(out.json()["code"], "badRequest");
+}
+
 #[test]
 fn git_actions_need_a_project() {
     let _g = serial();

@@ -173,6 +173,7 @@ const RUN_REMOTE: u32 = 117;
 const RUN_SUGGEST: u32 = 118;
 const GIT_OUTGOING: u32 = 119;
 const GIT_DISCARD_MERGE: u32 = 120;
+const GIT_INIT: u32 = 122;
 const SSH_RUN: u32 = 121;
 
 /// Search jobs one project keeps, running or waiting to be polled to their end.
@@ -2164,6 +2165,11 @@ fn git_call(action: u32, id: u64, input: &[u8]) -> SeResult {
                     .set_git_state(configured().map(|c| c.state_dir.clone()));
                 git_json(open.workspace.git_resolve(&request.path, request.take))
             }
+            GIT_INIT => {
+                // Only the person's tap in the hosts calls this; no agent tool reaches it.
+                parse::<NoFields>(input)?;
+                git_json(git.init())
+            }
             GIT_DISCARD_MERGE => {
                 // Only the person's tap in the hosts calls this; no agent tool reaches it.
                 parse::<NoFields>(input)?;
@@ -2778,9 +2784,10 @@ pub unsafe extern "C" fn se_call(
             CLONE_START..=CLONE_CANCEL | FIND_FILES | SEARCH_POLL | SEARCH_STOP => {
                 MAX_CLONE_INPUT_BYTES
             }
-            GIT_STATUS..=GIT_REMOTES | GIT_CONFLICTS..=GIT_ABORT_MERGE | GIT_DISCARD_MERGE => {
-                MAX_GIT_INPUT_BYTES
-            }
+            GIT_STATUS..=GIT_REMOTES
+            | GIT_CONFLICTS..=GIT_ABORT_MERGE
+            | GIT_DISCARD_MERGE
+            | GIT_INIT => MAX_GIT_INPUT_BYTES,
             JOB_INPUT | RUN_REMOTE | SSH_RUN => MAX_RUN_INPUT_BYTES,
             lsp::LSP_REQUEST => lsp::MAX_LSP_REQUEST_INPUT_BYTES,
             lsp::LSP_START | lsp::LSP_PLAN | lsp::LSP_SYNC_RESTART => {
@@ -2859,9 +2866,10 @@ pub unsafe extern "C" fn se_call(
             CLONE_START => clone_start(input),
             CLONE_POLL | CLONE_CANCEL => clone_call(action, input),
             TEXT_DIFF | CLASSIFY_COMMAND => text_call(action, project, input),
-            GIT_STATUS..=GIT_REMOTES | GIT_CONFLICTS..=GIT_ABORT_MERGE | GIT_DISCARD_MERGE => {
-                git_call(action, project, input)
-            }
+            GIT_STATUS..=GIT_REMOTES
+            | GIT_CONFLICTS..=GIT_ABORT_MERGE
+            | GIT_DISCARD_MERGE
+            | GIT_INIT => git_call(action, project, input),
             GIT_FETCH..=GIT_PUSH | GIT_OUTGOING => git_network(action, project, input),
             CONFIGURE => configure(project, input),
             SSH_PUBLIC_KEY..=SSH_TEST => ssh_call(action, project, input),

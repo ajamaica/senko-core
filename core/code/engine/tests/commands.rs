@@ -246,6 +246,30 @@ fn newline_keeps_indent() {
 }
 
 #[test]
+fn newline_after_a_python_colon_goes_one_level_in() {
+    let mut f = fixture();
+    let id = f.open("a.py", b"    def f(self):").id;
+    let r = f
+        .run(id, vec![caret(0, 16)], EditorCommand::NewLine)
+        .unwrap();
+    assert_eq!(f.all(id), "    def f(self):\n        ");
+    assert_eq!(r.selections, vec![caret(1, 8)]);
+    // A comment's colon, a slice's colon before the caret's own text, and another language keep the indent.
+    let id = f.open("b.py", b"    # note:").id;
+    f.run(id, vec![caret(0, 11)], EditorCommand::NewLine)
+        .unwrap();
+    assert_eq!(f.all(id), "    # note:\n    ");
+    let id = f.open("c.py", b"x = a[1:]").id;
+    f.run(id, vec![caret(0, 9)], EditorCommand::NewLine)
+        .unwrap();
+    assert_eq!(f.all(id), "x = a[1:]\n");
+    let id = f.open("d.yaml", b"key:").id;
+    f.run(id, vec![caret(0, 4)], EditorCommand::NewLine)
+        .unwrap();
+    assert_eq!(f.all(id), "key:\n");
+}
+
+#[test]
 fn newline_in_crlf_file_writes_crlf_and_keeps_highlights() {
     let mut f = fixture();
     let src = "func a() {\r\n    if x {}\r\n    let s = \"q\"\r\n}\r\n";

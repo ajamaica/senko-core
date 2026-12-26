@@ -444,6 +444,14 @@ fn plan_insert(t: &Text, regions: &[Region], text: &str) -> Result<Plan, Error> 
     Ok(plan)
 }
 
+/// Python opens a block with a colon at the end of the line (`def f():`, `if x:`, `class A:`): the
+/// next line goes one unit in. A comment's colon opens nothing.
+fn opens_block(t: &Text, before_caret: &str) -> bool {
+    t.b.lang == crate::languages::Language::Python
+        && before_caret.trim_end().ends_with(':')
+        && !before_caret.trim_start().starts_with('#')
+}
+
 fn plan_new_line(t: &Text, regions: &[Region]) -> Plan {
     let mut plan = Plan {
         pieces: Vec::new(),
@@ -456,7 +464,7 @@ fn plan_new_line(t: &Text, regions: &[Region]) -> Plan {
         let first_half = t.slice(ls, lo);
         let second_half = t.slice(hi, t.end(t.line_of(hi)));
         let indent = leading_ws(&first_half);
-        let new_indent = if has_unmatched_pair(&first_half) {
+        let new_indent = if has_unmatched_pair(&first_half) || opens_block(t, &first_half) {
             format!("{indent}{}", t.unit)
         } else if first_half.len() == indent.len() {
             // The caret is in the indent: the text after it keeps its column.
