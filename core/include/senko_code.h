@@ -20,7 +20,7 @@ enum { SE_OPEN_PROJECT=1, SE_CLOSE_PROJECT=2, SE_RELEASE=3, SE_OPEN_FILE=4, SE_C
        SE_GIT_RESOLVE=110, SE_GIT_ABORT_MERGE=111, SE_SSH_PUBLIC_KEY=112,
        SE_SSH_TRUST=113, SE_SSH_FORGET=114, SE_SSH_TEST=115, SE_SYNC=116,
        SE_RUN_REMOTE=117, SE_RUN_SUGGEST=118, SE_GIT_OUTGOING=119,
-       SE_GIT_DISCARD_MERGE=120,
+       SE_GIT_DISCARD_MERGE=120, SE_GIT_INIT=122,
        /* Language servers (Phase 5). 63, 64 and 65 (the plan's device pump: feed, outbox,
         * exited) are reserved and never served (they answer as unknown actions): servers run
         * on a build machine only and the engine carries their bytes itself. 73 and 74 are the
@@ -726,6 +726,12 @@ typedef struct {
  *   parent. "merging" while the engine's own merge is in progress (commit or abort that),
  *   "notMerging" with no such state; a folder by one of those names is "io". Hosts call it
  *   only from the person's tap; no agent tool reaches it.
+ * SE_GIT_INIT {} -> GitStatus: the project folder becomes a repository. An empty .git on
+ *   branch "main" with a clone's settings (core.symlinks false, core.autocrlf false), no
+ *   commit, nothing staged: every file reads "untracked". "badRequest" when the folder has a
+ *   .git of any kind (file, folder or link), which is left as it is; a .git that could not be
+ *   finished is removed ("io"). Hosts call it only from the person's tap; no agent tool
+ *   reaches it.
  * SE_GIT_OUTGOING {"url":s,"branch":s,"expect":hex} -> {"job":n}; result
  *   {"remoteOid":hex|null,"state":"new"|"ahead"|"upToDate"|"diverged","commits":
  *   [{"oid":hex,"summary":s}],"count":n,"countExact":b}: what SE_GIT_PUSH of commit "expect"

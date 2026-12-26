@@ -204,6 +204,48 @@ impl Git {
         })
     }
 
+    /// Makes the project folder a repository: an empty `.git` on branch `main`, set up as a clone's
+    /// is (links stored as files, no line-ending conversion), no commit and nothing staged. Refuses
+    /// `badRequest` when the folder has a `.git` of any kind, which is left as it is. Answers the
+    /// status. JSON: `SE_GIT_INIT`.
+    pub fn init(&self) -> Result<super::GitStatus, Error> {
+        guard(|| {
+            let dot_git = self.root.join(".git");
+            match std::fs::symlink_metadata(&dot_git) {
+                Ok(_) => return Err(bad_request("the folder already has a .git")),
+                Err(e) if e.kind() == std::io::ErrorKind::NotFound => {}
+                Err(e) => return Err(Error::Io(format!("git: {e}"))),
+            }
+            let mut options = git2::RepositoryInitOptions::new();
+            options
+                .external_template(false)
+                .no_reinit(true)
+                .mkpath(false)
+                .mkdir(false)
+                .initial_head("main");
+            let made = git2::Repository::init_opts(&self.root, &options)
+                .and_then(|repo| {
+                    let mut config = repo.config()?;
+                    for (key, value) in [
+                        ("core.symlinks", false),
+                        ("core.protectHFS", true),
+                        ("core.protectNTFS", true),
+                        ("core.autocrlf", false),
+                    ] {
+                        config.set_bool(key, value)?;
+                    }
+                    Ok(())
+                })
+                .map_err(|e| Error::Io(format!("git: {}", e.message())));
+            if let Err(error) = made {
+                // Half a repository would read as an unsafe or broken one: none is left.
+                let _ = std::fs::remove_dir_all(&dot_git);
+                return Err(error);
+            }
+            self.status()
+        })
+    }
+
     fn plan<'r>(
         r: &'r super::Repo,
         message: &str,
