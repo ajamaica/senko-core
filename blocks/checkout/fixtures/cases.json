@@ -75,6 +75,25 @@
    "expect": null
   },
   {
+   "name": "own subdomain of senko.computer",
+   "body": "{\"url\":\"https://api.senko.computer/pay\"}",
+   "expect": null
+  },
+  {
+   "name": "suffix without a dot is a shop",
+   "body": "{\"url\":\"https://myusesenko.com/checkout\"}",
+   "expect": {
+    "url": "https://myusesenko.com/checkout",
+    "host": "myusesenko.com",
+    "title": null,
+    "currency": null,
+    "decimals": 2,
+    "items": [],
+    "total_minor": null,
+    "note": null
+   }
+  },
+  {
    "name": "lookalike is a shop",
    "body": "{\"url\":\"https://usesenko.com.evil.example/\"}",
    "expect": {

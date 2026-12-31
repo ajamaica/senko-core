@@ -3,7 +3,10 @@
 Model-authored "ready to pay" card: the agent filled a shop's cart, and the person pays on the shop's own
 page in the in-app browser. The card shows what is in the cart and opens that page. It takes no payment and
 holds no card details. No native command emits it. Listed in [../README.md](../README.md)
-("Registered fences"). Platforms: iOS, Android. `maxBytes` 4096.
+("Registered fences"). Platforms: iOS, Android.
+
+`maxBytes` is 4096 UTF-8 bytes of the body; exactly 4096 is accepted. The block is invalid only when the top
+level is not usable (as in the track contract) or `url` is invalid; nothing else makes it invalid.
 
 The body is **untrusted**. Top-level strictness, `v`, "Dropping", text trimming and cutting follow the
 [track contract](../track/README.md) ("Parsing rules").
@@ -27,8 +30,8 @@ The body is **untrusted**. Top-level strictness, `v`, "Dropping", text trimming 
 
 **URL.** The track "Source URL" rules, with two more: the scheme must be `https` (case-insensitive), and
 `host` must not be an own host. `host` is the authority without any `:port`, lowercased. An own host equals
-`senko.computer` or `usesenko.com`, or ends with `.senko.computer` or `.usesenko.com`. The URL is kept as
-written.
+`senko.computer` or `usesenko.com`, or ends with `.senko.computer` or `.usesenko.com`. The URL is trimmed
+first (as the track "Source URL" rules do), and otherwise kept as written.
 
 ## Arithmetic (integers only)
 
@@ -44,9 +47,11 @@ tax or discounts that no item shows.
 ## Card
 
 - Fixed height from the parsed block: bag icon and `title` (else "Ready to pay"); shop line with `host`;
-  up to 3 item rows (receipt row format: `name`, `× qty` when qty ≠ 1, line amount), then "and N more";
+  up to 3 item rows (receipt row format: `name`, `× qty` when qty ≠ 1, line amount), then "and N more",
+  where N is the number of kept items (after the cap of 10) minus 3, shown only when N > 0;
   `note`; a Total row (`total_minor` formatted as in receipt, or "Total shown at checkout"); the line
   "You pay the shop directly. Senko never sees your card."; and one button, "Pay in browser".
+- The shop line is always `host`; no body field is ever shown as the seller.
 - The button runs `openInBrowser(url)` ([../README.md](../README.md), "Card actions").
 - No full-screen view, no state, no commands.
 
