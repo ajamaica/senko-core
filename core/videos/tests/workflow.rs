@@ -532,6 +532,77 @@ fn portable_import_rejects_paths_duplicates_missing_media_and_invalid_projects()
     }
 }
 
+/// A project just made has nothing to undo: making it and its sequence are not edits.
+#[test]
+fn a_new_project_has_nothing_to_undo() {
+    let folder = Folder::new();
+    let mut w = create(&folder);
+    let made = w.inspect().unwrap();
+    assert_eq!(made["canUndo"], false);
+    assert_eq!(made["canRedo"], false);
+    assert_eq!(made["history"]["past"], json!([]));
+    assert!(
+        made["sequence"]["video"].is_array(),
+        "the sequence is there"
+    );
+    let edited = edit(&mut w, "project.rename", json!({"name":"Renamed"}));
+    assert_eq!(edited["canUndo"], true);
+    let undone = edit(&mut w, "edit.undo", json!({}));
+    assert_eq!(undone["canUndo"], false);
+    assert!(
+        undone["sequence"]["video"].is_array(),
+        "undo stops at the new project"
+    );
+}
+
+#[test]
+fn an_export_is_named_after_the_project() {
+    use senko_videos::workspace::export_stem;
+    assert_eq!(export_stem("Summer trip"), "Summer trip");
+    assert_eq!(export_stem("  a/b\\c: d?  "), "a b c d");
+    assert_eq!(export_stem("..hidden.."), "hidden");
+    assert_eq!(export_stem("Año nuevo 🎆"), "Año nuevo 🎆");
+    assert_eq!(export_stem("line\nbreak\ttab"), "line break tab");
+    assert_eq!(export_stem(" /:. "), "video");
+    assert_eq!(export_stem(&"x".repeat(200)).chars().count(), 80);
+
+    let folder = Folder::new();
+    let mut w = create(&folder);
+    matte(&mut w);
+    edit(&mut w, "project.rename", json!({"name":"Summer: trip/1"}));
+    let result = w.export(&json!({"format":"gif","audio":false})).unwrap();
+    assert_eq!(result["file"], "Summer trip 1.gif");
+    let deadline = std::time::Instant::now() + Duration::from_secs(30);
+    while w.jobs().as_array().unwrap().last().unwrap()["finished"] != true {
+        assert!(std::time::Instant::now() < deadline, "export stalled");
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert!(folder.0.join("exports/Summer trip 1.gif").exists());
+}
+
+/// A sequence that ends inside a frame exports the whole frames the editor counts.
+#[test]
+fn an_export_ends_on_a_whole_frame() {
+    use senko_videos::workspace::whole_frame_range;
+    let frame = 10_584_000_000;
+    assert_eq!(whole_frame_range(194 * frame, frame, None, None), None);
+    assert_eq!(
+        whole_frame_range(194 * frame + frame * 3 / 8, frame, None, None),
+        Some((0, 194 * frame))
+    );
+    assert_eq!(
+        whole_frame_range(194 * frame + 1, frame, Some(24 * frame), None),
+        Some((24 * frame, 194 * frame))
+    );
+    assert_eq!(
+        whole_frame_range(194 * frame + 1, frame, None, Some(100 * frame)),
+        None,
+        "an Out mark sets the end"
+    );
+    assert_eq!(whole_frame_range(frame / 2, frame, None, None), None);
+    assert_eq!(whole_frame_range(frame + 1, 0, None, None), None);
+}
+
 #[test]
 fn every_offered_video_export_decodes_with_an_independent_reader() {
     let folder = Folder::new();

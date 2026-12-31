@@ -8,6 +8,54 @@ use std::{
 };
 
 pub type Result<T> = std::result::Result<T, String>;
+
+/// An exported file's name without its extension: the project's name, made safe for a file name
+/// (no path separators, control characters or characters some file systems refuse; at most 80
+/// characters), or `video` when nothing is left.
+pub fn export_stem(project: &str) -> String {
+    let cleaned: String = project
+        .chars()
+        .map(|c| {
+            if c.is_control() || matches!(c, '/' | '\\' | ':' | '*' | '?' | '"' | '<' | '>' | '|') {
+                ' '
+            } else {
+                c
+            }
+        })
+        .collect();
+    let stem: String = cleaned
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+        .trim_matches('.')
+        .trim()
+        .chars()
+        .take(80)
+        .collect();
+    let stem = stem.trim_end().to_string();
+    if stem.is_empty() {
+        "video".into()
+    } else {
+        stem
+    }
+}
+
+/// The range (ticks) an export with no range of its own takes when the sequence ends inside a
+/// frame: from the In mark (or the start) to the end of the last whole frame, which is what the
+/// editor counts and shows. `None` leaves the exporter's own range: the sequence ends on a frame,
+/// an Out mark sets the end, or no whole frame would be left.
+pub fn whole_frame_range(
+    duration: i64,
+    frame: i64,
+    mark_in: Option<i64>,
+    mark_out: Option<i64>,
+) -> Option<(i64, i64)> {
+    if mark_out.is_some() || frame <= 0 || duration % frame == 0 {
+        return None;
+    }
+    let (start, end) = (mark_in.unwrap_or(0), duration / frame * frame);
+    (end > start).then_some((start, end))
+}
 pub const MAX_JSON: usize = 16 << 20;
 /// Senko's ember: the color of a new color matte when none is chosen (the apps' default too).
 pub const EMBER: &str = "#AF451F";
@@ -334,6 +382,11 @@ impl Workspace {
             session
                 .execute("file.newSequence", params)
                 .map_err(|e| e.to_string())?;
+            // A new project has nothing to undo: making it and its sequence are not edits, and
+            // undoing them would leave an editor with no sequence to show.
+            session.history.undo.clear();
+            session.history.redo.clear();
+            session.history.merge_key = None;
         } else {
             let file = root.join("project.fcproj");
             if file.metadata().map_err(|e| e.to_string())?.len() > MAX_JSON as u64 {
@@ -778,15 +831,7 @@ impl Workspace {
             "wav" => "wav",
             _ => return Err("Choose H.264, ProRes, DNxHR, Motion JPEG, GIF or WAV.".into()),
         };
-        let name = format!(
-            "video-{}-{}.{}",
-            self.revision,
-            std::time::SystemTime::now()
-                .duration_since(std::time::UNIX_EPOCH)
-                .map_err(|e| e.to_string())?
-                .as_nanos(),
-            ext
-        );
+        let name = format!("{}.{ext}", export_stem(&self.session.project.name));
         let path = self.root.join("exports").join(&name);
         if path.symlink_metadata().is_ok() {
             std::fs::remove_file(&path).map_err(|e| e.to_string())?;
@@ -801,6 +846,19 @@ impl Workspace {
         } else {
             "off"
         });
+        // The editor counts whole frames (`durationFrames`); a clip whose speed was changed can
+        // end inside one. With no range asked for and no Out mark, export what the editor shows.
+        if options.get("range").is_none_or(Value::is_null)
+            && let Some(q) = self.session.active_sequence()
+            && let Some((start, end)) = whole_frame_range(
+                q.duration().0,
+                q.settings.frame_rate.frame_duration().0,
+                q.mark_in.map(|t| t.0),
+                q.mark_out.map(|t| t.0),
+            )
+        {
+            options["range"] = json!({"mode":"custom","startTime":start,"endTime":end});
+        }
         // Do not pass nested host settings or sidecar paths through to exporters.
         options
             .as_object_mut()

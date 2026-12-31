@@ -186,17 +186,12 @@ fn history_redo_lists_next_redo_first_and_jump_reaches_the_base() {
     assert_eq!(result["history"]["past"].as_array().unwrap().len(), 0);
     assert_eq!(
         labels(&result["history"]["redo"]),
-        vec![
-            "New Sequence",
-            "New Color Matte",
-            "Rename Project",
-            "Mark In"
-        ]
-        .into_iter()
-        .map(String::from)
-        .collect::<Vec<_>>()
+        vec!["New Color Matte", "Rename Project", "Mark In"]
+            .into_iter()
+            .map(String::from)
+            .collect::<Vec<_>>()
     );
-    // Row 0 is before the new project's own first step; redoing everything comes back.
+    // Row 0 is the new project as it was made; redoing everything comes back.
     let end = result["history"]["redo"].as_array().unwrap().len() as u64;
     jump(&mut workspace, end).unwrap();
     // FilmCraft's undo does not restore the active sequence (editor state, not history), exactly
