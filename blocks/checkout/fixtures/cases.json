@@ -113,6 +113,50 @@
    "expect": null
   },
   {
+   "name": "own host with a trailing dot",
+   "body": "{\"url\":\"https://senko.computer./pay\"}",
+   "expect": null
+  },
+  {
+   "name": "percent-encoded own host",
+   "body": "{\"url\":\"https://senko%2ecomputer/pay\"}",
+   "expect": null
+  },
+  {
+   "name": "non-ASCII host",
+   "body": "{\"url\":\"https://shöp.example/checkout\"}",
+   "expect": null
+  },
+  {
+   "name": "backslash before an at sign",
+   "body": "{\"url\":\"https://shop.example.com\\\\@senko.computer/checkout\"}",
+   "expect": null
+  },
+  {
+   "name": "backslash in the path",
+   "body": "{\"url\":\"https://shop.example.com/a\\\\b\"}",
+   "expect": null
+  },
+  {
+   "name": "control character in the host",
+   "body": "{\"url\":\"https://shop.exa\\tmple.com/checkout\"}",
+   "expect": null
+  },
+  {
+   "name": "spaces around the url",
+   "body": "{\"url\":\"  https://shop.example.com/checkout  \"}",
+   "expect": {
+    "url": "https://shop.example.com/checkout",
+    "host": "shop.example.com",
+    "title": null,
+    "currency": null,
+    "decimals": 2,
+    "items": [],
+    "total_minor": null,
+    "note": null
+   }
+  },
+  {
    "name": "eleven items",
    "body": "{\"url\":\"https://shop.example.com/c\",\"items\":[{\"name\":\"i1\",\"price\":1},{\"name\":\"i2\",\"price\":2},{\"name\":\"i3\",\"price\":3},{\"name\":\"i4\",\"price\":4},{\"name\":\"i5\",\"price\":5},{\"name\":\"i6\",\"price\":6},{\"name\":\"i7\",\"price\":7},{\"name\":\"i8\",\"price\":8},{\"name\":\"i9\",\"price\":9},{\"name\":\"i10\",\"price\":10},{\"name\":\"i11\",\"price\":11}]}",
    "expect": {
