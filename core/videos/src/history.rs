@@ -31,7 +31,7 @@ pub struct Serial {
 }
 
 impl Serial {
-    /// Starts at the steps the session already has (a new project's own first steps).
+    /// Starts at the steps the session already has (none for a project just made or opened).
     pub(crate) fn new(session: &Session) -> Self {
         Self {
             count: session.history.undo.len() as u64,
