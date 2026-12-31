@@ -1,0 +1,296 @@
+{
+ "cases": [
+  {
+   "name": "example",
+   "body": "{\"url\":\"https://shop.example.com/checkout\",\"title\":\"Coffee order\",\"items\":[{\"name\":\"Espresso beans 12 oz\",\"qty\":2,\"price\":22}],\"total\":51.5,\"currency\":\"USD\",\"note\":\"Includes $7.50 shipping\"}",
+   "expect": {
+    "url": "https://shop.example.com/checkout",
+    "host": "shop.example.com",
+    "title": "Coffee order",
+    "currency": "USD",
+    "decimals": 2,
+    "items": [
+     [
+      "Espresso beans 12 oz",
+      2000,
+      2200,
+      4400
+     ]
+    ],
+    "total_minor": 5150,
+    "note": "Includes $7.50 shipping"
+   }
+  },
+  {
+   "name": "url only",
+   "body": "{\"url\":\"https://a.example/c\"}",
+   "expect": {
+    "url": "https://a.example/c",
+    "host": "a.example",
+    "title": null,
+    "currency": null,
+    "decimals": 2,
+    "items": [],
+    "total_minor": null,
+    "note": null
+   }
+  },
+  {
+   "name": "uppercase host and port",
+   "body": "{\"url\":\"https://SHOP.Example.com:8443/c\"}",
+   "expect": {
+    "url": "https://SHOP.Example.com:8443/c",
+    "host": "shop.example.com",
+    "title": null,
+    "currency": null,
+    "decimals": 2,
+    "items": [],
+    "total_minor": null,
+    "note": null
+   }
+  },
+  {
+   "name": "http",
+   "body": "{\"url\":\"http://shop.example.com/c\"}",
+   "expect": null
+  },
+  {
+   "name": "missing url",
+   "body": "{\"title\":\"Coffee order\",\"total\":5}",
+   "expect": null
+  },
+  {
+   "name": "own host",
+   "body": "{\"url\":\"https://senko.computer/buy\"}",
+   "expect": null
+  },
+  {
+   "name": "own subdomain",
+   "body": "{\"url\":\"https://api.usesenko.com/pay\"}",
+   "expect": null
+  },
+  {
+   "name": "own host uppercase",
+   "body": "{\"url\":\"https://UseSenko.com/\"}",
+   "expect": null
+  },
+  {
+   "name": "lookalike is a shop",
+   "body": "{\"url\":\"https://usesenko.com.evil.example/\"}",
+   "expect": {
+    "url": "https://usesenko.com.evil.example/",
+    "host": "usesenko.com.evil.example",
+    "title": null,
+    "currency": null,
+    "decimals": 2,
+    "items": [],
+    "total_minor": null,
+    "note": null
+   }
+  },
+  {
+   "name": "userinfo trick",
+   "body": "{\"url\":\"https://usesenko.com@evil.example/\"}",
+   "expect": null
+  },
+  {
+   "name": "eleven items",
+   "body": "{\"url\":\"https://shop.example.com/c\",\"items\":[{\"name\":\"i1\",\"price\":1},{\"name\":\"i2\",\"price\":2},{\"name\":\"i3\",\"price\":3},{\"name\":\"i4\",\"price\":4},{\"name\":\"i5\",\"price\":5},{\"name\":\"i6\",\"price\":6},{\"name\":\"i7\",\"price\":7},{\"name\":\"i8\",\"price\":8},{\"name\":\"i9\",\"price\":9},{\"name\":\"i10\",\"price\":10},{\"name\":\"i11\",\"price\":11}]}",
+   "expect": {
+    "url": "https://shop.example.com/c",
+    "host": "shop.example.com",
+    "title": null,
+    "currency": null,
+    "decimals": 2,
+    "items": [
+     [
+      "i1",
+      1000,
+      100,
+      100
+     ],
+     [
+      "i2",
+      1000,
+      200,
+      200
+     ],
+     [
+      "i3",
+      1000,
+      300,
+      300
+     ],
+     [
+      "i4",
+      1000,
+      400,
+      400
+     ],
+     [
+      "i5",
+      1000,
+      500,
+      500
+     ],
+     [
+      "i6",
+      1000,
+      600,
+      600
+     ],
+     [
+      "i7",
+      1000,
+      700,
+      700
+     ],
+     [
+      "i8",
+      1000,
+      800,
+      800
+     ],
+     [
+      "i9",
+      1000,
+      900,
+      900
+     ],
+     [
+      "i10",
+      1000,
+      1000,
+      1000
+     ]
+    ],
+    "total_minor": null,
+    "note": null
+   }
+  },
+  {
+   "name": "bad items dropped",
+   "body": "{\"url\":\"https://shop.example.com/c\",\"items\":[{\"price\":3},{\"name\":\"String price\",\"price\":\"4\"},\"x\",{\"name\":\"Kept\",\"qty\":2,\"price\":3.5}]}",
+   "expect": {
+    "url": "https://shop.example.com/c",
+    "host": "shop.example.com",
+    "title": null,
+    "currency": null,
+    "decimals": 2,
+    "items": [
+     [
+      "Kept",
+      2000,
+      350,
+      700
+     ]
+    ],
+    "total_minor": null,
+    "note": null
+   }
+  },
+  {
+   "name": "items not an array",
+   "body": "{\"url\":\"https://shop.example.com/c\",\"items\":\"x\"}",
+   "expect": {
+    "url": "https://shop.example.com/c",
+    "host": "shop.example.com",
+    "title": null,
+    "currency": null,
+    "decimals": 2,
+    "items": [],
+    "total_minor": null,
+    "note": null
+   }
+  },
+  {
+   "name": "yen",
+   "body": "{\"url\":\"https://shop.example.com/c\",\"currency\":\"JPY\",\"total\":1200}",
+   "expect": {
+    "url": "https://shop.example.com/c",
+    "host": "shop.example.com",
+    "title": null,
+    "currency": "JPY",
+    "decimals": 0,
+    "items": [],
+    "total_minor": 1200,
+    "note": null
+   }
+  },
+  {
+   "name": "total string",
+   "body": "{\"url\":\"https://shop.example.com/c\",\"total\":\"51.50\"}",
+   "expect": {
+    "url": "https://shop.example.com/c",
+    "host": "shop.example.com",
+    "title": null,
+    "currency": null,
+    "decimals": 2,
+    "items": [],
+    "total_minor": null,
+    "note": null
+   }
+  },
+  {
+   "name": "total negative",
+   "body": "{\"url\":\"https://shop.example.com/c\",\"total\":-1}",
+   "expect": {
+    "url": "https://shop.example.com/c",
+    "host": "shop.example.com",
+    "title": null,
+    "currency": null,
+    "decimals": 2,
+    "items": [],
+    "total_minor": null,
+    "note": null
+   }
+  },
+  {
+   "name": "total too big",
+   "body": "{\"url\":\"https://shop.example.com/c\",\"total\":1e9}",
+   "expect": {
+    "url": "https://shop.example.com/c",
+    "host": "shop.example.com",
+    "title": null,
+    "currency": null,
+    "decimals": 2,
+    "items": [],
+    "total_minor": null,
+    "note": null
+   }
+  },
+  {
+   "name": "total boolean",
+   "body": "{\"url\":\"https://shop.example.com/c\",\"total\":true}",
+   "expect": {
+    "url": "https://shop.example.com/c",
+    "host": "shop.example.com",
+    "title": null,
+    "currency": null,
+    "decimals": 2,
+    "items": [],
+    "total_minor": null,
+    "note": null
+   }
+  },
+  {
+   "name": "long title and note",
+   "body": "{\"url\":\"https://shop.example.com/c\",\"title\":\"tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt\",\"note\":\"nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn\"}",
+   "expect": {
+    "url": "https://shop.example.com/c",
+    "host": "shop.example.com",
+    "title": "tttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttttt",
+    "currency": null,
+    "decimals": 2,
+    "items": [],
+    "total_minor": null,
+    "note": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+   }
+  },
+  {
+   "name": "top level array",
+   "body": "[]",
+   "expect": null
+  }
+ ]
+}
