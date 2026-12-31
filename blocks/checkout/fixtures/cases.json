@@ -128,8 +128,13 @@
    "expect": null
   },
   {
-   "name": "backslash in the address",
+   "name": "backslash before an at sign",
    "body": "{\"url\":\"https://shop.example.com\\\\@senko.computer/checkout\"}",
+   "expect": null
+  },
+  {
+   "name": "backslash in the path",
+   "body": "{\"url\":\"https://shop.example.com/a\\\\b\"}",
    "expect": null
   },
   {
