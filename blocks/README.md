@@ -30,9 +30,10 @@ to it (`src/shared/maps/README.md` for `map`, `src/shared/blocks/<type>/` for ne
 | `stock` | [stock README](stock/README.md) | iOS, Android |
 | `trip` | [trip README](trip/README.md) | iOS, Android |
 | `sense` | [sense README](sense/README.md) | iOS, Android |
+| `checkout` | [checkout README](checkout/README.md) | iOS, Android |
 
 The system prompt teaches the model-authored fences (`choices`, `chart`, `checklist`, `track`, `countdown`,
-`contact`, `table`, `recipe`, `clock`, `artifact`, `receipt`, `score`, `stock`, `trip`) with the
+`contact`, `table`, `recipe`, `clock`, `artifact`, `receipt`, `score`, `stock`, `trip`, `checkout`) with the
 examples in `prompt_examples/`; both platforms parse them in tests and check the prompt embeds them.
 `home` is advertised on iOS only.
 `document` is tool-emitted: `senko-docs` prints the fence as its `card` field and the system prompt
@@ -75,6 +76,7 @@ indentation; every other line is unchanged. Pinned by `fixtures/fence_repair_cas
 | `sendPrompt(text)` | Sends `text` as the user through the normal send path | message belongs to this chat; text not blank; not while the chat can't take a card prompt (reply streaming, editing a message, and similar) — rejected with "Can't send from this card right now." |
 | `runCommand(command, args)` | Runs a native offload command | message belongs to this chat; history cards need `userEnabledActions`; `(language, command, args[0])` on the allowlist; `command` is a registered offload; offload permission manager (allow / ask / deny), checked by the performer before the command runs on both platforms (a denial runs nothing and records no note) |
 | `openURL(url)` | Opens the URL like a tapped markdown link | message belongs to this chat; the chat has a link handler (chat visible) — otherwise rejected with "Open the chat to use this card." |
+| `openInBrowser(url)` | Opens the chat's Senko browser with the person in control. If the selected tab's host equals the URL's host, it stays; else the first tab on that host is selected; else the URL loads in a new tab; with no free tab it loads in the selected tab. In the Browser's own chat it also closes the Ask panel. Never opens an outside browser | same checks and rejection text as `openURL` |
 
 After a `runCommand`, the app records a note (`[Card action] ran <command line> (exit <code>)`)
 and prefixes it to the user's next message so the model sees it. Clearing the chat drops pending notes.
