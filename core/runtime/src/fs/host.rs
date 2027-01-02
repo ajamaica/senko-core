@@ -79,6 +79,8 @@ fn identity(file: &File) -> Result<Identity> {
     Ok((metadata.dev(), metadata.ino()))
 }
 /// The entry of a host file that stays where it is: its metadata, and how long it is.
+// The fields of `stat` are narrower or signed on Apple platforms and already these types elsewhere.
+#[allow(clippy::unnecessary_cast)]
 fn hosted_node(stat: &host::Stat) -> Node {
     Node {
         contents: Contents::File(Data::hosted(stat.st_size as usize)),
