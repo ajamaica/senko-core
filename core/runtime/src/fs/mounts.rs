@@ -85,23 +85,17 @@ fn host_link_target(parent: &str, target: &str) -> Result<String> {
 fn parent_of(relative: &str) -> &str {
     relative.rsplit_once('/').map_or("", |(parent, _)| parent)
 }
-/// Remove the host links of an app-owned mount that break host_link_target's
-/// rule. Once every link in a mount keeps the rule, no chain of them can leave
-/// it: each link sits in a real folder at depth d and climbs at most d, then
-/// only descends, so every step of a resolution stays at depth 0 or below.
-/// Only the count is reported; which links, and where they pointed, is not.
-/// Never fails the mount. Returns the links that broke the rule but could not
-/// be removed: the caller keeps those names out of the guest, which sees no
-/// entry there: lookup gets ENOENT; creating that name or renaming onto it gets
-/// ESTALE (the host has an entry the runtime never registered, so `verify`
-/// refuses it); removing the folder that holds it gets ENOTEMPTY from the host.
-fn remove_rule_breaking_links(host: &host::HostDirectory) -> BTreeSet<String> {
-    let sweep = host.remove_links_unless(&|parent, target| host_link_target(parent, target).is_ok());
-    if sweep.removed > 0 || !sweep.failed.is_empty() {
-        // The bridge has no log channel to the apps; they log their own startup sweep.
-        eprintln!("senko-runtime: mount link cleanup removed {}, failed {}", sweep.removed, sweep.failed.len());
-    }
-    sweep.failed.into_iter().collect()
+/// Whether two entries of a mounted folder say the same about their host file. Times the host
+/// does not keep for the entry (a link's change time) and the access time are left out.
+fn same_entry(old: &Node, new: &Node) -> bool {
+    old.mode == new.mode
+        && old.mtime == new.mtime
+        && match (&old.contents, &new.contents) {
+            (Contents::File(old_data), Contents::File(new_data)) => old_data.len() == new_data.len() && old.ctime == new.ctime,
+            (Contents::Dir, Contents::Dir) => old.ctime == new.ctime,
+            (Contents::Symlink(old_target), Contents::Symlink(new_target)) => old_target == new_target,
+            _ => false,
+        }
 }
 impl Rootfs {
     /// Host-owned preparation, before attaching a session view. Existing paths
@@ -193,15 +187,34 @@ impl Rootfs {
     fn refresh_mount(&mut self, mount: u64) -> std::result::Result<(), Error> {
         let directory = &self.mounts.directories[&mount];
         directory.host.checkpoint().map_err(|errno| Error::Io(format!("Mount checkpoint before refresh failed: {errno}")))?;
-        // Before the snapshot, so the guest loses each removed name with the host.
-        let unremoved = if directory.app_owned { remove_rule_breaking_links(&directory.host) } else { BTreeSet::new() };
-        let mut snapshot =
-            directory.host.snapshot(&directory.source, self.budget).map_err(|errno| Error::Io(format!("Mount refresh failed: {errno}")))?;
-        snapshot.entries.retain(|path, _| !unremoved.contains(path));
+        // Entries only: the files stay in the folder, whatever they hold.
+        // An app-owned folder loses the host links that break host_link_target's rule in the same
+        // pass, so the guest loses each name with the host. Once every link in a mount keeps the
+        // rule, no chain of them can leave it: each link sits in a real folder at depth d and
+        // climbs at most d, then only descends, so every step of a resolution stays at depth 0
+        // or below. Only the count is reported; which links, and where they pointed, is not.
+        // The cleanup never fails the mount. A link that broke the rule but could not be removed
+        // is left out of the snapshot, so the guest sees no entry there: lookup gets ENOENT;
+        // creating that name or renaming onto it gets ESTALE (the host has an entry the runtime
+        // never registered, so `verify` refuses it); removing the folder that holds it gets
+        // ENOTEMPTY from the host.
+        let keep = |parent: &str, target: &str| host_link_target(parent, target).is_ok();
+        let snapshot = directory
+            .host
+            .snapshot(&directory.source, None, directory.app_owned.then_some(&keep))
+            .map_err(|errno| Error::Io(format!("Mount refresh failed: {errno}")))?;
+        if snapshot.links.removed > 0 || !snapshot.links.failed.is_empty() {
+            // The bridge has no log channel to the apps; they log their own startup sweep.
+            eprintln!("senko-runtime: mount link cleanup removed {}, failed {}", snapshot.links.removed, snapshot.links.failed.len());
+        }
         let prefix = directory.prefix.clone();
         let physical = |path: &str| if path.is_empty() { prefix.clone() } else { format!("{prefix}/{path}") };
-        let old_names: BTreeMap<_, _> =
-            self.names.iter().filter(|(path, _)| contains(&prefix, path)).map(|(path, id)| (path.clone(), *id)).collect();
+        let old_names: BTreeMap<_, _> = self
+            .names
+            .range(prefix.clone()..)
+            .take_while(|(path, _)| contains(&prefix, path))
+            .map(|(path, id)| (path.clone(), *id))
+            .collect();
         if self.names.len() - old_names.len() + snapshot.entries.len() > MAX_ENTRIES {
             return Err(Error::Limit("mounted rootfs entries"));
         }
@@ -225,12 +238,6 @@ impl Rootfs {
                     && !self.file_pages.iter().any(|((node, _), (page, _))| node == id && page.strong_count() != 0)
             })
             .collect();
-        let file_len = |id: &usize| if let Contents::File(bytes) = &self.nodes[*id].contents { bytes.len() } else { 0 };
-        let replaced_bytes: usize = matched.iter().chain(&released).map(file_len).sum();
-        let used = self.used - replaced_bytes + snapshot.bytes;
-        if used > self.budget {
-            return Err(Error::Limit("mounted rootfs bytes"));
-        }
         let unique: BTreeSet<_> = snapshot.entries.values().map(|(identity, _)| *identity).collect();
         let needed = unique.len() - ids.len();
         if needed > self.mounts.free.len() + released.len() + MAX_ENTRIES.saturating_sub(self.nodes.len()) {
@@ -239,7 +246,22 @@ impl Rootfs {
         if needed > self.mounts.free.len() + released.len() + MAX_ENTRIES.saturating_sub(self.nodes.len()) {
             return Err(Error::Limit("mounted rootfs inodes"));
         }
-        // All fallible operations finish before changing the view.
+        // All fallible operations finish before changing the view. From here on only what
+        // differs is touched, so looking again at a folder nobody changed costs its walk alone.
+        let directory_at = |nodes: &[Node], id: usize| matches!(nodes[id].contents, Contents::Dir);
+        // A name stays as it is when it still leads to the same inode, of the same kind.
+        let stays = |nodes: &[Node], path: &str, id: usize| {
+            snapshot.entries.get(path[prefix.len()..].trim_start_matches('/')).is_some_and(|(identity, node)| {
+                ids.get(identity) == Some(&id) && directory_at(nodes, id) == matches!(node.contents, Contents::Dir)
+            })
+        };
+        let gone: Vec<_> =
+            old_names.iter().filter(|(path, id)| !stays(&self.nodes, path, **id)).map(|(path, id)| (path.clone(), *id)).collect();
+        for (path, id) in &gone {
+            self.names.remove(path);
+            self.cookies.remove(path);
+            self.index_remove(path, *id); // While the inode still says what kind the name was.
+        }
         for id in released {
             self.nodes[id] = Node::new(Contents::File(Data::empty()), 0o100600);
             self.mounts.owners.remove(&id);
@@ -248,40 +270,33 @@ impl Rootfs {
             self.file_pages.retain(|(node, _), _| *node != id);
         }
         let mut new_identities = BTreeMap::new();
-        let mut nodes = BTreeMap::new();
+        let mut added = Vec::new();
+        let mut seen = BTreeSet::new();
         for (path, (identity, node)) in snapshot.entries {
             let id = *ids.entry(identity).or_insert_with(|| {
-                if let Some(id) = self.mounts.free.pop() {
-                    id
-                } else {
-                    let id = self.nodes.len();
+                let id = self.mounts.free.pop().unwrap_or_else(|| {
                     self.nodes.push(Node::new(Contents::Dir, 0o40755));
-                    id
-                }
+                    self.nodes.len() - 1
+                });
+                self.mounts.owners.insert(id, mount);
+                id
             });
-            nodes.entry(id).or_insert(node);
             let path_in_pool = physical(&path);
-            if old_names.get(&path_in_pool) != Some(&id) {
-                self.cookies.insert(path_in_pool.clone(), self.next_cookie);
-                self.next_cookie += 1;
+            if self.names.get(&path_in_pool) != Some(&id) {
+                added.push((path_in_pool, id));
             }
-            self.names.insert(path_in_pool, id);
+            if seen.insert(id) && !same_entry(&self.nodes[id], &node) {
+                self.nodes[id] = node;
+                self.refresh_file_pages(id);
+            }
             new_identities.insert(path, identity);
-            self.mounts.owners.insert(id, mount);
         }
-        for path in old_names.keys() {
-            let relative = path[prefix.len()..].trim_start_matches('/');
-            if !new_identities.contains_key(relative) {
-                self.names.remove(path);
-                self.cookies.remove(path);
-            }
+        for (path, id) in added {
+            self.cookies.insert(path.clone(), self.next_cookie);
+            self.next_cookie += 1;
+            self.index_add(&path, id);
+            self.names.insert(path, id);
         }
-        self.invalidate_index();
-        for (id, node) in nodes {
-            self.nodes[id] = node;
-            self.refresh_file_pages(id);
-        }
-        self.used = used;
         self.mounts.directories[&mount].host.replace_identities(new_identities);
         Ok(())
     }
@@ -409,45 +424,20 @@ impl Rootfs {
             }
             let source = std::fs::canonicalize(&request.source).map_err(|e| Error::Io(e.to_string()))?;
             let mount = if let Some((&mount, directory)) = self.mounts.directories.iter_mut().find(|(_, dir)| dir.source == source) {
-                // Already imported for another view: the next refresh cleans it.
                 directory.app_owned |= request.app_owned;
                 mount
             } else {
                 let host = host::HostDirectory::open(&source).map_err(|errno| Error::Io(format!("Mount open failed: {errno}")))?;
-                // Before the import, so the guest never sees a removed name.
-                let unremoved = if request.app_owned { remove_rule_breaking_links(&host) } else { BTreeSet::new() };
-                let mut imported = Self::import_tree(&source, self.budget.saturating_sub(self.used), false)?;
-                imported.names.retain(|path, _| !unremoved.contains(path.trim_start_matches('/')));
-                for path in imported.names.keys() {
-                    host.register(path.trim_start_matches('/'))
-                        .map_err(|errno| Error::Io(format!("Mount changed during import: {errno}")))?;
-                }
-                if imported.names.len() > MAX_ENTRIES.saturating_sub(self.names.len()) {
-                    return Err(Error::Limit("mounted rootfs entries"));
-                }
                 self.mounts.next = self.mounts.next.checked_add(1).ok_or(Error::Limit("mount identifiers"))?;
                 let mount = self.mounts.next;
                 let prefix = format!("\0{mount}");
-                self.mounts.directories.insert(mount, Directory { source, prefix: prefix.clone(), host, app_owned: request.app_owned });
-                let mut ids = BTreeMap::new();
-                for (path, old) in imported.names {
-                    let physical = format!("{prefix}{}", if path == "/" { "" } else { &path });
-                    if let Some(id) = ids.get(&old) {
-                        self.names.insert(physical.clone(), *id);
-                        self.cookies.insert(physical, self.next_cookie);
-                        self.next_cookie += 1;
-                        self.invalidate_index();
-                    } else {
-                        let node = imported.nodes[old].clone();
-                        let bytes = if let Contents::File(data) = &node.contents { data.len() } else { 0 };
-                        let id = self.insert(physical, node).map_err(|_| Error::Limit("mounted rootfs entries"))?;
-                        self.used += bytes;
-                        self.mounts.owners.insert(id, mount);
-                        ids.insert(old, id);
-                    }
-                }
+                self.mounts.directories.insert(mount, Directory { source, prefix, host, app_owned: request.app_owned });
                 mount
             };
+            // A view starts from the folder as it is now. For a folder no other view has, this
+            // first look fills an empty mount; one that cannot be read goes again when the
+            // namespace is released.
+            self.refresh_mount(mount)?;
             // A directory descriptor currently retains inode identity; allowing
             // two aliases in one view would make openat(..) ambiguous.
             if self.mounts.namespaces[&namespace].iter().any(|b| b.mount == mount) {
@@ -471,14 +461,21 @@ impl Rootfs {
         let removed: Vec<_> = self.mounts.directories.keys().filter(|id| !retained.contains(id)).copied().collect();
         for mount in removed {
             let directory = self.mounts.directories.remove(&mount).unwrap();
-            self.names.retain(|path, _| !contains(&directory.prefix, path));
-            self.cookies.retain(|path, _| !contains(&directory.prefix, path));
-            self.invalidate_index();
+            let prefix = &directory.prefix;
+            let names: Vec<_> = self
+                .names
+                .range(prefix.clone()..)
+                .take_while(|(path, _)| contains(prefix, path))
+                .map(|(path, id)| (path.clone(), *id))
+                .collect();
+            for (path, id) in names {
+                self.names.remove(&path);
+                self.cookies.remove(&path);
+                self.index_remove(&path, id);
+            }
             let nodes: Vec<_> = self.mounts.owners.iter().filter_map(|(node, owner)| (*owner == mount).then_some(*node)).collect();
             for id in nodes {
-                if let Contents::File(bytes) = &self.nodes[id].contents {
-                    self.used -= bytes.len();
-                }
+                self.used -= self.nodes[id].contents_len();
                 self.nodes[id] = Node::new(Contents::File(Data::empty()), 0o100600);
                 self.mounts.owners.remove(&id);
                 self.leases.remove(&id);
@@ -499,6 +496,34 @@ impl Rootfs {
         let path = self.names.iter().find_map(|(path, node)| (*node == id).then_some(path))?;
         self.host_path(path)
     }
+    /// Read a mounted file where it is: through the handle of whoever has it open, else by name.
+    pub(super) fn host_read(&self, id: usize, offset: usize, buf: &mut [u8]) -> Result<usize> {
+        if let Some(lease) = self.leases.get(&id).and_then(Weak::upgrade)
+            && let Some(file) = &lease.host
+        {
+            return file.read_at(offset, buf);
+        }
+        let (host, path) = self.host_node(id).ok_or(-116i64)?;
+        host.read_at(&path, offset, buf)
+    }
+    /// A mounted file to read on its own from here on, as a program or a mapping is.
+    pub(super) fn host_open(&self, id: usize) -> Result<Data> {
+        if let Some(lease) = self.leases.get(&id).and_then(Weak::upgrade)
+            && let Some(file) = &lease.host
+        {
+            return Ok(Data::hosted_open(file.reader()?, self.file_len(id)?));
+        }
+        let (host, path) = self.host_node(id).ok_or(-116i64)?;
+        let (file, len) = host.open_file(&path)?;
+        Ok(Data::hosted_open(file, len))
+    }
+    /// The host already has a write or truncate of mounted file `id`, now `len` bytes long.
+    pub(super) fn host_changed(&mut self, id: usize, len: usize) {
+        self.nodes[id].contents = Contents::File(Data::hosted(len));
+        self.nodes[id].mtime = now();
+        self.nodes[id].ctime = self.nodes[id].mtime;
+        self.refresh_file_pages(id);
+    }
     pub(super) fn host_create(&self, path: &str, node: &Node) -> Result<()> {
         let Some(binding) = self.mount_for(path) else {
             return Ok(());
@@ -514,6 +539,8 @@ impl Rootfs {
         };
         directory.host.create(relative, &contents, node.mode)
     }
+    /// Write mounted file `id` where it is: through the handle of whoever has it open for
+    /// writing, else by name. ESTALE when neither leads to it any more.
     pub(super) fn host_write(&self, id: usize, offset: usize, bytes: &[u8]) -> Result<usize> {
         if let Some(lease) = self.leases.get(&id).and_then(Weak::upgrade)
             && let Some(file) = &lease.host
@@ -522,7 +549,8 @@ impl Rootfs {
         {
             return self.mounts.directories[mount].host.write_pinned(file, offset, bytes);
         }
-        self.host_node(id).map_or(Ok(bytes.len()), |(host, path)| host.write(&path, offset, bytes))
+        let (host, path) = self.host_node(id).ok_or(-116i64)?;
+        host.write(&path, offset, bytes)
     }
     pub(super) fn host_truncate(&self, id: usize, length: usize) -> Result<()> {
         if let Some(lease) = self.leases.get(&id).and_then(Weak::upgrade)
@@ -532,7 +560,8 @@ impl Rootfs {
         {
             return self.mounts.directories[mount].host.truncate_pinned(file, length);
         }
-        self.host_node(id).map_or(Ok(()), |(host, path)| host.truncate(&path, length))
+        let (host, path) = self.host_node(id).ok_or(-116i64)?;
+        host.truncate(&path, length)
     }
     pub(crate) fn host_chmod(&self, id: usize, mode: u32) -> Result<()> {
         if let Some(lease) = self.leases.get(&id).and_then(Weak::upgrade)
@@ -559,6 +588,8 @@ impl Rootfs {
         }
         self.host_node(id).map_or(Ok(()), |(host, path)| host.times(&path, atime, mtime))
     }
+    /// A mounted file is opened as long as the host has it now. ESTALE when its name no longer
+    /// leads to the file the mount knows.
     pub(super) fn refresh_host_file(&mut self, id: usize) -> Result<()> {
         if !matches!(self.nodes[id].contents, Contents::File(_)) {
             return Ok(());
@@ -566,11 +597,7 @@ impl Rootfs {
         let Some((host, path)) = self.host_node(id) else {
             return Ok(());
         };
-        self.file_len(id)?;
-        let old = self.nodes[id].contents_len();
-        let bytes = host.read(&path, self.budget.saturating_sub(self.used - old))?;
-        self.used = self.used - old + bytes.len();
-        self.nodes[id].contents = Contents::File(bytes.into());
+        self.nodes[id].contents = host.entry(&path)?.contents;
         self.refresh_file_pages(id);
         Ok(())
     }
@@ -708,15 +735,17 @@ mod tests {
         assert_eq!(view.borrow().nodes.len(), count);
     }
     #[test]
-    fn refresh_is_atomic_on_capacity_failure_and_never_follows_host_links() {
+    fn refresh_is_atomic_on_failure_and_never_follows_host_links() {
         let sources = Sources::new();
         let base = SharedRootfs::new(Rootfs::fixture());
         let view = base.with_mounts(&[sources.mount("one", "/tmp", false)]).unwrap();
+        // A mounted file stays in its folder: one larger than the whole budget needs none of it.
+        let used = view.borrow().used;
         std::fs::write(sources.0.join("one/value"), vec![b'x'; 5000]).unwrap();
         std::fs::write(sources.0.join("one/created"), "new").unwrap();
-        assert!(view.refresh_mounts().is_err());
-        assert_eq!(read(&view, "/tmp/value"), b"one");
-        assert_eq!(view.borrow().lookup("/", "/tmp/created", true), Err(ENOENT));
+        view.refresh_mounts().unwrap();
+        assert_eq!(read(&view, "/tmp/value"), vec![b'x'; 5000]);
+        assert_eq!(view.borrow().used, used);
         std::fs::remove_file(sources.0.join("one/value")).unwrap();
         std::os::unix::fs::symlink("/etc/value", sources.0.join("one/value")).unwrap();
         view.refresh_mounts().unwrap();
@@ -725,6 +754,72 @@ mod tests {
         std::fs::create_dir(sources.0.join("one")).unwrap();
         assert!(view.refresh_mounts().is_err());
         assert_eq!(read(&view, "/tmp/created"), b"new");
+    }
+    #[test]
+    fn mounted_files_are_read_and_written_where_they_are() {
+        use std::os::unix::fs::PermissionsExt;
+        let sources = Sources::new();
+        let folder = sources.0.join("one");
+        std::fs::write(folder.join("tool"), b"#!/bin/sh\nexit 0\n").unwrap();
+        std::fs::set_permissions(folder.join("tool"), std::fs::Permissions::from_mode(0o755)).unwrap();
+        let base = SharedRootfs::new(Rootfs::fixture());
+        let used = base.borrow().used;
+        let view = base.with_mounts(&[sources.mount("one", "/tmp", false)]).unwrap();
+        let mut fs = view.borrow_mut();
+        assert_eq!(fs.used, used);
+        let id = fs.lookup("/", "/tmp/value", true).unwrap();
+        // What the host writes over a file is what the next read gets, with no refresh between.
+        std::fs::write(folder.join("value"), b"two").unwrap();
+        let mut bytes = [0; 8];
+        assert_eq!(fs.read_at(id, 0, &mut bytes), Ok(3));
+        assert_eq!(&bytes[..3], b"two");
+        assert_eq!(fs.read_at(id, 1, &mut bytes[..1]), Ok(1));
+        assert_eq!(bytes[0], b'w');
+        assert_eq!(fs.read_at(id, 3, &mut bytes), Ok(0));
+        // A write and a truncate are the host's at once, and no byte is kept here.
+        fs.write(id, 2, b"-step").unwrap();
+        assert_eq!(std::fs::read(folder.join("value")).unwrap(), b"tw-step");
+        assert_eq!(fs.file_len(id), Ok(7));
+        fs.truncate(id, 4).unwrap();
+        assert_eq!(std::fs::read(folder.join("value")).unwrap(), b"tw-s");
+        assert_eq!(fs.read_at(id, 0, &mut bytes), Ok(4));
+        assert_eq!(&bytes[..4], b"tw-s");
+        let (created, _) = fs.open("/", "/tmp/made", 0x41, 0o644).unwrap();
+        fs.write(created, 0, &[7; 5000]).unwrap(); // More than the whole budget.
+        assert_eq!(std::fs::read(folder.join("made")).unwrap(), [7; 5000]);
+        assert_eq!(fs.used, used);
+        // A program runs from the folder, and goes on as it was loaded once the name is gone.
+        let program = fs.executable("/", "/tmp/tool").unwrap();
+        std::fs::remove_file(folder.join("tool")).unwrap();
+        assert_eq!(program.bytes().unwrap(), b"#!/bin/sh\nexit 0\n");
+    }
+    #[test]
+    fn a_refresh_of_an_unchanged_folder_changes_nothing_and_a_changed_file_changes_alone() {
+        let sources = Sources::new();
+        let base = SharedRootfs::new(Rootfs::fixture());
+        let view = base.with_mounts(&[sources.mount("one", "/tmp", false)]).unwrap();
+        let state = |view: &SharedRootfs| {
+            let fs = view.borrow();
+            (fs.names.clone(), fs.cookies.clone(), fs.nodes.clone())
+        };
+        let before = state(&view);
+        view.refresh_mounts().unwrap();
+        // Entries of mounted files compare equal only when they are the very same entry.
+        assert!(state(&view) == before);
+        std::fs::write(sources.0.join("one/nested/inner"), b"longer").unwrap();
+        view.refresh_mounts().unwrap();
+        let after = state(&view);
+        assert!(after.0 == before.0 && after.1 == before.1);
+        let changed: Vec<_> = (0..after.2.len()).filter(|id| after.2[*id] != before.2[*id]).collect();
+        assert_eq!(changed, [view.borrow().lookup("/", "/tmp/nested/inner", true).unwrap()]);
+        assert_eq!(read(&view, "/tmp/nested/inner"), b"longer");
+        // A second view of the folder attaches to what is there and looks again.
+        std::fs::write(sources.0.join("one/late"), b"late").unwrap();
+        let second = base.with_mounts(&[sources.mount("one", "/tmp", true)]).unwrap();
+        assert_eq!(read(&second, "/tmp/late"), b"late");
+        assert_eq!(read(&view, "/tmp/late"), b"late");
+        let shared = view.borrow().lookup("/", "/tmp/value", true);
+        assert_eq!(second.borrow().lookup("/", "/tmp/value", true), shared);
     }
     #[test]
     fn namespaces_hide_other_mounts_share_base_and_enforce_read_only_per_view() {
@@ -796,6 +891,8 @@ mod tests {
             fs.unlink("/", "/tmp/moved", true).unwrap();
             fs.host_chmod(id, 0o751).unwrap();
             fs.host_times(id, [123456789, 0], [123456789, 0]).unwrap();
+            // The folder holds all of it, so the base has nothing new to save.
+            assert!(!fs.dirty);
         }
         view.checkpoint().unwrap();
         let folder = sources.0.join("one");
@@ -833,7 +930,9 @@ mod tests {
             let id = fs.lookup("/", "/tmp/value", true).unwrap();
             assert_eq!(fs.write(id, 0, b"bad"), Err(-116));
             assert_eq!(fs.open("/", "/tmp/value", 0, 0), Err(-116));
-            assert_eq!(fs.file(id).unwrap(), b"one");
+            // The name no longer leads to the file the mount knows: nothing is read through it.
+            assert_eq!(fs.file(id), Err(-116));
+            assert_eq!(fs.read_at(id, 0, &mut [0; 3]), Err(-116));
         }
         std::fs::rename(folder.join("nested"), folder.join("saved-nested")).unwrap();
         std::os::unix::fs::symlink(sources.0.join("two/nested"), folder.join("nested")).unwrap();
@@ -841,7 +940,7 @@ mod tests {
             let mut fs = view.borrow_mut();
             let id = fs.lookup("/", "/tmp/nested/inner", true).unwrap();
             assert!(fs.write(id, 0, b"bad").is_err());
-            assert_eq!(fs.file(id).unwrap(), b"one");
+            assert!(fs.file(id).is_err());
             assert_eq!(fs.symlink("/", "../../two/value", "/tmp/escape"), Err(-95));
             assert_eq!(fs.symlink("/", "../../../tmp/value", "/tmp/reenter"), Err(-95));
             assert_eq!(fs.symlink("/", "value", "/tmp/indirect"), Err(-95));

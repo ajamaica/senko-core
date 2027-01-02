@@ -1116,7 +1116,7 @@ impl Machine {
                     errno!(fs.lookup(&base, &path, true))
                 };
                 errno!(fs.ensure_writable(id));
-                fs.dirty = true;
+                fs.changed(id);
                 errno!(fs.host_chmod(id, if n == 52 { a[1] } else { a[2] } as u32));
                 fs.nodes[id].ctime = crate::fs::now();
                 fs.nodes[id].mode = (fs.nodes[id].mode & !0o7777) | (if n == 52 { a[1] } else { a[2] } as u32 & 0o7777);
@@ -1159,7 +1159,7 @@ impl Machine {
                     node.mode &= !0o6000;
                 }
                 node.ctime = crate::fs::now();
-                fs.dirty = true;
+                fs.changed(id);
                 Ok(0)
             }
             88 => {
@@ -1208,7 +1208,7 @@ impl Machine {
                     }
                 }
                 node.ctime = time;
-                fs.dirty = true;
+                fs.changed(id);
                 Ok(0)
             }
             56 => {

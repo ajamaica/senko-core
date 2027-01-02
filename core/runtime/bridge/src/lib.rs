@@ -20,6 +20,7 @@ const INPUT_LIMIT: usize = 65536;
 const OUTPUT_LIMIT: usize = 8 << 20;
 const BUFFER_LIMIT: usize = 32 << 20;
 const SESSION_LIMIT: usize = 32;
+const STORE_LIMIT: usize = 4;
 const MAPPED_MEMORY_LIMIT: usize = 512 << 20;
 
 #[repr(C)]
@@ -62,8 +63,38 @@ struct Owner {
 struct Registry {
     next: u64,
     sessions: BTreeMap<u64, Owner>,
-    stores: BTreeMap<String, (SharedRootfs, usize)>,
+    /// Every open store by its directory. A store stays open after its last session or file view
+    /// closes, so the next one starts without reading the store again; see `settle`.
+    stores: BTreeMap<String, Store>,
     files: BTreeMap<u64, files::Owner>,
+}
+struct Store {
+    filesystem: SharedRootfs,
+    budget: usize,
+    /// Nothing has used the store since `settle` put it to rest.
+    resting: bool,
+}
+impl Registry {
+    fn uses(&self, store: &str) -> bool {
+        self.sessions.values().any(|owner| owner.storage.as_deref() == Some(store))
+            || self.files.values().any(|owner| owner.storage.as_deref() == Some(store))
+    }
+    /// Put every store nothing uses to rest. Call after a session or file view is dropped, and
+    /// after a failed start. A store that cannot save what it still holds is closed instead, so
+    /// the next session reads what was last saved.
+    fn settle(&mut self) {
+        let idle: Vec<String> =
+            self.stores.iter().filter(|(path, store)| !store.resting && !self.uses(path)).map(|(path, _)| path.clone()).collect();
+        for path in idle {
+            let store = self.stores.get_mut(&path).unwrap();
+            if store.filesystem.checkpoint().is_ok() {
+                store.filesystem.rest();
+                store.resting = true;
+            } else {
+                self.stores.remove(&path);
+            }
+        }
+    }
 }
 #[derive(Default)]
 struct Buffers {
@@ -338,7 +369,7 @@ fn parse_config(input: &[u8]) -> Result<Config, String> {
     }
     Ok(config)
 }
-fn filesystem(registry: &Registry, config: &Config) -> Result<(SharedRootfs, SharedRootfs, Option<String>), String> {
+fn filesystem(registry: &mut Registry, config: &Config) -> Result<(SharedRootfs, Option<String>), String> {
     let budget = config.rootfs_mib << 20;
     let storage = config
         .storage
@@ -355,22 +386,36 @@ fn filesystem(registry: &Registry, config: &Config) -> Result<(SharedRootfs, Sha
                 .map_err(|_| "Storage path must be UTF-8".into())
         })
         .transpose()?;
-    if storage.as_ref().is_some_and(|path| !registry.stores.contains_key(path)) && registry.stores.len() >= 4 {
-        return Err("Runtime shared store limit".into());
-    }
-    let fs = if let Some((fs, existing_budget)) = storage.as_ref().and_then(|path| registry.stores.get(path)) {
-        if budget != *existing_budget {
-            return Err("Shared filesystem budget differs from existing sessions".into());
-        }
-        fs.clone()
-    } else {
-        SharedRootfs::new(
-            match &storage {
-                Some(path) => Rootfs::persistent_with(std::path::Path::new(path), budget, || import_rootfs(config, budget)),
-                None => import_rootfs(config, budget),
+    let fs = if let Some(path) = &storage {
+        if !registry.uses(path) {
+            // A store at rest is only as good as its directory: the host may have removed or
+            // replaced it since. It also takes whatever budget its next user asks for.
+            if registry.stores.get(path).is_some_and(|store| store.budget != budget || !store.filesystem.store_intact()) {
+                registry.stores.remove(path);
             }
-            .map_err(|e| e.to_string())?,
-        )
+            if !registry.stores.contains_key(path) && registry.stores.len() >= STORE_LIMIT {
+                let idle: Vec<String> = registry.stores.keys().filter(|path| !registry.uses(path)).cloned().collect();
+                idle.iter().for_each(|path| drop(registry.stores.remove(path)));
+            }
+        }
+        if let Some(store) = registry.stores.get_mut(path) {
+            if budget != store.budget {
+                return Err("Shared filesystem budget differs from existing sessions".into());
+            }
+            store.resting = false;
+            store.filesystem.clone()
+        } else {
+            if registry.stores.len() >= STORE_LIMIT {
+                return Err("Runtime shared store limit".into());
+            }
+            let filesystem = SharedRootfs::new(
+                Rootfs::persistent_with(std::path::Path::new(path), budget, || import_rootfs(config, budget)).map_err(|e| e.to_string())?,
+            );
+            registry.stores.insert(path.clone(), Store { filesystem: filesystem.clone(), budget, resting: false });
+            filesystem
+        }
+    } else {
+        SharedRootfs::new(import_rootfs(config, budget).map_err(|e| e.to_string())?)
     };
     let mounts: Vec<_> = config
         .mounts
@@ -395,7 +440,7 @@ fn filesystem(registry: &Registry, config: &Config) -> Result<(SharedRootfs, Sha
     // A confined session always gets a view of its own to carry the policy.
     let view =
         if mounts.is_empty() && config.confinement.is_none() { fs.clone() } else { fs.with_mounts(&mounts).map_err(|e| e.to_string())? };
-    Ok((view, fs, storage))
+    Ok((view, storage))
 }
 fn create(registry: &mut Registry, input: &[u8]) -> Result<(Machine, Option<String>, usize), String> {
     let config = parse_config(input)?;
@@ -410,7 +455,7 @@ fn create(registry: &mut Registry, input: &[u8]) -> Result<(Machine, Option<Stri
         })
         .transpose()
         .map_err(|e| e.to_string())?;
-    let (view, fs, storage) = filesystem(registry, &config)?;
+    let (view, storage) = filesystem(registry, &config)?;
     let mut random = [0; 16];
     std::fs::File::open("/dev/urandom").and_then(|mut f| f.read_exact(&mut random)).map_err(|e| e.to_string())?;
     let memory_limit = config.memory_mib << 20;
@@ -453,18 +498,7 @@ fn create(registry: &mut Registry, input: &[u8]) -> Result<(Machine, Option<Stri
     if let Some([columns, rows]) = config.terminal {
         machine.enable_terminal(columns, rows).map_err(|e| e.to_string())?;
     }
-    if let Some(path) = &storage {
-        registry.stores.insert(path.clone(), (fs, config.rootfs_mib << 20));
-    }
     Ok((machine, storage, memory_limit))
-}
-fn release_store(registry: &mut Registry, storage: Option<&str>) {
-    if let Some(path) = storage
-        && !registry.sessions.values().any(|owner| owner.storage.as_deref() == Some(path))
-        && !registry.files.values().any(|owner| owner.storage.as_deref() == Some(path))
-    {
-        registry.stores.remove(path);
-    }
 }
 fn dispatch(registry: &mut Registry, action: u32, id: u64, input: &[u8]) -> Reply {
     if (17..=19).contains(&action) {
@@ -479,7 +513,10 @@ fn dispatch(registry: &mut Registry, action: u32, id: u64, input: &[u8]) -> Repl
         };
         let (machine, storage, memory_limit) = match create(registry, input) {
             Ok(value) => value,
-            Err(error) => return Reply::error(error),
+            Err(error) => {
+                registry.settle();
+                return Reply::error(error);
+            }
         };
         registry.next = next;
         let cancelled = Arc::new(AtomicBool::new(false));
@@ -495,9 +532,9 @@ fn dispatch(registry: &mut Registry, action: u32, id: u64, input: &[u8]) -> Repl
         {
             return Reply::error(error); // Keep the handle and dirty state for retry.
         }
-        if let Some(owner) = registry.sessions.remove(&id) {
-            release_store(registry, owner.storage.as_deref());
-        }
+        // The session's view of the filesystem goes with it, before its store is put to rest.
+        drop(registry.sessions.remove(&id));
+        registry.settle();
         cancellations().lock().unwrap_or_else(|e| e.into_inner()).remove(&id);
         return Reply::default();
     }

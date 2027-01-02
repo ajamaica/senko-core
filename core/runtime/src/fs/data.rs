@@ -1,6 +1,7 @@
-//! A regular file's bytes: in memory, or a content-addressed store object that is
-//! read from disk on demand. Only in-memory bytes count toward the rootfs budget,
-//! so a store can hold far more than the guest's working set.
+//! A regular file's bytes: in memory, a content-addressed store object that is
+//! read from disk on demand, or a file in a mounted host folder, which is read and
+//! written in place. Only in-memory bytes count toward the rootfs budget, so a
+//! store or a mounted folder can hold far more than the guest's working set.
 use sha2::{Digest, Sha256};
 use std::{
     fs::File,
@@ -14,6 +15,7 @@ use std::{
 pub(crate) enum DataKey {
     Memory(Weak<Vec<u8>>),
     Stored(Weak<Stored>),
+    Hosted(Weak<Hosted>),
 }
 impl DataKey {
     #[inline]
@@ -22,6 +24,7 @@ impl DataKey {
         match (self, data) {
             (Self::Memory(w), Data::Memory(a)) => std::ptr::eq(w.as_ptr(), Arc::as_ptr(a)),
             (Self::Stored(w), Data::Stored(a)) => std::ptr::eq(w.as_ptr(), Arc::as_ptr(a)),
+            (Self::Hosted(w), Data::Hosted(a)) => std::ptr::eq(w.as_ptr(), Arc::as_ptr(a)),
             _ => false,
         }
     }
@@ -34,6 +37,8 @@ pub(crate) enum Data {
     /// A large file being written: a private, mutable file in the store's spool
     /// directory, sealed into an object at the next save or before it executes.
     Spool(Arc<Spool>),
+    /// A file in a mounted host folder. The folder holds the bytes.
+    Hosted(Arc<Hosted>),
 }
 
 /// Files at least this large are written through a spool file instead of memory.
@@ -52,40 +57,63 @@ pub(crate) struct Stored {
     loaded: OnceLock<Option<Arc<Vec<u8>>>>,
 }
 
+/// A file in a mounted host folder, as long as it was when the folder was last looked at.
+/// A file's entry in the filesystem is only that: `Rootfs` reads and writes the file through
+/// the mount, which checks on each use that the name still leads to the same host file. A
+/// reference made to be read on its own (to execute or map the file) holds the open file.
+pub(crate) struct Hosted {
+    len: usize,
+    file: Option<File>,
+    loaded: OnceLock<Arc<Vec<u8>>>,
+}
+
 impl Data {
     pub(crate) fn empty() -> Self {
         Self::Memory(Arc::new(Vec::new()))
+    }
+    /// The entry of a mounted file `len` bytes long.
+    pub(crate) fn hosted(len: usize) -> Self {
+        Self::Hosted(Arc::new(Hosted { len, file: None, loaded: OnceLock::new() }))
+    }
+    /// A mounted file to read on its own, through the host file the mount opened for it.
+    pub(crate) fn hosted_open(file: File, len: usize) -> Self {
+        Self::Hosted(Arc::new(Hosted { len, file: Some(file), loaded: OnceLock::new() }))
     }
     pub(crate) fn len(&self) -> usize {
         match self {
             Self::Memory(bytes) => bytes.len(),
             Self::Stored(stored) => stored.len,
             Self::Spool(spool) => spool.len(),
+            Self::Hosted(hosted) => hosted.len,
         }
     }
     /// Bytes counted toward the rootfs memory budget.
     pub(crate) fn resident(&self) -> usize {
         match self {
             Self::Memory(bytes) => bytes.len(),
-            Self::Stored(_) | Self::Spool(_) => 0,
+            Self::Stored(_) | Self::Spool(_) | Self::Hosted(_) => 0,
         }
     }
     /// The whole file. Loads (and verifies) a stored object on first use; EIO when
-    /// the object is missing or corrupt.
+    /// the object is missing or corrupt. Loads an open mounted file on first use.
     pub(crate) fn bytes(&self) -> Result<&[u8], i64> {
         match self {
             Self::Memory(bytes) => Ok(bytes),
             Self::Stored(stored) => stored.bytes().map(|bytes| bytes.as_slice()),
             // Sealed before anything needs a whole spooled file (exec, inline snapshots).
             Self::Spool(_) => Err(-5),
+            // An entry is read through its mount (`Rootfs::file`), never on its own.
+            Self::Hosted(hosted) => hosted.bytes(|buf| read_file_at(hosted.file.as_ref().ok_or(-5i64)?, 0, buf)),
         }
     }
-    /// Weak cache identity and pointer tag for immutable data (`Memory` / `Stored`); `None` for spools.
+    /// Weak cache identity and pointer tag for data that stays as it is (`Memory`, `Stored`, a
+    /// mounted file opened to be read on its own); `None` for spools.
     #[inline]
     pub(crate) fn cache_key(&self) -> Option<(DataKey, usize)> {
         match self {
             Self::Memory(bytes) => Some((DataKey::Memory(Arc::downgrade(bytes)), Arc::as_ptr(bytes) as usize)),
             Self::Stored(stored) => Some((DataKey::Stored(Arc::downgrade(stored)), Arc::as_ptr(stored) as usize)),
+            Self::Hosted(hosted) => Some((DataKey::Hosted(Arc::downgrade(hosted)), Arc::as_ptr(hosted) as usize)),
             Self::Spool(_) => None,
         }
     }
@@ -94,10 +122,12 @@ impl Data {
         match self {
             Self::Memory(bytes) => Some(bytes.as_slice()),
             Self::Stored(stored) => stored.loaded.get().and_then(|v| v.as_deref()).map(Vec::as_slice),
+            Self::Hosted(hosted) => hosted.loaded.get().map(|bytes| bytes.as_slice()),
             Self::Spool(_) => None,
         }
     }
-    /// Copy up to `buf.len()` bytes from `offset`; returns 0 at or past the end.
+    /// Copy up to `buf.len()` bytes from `offset`; returns 0 at or past the end. A mounted file
+    /// the host has shortened since gives what is left of it.
     pub(crate) fn read_at(&self, offset: usize, buf: &mut [u8]) -> Result<usize, i64> {
         let count = buf.len().min(self.len().saturating_sub(offset));
         if count == 0 {
@@ -107,8 +137,46 @@ impl Data {
             Self::Memory(bytes) => buf[..count].copy_from_slice(&bytes[offset..offset + count]),
             Self::Stored(stored) => stored.read_exact_at(offset, &mut buf[..count])?,
             Self::Spool(spool) => spool.read_exact_at(offset, &mut buf[..count])?,
+            Self::Hosted(hosted) => {
+                if let Some(bytes) = hosted.loaded.get() {
+                    let count = count.min(bytes.len().saturating_sub(offset));
+                    buf[..count].copy_from_slice(&bytes[offset..offset + count]);
+                    return Ok(count);
+                }
+                // An entry is read through its mount (`Rootfs::read_at`), never on its own.
+                return read_file_at(hosted.file.as_ref().ok_or(-5i64)?, offset, &mut buf[..count]);
+            }
         }
         Ok(count)
+    }
+}
+
+/// Fill `buf` from `offset` of `file`, stopping early only at the end of the file.
+pub(crate) fn read_file_at(file: &File, offset: usize, buf: &mut [u8]) -> Result<usize, i64> {
+    use std::os::unix::fs::FileExt;
+    let mut filled = 0;
+    while filled < buf.len() {
+        match file.read_at(&mut buf[filled..], (offset + filled) as u64) {
+            Ok(0) => break,
+            Ok(count) => filled += count,
+            Err(error) if error.kind() == io::ErrorKind::Interrupted => {}
+            Err(_) => return Err(-5),
+        }
+    }
+    Ok(filled)
+}
+
+impl Hosted {
+    /// The whole file. `read` fills a buffer from the start of the file the first time; the
+    /// bytes are then kept for as long as this reference lives. A failed read is not kept.
+    pub(crate) fn bytes(&self, read: impl FnOnce(&mut [u8]) -> Result<usize, i64>) -> Result<&[u8], i64> {
+        if self.loaded.get().is_none() {
+            let mut bytes = vec![0; self.len];
+            let count = read(&mut bytes)?;
+            bytes.truncate(count);
+            let _ = self.loaded.set(Arc::new(bytes));
+        }
+        self.loaded.get().map(|bytes| bytes.as_slice()).ok_or(-5)
     }
 }
 
@@ -124,6 +192,9 @@ impl PartialEq for Data {
             (Self::Stored(a), Self::Stored(b)) => a.hash == b.hash,
             (Self::Spool(a), Self::Spool(b)) => Arc::ptr_eq(a, b),
             (Self::Spool(_), _) | (_, Self::Spool(_)) => false,
+            // The bytes are the host's and can change under either: only the same entry is equal.
+            (Self::Hosted(a), Self::Hosted(b)) => Arc::ptr_eq(a, b),
+            (Self::Hosted(_), _) | (_, Self::Hosted(_)) => false,
             _ => self.len() == other.len() && matches!((self.bytes(), other.bytes()), (Ok(a), Ok(b)) if a == b),
         }
     }
@@ -137,6 +208,10 @@ impl Stored {
     }
     pub(crate) fn path(&self) -> &Path {
         &self.path
+    }
+    /// The same object without this reference's open handle and loaded bytes, when it holds either.
+    pub(crate) fn at_rest(&self) -> Option<Self> {
+        (self.handle.get().is_some() || self.loaded.get().is_some()).then(|| Self::new(self.path.clone(), self.hash, self.len))
     }
     fn bytes(&self) -> Result<&Arc<Vec<u8>>, i64> {
         self.loaded

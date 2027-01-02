@@ -45,7 +45,7 @@ int main(int argc, char **argv) {
     finish(reader, "shared-store\n"); // Reader sees the writer's live filesystem.
     if (isolated) finish(isolated, "private-store\n");
     ready(SR_CLOSE, writer);
-    ready(SR_CLOSE, reader); // Releases the store lock and registry cache.
+    ready(SR_CLOSE, reader); // The store stays open, at rest, for the next session.
     if (isolated) ready(SR_CLOSE, isolated);
     uint64_t reopened = create(argv[3]);
     finish(reopened, "shared-store\n");

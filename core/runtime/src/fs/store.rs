@@ -24,6 +24,16 @@ pub(super) struct Store {
     /// listing the directory. `None` until the first save, which does list it and
     /// so also finds what an interrupted run left behind.
     present: RefCell<Option<HashSet<[u8; 32]>>>,
+    /// The committed index file as this store last read or wrote it.
+    index: Cell<Option<IndexStamp>>,
+}
+/// Device, inode, length, and modification and change times of an index file. A file put in
+/// its place, by a save or by the host, differs in at least the change time.
+type IndexStamp = (u64, u64, u64, [i64; 2], [i64; 2]);
+fn index_stamp(directory: &Path) -> Option<IndexStamp> {
+    use std::os::unix::fs::MetadataExt;
+    let index = std::fs::symlink_metadata(directory.join("rootfs.bin")).ok()?;
+    Some((index.dev(), index.ino(), index.size(), [index.mtime(), index.mtime_nsec()], [index.ctime(), index.ctime_nsec()]))
 }
 fn invalid(reason: &str) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, format!("Invalid runtime filesystem: {reason}"))
@@ -108,9 +118,41 @@ impl Rootfs {
                 }
             }
         }
-        fs.store = Some(Store { directory, _lock: lock, hashes: RefCell::new(BTreeMap::new()), present: RefCell::new(None) });
+        let index = Cell::new(index_stamp(&directory));
+        fs.store = Some(Store { directory, _lock: lock, hashes: RefCell::new(BTreeMap::new()), present: RefCell::new(None), index });
         fs.checkpoint().map_err(io::Error::other)?;
         Ok(fs)
+    }
+    /// Whether the index on disk is still the one this filesystem read or wrote last. False once
+    /// the host removed or replaced the store's directory: what is held here then describes a
+    /// store that no longer exists, and must not serve another session.
+    pub(crate) fn store_intact(&self) -> bool {
+        self.store.as_ref().is_none_or(|store| store.index.get().is_some() && store.index.get() == index_stamp(&store.directory))
+    }
+    /// Let go of what only running sessions need, once none is left: object handles, loaded
+    /// file contents and the in-memory copies of saved files. The names and metadata stay, so
+    /// the next session starts without reading the store again. Unsaved files stay in memory.
+    pub(crate) fn rest(&mut self) {
+        self.reclaim_unreferenced_nodes();
+        self.file_pages.retain(|_, (page, _)| page.strong_count() != 0);
+        self.leases.retain(|_, lease| lease.strong_count() != 0);
+        let Self { nodes, store: Some(store), used, .. } = self else {
+            return;
+        };
+        for (id, node) in nodes.iter_mut().enumerate() {
+            let Contents::File(data) = &node.contents else {
+                continue;
+            };
+            let stored = match data {
+                super::Data::Memory(bytes) => store.saved(id, bytes),
+                super::Data::Stored(stored) => stored.at_rest(),
+                super::Data::Spool(_) | super::Data::Hosted(_) => None,
+            };
+            if let Some(stored) = stored {
+                *used -= data.resident();
+                node.contents = Contents::File(super::Data::Stored(Arc::new(stored)));
+            }
+        }
     }
     /// Flush all prior guest writes. On failure the old committed snapshot is
     /// retained (or the new complete snapshot if directory flush failed), and a
@@ -166,6 +208,7 @@ impl Rootfs {
                     super::Data::Memory(bytes) => store.object(id, bytes)?,
                     super::Data::Stored(stored) => stored.hash,
                     super::Data::Spool(_) => return Err(invalid("unsealed large file")),
+                    super::Data::Hosted(_) => return Err(invalid("mounted file among saved entries")),
                 };
                 objects.insert(hash);
                 out.write_all(&hash)?;
@@ -393,6 +436,12 @@ impl Store {
         self.hashes.borrow_mut().insert(id, (Arc::downgrade(bytes), hash));
         Ok(hash)
     }
+    /// The object a save already wrote for these exact in-memory bytes of inode `id`, if one did.
+    fn saved(&self, id: usize, bytes: &Arc<Vec<u8>>) -> Option<super::Stored> {
+        let (weak, hash) = self.hashes.borrow().get(&id).cloned()?;
+        std::ptr::eq(weak.as_ptr(), Arc::as_ptr(bytes))
+            .then(|| super::Stored::new(self.directory.join("objects").join(object_name(&hash)), hash, bytes.len()))
+    }
     /// Note an object that a later save removes if nothing refers to it by then.
     pub(super) fn remember(&self, hash: [u8; 32]) {
         if let Some(present) = self.present.borrow_mut().as_mut() {
@@ -425,6 +474,7 @@ impl Store {
         super::data::flush_to_device(&File::open(&objects)?)?;
         file.sync_all()?;
         std::fs::rename(&temporary.0, self.directory.join("rootfs.bin"))?;
+        self.index.set(index_stamp(&self.directory));
         File::open(&self.directory)?.sync_all()?;
         // Only the committed index determines reachability. Failure here leaves
         // harmless extra blobs; it must not turn a durable save into a failure.
@@ -603,6 +653,66 @@ mod tests {
         let (id, _) = fs.open("/", "/proc/one", 0x41, 0o644).unwrap();
         assert_eq!(fs.write(id, 0, b"mine"), Ok(4));
         assert_eq!(fs.generated(id), None);
+    }
+    #[test]
+    fn a_resting_filesystem_keeps_its_names_and_lets_go_of_file_contents() {
+        let temp = Directory::new();
+        let (source, store) = (temp.0.join("source"), temp.0.join("store"));
+        std::fs::create_dir(&source).unwrap();
+        std::fs::write(source.join("old"), b"imported").unwrap();
+        let mut fs = Rootfs::persistent(&source, &store, 4096).unwrap();
+        let old = fs.lookup("/", "/old", true).unwrap();
+        assert_eq!(fs.file(old).unwrap(), b"imported"); // Loads the object.
+        let (saved, _) = fs.open("/", "/saved", 0x42, 0o644).unwrap();
+        fs.write(saved, 0, b"saved").unwrap();
+        fs.checkpoint().unwrap();
+        let (unsaved, _) = fs.open("/", "/unsaved", 0x42, 0o644).unwrap();
+        fs.write(unsaved, 0, b"unsaved").unwrap();
+        let (gone, _) = fs.open("/", "/gone", 0x42, 0o644).unwrap();
+        fs.write(gone, 0, b"gone").unwrap();
+        fs.unlink("/", "/gone", false).unwrap();
+        assert_eq!(fs.used, 16);
+        fs.rest();
+        // Saved files are read from their objects again; only the unsaved one stays in memory.
+        assert_eq!(fs.used, 7);
+        let resting = |id: usize| matches!(&fs.nodes[id].contents, Contents::File(Data::Stored(stored)) if stored.at_rest().is_none());
+        assert!(resting(old) && resting(saved) && !resting(unsaved));
+        assert_eq!(
+            (fs.file(old).unwrap(), fs.file(saved).unwrap(), fs.file(unsaved).unwrap()),
+            (&b"imported"[..], &b"saved"[..], &b"unsaved"[..])
+        );
+        fs.checkpoint().unwrap();
+        fs.rest();
+        assert_eq!(fs.used, 0);
+        drop(fs);
+        let fs = Rootfs::persistent_with(&store, 4096, || panic!("must reopen")).unwrap();
+        for (path, contents) in [("/old", &b"imported"[..]), ("/saved", b"saved"), ("/unsaved", b"unsaved")] {
+            assert_eq!(fs.file(fs.lookup("/", path, true).unwrap()).unwrap(), contents);
+        }
+        assert_eq!(fs.lookup("/", "/gone", true), Err(ENOENT));
+    }
+    #[test]
+    fn a_store_whose_directory_was_replaced_is_no_longer_intact() {
+        let temp = Directory::new();
+        let (source, store) = (temp.0.join("source"), temp.0.join("store"));
+        std::fs::create_dir(&source).unwrap();
+        let mut fs = Rootfs::persistent(&source, &store, 4096).unwrap();
+        assert!(fs.store_intact() && Rootfs::fixture().store_intact());
+        fs.mkdir("/", "/made", 0o755).unwrap();
+        fs.checkpoint().unwrap();
+        assert!(fs.store_intact()); // Its own saves replace the index too.
+        let index = store.join("rootfs.bin");
+        let bytes = std::fs::read(&index).unwrap();
+        std::fs::remove_file(&index).unwrap();
+        assert!(!fs.store_intact());
+        std::fs::write(&index, bytes).unwrap(); // The same bytes, in a file the store never wrote.
+        assert!(!fs.store_intact());
+        drop(fs);
+        std::fs::remove_dir_all(&store).unwrap();
+        let fs = Rootfs::persistent(&source, &store, 4096).unwrap();
+        assert!(fs.store_intact());
+        std::fs::remove_dir_all(&store).unwrap();
+        assert!(!fs.store_intact());
     }
     #[test]
     fn restart_lock_failure_retry_and_corruption_do_not_erase_data() {
