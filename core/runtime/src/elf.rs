@@ -59,15 +59,36 @@ fn file_range(b: &[u8], offset: u64, size: u64) -> Result<&[u8], Error> {
     let end = offset.checked_add(size).filter(|end| *end <= b.len() as u64).ok_or(Error::InvalidElf("segment file range"))?;
     Ok(&b[offset as usize..end as usize])
 }
-/// Where to read an ELF file's headers: all of a small file, and the start of a large one.
+/// Where to read an ELF file's headers: the start of a large file, and of a small one that is not
+/// in memory. A small file that keeps its program headers or interpreter name further in than
+/// that is read whole, as one in memory is.
 const HEADERS: usize = 64 * 1024;
 fn headers(data: &Data) -> Result<Cow<'_, [u8]>, Error> {
-    read_range(data, 0, if data.len() < DEMAND_PAGE_MIN { data.len() as u64 } else { HEADERS as u64 })
+    if data.len() >= DEMAND_PAGE_MIN {
+        return read_range(data, 0, HEADERS as u64);
+    }
+    if data.as_slice().is_none() && data.len() > HEADERS {
+        let start = read_range(data, 0, HEADERS as u64)?;
+        if headers_within(&start) {
+            return Ok(start);
+        }
+    }
+    read_range(data, 0, data.len() as u64)
 }
-/// A range of the file: borrowed from a small one, which is already loaded, and read from a large one.
+/// Whether `b`, the start of a file, holds its program headers and every interpreter name whole.
+fn headers_within(b: &[u8]) -> bool {
+    let Ok(h) = header(b) else {
+        return false;
+    };
+    (h.phoff..h.phoff + h.count * 56).step_by(56).all(|at| match (u32_at(b, at), u64_at(b, at + 8), u64_at(b, at + 32)) {
+        (Ok(3), Ok(offset), Ok(size)) => file_range(b, offset, size).is_ok(),
+        (Ok(_), _, _) => true,
+        _ => false,
+    })
+}
+/// A range of the file: borrowed from one in memory, read from one that is not.
 fn read_range(data: &Data, offset: u64, size: u64) -> Result<Cow<'_, [u8]>, Error> {
-    if data.len() < DEMAND_PAGE_MIN {
-        let whole = data.bytes().map_err(|_| Error::InvalidElf("unreadable file"))?;
+    if let Some(whole) = data.as_slice() {
         return file_range(whole, offset, size).map(Cow::Borrowed);
     }
     let end = offset.checked_add(size).filter(|end| *end <= data.len() as u64).ok_or(Error::InvalidElf("segment file range"))?;
@@ -378,5 +399,38 @@ mod tests {
         assert_eq!(memory.read(0x20_0000 + size as u64 - 1, 1, Access::Read), Ok(0xaa));
         assert_eq!(memory.read(0x20_0000 + size as u64, 1, Access::Read), Ok(0));
         assert_eq!(memory.read(0x20_0000, 4, Access::Read), Ok(0x464c_457f));
+    }
+
+    #[test]
+    fn a_stored_program_that_is_not_in_memory_loads_by_range() {
+        use sha2::Digest;
+        let size = HEADERS + 3 * 4096 + 100;
+        let program = |far_headers: bool| {
+            let mut file = elf(2, 0x20_0000, 0);
+            file.resize(size, 0);
+            file[96..104].copy_from_slice(&(size as u64).to_le_bytes());
+            file[104..112].copy_from_slice(&(size as u64).to_le_bytes());
+            file[size - 1] = 0xaa;
+            if far_headers {
+                // The one program header, past what is read of a file's start.
+                let header: Vec<u8> = file[64..120].to_vec();
+                file[HEADERS + 512..HEADERS + 568].copy_from_slice(&header);
+                file[32..40].copy_from_slice(&(HEADERS as u64 + 512).to_le_bytes());
+            }
+            file
+        };
+        for far_headers in [false, true] {
+            let file = program(far_headers);
+            let path = std::env::temp_dir().join(format!("senko-elf-test-{}-{far_headers}", std::process::id()));
+            std::fs::write(&path, &file).unwrap();
+            let stored = crate::fs::Stored::new(path.clone(), sha2::Sha256::digest(&file).into(), size);
+            let data = Data::Stored(std::sync::Arc::new(stored));
+            let loaded = load_dynamic(&data, None, &["a".into()], &[], 8 << 20, &[0; 16])
+                .map(|(memory, entry, ..)| (entry, memory.read(0x20_0000 + size as u64 - 1, 1, Access::Read)));
+            std::fs::remove_file(&path).unwrap();
+            assert_eq!(loaded, Ok((0x20_0000 + 120, Ok(0xaa))), "far headers: {far_headers}");
+            // Its pages were read as they were touched: the file was never held whole.
+            assert!(data.as_slice().is_none());
+        }
     }
 }

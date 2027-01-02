@@ -640,9 +640,15 @@ impl Rootfs {
             return Err(if matches!(self.nodes[id].contents, Contents::Dir) { -21 } else { -40 });
         };
         let data = if matches!(data, Data::Hosted(_)) { self.host_open(id)? } else { data.clone() };
-        // Small programs load whole, verifying a stored object. A spool can't be executed unsealed.
-        if data.len() < DEMAND_PAGE_MIN || matches!(data, Data::Spool(_)) {
+        // A small program is read whole once, which checks a stored object against its hash. The
+        // store then knows the object is sound, and later runs read only the pages they touch.
+        // A spool can't be executed unsealed.
+        let checked = matches!((&data, &self.store), (Data::Stored(stored), Some(store)) if store.checked(&stored.hash));
+        if (data.len() < DEMAND_PAGE_MIN && !checked) || matches!(data, Data::Spool(_)) {
             data.bytes()?;
+            if let (Data::Stored(stored), Some(store)) = (&data, &self.store) {
+                store.note_checked(stored.hash);
+            }
         }
         Ok(data)
     }
