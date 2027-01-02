@@ -328,7 +328,7 @@ impl Rootfs {
             free.push(id);
             released.push(id);
         }
-        let used: usize = nodes.iter().map(|node| if let Contents::File(data) = &node.contents { data.len() } else { 0 }).sum();
+        let used: usize = nodes.iter().map(Node::contents_len).sum();
         if used > self.budget {
             return Err(Error::Limit("native output bytes"));
         }
@@ -497,6 +497,24 @@ mod tests {
         fs.commit_native(&mut transfer).unwrap();
         assert_eq!(read(&fs, "/etc/value"), b"native");
         assert_eq!(read(&fs, "/tmp/new"), b"fits");
+    }
+    #[test]
+    fn a_native_commit_counts_only_the_bytes_held_in_memory() {
+        let (parent, stored) = (Parent::new(), Parent::new());
+        let source = stored.0.join("source");
+        std::fs::create_dir_all(source.join("work")).unwrap();
+        // Saved files that together are larger than the whole memory budget.
+        std::fs::write(source.join("a"), vec![1; 3000]).unwrap();
+        std::fs::write(source.join("b"), vec![2; 3000]).unwrap();
+        let mut fs = Rootfs::persistent(&source, &stored.0.join("store"), 4096).unwrap();
+        fs.rest();
+        assert_eq!(fs.used, 0);
+        let mut transfer = Transfer::new(&parent.0).unwrap();
+        let path = fs.stage_native(&mut transfer, "/work/new", true).unwrap();
+        std::fs::write(&path, b"made").unwrap();
+        fs.commit_native(&mut transfer).unwrap();
+        assert_eq!(read(&fs, "/work/new"), b"made");
+        assert_eq!(fs.used, 4);
     }
     #[test]
     fn native_staging_write_access_does_not_expand_to_read_only_siblings() {
