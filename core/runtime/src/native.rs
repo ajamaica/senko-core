@@ -68,10 +68,10 @@ impl Machine {
         if self.steps != 0 || self.native.directory.is_some() {
             return Err(Error::Io("Native staging must be configured before execution".into()));
         }
-        if !std::fs::symlink_metadata(directory).map_err(|error| Error::Io(error.to_string()))?.is_dir() {
-            return Err(Error::Io("Native staging must be a trusted directory".into()));
-        }
-        self.native.directory = Some(std::fs::canonicalize(directory).map_err(|error| Error::Io(error.to_string()))?);
+        self.native.directory = Some(crate::fs::folder_name(directory).map_err(|error| match error.kind() {
+            std::io::ErrorKind::NotADirectory => Error::Io("Native staging must be a trusted directory".into()),
+            _ => Error::Io(error.to_string()),
+        })?);
         Ok(())
     }
     /// Resolve a guest path for a trusted handler. Mounted paths retain their

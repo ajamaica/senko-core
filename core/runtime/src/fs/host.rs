@@ -32,6 +32,45 @@ fn errno(error: impl Into<std::io::Error>) -> i64 {
 fn flags(write: bool) -> OFlags {
     (if write { OFlags::WRONLY } else { OFlags::RDONLY }) | OFlags::NOFOLLOW | OFlags::CLOEXEC | OFlags::NONBLOCK
 }
+/// The folder at `path`, open, and the one name the host has for it: every link on the way to
+/// it resolved. `path` must end at the folder itself, never at a link to one. The open folder
+/// is asked for its name, so the name is the name of what was opened, and it costs one call
+/// where working it out costs one for every part of the path. A name the host cannot give, or
+/// one that no longer leads to the folder, is worked out the long way.
+pub(crate) fn open_folder(path: &Path) -> std::io::Result<(File, std::path::PathBuf)> {
+    let folder = File::from(host::open(path, flags(false) | OFlags::DIRECTORY, Mode::empty())?);
+    let named = name_of(&folder).ok().filter(|name| {
+        name.is_absolute()
+            && matches!((host::stat(name), host::fstat(&folder)), (Ok(a), Ok(b)) if (a.st_dev, a.st_ino) == (b.st_dev, b.st_ino))
+    });
+    let name = match named {
+        Some(name) => name,
+        None => std::fs::canonicalize(path)?,
+    };
+    Ok((folder, name))
+}
+/// `open_folder`'s name alone. A `path` that is no folder, or ends at a link, is refused as
+/// `NotADirectory`; one that is not there is `NotFound`.
+pub fn folder_name(path: &Path) -> std::io::Result<std::path::PathBuf> {
+    match open_folder(path) {
+        Ok((_, name)) => Ok(name),
+        Err(error) => Err(match std::fs::symlink_metadata(path) {
+            Ok(metadata) if !metadata.is_dir() => std::io::ErrorKind::NotADirectory.into(),
+            Ok(_) => error,
+            Err(missing) => missing,
+        }),
+    }
+}
+#[cfg(target_vendor = "apple")]
+fn name_of(folder: &File) -> std::io::Result<std::path::PathBuf> {
+    use std::os::unix::ffi::OsStringExt;
+    Ok(std::ffi::OsString::from_vec(host::getpath(folder)?.into_bytes()).into())
+}
+#[cfg(not(target_vendor = "apple"))]
+fn name_of(folder: &File) -> std::io::Result<std::path::PathBuf> {
+    use std::os::fd::AsRawFd;
+    std::fs::read_link(format!("/proc/self/fd/{}", folder.as_raw_fd()))
+}
 pub(super) struct PinnedFile {
     read: Rc<File>,
     writer: RefCell<Option<Rc<File>>>,
@@ -472,14 +511,17 @@ impl HostDirectory {
         }
     }
     pub fn open(path: &Path) -> Result<Self> {
-        let root = File::from(host::open(path, flags(false) | OFlags::DIRECTORY, Mode::empty()).map_err(errno)?);
-        Ok(Self {
+        Ok(Self::hold(File::from(host::open(path, flags(false) | OFlags::DIRECTORY, Mode::empty()).map_err(errno)?)))
+    }
+    /// The mount of a folder that is already open.
+    pub fn hold(root: File) -> Self {
+        Self {
             root,
             identities: RefCell::new(BTreeMap::new()),
             dirty: RefCell::new(BTreeSet::new()),
             dirty_dirs: RefCell::new(BTreeSet::new()),
             dirty_open: RefCell::new(BTreeMap::new()),
-        })
+        }
     }
     fn parent(&self, relative: &str) -> Result<(File, String)> {
         if relative.is_empty() || !relative.split('/').all(|part| !part.is_empty() && part != "." && part != ".." && !part.contains('\0')) {
