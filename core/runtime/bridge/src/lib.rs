@@ -375,12 +375,17 @@ fn filesystem(registry: &mut Registry, config: &Config) -> Result<(SharedRootfs,
         .storage
         .clone()
         .map(|path| -> Result<String, String> {
-            std::fs::create_dir_all(&path).map_err(|e| e.to_string())?;
-            if !std::fs::symlink_metadata(&path).map_err(|e| e.to_string())?.is_dir() {
-                return Err("Runtime storage must be an app-owned directory".into());
-            }
-            std::fs::canonicalize(path)
-                .map_err(|e| e.to_string())?
+            // The folder is there for every session but the first: it is made when it is missing,
+            // not asked for again each time.
+            let named = senko_runtime::folder_name(path.as_ref()).or_else(|error| match error.kind() {
+                std::io::ErrorKind::NotFound => std::fs::create_dir_all(&path).and_then(|()| senko_runtime::folder_name(path.as_ref())),
+                _ => Err(error),
+            });
+            named
+                .map_err(|error| match error.kind() {
+                    std::io::ErrorKind::NotADirectory => "Runtime storage must be an app-owned directory".to_owned(),
+                    _ => error.to_string(),
+                })?
                 .into_os_string()
                 .into_string()
                 .map_err(|_| "Storage path must be UTF-8".into())

@@ -925,15 +925,23 @@ impl Rootfs {
             if resolved != request.target || !matches!(self.nodes[id].contents, Contents::Dir) {
                 return Err(Error::UnsupportedElf("mount target must be a canonical directory"));
             }
-            if !std::fs::symlink_metadata(&request.source).map_err(|e| Error::Io(e.to_string()))?.is_dir() {
-                return Err(Error::UnsupportedElf("mount source must be a trusted directory"));
-            }
-            let source = std::fs::canonicalize(&request.source).map_err(|e| Error::Io(e.to_string()))?;
+            // The folder is opened once and names itself: its name is not worked out from the
+            // path first, a call for every part of it, and then opened by that name.
+            let (folder, source) = match host::open_folder(&request.source) {
+                Ok(opened) => opened,
+                Err(error) => {
+                    return Err(match std::fs::symlink_metadata(&request.source) {
+                        Ok(metadata) if !metadata.is_dir() => Error::UnsupportedElf("mount source must be a trusted directory"),
+                        Ok(_) => Error::Io(format!("Mount open failed: {error}")),
+                        Err(missing) => Error::Io(missing.to_string()),
+                    });
+                }
+            };
             let mount = if let Some((&mount, directory)) = self.mounts.directories.iter_mut().find(|(_, dir)| dir.source == source) {
                 directory.app_owned |= request.app_owned;
                 mount
             } else {
-                let host = host::HostDirectory::open(&source).map_err(|errno| Error::Io(format!("Mount open failed: {errno}")))?;
+                let host = host::HostDirectory::hold(folder);
                 self.mounts.next = self.mounts.next.checked_add(1).ok_or(Error::Limit("mount identifiers"))?;
                 let mount = self.mounts.next;
                 let prefix = format!("\0{mount}");
@@ -2117,6 +2125,45 @@ mod tests {
             assert!(base.borrow().mounts.namespaces.is_empty());
         }
         assert!(base.borrow().nodes.len() < 30, "failed sessions must reuse released inode slots");
+    }
+    #[test]
+    fn a_mounted_folder_is_named_by_the_folder_itself_and_a_link_to_one_is_refused() {
+        let sources = Sources::new();
+        std::os::unix::fs::symlink(sources.0.join("one"), sources.0.join("link")).unwrap();
+        std::fs::create_dir(sources.0.join("through")).unwrap();
+        std::os::unix::fs::symlink(sources.0.join("one"), sources.0.join("through/one")).unwrap();
+        std::os::unix::fs::symlink(&sources.0, sources.0.join("around")).unwrap();
+        let real = sources.0.join("one").canonicalize().unwrap();
+        // A link on the way to the folder is resolved, and the name is the one the host has.
+        assert_eq!(host::folder_name(&sources.0.join("around/one")).unwrap(), real);
+        assert_eq!(host::folder_name(&sources.0.join("around/around/one/../one/.")).unwrap(), real);
+        let base = SharedRootfs::new(Rootfs::fixture());
+        let view =
+            base.with_mounts(&[DirectoryMount { source: sources.0.join("around/one"), ..sources.mount("one", "/tmp", false) }]).unwrap();
+        assert_eq!(read(&view, "/tmp/value"), b"one");
+        assert_eq!(view.borrow().mounts.directories.values().next().unwrap().source, real);
+        // The same folder by two names is one mount.
+        assert!(
+            base.with_mounts(&[
+                DirectoryMount { source: sources.0.join("around/one"), ..sources.mount("one", "/tmp", false) },
+                sources.mount("one", "/etc", false)
+            ])
+            .is_err()
+        );
+        drop(view);
+        // The last name must be the folder: not a link to it, a file, or nothing.
+        assert_eq!(host::folder_name(&sources.0.join("link")).unwrap_err().kind(), std::io::ErrorKind::NotADirectory);
+        assert_eq!(host::folder_name(&sources.0.join("one/value")).unwrap_err().kind(), std::io::ErrorKind::NotADirectory);
+        assert_eq!(host::folder_name(&sources.0.join("none")).unwrap_err().kind(), std::io::ErrorKind::NotFound);
+        for name in ["link", "through/one", "one/value"] {
+            let refused = base.with_mounts(&[DirectoryMount { source: sources.0.join(name), ..sources.mount("one", "/tmp", false) }]);
+            assert!(matches!(refused, Err(Error::UnsupportedElf("mount source must be a trusted directory"))), "{name}");
+        }
+        assert!(matches!(
+            base.with_mounts(&[DirectoryMount { source: sources.0.join("none"), ..sources.mount("one", "/tmp", false) }]),
+            Err(Error::Io(_))
+        ));
+        assert!(base.borrow().mounts.namespaces.is_empty());
     }
     #[test]
     fn legacy_root_symlink_reaches_mounts_for_reads_writes_and_native_paths() {

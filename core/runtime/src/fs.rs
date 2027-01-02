@@ -9,6 +9,7 @@ mod transfer;
 use crate::Error;
 pub use confine::Confinement;
 pub(crate) use data::{DEMAND_PAGE_MIN, Data, DataKey, Spool, Stored};
+pub use host::folder_name;
 pub use legacy::LegacyEntry;
 pub use mounts::{DirectoryMount, MountChange};
 use std::{

@@ -14,7 +14,7 @@ mod terminal;
 mod vector_float;
 mod vector_integer;
 pub use files::{FileAccess, FileInfo};
-pub use fs::{Confinement, DirectoryMount, LegacyEntry, MountChange, Rootfs};
+pub use fs::{Confinement, DirectoryMount, LegacyEntry, MountChange, Rootfs, folder_name};
 pub use linux::NetworkPolicy;
 pub use linux::{NativeCommand, NativeIo, NativeRequest};
 
