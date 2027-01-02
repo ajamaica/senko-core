@@ -26,6 +26,10 @@ pub(super) struct Store {
     present: RefCell<Option<HashSet<[u8; 32]>>>,
     /// The committed index file as this store last read or wrote it.
     index: Cell<Option<IndexStamp>>,
+    /// Objects read whole and found to match their hash while this store has been open. Nothing
+    /// else writes here (the lock), and an object is only ever put in place whole, under the
+    /// name of what it holds.
+    checked: RefCell<HashSet<[u8; 32]>>,
 }
 /// Device, inode, length, and modification and change times of an index file. A file put in
 /// its place, by a save or by the host, differs in at least the change time.
@@ -119,7 +123,14 @@ impl Rootfs {
             }
         }
         let index = Cell::new(index_stamp(&directory));
-        fs.store = Some(Store { directory, _lock: lock, hashes: RefCell::new(BTreeMap::new()), present: RefCell::new(None), index });
+        fs.store = Some(Store {
+            directory,
+            _lock: lock,
+            hashes: RefCell::new(BTreeMap::new()),
+            present: RefCell::new(None),
+            index,
+            checked: RefCell::new(HashSet::new()),
+        });
         fs.checkpoint().map_err(io::Error::other)?;
         Ok(fs)
     }
@@ -442,6 +453,12 @@ impl Store {
         std::ptr::eq(weak.as_ptr(), Arc::as_ptr(bytes))
             .then(|| super::Stored::new(self.directory.join("objects").join(object_name(&hash)), hash, bytes.len()))
     }
+    pub(super) fn checked(&self, hash: &[u8; 32]) -> bool {
+        self.checked.borrow().contains(hash)
+    }
+    pub(super) fn note_checked(&self, hash: [u8; 32]) {
+        self.checked.borrow_mut().insert(hash);
+    }
     /// Note an object that a later save removes if nothing refers to it by then.
     pub(super) fn remember(&self, hash: [u8; 32]) {
         if let Some(present) = self.present.borrow_mut().as_mut() {
@@ -690,6 +707,36 @@ mod tests {
             assert_eq!(fs.file(fs.lookup("/", path, true).unwrap()).unwrap(), contents);
         }
         assert_eq!(fs.lookup("/", "/gone", true), Err(ENOENT));
+    }
+    #[cfg(unix)]
+    #[test]
+    fn a_program_is_read_whole_once_while_its_store_is_open() {
+        use std::os::unix::fs::PermissionsExt;
+        let temp = Directory::new();
+        let (source, store) = (temp.0.join("source"), temp.0.join("store"));
+        std::fs::create_dir(&source).unwrap();
+        std::fs::write(source.join("tool"), b"#!/bin/true\n").unwrap();
+        std::fs::set_permissions(source.join("tool"), std::fs::Permissions::from_mode(0o755)).unwrap();
+        let mut fs = Rootfs::persistent(&source, &store, 4096).unwrap();
+        let program = |fs: &Rootfs| fs.executable("/", "/tool").unwrap();
+        // The first run reads the object whole, which checks it against its hash.
+        let first = program(&fs);
+        assert!(first.as_slice().is_some());
+        let (key, _) = first.cache_key().unwrap();
+        drop(first);
+        fs.rest();
+        // Later runs read what they touch, and a page kept for the first is the next one's too.
+        let next = program(&fs);
+        assert!(next.as_slice().is_none() && key.matches(&next));
+        let mut start = [0; 4];
+        assert_eq!((next.read_at(0, &mut start), &start), (Ok(4), b"#!/b"));
+        drop((next, fs));
+        // Another open of the store checks again, and refuses a program that no longer matches.
+        let objects: Vec<_> = std::fs::read_dir(store.join("objects")).unwrap().map(|entry| entry.unwrap().path()).collect();
+        assert_eq!(objects.len(), 1);
+        std::fs::write(&objects[0], b"#!/bin/fals\n").unwrap();
+        let fs = Rootfs::persistent_with(&store, 4096, || panic!("must reopen")).unwrap();
+        assert_eq!(fs.executable("/", "/tool").err(), Some(-5));
     }
     #[test]
     fn a_store_whose_directory_was_replaced_is_no_longer_intact() {
