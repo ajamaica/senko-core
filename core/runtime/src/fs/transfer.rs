@@ -338,6 +338,7 @@ impl Rootfs {
         self.cookies = cookies;
         self.next_cookie = next_cookie;
         self.invalidate_index();
+        self.unnamed_anywhere = true;
         self.used = used;
         self.mounts.free = free;
         self.dirty = true;

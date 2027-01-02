@@ -499,11 +499,14 @@ impl Rootfs {
             directory.listed.insert(id, directory.round);
         }
     }
-    /// Inode `id` just lost its name `path` here: a mounted one goes with its last (see `unname`).
-    pub(super) fn unnamed_in_mount(&mut self, path: &str, id: usize) {
+    /// Inode `id` just lost its name `path`: a mounted one goes with its last (see `unname`),
+    /// and any other is looked at when inodes are next reclaimed.
+    pub(super) fn lost_name(&mut self, path: &str, id: usize) {
         if let Some(&mount) = self.mounts.owners.get(&id) {
             self.mounts.directories.get_mut(&mount).unwrap().seen.remove(path);
             self.unname(mount, id);
+        } else {
+            self.unnamed.push(id);
         }
     }
     /// The name `from` was just moved to `to` here, on the host too: it is as well known there.
