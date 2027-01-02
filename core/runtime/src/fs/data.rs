@@ -138,6 +138,10 @@ impl Stored {
     pub(crate) fn path(&self) -> &Path {
         &self.path
     }
+    /// The same object without this reference's open handle and loaded bytes, when it holds either.
+    pub(crate) fn at_rest(&self) -> Option<Self> {
+        (self.handle.get().is_some() || self.loaded.get().is_some()).then(|| Self::new(self.path.clone(), self.hash, self.len))
+    }
     fn bytes(&self) -> Result<&Arc<Vec<u8>>, i64> {
         self.loaded
             .get_or_init(|| {

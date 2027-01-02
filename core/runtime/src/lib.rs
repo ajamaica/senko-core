@@ -154,6 +154,17 @@ impl SharedRootfs {
     pub fn checkpoint(&self) -> Result<(), Error> {
         self.borrow_mut().checkpoint()
     }
+    /// Whether this filesystem's store directory is still the one it saved to. A host that removed
+    /// or replaced the directory must get a newly opened filesystem, never this one.
+    pub fn store_intact(&self) -> bool {
+        self.inner.borrow().store_intact()
+    }
+    /// For a host that keeps the filesystem open between sessions: call once no session or file
+    /// view uses it. Handles, loaded contents and copies of saved files are released; what is
+    /// needed to start the next session without reading the store again stays.
+    pub fn rest(&self) {
+        self.inner.borrow_mut().rest();
+    }
     /// Host-only: confine this view (see `Confinement`). The view must have its own namespace
     /// (`with_mounts`, mounts may be empty); a view is confined once and stays so.
     pub fn confine(&self, confinement: Confinement) -> Result<(), Error> {

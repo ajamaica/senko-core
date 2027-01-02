@@ -79,16 +79,17 @@ pub(super) fn dispatch(registry: &mut Registry, action: u32, id: u64, input: &[u
             // Confinement is a guest session's; a host view that ignored it would fail open.
             return Reply::error("File views do not accept process configuration");
         }
-        let (view, base, storage) = match filesystem(registry, &config) {
+        let view = filesystem(registry, &config).and_then(|(view, storage)| match view.refresh_mounts() {
+            Ok(()) => Ok((view, storage)),
+            Err(error) => Err(error.to_string()),
+        });
+        let (view, storage) = match view {
             Ok(value) => value,
-            Err(error) => return Reply::error(error),
+            Err(error) => {
+                registry.settle();
+                return Reply::error(error);
+            }
         };
-        if let Err(error) = view.refresh_mounts() {
-            return Reply::error(error);
-        }
-        if let Some(path) = &storage {
-            registry.stores.insert(path.clone(), (base, config.rootfs_mib << 20));
-        }
         registry.next = next;
         registry.files.insert(next, Owner { filesystem: view, storage, access: None, directory: config.native_directory });
         return Reply { session: next, ..Default::default() };
@@ -102,9 +103,8 @@ pub(super) fn dispatch(registry: &mut Registry, action: u32, id: u64, input: &[u
         {
             return Reply::error(error);
         }
-        if let Some(owner) = registry.files.remove(&id) {
-            release_store(registry, owner.storage.as_deref());
-        }
+        drop(registry.files.remove(&id));
+        registry.settle();
         return Reply::default();
     }
     let Some(owner) = registry.files.get_mut(&id) else {
@@ -210,8 +210,10 @@ mod tests {
         assert!(!checkout.exists());
         assert_eq!(registry.stores.len(), 1);
         assert_eq!(dispatch(&mut registry, 19, second.session, b"").status, 0);
-        assert!(registry.stores.is_empty());
+        // The store stays open, at rest, for whoever comes next.
+        assert!(registry.stores.len() == 1 && registry.stores.values().all(|store| store.resting));
         let reopened = dispatch(&mut registry, 17, 0, &config);
+        assert!(registry.stores.len() == 1 && registry.stores.values().all(|store| !store.resting));
         assert_eq!(dispatch(&mut registry, 18, reopened.session, read).bytes, b"edited");
         let abandoned = dispatch(&mut registry, 18, reopened.session, br#"{"op":"path","path":"/value","write":true}"#);
         std::fs::write(String::from_utf8(abandoned.bytes).unwrap(), b"discard").unwrap();
@@ -234,5 +236,77 @@ mod tests {
         assert_eq!(dispatch(&mut registry, 18, reopened.session, read).status, 3);
         assert_eq!(dispatch(&mut registry, 19, reopened.session, b"").status, 0);
         assert_eq!(std::fs::read(source.join("value")).unwrap(), b"original");
+    }
+    struct Folder(std::path::PathBuf);
+    impl Folder {
+        fn new(name: &str) -> Self {
+            let root = std::env::temp_dir().join(format!("senko-bridge-{name}-{}", std::process::id()));
+            std::fs::create_dir(&root).unwrap();
+            std::fs::create_dir(root.join("source")).unwrap();
+            std::fs::write(root.join("source/value"), b"imported").unwrap();
+            Self(root)
+        }
+        fn view(&self, store: &str, megabytes: usize) -> Vec<u8> {
+            serde_json::to_vec(
+                &serde_json::json!({"rootfs": self.0.join("source"), "storage": self.0.join(store), "rootfs_mib": megabytes}),
+            )
+            .unwrap()
+        }
+    }
+    impl Drop for Folder {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+    fn ok(reply: Reply) -> Reply {
+        assert_eq!(reply.status, 0, "{}", String::from_utf8_lossy(&reply.bytes));
+        reply
+    }
+    #[test]
+    fn a_store_at_rest_is_read_again_only_when_its_directory_was_replaced() {
+        let folder = Folder::new("rest");
+        let config = folder.view("store", 64);
+        let mut registry = Registry::default();
+        let view = ok(dispatch(&mut registry, 17, 0, &config)).session;
+        ok(dispatch(&mut registry, 18, view, br#"{"op":"mkdir","path":"/made"}"#));
+        ok(dispatch(&mut registry, 19, view, b""));
+        // Nothing reads the import source once a store exists, at rest or not.
+        std::fs::write(folder.0.join("source/value"), b"changed").unwrap();
+        let read = br#"{"op":"read","path":"/value","maximum":64}"#;
+        let view = ok(dispatch(&mut registry, 17, 0, &config)).session;
+        assert_eq!(ok(dispatch(&mut registry, 18, view, read)).bytes, b"imported");
+        assert_eq!(ok(dispatch(&mut registry, 18, view, br#"{"op":"list","path":"/made"}"#)).bytes, b"[]");
+        // In use, a store keeps the budget it was opened with; at rest it takes the next one.
+        assert_eq!(dispatch(&mut registry, 17, 0, &folder.view("store", 32)).status, 3);
+        ok(dispatch(&mut registry, 19, view, b""));
+        let view = ok(dispatch(&mut registry, 17, 0, &folder.view("store", 32))).session;
+        assert_eq!(ok(dispatch(&mut registry, 18, view, br#"{"op":"list","path":"/made"}"#)).bytes, b"[]");
+        ok(dispatch(&mut registry, 19, view, b""));
+        // The host removes the store: the next view imports again instead of serving what it held.
+        std::fs::remove_dir_all(folder.0.join("store")).unwrap();
+        let view = ok(dispatch(&mut registry, 17, 0, &config)).session;
+        assert_eq!(ok(dispatch(&mut registry, 18, view, read)).bytes, b"changed");
+        assert_eq!(dispatch(&mut registry, 18, view, br#"{"op":"list","path":"/made"}"#).status, 3);
+        ok(dispatch(&mut registry, 19, view, b""));
+        assert_eq!(registry.stores.len(), 1);
+    }
+    #[test]
+    fn stores_at_rest_make_room_for_another_and_stores_in_use_do_not() {
+        let folder = Folder::new("limit");
+        let mut registry = Registry::default();
+        let mut views = Vec::new();
+        for store in 0..STORE_LIMIT {
+            views.push(ok(dispatch(&mut registry, 17, 0, &folder.view(&store.to_string(), 64))).session);
+        }
+        assert_eq!(dispatch(&mut registry, 17, 0, &folder.view("extra", 64)).status, 3);
+        ok(dispatch(&mut registry, 19, views.remove(0), b""));
+        ok(dispatch(&mut registry, 19, views.remove(0), b""));
+        assert_eq!(registry.stores.len(), STORE_LIMIT);
+        views.push(ok(dispatch(&mut registry, 17, 0, &folder.view("extra", 64))).session);
+        // Both resting stores closed; the two in use and the new one remain.
+        assert_eq!(registry.stores.len(), STORE_LIMIT - 1);
+        for view in views {
+            ok(dispatch(&mut registry, 19, view, b""));
+        }
     }
 }

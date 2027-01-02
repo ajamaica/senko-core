@@ -249,6 +249,19 @@ impl Rootfs {
             self.mounts.free.push(id);
         }
     }
+    /// Inode `id` changed. Only the base filesystem is saved: a mounted folder's entries live in
+    /// the folder itself, so a change to one of them leaves the saved index as it is.
+    pub(crate) fn changed(&mut self, id: usize) {
+        if !self.mounts.owners.contains_key(&id) {
+            self.dirty = true;
+        }
+    }
+    /// The name `physical` was added, removed or replaced (see `changed`).
+    fn changed_name(&mut self, physical: &str) {
+        if !physical.starts_with('\0') {
+            self.dirty = true;
+        }
+    }
     fn insert(&mut self, path: String, node: Node) -> Result<usize> {
         if self.nodes.len() >= MAX_ENTRIES && self.mounts.free.is_empty() {
             self.reclaim_unreferenced_nodes();
@@ -272,7 +285,7 @@ impl Rootfs {
         if let Some(mount) = mount {
             self.mounts.owners.insert(id, mount);
         }
-        self.dirty = true;
+        self.changed_name(&path);
         self.cookies.insert(path.clone(), self.next_cookie);
         self.next_cookie += 1;
         self.index_add(&path, id);
@@ -777,8 +790,8 @@ impl Rootfs {
         self.cookies.insert(path.clone(), self.next_cookie);
         self.next_cookie += 1;
         self.index_add(&path, id);
+        self.changed_name(&path);
         self.names.insert(path, id);
-        self.dirty = true;
         Ok(())
     }
     pub(crate) fn unlink(&mut self, cwd: &str, path: &str, directory: bool) -> Result<()> {
@@ -809,7 +822,7 @@ impl Rootfs {
         self.cookies.remove(&path);
         self.names.remove(&path);
         self.index_remove(&path, id);
-        self.dirty = true;
+        self.changed_name(&path);
         Ok(())
     }
     pub(crate) fn rename(&mut self, old_cwd: &str, old: &str, new_cwd: &str, new: &str) -> Result<(String, String)> {
@@ -896,7 +909,7 @@ impl Rootfs {
             self.index_add(&to, id);
             self.names.insert(to, id);
         }
-        self.dirty = true;
+        self.changed_name(&new);
         Ok(logical)
     }
     pub(crate) fn path(&self, id: usize) -> Result<String> {
@@ -970,7 +983,7 @@ impl Rootfs {
         self.used = self.used - old + len;
         self.nodes[id].mtime = now();
         self.nodes[id].ctime = self.nodes[id].mtime;
-        self.dirty = true;
+        self.changed(id);
         self.refresh_file_pages(id);
         Ok(())
     }
@@ -1004,7 +1017,7 @@ impl Rootfs {
         if !bytes.is_empty() {
             self.nodes[id].mtime = now();
             self.nodes[id].ctime = self.nodes[id].mtime;
-            self.dirty = true;
+            self.changed(id);
         }
         self.refresh_file_pages(id);
         Ok(count)
@@ -1046,7 +1059,7 @@ impl Rootfs {
     fn touch_file(&mut self, id: usize) {
         self.nodes[id].mtime = now();
         self.nodes[id].ctime = self.nodes[id].mtime;
-        self.dirty = true;
+        self.changed(id);
         self.refresh_file_pages(id);
     }
     /// Seal every spooled file into a store object, so it can be saved or loaded whole.

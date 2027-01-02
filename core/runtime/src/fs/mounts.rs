@@ -796,6 +796,8 @@ mod tests {
             fs.unlink("/", "/tmp/moved", true).unwrap();
             fs.host_chmod(id, 0o751).unwrap();
             fs.host_times(id, [123456789, 0], [123456789, 0]).unwrap();
+            // The folder holds all of it, so the base has nothing new to save.
+            assert!(!fs.dirty);
         }
         view.checkpoint().unwrap();
         let folder = sources.0.join("one");
