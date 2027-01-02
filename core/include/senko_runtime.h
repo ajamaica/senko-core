@@ -8,6 +8,7 @@ extern "C" {
 enum { SR_CREATE=1, SR_STEP=2, SR_INPUT=3, SR_EOF=4, SR_RESIZE=5, SR_CLOSE=6, SR_CHECKPOINT=7, SR_RENEW_BUDGET=16 };
 enum { SR_NATIVE_NEXT=8, SR_NATIVE_READ=9, SR_NATIVE_WRITE=10, SR_NATIVE_COMPLETE=11, SR_NATIVE_STATUS=12, SR_REFRESH_MOUNTS=13, SR_NATIVE_PATH=14, SR_NATIVE_ABORT=15 };
 enum { SR_FILES_OPEN=17, SR_FILES_OPERATION=18, SR_FILES_CLOSE=19 };
+enum { SR_MOUNT_CHANGES=20 };
 enum { SR_READY=0, SR_WAITING=1, SR_EXITED=2, SR_ERROR=3, SR_CANCELLED=4, SR_BUSY=5 };
 typedef struct {
     uint32_t status, code;
@@ -94,6 +95,18 @@ void sr_release(uint64_t buffer);
  * import/capacity error leaves the job pending so the host can repair and retry.
  * Refresh temporarily holds old and new bounded snapshots in memory. */
 
+/* MOUNT_CHANGES (empty input) drains what changed in this session's mounts since
+ * the last call, or since CREATE: READY stdout is JSON
+ * [{path,host,deleted,file}], one entry per guest path, with the entry's host
+ * path, whether the path lost its entry (otherwise it has a new or changed
+ * one) and whether the entry is a regular file. It holds every change made
+ * through the runtime by any session or file view of the folder, and the host's
+ * own changes as of the last refresh (REFRESH_MOUNTS, NATIVE_COMPLETE, another
+ * view's attach); nothing on the host is read. A path made and removed in
+ * between is left out. Valid after exit, cancellation and failure, until CLOSE.
+ * File views: FILES_OPERATION {op:"changes"}, which first refreshes when host
+ * paths were handed out. */
+
 /* NATIVE_PATH input JSON {job,path,write?:false}; READY stdout is a UTF-8 host
  * path for this job. Resolve every guest path through this action. Mounted paths
  * retain the session view and read-only checks. Base paths require CREATE
@@ -127,7 +140,7 @@ void sr_release(uint64_t buffer);
  * {op:"stat",path,follow?:false}, {op:"list",path},
  * {op:"read",path,offset?:0,maximum}, {op:"path",path,write?:false},
  * {op:"mkdir",path,parents?:false}, {op:"remove",path,directory?:false},
- * {op:"rename",old,new}, {op:"commit"}, {op:"refresh"}.
+ * {op:"rename",old,new}, {op:"commit"}, {op:"refresh"}, {op:"changes"}.
  * READY stdout contains stat/list JSON {path,mode,size,modified:[sec,nsec]},
  * raw read bytes (maximum <= 65536; empty at EOF), or the checkout host path.
  * Paths resolve from guest /. Checkouts use native_directory and the same
@@ -135,7 +148,8 @@ void sr_release(uint64_t buffer);
  * valid only until FILES_CLOSE. Commit publishes staged base changes then
  * refreshes mounts and checkpoints; a failed commit retains the view for retry.
  * No new checkout is allowed after publication; commit retry remains valid.
- * FILES_CLOSE takes empty input, refreshes mounts, checkpoints and drops staging; uncommitted
+ * FILES_CLOSE takes empty input, refreshes mounts when host paths were handed out,
+ * checkpoints and drops staging; uncommitted
  * staged base changes are discarded. Metadata mutations (mkdir/remove/rename)
  * apply immediately and are saved by commit/close. Mounted writes cannot be rolled back.
  * Close is idempotent and remains available under result-buffer pressure.

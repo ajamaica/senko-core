@@ -124,13 +124,15 @@ fn main() {
                 _ => break,
             }
         }
+        // What the command changed in mounted folders, as an app asks before it lets go.
+        let changed = serde_json::from_slice::<Vec<serde_json::Value>>(&must(20, id, b"").1).map_or(0, |changes| changes.len());
         must(6, id, b"");
-        output
+        (output, changed)
     };
 
     let (mut views, mut commands, mut totals, mut saves) = (Vec::new(), Vec::new(), Vec::new(), Vec::new());
     let mut listed = 0;
-    let mut output = Vec::new();
+    let (mut output, mut changed) = (Vec::new(), 0);
     for _ in 0..rounds {
         let saved = SAVES.load(Ordering::Relaxed);
         let start = Instant::now();
@@ -141,7 +143,7 @@ fn main() {
             view_time += at.elapsed();
         }
         let at = Instant::now();
-        output = run();
+        (output, changed) = run();
         commands.push(at.elapsed());
         for _ in 0..file_views / 2 {
             let at = Instant::now();
@@ -155,7 +157,7 @@ fn main() {
     saves.sort();
     let _ = std::fs::remove_dir_all(&scratch);
     println!(
-        "rounds={rounds} file_views={file_views} listed={listed} output={:?}\nmedian ms: round {:.2}  command {:.2}  file views {:.2}  index saves per round {}",
+        "rounds={rounds} file_views={file_views} listed={listed} changed={changed} output={:?}\nmedian ms: round {:.2}  command {:.2}  file views {:.2}  index saves per round {}",
         String::from_utf8_lossy(&output).trim_end(),
         median(&mut totals),
         median(&mut commands),

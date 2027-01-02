@@ -35,6 +35,13 @@ static void finish(uint64_t id, const char *expected) {
     }
     assert(!"guest did not exit");
 }
+// What changed in the session's mounted folders since it was last asked, on one line.
+static void changes(uint64_t id, const char *label) {
+    SrResult r = sr_call(SR_MOUNT_CHANGES, id, NULL, 0);
+    assert(r.status == SR_READY && r.stderr_len == 0);
+    printf("%s %.*s\n", label, (int)r.stdout_len, (const char *)r.data);
+    sr_release(r.buffer);
+}
 int main(int argc, char **argv) {
     assert(argc == 4 || argc == 5);
     uint64_t writer = create(argv[1]);
@@ -43,7 +50,13 @@ int main(int argc, char **argv) {
     finish(writer, "");
     ready(SR_CHECKPOINT, writer);
     finish(reader, "shared-store\n"); // Reader sees the writer's live filesystem.
-    if (isolated) finish(isolated, "private-store\n");
+    if (isolated) {
+        finish(isolated, "private-store\n");
+        // The reader had the folder before the writer changed it; asking takes the list.
+        changes(reader, "CHANGES");
+        changes(reader, "AGAIN");
+        changes(isolated, "ELSEWHERE");
+    }
     ready(SR_CLOSE, writer);
     ready(SR_CLOSE, reader); // The store stays open, at rest, for the next session.
     if (isolated) ready(SR_CLOSE, isolated);

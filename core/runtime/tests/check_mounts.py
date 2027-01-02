@@ -30,7 +30,14 @@ def main():
         denies = ['echo bad > value','mkdir bad','chmod 777 value','chown 123 value','touch value','mv value moved','rm hard','ln value other']
         readonly = verify + ''.join(f'if ( {command} ) 2>/dev/null; then exit 90; fi; ' for command in denies) + 'cat sub/link'
         isolated = "set -e; test \"$(cat /root/shared)\" = base-shared; test ! -e /root/workspace/hard; cat /root/workspace/value"
-        subprocess.run([str(bridge),config(writer,a,False),config(readonly,a),config(verify+'cat sub/link',a),config(isolated,b)],check=True,timeout=60)
+        ran = subprocess.run([str(bridge),config(writer,a,False),config(readonly,a),config(verify+'cat sub/link',a),config(isolated,b)],
+                             check=True,timeout=60,capture_output=True,text=True)
+        told = dict(line.split(' ',1) for line in ran.stdout.splitlines() if line.split(' ',1)[0] in ('CHANGES','AGAIN','ELSEWHERE'))
+        here = os.path.realpath(a)
+        changes = [(c['path'],os.path.relpath(c['host'],here),c['deleted'],c['file']) for c in json.loads(told['CHANGES'])]
+        assert changes == [(f'{target}/{name}',name,False,file)
+                           for name,file in (('hard',True),('sub',False),('sub/link',False),('value',True))], changes
+        assert json.loads(told['AGAIN']) == [] and json.loads(told['ELSEWHERE']) == [], told
         assert not (source/'root/workspace').exists(), 'preparation must not edit the legacy source'
         assert (a/'value').read_text() == 'shared-store\n'
         assert (a/'hard').stat().st_ino == (a/'value').stat().st_ino
@@ -43,7 +50,8 @@ def main():
                                  'test ! -e /root/workspace/value && test "$(cat /root/shared)" = base-shared'],capture_output=True,timeout=30)
         assert result.returncode == 0, (result.stdout,result.stderr)
         report = {'status':'pass','checks':['concurrent-session-isolation','shared-base','shared-readonly-view','readonly-mutators',
-                                          'host-files-and-links','host-modes-and-times','mounted-reopen','base-store-excludes-mounts']}
+                                          'host-files-and-links','host-modes-and-times','mounted-reopen','base-store-excludes-mounts',
+                                          'mount-changes']}
         (output/'mounts-report.json').write_text(json.dumps(report,indent=2)+'\n')
         print('PASS host mounts, session isolation, read-only enforcement, and reopen')
 

@@ -40,7 +40,7 @@ def main():
                         '-F', str(frameworks), '-I', str(output), '-I', str(repo/'src/ios/NativeOffloads'),
                         '-c', str(source), '-o', str(obj)], check=True)
         objects.append(str(obj))
-    names = ['RustRuntimeSession', 'RustRuntimeProcess', 'RuntimeCPUGovernor', 'RuntimeMountObserver',
+    names = ['RustRuntimeSession', 'RustRuntimeProcess', 'RuntimeCPUGovernor', 'RuntimeMountChange',
              'RustRuntimeKernel', 'RustRuntimeFiles', 'RustRuntimeNativeIO', 'RustNativeInvocation',
              'RustNativeRegistry', 'RustRuntimeLegacyImport']
     binary = output/'swift-ffmpeg-test'

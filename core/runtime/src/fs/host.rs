@@ -35,6 +35,8 @@ fn flags(write: bool) -> OFlags {
 pub(super) struct PinnedFile {
     read: Rc<File>,
     writer: RefCell<Option<Rc<File>>>,
+    /// Which file this is, read once: every write names it among the files to save.
+    identity: Identity,
 }
 impl PinnedFile {
     pub fn writable(&self) -> bool {
@@ -143,12 +145,13 @@ impl HostDirectory {
     pub fn pin(&self, relative: &str, write: bool) -> Result<PinnedFile> {
         let read = Rc::new(self.file(relative, false)?);
         let writer = if write { Some(Rc::new(self.file(relative, true)?)) } else { None };
-        Ok(PinnedFile { read, writer: RefCell::new(writer) })
+        let identity = identity(&read)?;
+        Ok(PinnedFile { read, writer: RefCell::new(writer), identity })
     }
     pub fn upgrade(&self, relative: &str, pinned: &PinnedFile) -> Result<()> {
         if pinned.writer.borrow().is_none() {
             let file = self.file(relative, true)?;
-            if identity(&file)? != identity(&pinned.read)? {
+            if identity(&file)? != pinned.identity {
                 return Err(-116);
             }
             *pinned.writer.borrow_mut() = Some(Rc::new(file));
@@ -160,7 +163,7 @@ impl HostDirectory {
             return Err(-95);
         }
         host::fchmod(&*pinned.read, Mode::from_raw_mode((mode & 0o1777) as _)).map_err(errno)?;
-        self.dirty_open.borrow_mut().insert(identity(&pinned.read)?, pinned.read.clone());
+        self.dirty_open.borrow_mut().entry(pinned.identity).or_insert_with(|| pinned.read.clone());
         Ok(())
     }
     pub fn times_pinned(&self, pinned: &PinnedFile, atime: [u64; 2], mtime: [u64; 2]) -> Result<()> {
@@ -169,21 +172,21 @@ impl HostDirectory {
             last_modification: host::Timespec { tv_sec: mtime[0] as _, tv_nsec: mtime[1] as _ },
         };
         host::futimens(&*pinned.read, &times).map_err(errno)?;
-        self.dirty_open.borrow_mut().insert(identity(&pinned.read)?, pinned.read.clone());
+        self.dirty_open.borrow_mut().entry(pinned.identity).or_insert_with(|| pinned.read.clone());
         Ok(())
     }
     pub fn write_pinned(&self, pinned: &PinnedFile, offset: usize, bytes: &[u8]) -> Result<usize> {
         let writer = pinned.writer.borrow();
         let file = writer.as_ref().ok_or(-9i64)?;
         let count = file.write_at(bytes, offset as u64).map_err(errno)?;
-        self.dirty_open.borrow_mut().insert(identity(file)?, file.clone());
+        self.dirty_open.borrow_mut().entry(pinned.identity).or_insert_with(|| file.clone());
         Ok(count)
     }
     pub fn truncate_pinned(&self, pinned: &PinnedFile, length: usize) -> Result<()> {
         let writer = pinned.writer.borrow();
         let file = writer.as_ref().ok_or(-9i64)?;
         file.set_len(length as u64).map_err(errno)?;
-        self.dirty_open.borrow_mut().insert(identity(file)?, file.clone());
+        self.dirty_open.borrow_mut().entry(pinned.identity).or_insert_with(|| file.clone());
         Ok(())
     }
     pub fn identities(&self) -> BTreeMap<String, Identity> {
@@ -563,29 +566,60 @@ impl HostDirectory {
     fn changed_parent(&self, relative: &str) {
         self.dirty_dirs.borrow_mut().insert(relative.rsplit_once('/').map_or("", |(parent, _)| parent).into());
     }
+    /// Makes what was changed here durable. Each changed file and folder is handed to its
+    /// storage device, then one flush per device makes them durable together: a flush empties
+    /// the device's whole cache, so one after every file costs each time what one for all of
+    /// them does. Nothing is forgotten until that flush is through, so a failed save is
+    /// tried again in full.
     pub fn checkpoint(&self) -> Result<()> {
-        for file in self.dirty_open.borrow().values() {
-            file.sync_all().map_err(errno)?;
+        if self.dirty_open.borrow().is_empty() && self.dirty.borrow().is_empty() && self.dirty_dirs.borrow().is_empty() {
+            return Ok(());
         }
-        self.dirty_open.borrow_mut().clear();
-        let pending: Vec<_> = self.dirty.borrow().iter().cloned().collect();
-        for path in pending {
-            self.file(&path, false)?.sync_all().map_err(errno)?;
-            self.dirty.borrow_mut().remove(&path);
+        let mut devices = BTreeMap::new();
+        let mut hand_over = |file: Rc<File>, device: u64| -> Result<()> {
+            super::data::flush_to_device(&file).map_err(errno)?;
+            devices.insert(device, file);
+            Ok(())
+        };
+        // A name the host has since removed, or given to something else, has nothing of ours
+        // left to save: what the host did is what stands.
+        let mut unless_gone = |found: Result<File>| match found {
+            Ok(file) => {
+                let device = identity(&file)?.0;
+                hand_over(Rc::new(file), device)
+            }
+            Err(-2 | -20 | -116) => Ok(()),
+            Err(error) => Err(error),
+        };
+        let files: Vec<_> = self.dirty.borrow().iter().cloned().collect();
+        for path in &files {
+            // A file made and then written through its handle is handed over once, below.
+            let open = self.identities.borrow().get(path).is_some_and(|identity| self.dirty_open.borrow().contains_key(identity));
+            if !open {
+                unless_gone(self.file(path, false))?;
+            }
         }
         let mut directories: Vec<_> = self.dirty_dirs.borrow().iter().cloned().collect();
         directories.sort_by_key(|path| std::cmp::Reverse(path.len()));
-        for path in directories {
-            let directory = if path.is_empty() {
-                self.root.try_clone().map_err(errno)?
+        for path in &directories {
+            unless_gone(if path.is_empty() {
+                self.root.try_clone().map_err(errno)
             } else {
-                let (parent, leaf) = self.parent(&path)?;
-                self.verify(&path, &parent, &leaf, false)?;
-                File::from(host::openat(&parent, leaf, flags(false) | OFlags::DIRECTORY, Mode::empty()).map_err(errno)?)
-            };
-            directory.sync_all().map_err(errno)?;
-            self.dirty_dirs.borrow_mut().remove(&path);
+                self.parent(path).and_then(|(parent, leaf)| {
+                    self.verify(path, &parent, &leaf, false)?;
+                    Ok(File::from(host::openat(&parent, leaf, flags(false) | OFlags::DIRECTORY, Mode::empty()).map_err(errno)?))
+                })
+            })?;
         }
+        for (identity, file) in self.dirty_open.borrow().iter() {
+            hand_over(file.clone(), identity.0)?;
+        }
+        for file in devices.values() {
+            file.sync_all().map_err(errno)?;
+        }
+        self.dirty_open.borrow_mut().clear();
+        self.dirty.borrow_mut().retain(|path| !files.contains(path));
+        self.dirty_dirs.borrow_mut().retain(|path| !directories.contains(path));
         Ok(())
     }
 }

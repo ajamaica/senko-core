@@ -10,7 +10,7 @@ use crate::Error;
 pub use confine::Confinement;
 pub(crate) use data::{DEMAND_PAGE_MIN, Data, DataKey, Spool, Stored};
 pub use legacy::LegacyEntry;
-pub use mounts::DirectoryMount;
+pub use mounts::{DirectoryMount, MountChange};
 use std::{
     borrow::Cow,
     cell::{Cell, RefCell},
@@ -290,8 +290,10 @@ impl Rootfs {
         };
         if let Some(mount) = mount {
             self.mounts.owners.insert(id, mount);
+            self.mounts.unsettled.insert(id); // The host gave it its own times.
         }
         self.changed_name(&path);
+        self.note_added(&path, false);
         self.cookies.insert(path.clone(), self.next_cookie);
         self.next_cookie += 1;
         self.index_add(&path, id);
@@ -805,7 +807,9 @@ impl Rootfs {
         self.next_cookie += 1;
         self.index_add(&path, id);
         self.changed_name(&path);
+        self.note_added(&path, false);
         self.names.insert(path, id);
+        self.settle(id);
         Ok(())
     }
     pub(crate) fn unlink(&mut self, cwd: &str, path: &str, directory: bool) -> Result<()> {
@@ -837,6 +841,8 @@ impl Rootfs {
         self.names.remove(&path);
         self.index_remove(&path, id);
         self.changed_name(&path);
+        self.note_removed(&path);
+        self.settle(id); // Its other names, if it has any, lead to a file the host has changed.
         Ok(())
     }
     pub(crate) fn rename(&mut self, old_cwd: &str, old: &str, new_cwd: &str, new: &str) -> Result<(String, String)> {
@@ -912,18 +918,24 @@ impl Rootfs {
         }
         self.host_rename(&old, &new, no_replace)?;
         self.cookies.remove(&new);
-        if let Some(replaced) = self.names.remove(&new) {
+        let replaced = self.names.remove(&new);
+        if let Some(replaced) = replaced {
             self.index_remove(&new, replaced);
         }
         for (from, to, id) in moved {
             let cookie = self.cookies.remove(&from).unwrap();
             self.names.remove(&from);
             self.index_remove(&from, id);
+            self.note_removed(&from);
+            self.note_added(&to, replaced.is_some() && to == new);
             self.cookies.insert(to.clone(), cookie);
             self.index_add(&to, id);
             self.names.insert(to, id);
         }
         self.changed_name(&new);
+        if let Some(&id) = self.names.get(&new) {
+            self.settle(id);
+        }
         Ok(logical)
     }
     pub(crate) fn path(&self, id: usize) -> Result<String> {
