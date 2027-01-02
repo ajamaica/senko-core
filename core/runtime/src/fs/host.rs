@@ -562,26 +562,33 @@ impl HostDirectory {
         self.dirty_dirs.borrow_mut().insert(relative.rsplit_once('/').map_or("", |(parent, _)| parent).into());
     }
     pub fn checkpoint(&self) -> Result<()> {
+        // A name the host has since removed, or given to something else, has nothing of ours
+        // left to save: what the host did is what stands.
+        let unless_gone = |found: Result<File>| match found {
+            Ok(file) => file.sync_all().map_err(errno),
+            Err(-2 | -20 | -116) => Ok(()),
+            Err(error) => Err(error),
+        };
         for file in self.dirty_open.borrow().values() {
             file.sync_all().map_err(errno)?;
         }
         self.dirty_open.borrow_mut().clear();
         let pending: Vec<_> = self.dirty.borrow().iter().cloned().collect();
         for path in pending {
-            self.file(&path, false)?.sync_all().map_err(errno)?;
+            unless_gone(self.file(&path, false))?;
             self.dirty.borrow_mut().remove(&path);
         }
         let mut directories: Vec<_> = self.dirty_dirs.borrow().iter().cloned().collect();
         directories.sort_by_key(|path| std::cmp::Reverse(path.len()));
         for path in directories {
-            let directory = if path.is_empty() {
-                self.root.try_clone().map_err(errno)?
+            if path.is_empty() {
+                self.root.sync_all().map_err(errno)?;
             } else {
-                let (parent, leaf) = self.parent(&path)?;
-                self.verify(&path, &parent, &leaf, false)?;
-                File::from(host::openat(&parent, leaf, flags(false) | OFlags::DIRECTORY, Mode::empty()).map_err(errno)?)
-            };
-            directory.sync_all().map_err(errno)?;
+                unless_gone(self.parent(&path).and_then(|(parent, leaf)| {
+                    self.verify(&path, &parent, &leaf, false)?;
+                    Ok(File::from(host::openat(&parent, leaf, flags(false) | OFlags::DIRECTORY, Mode::empty()).map_err(errno)?))
+                }))?;
+            }
             self.dirty_dirs.borrow_mut().remove(&path);
         }
         Ok(())

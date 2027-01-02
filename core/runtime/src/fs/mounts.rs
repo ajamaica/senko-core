@@ -822,6 +822,27 @@ mod tests {
         assert_eq!(second.borrow().lookup("/", "/tmp/value", true), shared);
     }
     #[test]
+    fn what_the_host_removed_after_a_write_does_not_fail_the_next_save() {
+        let sources = Sources::new();
+        let base = SharedRootfs::new(Rootfs::fixture());
+        let view = base.with_mounts(&[sources.mount("one", "/tmp", false)]).unwrap();
+        {
+            let mut fs = view.borrow_mut();
+            fs.mkdir("/", "/tmp/folder", 0o755).unwrap();
+            let (inner, _) = fs.open("/", "/tmp/folder/inner", 0x41, 0o644).unwrap();
+            fs.write(inner, 0, b"written").unwrap();
+            let (made, _) = fs.open("/", "/tmp/made", 0x41, 0o644).unwrap();
+            fs.write(made, 0, b"written").unwrap();
+        }
+        std::fs::remove_dir_all(sources.0.join("one/folder")).unwrap();
+        std::fs::remove_file(sources.0.join("one/made")).unwrap();
+        std::fs::write(sources.0.join("one/made"), b"the host's own").unwrap();
+        view.refresh_mounts().unwrap();
+        view.checkpoint().unwrap();
+        assert_eq!(read(&view, "/tmp/made"), b"the host's own");
+        assert_eq!(view.borrow().lookup("/", "/tmp/folder", true), Err(-2));
+    }
+    #[test]
     fn namespaces_hide_other_mounts_share_base_and_enforce_read_only_per_view() {
         let sources = Sources::new();
         let base = SharedRootfs::new(Rootfs::fixture());
