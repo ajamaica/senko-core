@@ -17,9 +17,9 @@ final class Capture: @unchecked Sendable {
 
 final class MountChanges: @unchecked Sendable {
     private let lock = NSLock()
-    private var changes: [RuntimeMountObserver.Change] = []
-    func receive(_ batch: [RuntimeMountObserver.Change]) { lock.lock(); changes += batch; lock.unlock() }
-    func take() -> [RuntimeMountObserver.Change] { lock.lock(); defer { lock.unlock() }; let result = changes; changes = []; return result }
+    private var changes: [RuntimeMountChange] = []
+    func receive(_ batch: [RuntimeMountChange]) { lock.lock(); changes += batch; lock.unlock() }
+    func take() -> [RuntimeMountChange] { lock.lock(); defer { lock.unlock() }; let result = changes; changes = []; return result }
 }
 
 @main struct RuntimeProcessChecks {
@@ -37,38 +37,20 @@ final class MountChanges: @unchecked Sendable {
         let native = directory.appendingPathComponent("native", isDirectory: true)
         try FileManager.default.createDirectory(at: native, withIntermediateDirectories: true)
         let mountChanges = MountChanges()
-        let observer = RuntimeMountObserver(receive: mountChanges.receive)
         let observed = directory.appendingPathComponent("observed")
         try FileManager.default.createDirectory(at: observed, withIntermediateDirectories: true)
         let observedMounts = [RustRuntimeSession.Mount(source: observed, target: "/observed", readOnly: false)]
-        let firstWatch = try observer.begin(observedMounts)
-        let secondWatch = try observer.begin(observedMounts)
-        try Data("before".utf8).write(to: observed.appendingPathComponent("file"))
-        // The observer polls every 2 seconds, however long a busy host takes to run it.
-        var seen = false
-        let observerDeadline = Date().addingTimeInterval(30)
-        while !seen && Date() < observerDeadline {
-            seen = mountChanges.take().contains(.init(path: observed.path + "/file", deleted: false))
-            if !seen { Thread.sleep(forTimeInterval: 0.1) }
-        }
-        precondition(seen)
-        firstWatch.close()
-        try FileManager.default.moveItem(at: observed.appendingPathComponent("file"), to: observed.appendingPathComponent("moved"))
-        secondWatch.close()
-        let renamed = mountChanges.take()
-        precondition(renamed.contains(.init(path: observed.path + "/file", deleted: true)))
-        precondition(renamed.contains(.init(path: observed.path + "/moved", deleted: false)))
-        // A guest symlink is an entry, never a recursively watched host tree.
-        try FileManager.default.createSymbolicLink(at: observed.appendingPathComponent("link"), withDestinationURL: native)
-        let thirdWatch = try observer.begin(observedMounts)
-        try Data("hidden".utf8).write(to: native.appendingPathComponent("external"))
-        // Nothing should arrive, so this has to outlast a poll rather than wait for a change.
-        Thread.sleep(forTimeInterval: 2.5)
-        precondition(mountChanges.take().isEmpty)
-        try FileManager.default.removeItem(at: observed.appendingPathComponent("link"))
-        thirdWatch.close()
-        try FileManager.default.removeItem(at: native.appendingPathComponent("external"))
-        _ = mountChanges.take()
+        try Data("before".utf8).write(to: observed.appendingPathComponent("moved"))
+        // A change is named by its host path, in the mount that holds it; one in a read-only mount is not reported.
+        let nested = [RustRuntimeSession.Mount(source: native, target: "/observed/inner", readOnly: true)]
+        precondition(RuntimeMountChange.hostChanges([
+            .init(path: "/observed/inner/hidden", deleted: false, file: true),
+            .init(path: "/observed/made", deleted: false, file: true),
+            .init(path: "/observed/gone", deleted: true, file: false),
+            .init(path: "/elsewhere/file", deleted: false, file: true),
+        ], mounts: observedMounts + nested) == [
+            .init(path: observed.path + "/gone", deleted: true), .init(path: observed.path + "/made", deleted: false),
+        ])
         let cancelledSession = try RustRuntimeSession(rootfs: source, arguments: ["/bin/sh"], environment: [])
         cancelledSession.cancel()
         try cancelledSession.refreshMounts() // Deterministic cancel-before-close window.
@@ -208,7 +190,9 @@ final class MountChanges: @unchecked Sendable {
         }) == 0)
         precondition(RustNativeRegistry.setAbort(name: "ffmpeg", handler: { _ in mediaAborted.signal(); return true }) == 0)
         configuration.nativeCommands = RustNativeRegistry.commands
-        configuration.mountObserver = observer
+        configuration.mountChanges = { mounts, changes in
+            mountChanges.receive(RuntimeMountChange.hostChanges(changes, mounts: mounts))
+        }
         configuration.legacyMounts = ["/var/minis/attachments"]
         let kernel = RustRuntimeKernel(configuration: configuration)
         try kernel.boot()

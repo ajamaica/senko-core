@@ -475,11 +475,12 @@ recovery, and a queued media cancellation that does not abort the running job.
 These components own production command and terminal execution.
 `RuntimeCPUGovernor` shares guest admission across processes using process-wide
 CPU measurements. Its policy tests cover suspension and immediate foreground
-wake. `RuntimeMountObserver` compares metadata on writable host mounts while
-processes/file transactions/native workers own them, and at their closing
-boundary. It reports actual host paths to avoid selected-chat attribution and
-retains baselines after failed scans. Long-running writers are sampled every two
-seconds; this is change reconciliation, not a durable filesystem journal.
+wake. The runtime notes each change it makes in a mounted folder, and the
+host's own changes when it looks at the folder again (`MOUNT_CHANGES`). The app
+asks before a process or file view closes, and every two seconds while a
+long-lived process runs; `RuntimeMountChange` turns the answer into host paths
+under writable mounts, to avoid selected-chat attribution. The list lives in
+memory: it is change reconciliation, not a durable filesystem journal.
 The standalone seed builder validates the pinned Alpine archive and emits a
 metadata manifest plus regular host files, without requiring iSH's fakefsify.
 The production iOS seed script uses this builder.

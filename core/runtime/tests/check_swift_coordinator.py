@@ -16,7 +16,7 @@ def main():
     repo = Path(__file__).resolve().parents[5]
     output.mkdir(parents=True, exist_ok=True)
     binary = output/'swift-coordinator-test'
-    sources = ['RustRuntimeSession', 'RustRuntimeProcess', 'RuntimeCPUGovernor', 'RuntimeMountObserver', 'RustRuntimeKernel', 'RustRuntimeFiles',
+    sources = ['RustRuntimeSession', 'RustRuntimeProcess', 'RuntimeCPUGovernor', 'RuntimeMountChange', 'RustRuntimeKernel', 'RustRuntimeFiles',
                'RustRuntimeNativeIO', 'RustNativeRegistry', 'RustNativeInvocation', 'RustRuntimeLegacyImport',
                'RustCommandExecutor', 'ShellExecutor', 'ExecutionCoordinator']
     subprocess.run(['xcrun', 'swiftc', '-I', str(repo/'src/shared/core/include'),

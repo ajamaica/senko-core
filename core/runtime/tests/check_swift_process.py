@@ -23,7 +23,7 @@ def main():
                     str(repo/'src/ios/Terminal/RustRuntimeSession.swift'),
                     str(repo/'src/ios/Terminal/RustRuntimeProcess.swift'),
                     str(repo/'src/ios/Terminal/RuntimeCPUGovernor.swift'),
-                    str(repo/'src/ios/Terminal/RuntimeMountObserver.swift'),
+                    str(repo/'src/ios/Terminal/RuntimeMountChange.swift'),
                     str(repo/'src/ios/Terminal/RustRuntimeKernel.swift'),
                     str(repo/'src/ios/Terminal/RustCommandExecutor.swift'),
                     str(repo/'src/ios/Terminal/RustRuntimeFiles.swift'),
