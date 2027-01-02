@@ -76,6 +76,7 @@ impl Rootfs {
         for path in hidden {
             fs.names.remove(&path);
             fs.cookies.remove(&path);
+            fs.unnamed_anywhere = true;
         }
         fs.dirty = true;
         Ok(fs)
@@ -136,6 +137,8 @@ impl Rootfs {
             leases: BTreeMap::new(),
             index: RefCell::new(None),
             generated: BTreeMap::new(),
+            unnamed: Vec::new(),
+            unnamed_anywhere: false,
         };
         // Metadata rows without data are ignored, as iSH ignored them: real installs
         // keep rows for files deleted on disk and for host paths of old mounts.

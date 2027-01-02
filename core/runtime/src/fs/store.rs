@@ -144,7 +144,7 @@ impl Rootfs {
     /// file contents and the in-memory copies of saved files. The names and metadata stay, so
     /// the next session starts without reading the store again. Unsaved files stay in memory.
     pub(crate) fn rest(&mut self) {
-        self.reclaim_unreferenced_nodes();
+        self.reclaim_unnamed();
         self.file_pages.retain(|_, (page, _)| page.strong_count() != 0);
         self.leases.retain(|_, lease| lease.strong_count() != 0);
         let Self { nodes, store: Some(store), used, .. } = self else {
@@ -269,6 +269,8 @@ impl Rootfs {
             leases: BTreeMap::new(),
             index: RefCell::new(None),
             generated: BTreeMap::new(),
+            unnamed: Vec::new(),
+            unnamed_anywhere: false,
         };
         for _ in 0..count {
             let kind = input.array::<1>()?[0];

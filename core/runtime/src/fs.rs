@@ -143,6 +143,11 @@ pub struct Rootfs {
     index: RefCell<Option<FsIndex>>,
     /// Files whose contents the runtime writes at each open, such as /proc/meminfo, by inode.
     generated: BTreeMap<usize, &'static str>,
+    /// Inodes of the base filesystem that lost a name and may have none left: what
+    /// `reclaim_unnamed` looks at, instead of at every inode.
+    unnamed: Vec<usize>,
+    /// Names were replaced in bulk: any inode may be without one.
+    unnamed_anywhere: bool,
 }
 impl Rootfs {
     pub(crate) fn native_stub(&mut self, path: &str) -> Result<String> {
@@ -190,6 +195,8 @@ impl Rootfs {
             leases: BTreeMap::new(),
             index: RefCell::new(None),
             generated: BTreeMap::new(),
+            unnamed: Vec::new(),
+            unnamed_anywhere: false,
         };
         fs.insert("/".into(), Node::new(Contents::Dir, 0o40755)).map_err(|_| Error::Limit("rootfs entries"))?;
         if !std::fs::symlink_metadata(path).map_err(|e| Error::Io(e.to_string()))?.is_dir() {
@@ -222,7 +229,54 @@ impl Rootfs {
         }
         Ok(())
     }
+    /// Frees the inodes that lost their last name since this was last asked, unless an open
+    /// file or a mapping still holds one: it is looked at again next time. Costs what was
+    /// unlinked, not what the filesystem holds.
+    pub(super) fn reclaim_unnamed(&mut self) {
+        if self.unnamed_anywhere || self.unnamed.len() > self.nodes.len() / 16 {
+            // As many as a walk over every inode settles faster.
+            self.reclaim_unreferenced_nodes();
+        } else {
+            self.reclaim_listed();
+        }
+    }
+    fn reclaim_listed(&mut self) {
+        if self.unnamed.is_empty() {
+            return;
+        }
+        let mut unnamed = std::mem::take(&mut self.unnamed);
+        unnamed.sort_unstable();
+        unnamed.dedup();
+        let named: Vec<bool> = {
+            let index = self.ensure_index();
+            unnamed.iter().map(|id| index.paths.get(*id).is_some_and(|paths| !paths.is_empty())).collect()
+        };
+        for (id, named) in unnamed.into_iter().zip(named) {
+            // One freed already is in the free list, or has a name again.
+            if named || self.mounts.owners.contains_key(&id) || self.mounts.free.contains(&id) {
+                continue;
+            }
+            if self.leases.get(&id).is_some_and(|lease| lease.strong_count() > 0)
+                || self.file_pages.range((id, 0)..=(id, usize::MAX)).any(|(_, (page, _))| page.strong_count() != 0)
+            {
+                self.unnamed.push(id);
+                continue;
+            }
+            self.used = self.used.saturating_sub(self.nodes[id].contents_len());
+            self.nodes[id] = Node::new(Contents::File(Data::empty()), 0o100600);
+            self.leases.remove(&id);
+            self.generated.remove(&id);
+            let pages: Vec<_> = self.file_pages.range((id, 0)..=(id, usize::MAX)).map(|(key, _)| *key).collect();
+            for key in pages {
+                self.file_pages.remove(&key);
+            }
+            self.mounts.free.push(id);
+        }
+    }
+    /// Frees every inode without a name that nothing holds: a walk over all of them.
     pub(super) fn reclaim_unreferenced_nodes(&mut self) {
+        self.unnamed.clear();
+        self.unnamed_anywhere = false;
         let mut live = vec![false; self.nodes.len()];
         for &id in self.names.values() {
             live[id] = true;
@@ -236,9 +290,11 @@ impl Rootfs {
                 continue;
             }
             if self.leases.get(&id).is_some_and(|lease| lease.strong_count() > 0) {
+                self.unnamed.push(id);
                 continue;
             }
-            if self.file_pages.iter().any(|((node, _), (page, _))| *node == id && page.strong_count() != 0) {
+            if self.file_pages.range((id, 0)..=(id, usize::MAX)).any(|(_, (page, _))| page.strong_count() != 0) {
+                self.unnamed.push(id);
                 continue;
             }
             reclaimed.push(id);
@@ -869,7 +925,7 @@ impl Rootfs {
         self.changed_name(&path);
         self.note_removed(&path);
         self.settle(id); // Its other names, if it has any, lead to a file the host has changed.
-        self.unnamed_in_mount(&path, id);
+        self.lost_name(&path, id);
         Ok(())
     }
     pub(crate) fn rename(&mut self, old_cwd: &str, old: &str, new_cwd: &str, new: &str) -> Result<(String, String)> {
@@ -953,7 +1009,7 @@ impl Rootfs {
         let replaced = self.names.remove(&new);
         if let Some(replaced) = replaced {
             self.index_remove(&new, replaced);
-            self.unnamed_in_mount(&new, replaced);
+            self.lost_name(&new, replaced);
         }
         for (from, to, id) in moved {
             let cookie = self.cookies.remove(&from).unwrap();
@@ -1262,6 +1318,8 @@ impl Rootfs {
             leases: BTreeMap::new(),
             index: RefCell::new(None),
             generated: BTreeMap::new(),
+            unnamed: Vec::new(),
+            unnamed_anywhere: false,
         };
         for path in ["/", "/tmp", "/etc"] {
             fs.insert(path.into(), Node::new(Contents::Dir, 0o40755)).unwrap();
@@ -1399,7 +1457,11 @@ mod tests {
             };
             succeeded[kind] += usize::from(done);
             if step % 997 == 0 {
+                // The inodes noted as they lost a name are all the ones without one.
+                fs.reclaim_listed();
+                let free = fs.mounts.free.clone();
                 fs.reclaim_unreferenced_nodes();
+                assert_eq!(fs.mounts.free, free, "step {step}");
             }
             let mut kept = fs.index.take().expect("single operations keep the index");
             let mut rebuilt = fs.build_index();
@@ -1433,5 +1495,37 @@ mod tests {
         drop(lease);
         fs.reclaim_unreferenced_nodes();
         assert!(fs.mounts.free.contains(&pinned));
+    }
+    #[test]
+    fn an_unlinked_inode_is_freed_without_a_walk_once_nothing_holds_it() {
+        let mut fs = Rootfs::fixture();
+        let before = fs.used;
+        let (gone, _) = fs.open("/", "/tmp/gone", 0x42, 0o644).unwrap();
+        fs.write(gone, 0, b"gone").unwrap();
+        let (held, _) = fs.open("/", "/tmp/held", 0x42, 0o644).unwrap();
+        fs.write(held, 0, b"held").unwrap();
+        fs.hardlink("/", "/tmp/held", "/", "/tmp/other", false).unwrap();
+        let lease = fs.pin(held, false).unwrap();
+        // A file with a name left stays; one without goes, unless something holds it.
+        fs.unlink("/", "/tmp/held", false).unwrap();
+        fs.unlink("/", "/tmp/gone", false).unwrap();
+        fs.reclaim_listed();
+        assert_eq!((fs.mounts.free.as_slice(), fs.used), (&[gone][..], before + 4));
+        fs.unlink("/", "/tmp/other", false).unwrap();
+        fs.reclaim_listed();
+        assert_eq!((fs.mounts.free.as_slice(), fs.file(held).unwrap()), (&[gone][..], &b"held"[..]));
+        // It is looked at again each time, and freed once.
+        drop(lease);
+        fs.reclaim_listed();
+        fs.reclaim_listed();
+        assert_eq!((fs.mounts.free.as_slice(), fs.used), (&[gone, held][..], before));
+        // A file a move replaced lost its name too.
+        let (replaced, _) = fs.open("/", "/tmp/replaced", 0x42, 0o644).unwrap();
+        assert_eq!(replaced, held);
+        fs.open("/", "/tmp/new", 0x42, 0o644).unwrap();
+        fs.rename("/", "/tmp/new", "/", "/tmp/replaced").unwrap();
+        fs.reclaim_listed();
+        assert_eq!(fs.mounts.free, [replaced]);
+        assert!(fs.unnamed.is_empty());
     }
 }
