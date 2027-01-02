@@ -273,6 +273,12 @@ impl Rootfs {
         self.ensure_confined_creatable(&path, matches!(node.contents, Contents::Dir))?;
         let mount = self.mount_for(&path).map(|binding| binding.mount);
         self.host_create(&path, &node)?;
+        // The host made the file, empty; it holds whatever is written from here on.
+        let node = if mount.is_some() && matches!(node.contents, Contents::File(_)) {
+            Node { contents: Contents::File(Data::hosted(0)), ..node }
+        } else {
+            node
+        };
         let path = self.physical(&path).into_owned();
         let id = if let Some(id) = self.mounts.free.pop() {
             self.nodes[id] = node;
@@ -580,6 +586,7 @@ impl Rootfs {
     }
     pub(crate) fn file(&self, id: usize) -> Result<&[u8]> {
         match &self.nodes[id].contents {
+            Contents::File(Data::Hosted(hosted)) => hosted.bytes(|buf| self.host_read(id, 0, buf)),
             Contents::File(data) => data.bytes(),
             Contents::Dir => Err(-21),
             _ => Err(-40),
@@ -603,13 +610,19 @@ impl Rootfs {
             self.nodes[id].contents = Contents::File(Data::Stored(Arc::new(stored)));
         }
         match &self.nodes[id].contents {
+            Contents::File(Data::Hosted(_)) => self.host_open(id).ok(),
             Contents::File(data) => Some(data.clone()),
             _ => None,
         }
     }
-    /// Copy file bytes at `offset` into `buf`, reading a stored object by range.
+    /// Copy file bytes at `offset` into `buf`, reading a stored object by range and a mounted
+    /// file where it is, up to the length its entry has.
     pub(crate) fn read_at(&self, id: usize, offset: usize, buf: &mut [u8]) -> Result<usize> {
         match &self.nodes[id].contents {
+            Contents::File(data @ Data::Hosted(_)) if data.as_slice().is_none() => {
+                let count = buf.len().min(data.len().saturating_sub(offset));
+                if count == 0 { Ok(0) } else { self.host_read(id, offset, &mut buf[..count]) }
+            }
             Contents::File(data) => data.read_at(offset, buf),
             Contents::Dir => Err(-21),
             _ => Err(-40),
@@ -623,11 +636,12 @@ impl Rootfs {
         let Contents::File(data) = &self.nodes[id].contents else {
             return Err(if matches!(self.nodes[id].contents, Contents::Dir) { -21 } else { -40 });
         };
+        let data = if matches!(data, Data::Hosted(_)) { self.host_open(id)? } else { data.clone() };
         // Small programs load whole, verifying a stored object. A spool can't be executed unsealed.
         if data.len() < DEMAND_PAGE_MIN || matches!(data, Data::Spool(_)) {
             data.bytes()?;
         }
-        Ok(data.clone())
+        Ok(data)
     }
     /// Resolve Linux script interpreters entirely inside this guest filesystem.
     /// The program `path` runs, following `#!` lines, with its arguments and its own absolute path.
@@ -969,6 +983,11 @@ impl Rootfs {
     }
     pub(crate) fn truncate(&mut self, id: usize, len: usize) -> Result<()> {
         self.ensure_writable(id)?;
+        if matches!(self.nodes[id].contents, Contents::File(Data::Hosted(_))) {
+            self.host_truncate(id, len)?;
+            self.host_changed(id, len);
+            return Ok(());
+        }
         if let Some(spool) = self.spool_for(id, len)? {
             spool.set_len(len)?;
             self.touch_file(id);
@@ -977,7 +996,6 @@ impl Rootfs {
         self.make_resident(id, len, len)?;
         let old = self.file_len(id)?;
         self.reserve_file(id, len)?;
-        self.host_truncate(id, len)?;
         let Contents::File(Data::Memory(data)) = &mut self.nodes[id].contents else { unreachable!() };
         Arc::make_mut(data).resize(len, 0);
         self.used = self.used - old + len;
@@ -994,6 +1012,14 @@ impl Rootfs {
             return Ok(0);
         }
         let end = offset.checked_add(bytes.len()).ok_or(-27i64)?;
+        if matches!(self.nodes[id].contents, Contents::File(Data::Hosted(_))) {
+            // A mounted file is written where it is; nothing of it is kept here.
+            let count = self.host_write(id, offset, bytes)?;
+            if count != 0 {
+                self.host_changed(id, self.file_len(id)?.max(offset + count));
+            }
+            return Ok(count);
+        }
         let size = end.max(self.file_len(id)?);
         if let Some(spool) = self.spool_for(id, size)? {
             spool.write_at(offset, bytes)?;
@@ -1004,23 +1030,17 @@ impl Rootfs {
         self.make_resident(id, end.max(keep), keep)?;
         let old = self.file_len(id)?;
         self.reserve_file(id, end)?;
-        let count = self.host_write(id, offset, bytes)?;
-        if count == 0 {
-            return Ok(0);
-        }
-        let length = old.max(offset + count);
+        let length = old.max(end);
         let Contents::File(Data::Memory(data)) = &mut self.nodes[id].contents else { unreachable!() };
         let data = Arc::make_mut(data);
         data.resize(length, 0);
-        data[offset..offset + count].copy_from_slice(&bytes[..count]);
+        data[offset..end].copy_from_slice(bytes);
         self.used = self.used - old + length;
-        if !bytes.is_empty() {
-            self.nodes[id].mtime = now();
-            self.nodes[id].ctime = self.nodes[id].mtime;
-            self.changed(id);
-        }
+        self.nodes[id].mtime = now();
+        self.nodes[id].ctime = self.nodes[id].mtime;
+        self.changed(id);
         self.refresh_file_pages(id);
-        Ok(count)
+        Ok(bytes.len())
     }
     fn reserve_file(&mut self, id: usize, length: usize) -> Result<()> {
         let Contents::File(Data::Memory(data)) = &mut self.nodes[id].contents else {
@@ -1031,7 +1051,7 @@ impl Rootfs {
     }
     /// The spool to write file `id` through when it is already spooled, or when its
     /// resulting size `length` makes it a large file in a persistent store. Converting copies its current bytes once and
-    /// releases their memory. Host-mounted files and in-memory filesystems never spool.
+    /// releases their memory. In-memory filesystems never spool; a mounted file is written where it is.
     fn spool_for(&mut self, id: usize, length: usize) -> Result<Option<Arc<Spool>>> {
         let Contents::File(data) = &self.nodes[id].contents else {
             return Err(-21);
@@ -1042,13 +1062,13 @@ impl Rootfs {
         let Some(store) = &self.store else {
             return Ok(None);
         };
-        if length < data::SPOOL_MIN.min(self.budget / 2) || self.mounts.owners.contains_key(&id) {
+        if length < data::SPOOL_MIN.min(self.budget / 2) {
             return Ok(None);
         }
         let spool = match data {
             Data::Memory(bytes) => Spool::create(&store.objects_directory(), bytes, None),
             Data::Stored(stored) => Spool::create(&store.objects_directory(), &[], Some(stored.path())),
-            Data::Spool(_) => unreachable!(),
+            Data::Spool(_) | Data::Hosted(_) => unreachable!(), // Returned above.
         }
         .map(Arc::new)
         .map_err(|_| -5i64)?;
@@ -1101,7 +1121,7 @@ impl Rootfs {
         }
         Ok(())
     }
-    /// Move in-memory files (largest first, never `keep` or host-mounted ones) into
+    /// Move in-memory files (largest first, never `keep`) into
     /// store objects until `needed` bytes of budget are free. Only a persistent store
     /// can spill; an in-memory filesystem reports ENOSPC as before.
     fn spill(&mut self, keep: usize, needed: usize) -> Result<()> {
@@ -1112,7 +1132,7 @@ impl Rootfs {
             .nodes
             .iter()
             .enumerate()
-            .filter(|(id, _)| *id != keep && !self.mounts.owners.contains_key(id))
+            .filter(|(id, _)| *id != keep)
             .filter_map(|(id, node)| match &node.contents {
                 Contents::File(Data::Memory(bytes)) if bytes.len() >= 4096 => Some((id, bytes.len())),
                 _ => None,

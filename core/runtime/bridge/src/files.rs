@@ -79,11 +79,8 @@ pub(super) fn dispatch(registry: &mut Registry, action: u32, id: u64, input: &[u
             // Confinement is a guest session's; a host view that ignored it would fail open.
             return Reply::error("File views do not accept process configuration");
         }
-        let view = filesystem(registry, &config).and_then(|(view, storage)| match view.refresh_mounts() {
-            Ok(()) => Ok((view, storage)),
-            Err(error) => Err(error.to_string()),
-        });
-        let (view, storage) = match view {
+        // Attaching the mounts read each folder as it is now.
+        let (view, storage) = match filesystem(registry, &config) {
             Ok(value) => value,
             Err(error) => {
                 registry.settle();
@@ -98,10 +95,14 @@ pub(super) fn dispatch(registry: &mut Registry, action: u32, id: u64, input: &[u
         if !input.is_empty() {
             return Reply::error("File close requires empty input");
         }
-        if let Some(owner) = registry.files.get(&id)
-            && let Err(error) = owner.filesystem.refresh_mounts().and_then(|()| owner.filesystem.checkpoint())
-        {
-            return Reply::error(error);
+        if let Some(owner) = registry.files.get(&id) {
+            // Only a view that handed out host paths can have changes the host made behind the
+            // filesystem's back: they are read before other views go on. Every other operation
+            // of a view went through the filesystem itself.
+            let read = if owner.access.is_some() { owner.filesystem.refresh_mounts() } else { Ok(()) };
+            if let Err(error) = read.and_then(|()| owner.filesystem.checkpoint()) {
+                return Reply::error(error);
+            }
         }
         drop(registry.files.remove(&id));
         registry.settle();

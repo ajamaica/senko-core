@@ -40,6 +40,13 @@ impl PinnedFile {
     pub fn writable(&self) -> bool {
         self.writer.borrow().is_some()
     }
+    pub fn read_at(&self, offset: usize, buf: &mut [u8]) -> Result<usize> {
+        super::data::read_file_at(&self.read, offset, buf)
+    }
+    /// Another handle on the same open file, for a reader that outlives this pin.
+    pub fn reader(&self) -> Result<File> {
+        self.read.try_clone().map_err(errno)
+    }
 }
 /// What a link cleanup did: how many links went, and the ones that could not
 /// be removed, by path relative to the mount root.
@@ -48,14 +55,31 @@ pub(super) struct LinkSweep {
     pub removed: usize,
     pub failed: Vec<String>,
 }
+/// Whether a host symlink may stay: asked with the folder it is in, relative to the mount
+/// root, and its target.
+pub(super) type KeepLink<'a> = &'a dyn Fn(&str, &str) -> bool;
 pub(super) struct Snapshot {
     pub entries: BTreeMap<String, (Identity, Node)>,
     pub bytes: usize,
+    /// The links removed on the way, when the snapshot was asked to remove any.
+    pub links: LinkSweep,
 }
 fn identity(file: &File) -> Result<Identity> {
     use std::os::unix::fs::MetadataExt;
     let metadata = file.metadata().map_err(errno)?;
     Ok((metadata.dev(), metadata.ino()))
+}
+/// The entry of a host file that stays where it is: its metadata, and how long it is.
+fn hosted_node(stat: &host::Stat) -> Node {
+    Node {
+        contents: Contents::File(Data::hosted(stat.st_size as usize)),
+        mode: stat.st_mode as u32,
+        uid: 0,
+        gid: 0,
+        mtime: [stat.st_mtime as u64, stat.st_mtime_nsec as u64],
+        atime: [stat.st_atime as u64, stat.st_atime_nsec as u64],
+        ctime: [stat.st_ctime as u64, stat.st_ctime_nsec as u64],
+    }
 }
 fn snapshot_node(metadata: &std::fs::Metadata, contents: Contents) -> Node {
     use std::os::unix::fs::MetadataExt;
@@ -168,22 +192,29 @@ impl HostDirectory {
     }
     /// Read only through retained directory capabilities. A concurrent host rename
     /// cannot turn a directory or regular file into a followed host symlink.
-    pub fn snapshot(&self, source: &Path, budget: usize) -> Result<Snapshot> {
+    /// With a `budget`, every file is read into memory, within that many bytes in all.
+    /// Without, files stay on the host and the snapshot holds their entries (`Data::hosted`):
+    /// one `stat` per file, whatever its size.
+    /// With `keep`, a host symlink that `keep(parent, target)` refuses is removed as a name and
+    /// left out, never followed. A link that is gone already counts as removed; one that cannot
+    /// be removed is left out too and reported in `links.failed`, so it stays out of the guest.
+    pub fn snapshot(&self, source: &Path, budget: Option<usize>, keep: Option<KeepLink>) -> Result<Snapshot> {
         let current = File::from(host::open(source, flags(false) | OFlags::DIRECTORY, Mode::empty()).map_err(errno)?);
         if identity(&current)? != identity(&self.root)? {
             return Err(-116);
         }
-        let mut snapshot = Snapshot { entries: BTreeMap::new(), bytes: 0 };
+        let mut snapshot = Snapshot { entries: BTreeMap::new(), bytes: 0, links: LinkSweep::default() };
         let metadata = self.root.metadata().map_err(errno)?;
         snapshot.entries.insert(String::new(), (identity(&self.root)?, snapshot_node(&metadata, Contents::Dir)));
-        Self::snapshot_dir(&self.root, "", 0, budget, &mut snapshot, &mut BTreeMap::new())?;
+        Self::snapshot_dir(&self.root, "", 0, budget, keep, &mut snapshot, &mut BTreeMap::new())?;
         Ok(snapshot)
     }
     fn snapshot_dir(
         directory: &File,
         relative: &str,
         depth: usize,
-        budget: usize,
+        budget: Option<usize>,
+        keep: Option<KeepLink>,
         snapshot: &mut Snapshot,
         links: &mut BTreeMap<Identity, Node>,
     ) -> Result<()> {
@@ -205,7 +236,21 @@ impl HostDirectory {
             let expected = (stat.st_dev as u64, stat.st_ino as u64);
             let kind = host::FileType::from_raw_mode(stat.st_mode);
             if kind == host::FileType::Symlink {
-                let target = host::readlinkat(directory, name, Vec::new()).map_err(errno)?.into_string().map_err(|_| -84i64)?;
+                let target = host::readlinkat(directory, name, Vec::new());
+                if let Some(keep) = keep {
+                    // A target that is not UTF-8, or that cannot be read, cannot be checked, so it cannot be kept.
+                    let kept = target.as_ref().is_ok_and(|target| target.to_str().is_ok_and(|target| keep(relative, target)));
+                    let gone = target.as_ref().is_err_and(|error| *error == rustix::io::Errno::NOENT || *error == rustix::io::Errno::INVAL);
+                    if !kept {
+                        if gone || Self::unlink_link(directory, name) {
+                            snapshot.links.removed += usize::from(!gone);
+                        } else {
+                            snapshot.links.failed.push(path);
+                        }
+                        continue;
+                    }
+                }
+                let target = target.map_err(errno)?.into_string().map_err(|_| -84i64)?;
                 if target.len() > 4096 {
                     return Err(-36);
                 }
@@ -220,6 +265,11 @@ impl HostDirectory {
             }
             if !matches!(kind, host::FileType::Directory | host::FileType::RegularFile) {
                 return Err(-95);
+            }
+            if budget.is_none() && kind == host::FileType::RegularFile {
+                let node = links.entry(expected).or_insert_with(|| hosted_node(&stat)).clone();
+                snapshot.entries.insert(path, (expected, node));
+                continue;
             }
             let file = File::from(
                 host::openat(
@@ -239,11 +289,11 @@ impl HostDirectory {
             }
             if metadata.is_dir() {
                 snapshot.entries.insert(path.clone(), (expected, snapshot_node(&metadata, Contents::Dir)));
-                Self::snapshot_dir(&file, &path, depth + 1, budget, snapshot, links)?;
+                Self::snapshot_dir(&file, &path, depth + 1, budget, keep, snapshot, links)?;
             } else if let Some(node) = links.get(&expected) {
                 snapshot.entries.insert(path, (expected, node.clone()));
             } else {
-                let remaining = budget.saturating_sub(snapshot.bytes);
+                let remaining = budget.unwrap_or_default().saturating_sub(snapshot.bytes);
                 if metadata.len() > remaining as u64 {
                     return Err(-28);
                 }
@@ -286,66 +336,6 @@ impl HostDirectory {
             }
         }
         Ok(())
-    }
-    /// Remove every host symlink below the root that `keep(parent, target)`
-    /// refuses, never following one. Only real directories are entered, through
-    /// held descriptors; a link is removed as a name. Never fails: a link that
-    /// is gone already counts as removed, a folder that cannot be opened is not
-    /// entered, and a link that cannot be removed is reported in `failed` (its
-    /// path relative to the root) so the caller can keep it out of the guest.
-    pub fn remove_links_unless(&self, keep: &dyn Fn(&str, &str) -> bool) -> LinkSweep {
-        let mut sweep = LinkSweep::default();
-        Self::remove_links_in(&self.root, "", 0, keep, &mut sweep);
-        sweep
-    }
-    fn remove_links_in(directory: &File, relative: &str, depth: usize, keep: &dyn Fn(&str, &str) -> bool, sweep: &mut LinkSweep) {
-        if depth > 64 {
-            return; // The import refuses a tree this deep anyway.
-        }
-        let mut names = Vec::new();
-        let Ok(entries) = host::Dir::read_from(directory) else {
-            return;
-        };
-        for entry in entries.flatten() {
-            // A name that is not UTF-8 cannot be imported or reached by host code paths.
-            if let Ok(name) = entry.file_name().to_str()
-                && name != "."
-                && name != ".."
-            {
-                names.push(name.to_owned());
-            }
-        }
-        for name in names {
-            let Ok(stat) = host::statat(directory, name.as_str(), AtFlags::SYMLINK_NOFOLLOW) else {
-                continue;
-            };
-            let path = if relative.is_empty() { name.clone() } else { format!("{relative}/{name}") };
-            match host::FileType::from_raw_mode(stat.st_mode) {
-                host::FileType::Symlink => {
-                    let target = match host::readlinkat(directory, name.as_str(), Vec::new()) {
-                        Ok(target) => Some(target),
-                        // Gone, or no longer a link: nothing to remove.
-                        Err(error) if error == rustix::io::Errno::NOENT || error == rustix::io::Errno::INVAL => continue,
-                        Err(_) => None,
-                    };
-                    // A target that is not UTF-8, or that cannot be read, cannot be checked, so it cannot be kept.
-                    if target.as_ref().is_some_and(|target| target.to_str().is_ok_and(|target| keep(relative, target))) {
-                        continue;
-                    }
-                    if Self::unlink_link(directory, &name) {
-                        sweep.removed += 1;
-                    } else {
-                        sweep.failed.push(path);
-                    }
-                }
-                host::FileType::Directory => {
-                    if let Ok(child) = host::openat(directory, name.as_str(), flags(false) | OFlags::DIRECTORY, Mode::empty()) {
-                        Self::remove_links_in(&File::from(child), &path, depth + 1, keep, sweep);
-                    }
-                }
-                _ => {}
-            }
-        }
     }
     /// Unlink a link by name. ENOENT means it is gone already. On EACCES or EPERM
     /// the held folder gains owner write once and the unlink is tried again.
@@ -395,15 +385,6 @@ impl HostDirectory {
         let stat = host::statat(parent, name, AtFlags::SYMLINK_NOFOLLOW).map_err(errno)?;
         Ok((stat.st_dev as u64, stat.st_ino as u64))
     }
-    pub fn register(&self, relative: &str) -> Result<()> {
-        if relative.is_empty() {
-            self.identities.borrow_mut().insert(String::new(), identity(&self.root)?);
-            return Ok(());
-        }
-        let (parent, leaf) = self.parent(relative)?;
-        self.identities.borrow_mut().insert(relative.into(), Self::identity(&parent, &leaf)?);
-        Ok(())
-    }
     fn verify(&self, relative: &str, parent: &File, leaf: &str, missing: bool) -> Result<()> {
         let expected = self.identities.borrow().get(relative).copied();
         match (Self::identity(parent, leaf), expected) {
@@ -437,21 +418,30 @@ impl HostDirectory {
         self.dirty.borrow_mut().insert(relative.into());
         Ok(())
     }
-    pub fn read(&self, relative: &str, limit: usize) -> Result<Vec<u8>> {
+    /// The regular file at `relative` as it is now, without opening it. ESTALE when the name no
+    /// longer leads to the file the mount knows.
+    pub fn entry(&self, relative: &str) -> Result<Node> {
+        let (parent, leaf) = self.parent(relative)?;
+        let stat = host::statat(&parent, &leaf, AtFlags::SYMLINK_NOFOLLOW).map_err(errno)?;
+        if self.identities.borrow().get(relative) != Some(&(stat.st_dev as u64, stat.st_ino as u64)) {
+            return Err(-116);
+        }
+        if host::FileType::from_raw_mode(stat.st_mode) != host::FileType::RegularFile {
+            return Err(-21);
+        }
+        Ok(hosted_node(&stat))
+    }
+    /// The regular file at `relative`, open for reading, and its length.
+    pub fn open_file(&self, relative: &str) -> Result<(File, usize)> {
         let file = self.file(relative, false)?;
         let metadata = file.metadata().map_err(errno)?;
         if !metadata.is_file() {
             return Err(-21);
         }
-        if metadata.len() > limit as u64 {
-            return Err(-28);
-        }
-        let mut bytes = Vec::new();
-        file.take(limit as u64 + 1).read_to_end(&mut bytes).map_err(errno)?;
-        if bytes.len() > limit {
-            return Err(-28);
-        }
-        Ok(bytes)
+        Ok((file, metadata.len() as usize))
+    }
+    pub fn read_at(&self, relative: &str, offset: usize, buf: &mut [u8]) -> Result<usize> {
+        super::data::read_file_at(&self.open_file(relative)?.0, offset, buf)
     }
     pub fn chmod(&self, relative: &str, mode: u32) -> Result<()> {
         if mode & 0o6000 != 0 {

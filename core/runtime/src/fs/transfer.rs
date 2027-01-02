@@ -152,7 +152,7 @@ impl Rootfs {
                     _ => unreachable!(),
                 }
             }
-            let snapshot = transfer.directory.snapshot(&transfer.root, self.budget).map_err(guest_error)?;
+            let snapshot = transfer.directory.snapshot(&transfer.root, Some(self.budget), None).map_err(guest_error)?;
             for (guest, (id, _)) in new {
                 let (identity, node) = snapshot.entries.get(&guest[1..]).ok_or_else(|| io("Native staging changed during export"))?;
                 if matches!(node.contents, Contents::File(_)) && !transfer.original_ids.contains_key(identity) {
@@ -189,7 +189,7 @@ impl Rootfs {
         let mut updates = BTreeMap::new();
         let mut removed = BTreeSet::new();
         let mut changed = false;
-        let snapshot = transfer.directory.snapshot(&transfer.root, self.budget).map_err(guest_error)?;
+        let snapshot = transfer.directory.snapshot(&transfer.root, Some(self.budget), None).map_err(guest_error)?;
         for export in transfer.exports.iter().filter(|export| !export.writable.is_empty()) {
             let current = self.base_tree(&export.guest)?;
             if current != export.baseline {

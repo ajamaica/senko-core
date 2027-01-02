@@ -146,7 +146,7 @@ impl Rootfs {
             let stored = match data {
                 super::Data::Memory(bytes) => store.saved(id, bytes),
                 super::Data::Stored(stored) => stored.at_rest(),
-                super::Data::Spool(_) => None,
+                super::Data::Spool(_) | super::Data::Hosted(_) => None,
             };
             if let Some(stored) = stored {
                 *used -= data.resident();
@@ -208,6 +208,7 @@ impl Rootfs {
                     super::Data::Memory(bytes) => store.object(id, bytes)?,
                     super::Data::Stored(stored) => stored.hash,
                     super::Data::Spool(_) => return Err(invalid("unsealed large file")),
+                    super::Data::Hosted(_) => return Err(invalid("mounted file among saved entries")),
                 };
                 objects.insert(hash);
                 out.write_all(&hash)?;
