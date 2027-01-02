@@ -10,11 +10,14 @@ use std::{
     sync::{Arc, OnceLock, Weak},
 };
 
-/// Weak identity of an immutable `Data` backing so page caches stay ABA-free without retaining files.
+/// Identity of an immutable `Data` backing so page caches stay ABA-free without retaining files.
 #[derive(Clone)]
 pub(crate) enum DataKey {
     Memory(Weak<Vec<u8>>),
-    Stored(Weak<Stored>),
+    /// A store object is its content, so its hash names the same bytes whichever reference reads
+    /// them. A resting store lets its references go and makes new ones; pages kept under the
+    /// hash are still the pages of the next session's programs.
+    Stored([u8; 32]),
     Hosted(Weak<Hosted>),
 }
 impl DataKey {
@@ -23,7 +26,7 @@ impl DataKey {
         // Holding `Weak` keeps the `ArcInner` allocation live at its address, so pointer equality is ABA-free.
         match (self, data) {
             (Self::Memory(w), Data::Memory(a)) => std::ptr::eq(w.as_ptr(), Arc::as_ptr(a)),
-            (Self::Stored(w), Data::Stored(a)) => std::ptr::eq(w.as_ptr(), Arc::as_ptr(a)),
+            (Self::Stored(hash), Data::Stored(a)) => *hash == a.hash,
             (Self::Hosted(w), Data::Hosted(a)) => std::ptr::eq(w.as_ptr(), Arc::as_ptr(a)),
             _ => false,
         }
@@ -106,13 +109,17 @@ impl Data {
             Self::Hosted(hosted) => hosted.bytes(|buf| read_file_at(hosted.file.as_ref().ok_or(-5i64)?, 0, buf)),
         }
     }
-    /// Weak cache identity and pointer tag for data that stays as it is (`Memory`, `Stored`, a
+    /// Cache identity and a tag to spread it by, for data that stays as it is (`Memory`, `Stored`, a
     /// mounted file opened to be read on its own); `None` for spools.
     #[inline]
     pub(crate) fn cache_key(&self) -> Option<(DataKey, usize)> {
         match self {
             Self::Memory(bytes) => Some((DataKey::Memory(Arc::downgrade(bytes)), Arc::as_ptr(bytes) as usize)),
-            Self::Stored(stored) => Some((DataKey::Stored(Arc::downgrade(stored)), Arc::as_ptr(stored) as usize)),
+            Self::Stored(stored) => {
+                let mut tag = [0; size_of::<usize>()];
+                tag.copy_from_slice(&stored.hash[..size_of::<usize>()]);
+                Some((DataKey::Stored(stored.hash), usize::from_le_bytes(tag)))
+            }
             Self::Hosted(hosted) => Some((DataKey::Hosted(Arc::downgrade(hosted)), Arc::as_ptr(hosted) as usize)),
             Self::Spool(_) => None,
         }
