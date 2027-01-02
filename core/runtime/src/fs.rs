@@ -164,8 +164,9 @@ impl Rootfs {
             let (id, _) = self.open("/", &resolved, 0x41, 0o755)?;
             self.write(id, 0, b"#!/bin/sh\nprintf '%s\\n' 'Command unavailable in this session' >&2\nexit 127\n")?;
         }
+        // A regular file, whatever it holds: its bytes are not read to know that.
         let id = self.lookup("/", &resolved, true)?;
-        self.file(id)?;
+        self.file_len(id)?;
         Ok(resolved)
     }
     /// Import a trusted rootfs directory without following symlinks. Guest changes stay in memory.

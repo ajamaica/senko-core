@@ -4,10 +4,11 @@
 //!
 //!   cargo run --profile fast -p senko-runtime-bridge --example command_cycle -- \
 //!       --storage <store dir> [--mount <host dir>=<guest dir>]... [--rounds 20] \
-//!       [--command 'echo hi'] [--file-views 2]
+//!       [--command 'echo hi'] [--file-views 2] [--native 0]
 //!
 //! `--file-views` is how many file views the host opens around each command (an app that lists
-//! files before and after a command opens two). Prints the median time of each step and the
+//! files before and after a command opens two). `--native` is how many host commands each
+//! session registers, as an app that offers its own tools to the guest does. Prints the median time of each step and the
 //! whole round, and how many times a round saved the store's index (each save is two flushes of
 //! the device's cache); run it under `/usr/bin/time -l` for instructions retired on a busy machine.
 #![allow(unsafe_code)]
@@ -53,6 +54,7 @@ fn main() {
     let mut rounds = 20usize;
     let mut command = String::from("echo hi");
     let mut file_views = 2usize;
+    let mut native_commands = 0usize;
     let mut args = std::env::args().skip(1);
     while let Some(flag) = args.next() {
         let mut value = || args.next().unwrap_or_else(|| panic!("{flag} needs a value"));
@@ -66,6 +68,7 @@ fn main() {
             "--rounds" => rounds = value().parse().expect("--rounds <count>"),
             "--command" => command = value(),
             "--file-views" => file_views = value().parse().expect("--file-views <count>"),
+            "--native" => native_commands = value().parse().expect("--native <count>"),
             _ => panic!("unknown option {flag}"),
         }
     }
@@ -77,8 +80,12 @@ fn main() {
     std::fs::create_dir_all(&native).unwrap();
     let view = serde_json::to_vec(&serde_json::json!({"rootfs": source, "storage": storage, "native_directory": native, "mounts": mounts}))
         .unwrap();
+    let commands: Vec<_> = (0..native_commands)
+        .map(|i| serde_json::json!({"path": format!("/usr/local/bin/host-tool-{i}"), "handler": format!("tool-{i}")}))
+        .collect();
     let process = serde_json::to_vec(&serde_json::json!({
         "rootfs": source, "storage": storage, "native_directory": native, "mounts": mounts, "create_mount_targets": true,
+        "native_commands": commands,
         "args": ["/bin/sh", "-c", command], "env": ["PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin", "HOME=/root"],
         "network": "host",
     }))
