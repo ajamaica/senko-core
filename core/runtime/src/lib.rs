@@ -14,7 +14,7 @@ mod terminal;
 mod vector_float;
 mod vector_integer;
 pub use files::{FileAccess, FileInfo};
-pub use fs::{Confinement, DirectoryMount, LegacyEntry, Rootfs};
+pub use fs::{Confinement, DirectoryMount, LegacyEntry, MountChange, Rootfs};
 pub use linux::NetworkPolicy;
 pub use linux::{NativeCommand, NativeIo, NativeRequest};
 
@@ -151,6 +151,11 @@ impl SharedRootfs {
     pub fn refresh_mounts(&self) -> Result<(), Error> {
         self.borrow_mut().refresh_mounts()
     }
+    /// What changed in this view's mounted folders since it last asked (or since it got them):
+    /// through this filesystem by any view, and on the host as of the last `refresh_mounts`.
+    pub fn take_mount_changes(&self) -> Vec<MountChange> {
+        self.borrow_mut().take_mount_changes()
+    }
     pub fn checkpoint(&self) -> Result<(), Error> {
         self.borrow_mut().checkpoint()
     }
@@ -273,6 +278,11 @@ impl Machine {
     /// Commit prior filesystem changes, including after cancellation or failure.
     pub fn refresh_mounts(&mut self) -> Result<(), Error> {
         self.linux.as_ref().ok_or(Error::UnsupportedElf("no guest filesystem"))?.fs.refresh_mounts()
+    }
+    /// What changed in this session's mounted folders since the last call (or since the session
+    /// began): see `SharedRootfs::take_mount_changes`. Nothing on the host is looked at.
+    pub fn mount_changes(&mut self) -> Result<Vec<MountChange>, Error> {
+        Ok(self.linux.as_ref().ok_or(Error::UnsupportedElf("no guest filesystem"))?.fs.take_mount_changes())
     }
     pub fn checkpoint(&mut self) -> Result<(), Error> {
         if let Some(linux) = &self.linux {

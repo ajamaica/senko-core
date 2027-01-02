@@ -48,6 +48,7 @@ enum Operation {
     },
     Commit,
     Refresh,
+    Changes,
 }
 
 fn info(value: FileInfo) -> serde_json::Value {
@@ -158,6 +159,13 @@ pub(super) fn dispatch(registry: &mut Registry, action: u32, id: u64, input: &[u
                 owner.filesystem.refresh_mounts().map_err(|e| e.to_string())?;
                 return Ok(Vec::new());
             }
+            Operation::Changes => {
+                // Only host paths handed out let the host change a folder behind the filesystem.
+                if owner.access.is_some() {
+                    owner.filesystem.refresh_mounts().map_err(|e| e.to_string())?;
+                }
+                return Ok(crate::mount_changes(&owner.filesystem.take_mount_changes()));
+            }
         };
         let bytes = serde_json::to_vec(&json).map_err(|e| e.to_string())?;
         if bytes.len() > OUTPUT_LIMIT {
@@ -237,6 +245,57 @@ mod tests {
         assert_eq!(dispatch(&mut registry, 18, reopened.session, read).status, 3);
         assert_eq!(dispatch(&mut registry, 19, reopened.session, b"").status, 0);
         assert_eq!(std::fs::read(source.join("value")).unwrap(), b"original");
+    }
+    #[test]
+    fn a_view_reports_what_another_changed_in_a_folder_they_both_mount() {
+        let root = std::env::temp_dir().join(format!("senko-files-changes-{}", std::process::id()));
+        struct Cleanup(std::path::PathBuf);
+        impl Drop for Cleanup {
+            fn drop(&mut self) {
+                let _ = std::fs::remove_dir_all(&self.0);
+            }
+        }
+        let _cleanup = Cleanup(root.clone());
+        for folder in ["source", "shared", "native"] {
+            std::fs::create_dir_all(root.join(folder)).unwrap();
+        }
+        std::fs::write(root.join("shared/old"), b"old").unwrap();
+        let shared = root.join("shared").canonicalize().unwrap();
+        let config = serde_json::to_vec(&serde_json::json!({
+            "rootfs": root.join("source"),
+            "storage": root.join("store"),
+            "native_directory": root.join("native"),
+            "mounts": [{"source": shared, "target": "/mnt/shared", "read_only": false}],
+            "create_mount_targets": true,
+        }))
+        .unwrap();
+        let mut registry = Registry::default();
+        let ok = |reply: Reply| {
+            assert_eq!(reply.status, 0, "{}", String::from_utf8_lossy(&reply.bytes));
+            reply
+        };
+        let watcher = ok(dispatch(&mut registry, 17, 0, &config)).session;
+        let writer = ok(dispatch(&mut registry, 17, 0, &config)).session;
+        let changes = |registry: &mut Registry, view| -> serde_json::Value {
+            serde_json::from_slice(&dispatch(registry, 18, view, br#"{"op":"changes"}"#).bytes).unwrap()
+        };
+        assert_eq!(changes(&mut registry, watcher), serde_json::json!([]));
+        ok(dispatch(&mut registry, 18, writer, br#"{"op":"mkdir","path":"/mnt/shared/made"}"#));
+        ok(dispatch(&mut registry, 18, writer, br#"{"op":"rename","old":"/mnt/shared/old","new":"/mnt/shared/made/new"}"#));
+        let expected = serde_json::json!([
+            {"path": "/mnt/shared/made", "host": shared.join("made"), "deleted": false, "file": false},
+            {"path": "/mnt/shared/made/new", "host": shared.join("made/new"), "deleted": false, "file": true},
+            {"path": "/mnt/shared/old", "host": shared.join("old"), "deleted": true, "file": false},
+        ]);
+        assert_eq!(changes(&mut registry, watcher), expected);
+        assert_eq!(changes(&mut registry, watcher), serde_json::json!([]));
+        assert_eq!(changes(&mut registry, writer), expected);
+        // A view that handed out a host path looks at the folder again before it answers.
+        let path = ok(dispatch(&mut registry, 18, writer, br#"{"op":"path","path":"/mnt/shared/made/new","write":true}"#));
+        std::fs::write(String::from_utf8(path.bytes).unwrap(), b"written by the host").unwrap();
+        assert_eq!(changes(&mut registry, writer), serde_json::json!([expected[1]]));
+        ok(dispatch(&mut registry, 19, writer, b""));
+        ok(dispatch(&mut registry, 19, watcher, b""));
     }
     struct Folder(std::path::PathBuf);
     impl Folder {

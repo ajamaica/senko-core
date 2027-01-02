@@ -24,6 +24,26 @@ struct Directory {
     host: host::HostDirectory,
     app_owned: bool,
 }
+/// A path in a mounted folder that changed while a view had the folder.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct MountChange {
+    /// The path in the view.
+    pub path: String,
+    /// The same entry on the host.
+    pub host: PathBuf,
+    /// The path had an entry and has none now. Otherwise it has one that is new or was changed.
+    pub deleted: bool,
+    /// The entry is a regular file.
+    pub file: bool,
+}
+/// What changed in a view's mounted folders since the view last asked.
+#[derive(Default)]
+struct Journal {
+    /// Files already noted as changed: one written in many steps is looked up once.
+    files: BTreeSet<usize>,
+    /// Every path with a change, and whether it had an entry before the first one.
+    paths: BTreeMap<String, bool>,
+}
 #[derive(Default)]
 pub(super) struct Mounts {
     pub active: u64,
@@ -34,6 +54,12 @@ pub(super) struct Mounts {
     pub free: Vec<usize>,
     /// Each confined view's policy, by namespace (`confine.rs`). Set once by the host.
     pub policies: BTreeMap<u64, Rc<super::confine::Confinement>>,
+    /// Each view's journal, by namespace.
+    journals: RefCell<BTreeMap<u64, Journal>>,
+    /// Mounted files written here since their size and times were last read from the host: what
+    /// this filesystem holds for them is its own guess until `settle` reads them again. Every
+    /// view of their folder has them in its journal.
+    pub unsettled: BTreeSet<usize>,
 }
 impl Mounts {
     /// The host folder behind mount `mount`, which owns at least one inode.
@@ -44,6 +70,10 @@ impl Mounts {
     pub(super) fn bindings(&self) -> impl Iterator<Item = (&str, bool)> {
         self.namespaces.get(&self.active).into_iter().flatten().map(|binding| (binding.target.as_str(), binding.read_only))
     }
+}
+/// The mount a name in the shared pool belongs to; none for a name of the base filesystem.
+fn mount_of(physical: &str) -> Option<u64> {
+    physical.strip_prefix('\0')?.split('/').next()?.parse().ok()
 }
 fn contains(parent: &str, path: &str) -> bool {
     path == parent || path.strip_prefix(parent).is_some_and(|rest| rest.starts_with('/'))
@@ -262,6 +292,10 @@ impl Rootfs {
             self.cookies.remove(path);
             self.index_remove(path, *id); // While the inode still says what kind the name was.
         }
+        // A file written here differs from what was held for it by that write alone, which every
+        // view was told of: only a file nobody here touched has news from the host.
+        let written: BTreeSet<_> = owners.iter().copied().filter(|id| self.mounts.unsettled.remove(id)).collect();
+        let mut changed = Vec::new();
         for id in released {
             self.nodes[id] = Node::new(Contents::File(Data::empty()), 0o100600);
             self.mounts.owners.remove(&id);
@@ -286,16 +320,29 @@ impl Rootfs {
                 added.push((path_in_pool, id));
             }
             if seen.insert(id) && !same_entry(&self.nodes[id], &node) {
+                // A folder's own times change with its entries, which are noted themselves.
+                if matches!(node.contents, Contents::File(_)) && !written.contains(&id) {
+                    changed.push(id);
+                }
                 self.nodes[id] = node;
                 self.refresh_file_pages(id);
             }
             new_identities.insert(path, identity);
         }
+        let mut renamed = BTreeSet::new();
         for (path, id) in added {
             self.cookies.insert(path.clone(), self.next_cookie);
             self.next_cookie += 1;
             self.index_add(&path, id);
+            self.note_added(&path, old_names.contains_key(&path));
+            renamed.insert(path.clone());
             self.names.insert(path, id);
+        }
+        for (path, _) in gone.iter().filter(|(path, _)| !renamed.contains(path)) {
+            self.note_removed(path);
+        }
+        for id in changed {
+            self.note_changed(id);
         }
         self.mounts.directories[&mount].host.replace_identities(new_identities);
         Ok(())
@@ -396,6 +443,8 @@ impl Rootfs {
         self.mounts.namespaces.insert(namespace, Vec::new());
         self.mounts.active = namespace;
         let result = self.populate_namespace(namespace, mounts);
+        // From here on: what the folders held when the view got them is not a change.
+        self.mounts.journals.get_mut().insert(namespace, Journal::default());
         self.mounts.active = previous;
         if let Err(error) = result {
             self.release_namespace(namespace);
@@ -454,6 +503,7 @@ impl Rootfs {
     pub(crate) fn release_namespace(&mut self, namespace: u64) {
         self.mounts.namespaces.remove(&namespace);
         self.mounts.policies.remove(&namespace);
+        self.mounts.journals.get_mut().remove(&namespace);
         if self.mounts.active == namespace {
             self.mounts.active = 0;
         }
@@ -484,6 +534,99 @@ impl Rootfs {
             }
         }
     }
+    /// Each journal of a view that has mount `mount`.
+    fn note(&self, mount: u64, mut note: impl FnMut(&mut Journal)) {
+        let mut journals = self.mounts.journals.borrow_mut();
+        for (namespace, journal) in journals.iter_mut() {
+            if self.mounts.namespaces.get(namespace).is_some_and(|bindings| bindings.iter().any(|binding| binding.mount == mount)) {
+                note(journal);
+            }
+        }
+    }
+    /// Mounted file `id` has other contents or times now.
+    pub(super) fn note_changed(&self, id: usize) {
+        let Some(&mount) = self.mounts.owners.get(&id) else {
+            return;
+        };
+        self.note(mount, |journal| {
+            if journal.files.insert(id) {
+                for name in self.ensure_index().paths.get(id).into_iter().flatten() {
+                    journal.paths.entry(name.clone()).or_insert(true);
+                }
+            }
+        });
+    }
+    /// The name `physical` leads to an entry it did not lead to before; `replaced` when it led
+    /// to another one.
+    pub(super) fn note_added(&self, physical: &str, replaced: bool) {
+        if let Some(mount) = mount_of(physical) {
+            self.note(mount, |journal| {
+                journal.paths.entry(physical.to_owned()).or_insert(replaced);
+            });
+        }
+    }
+    /// The name `physical` no longer leads to an entry.
+    pub(super) fn note_removed(&self, physical: &str) {
+        if let Some(mount) = mount_of(physical) {
+            self.note(mount, |journal| {
+                journal.paths.entry(physical.to_owned()).or_insert(true);
+            });
+        }
+    }
+    /// Mounted file `id` as the host has it now, after this filesystem changed it there. The
+    /// host's size and times for it are then the ones held, so that looking at the folder again
+    /// finds a difference only when somebody else made one.
+    pub(crate) fn settle(&mut self, id: usize) {
+        self.mounts.unsettled.remove(&id);
+        if !matches!(self.nodes[id].contents, Contents::File(_)) {
+            return;
+        }
+        let Some(read) = self.host_node(id).and_then(|(host, path)| host.entry(&path).ok()) else {
+            return; // Gone or replaced on the host: the next look at the folder says so.
+        };
+        let resized = matches!(&read.contents, Contents::File(data) if self.file_len(id) != Ok(data.len()));
+        let node = &mut self.nodes[id];
+        (node.mode, node.mtime, node.atime, node.ctime) = (read.mode, read.mtime, read.atime, read.ctime);
+        if resized {
+            node.contents = read.contents;
+            self.refresh_file_pages(id);
+        }
+    }
+    /// What changed in the active view's mounted folders since it last asked, by path: entries
+    /// that are new or changed, and paths that lost theirs. A path made and removed in between is
+    /// left out. Changes the host made are known as of the last refresh.
+    pub(crate) fn take_mount_changes(&mut self) -> Vec<MountChange> {
+        // Whoever asks reads the files next: from here on a difference is news again.
+        for id in std::mem::take(&mut self.mounts.unsettled) {
+            self.settle(id);
+        }
+        let journal = self.mounts.journals.get_mut().get_mut(&self.mounts.active).map(std::mem::take).unwrap_or_default();
+        let mut changes = Vec::new();
+        for (physical, existed) in journal.paths {
+            let id = self.names.get(&physical).copied();
+            if id.is_none() && !existed {
+                continue;
+            }
+            // A path under another mount of this view is that mount's to report.
+            let (Some(path), Some(mount)) = (self.logical(&physical), mount_of(&physical)) else {
+                continue;
+            };
+            let Some(directory) = self.mounts.directories.get(&mount) else {
+                continue;
+            };
+            let relative = physical[directory.prefix.len()..].trim_start_matches('/');
+            if relative.is_empty() {
+                continue; // The folder itself.
+            }
+            changes.push(MountChange {
+                path,
+                host: directory.source.join(relative),
+                deleted: id.is_none(),
+                file: id.is_some_and(|id| matches!(self.nodes[id].contents, Contents::File(_))),
+            });
+        }
+        changes
+    }
     fn host_path(&self, physical: &str) -> Option<(&host::HostDirectory, String)> {
         self.mounts
             .directories
@@ -493,8 +636,8 @@ impl Rootfs {
     }
     fn host_node(&self, id: usize) -> Option<(&host::HostDirectory, String)> {
         self.mounts.owners.get(&id)?;
-        let path = self.names.iter().find_map(|(path, node)| (*node == id).then_some(path))?;
-        self.host_path(path)
+        let index = self.ensure_index();
+        self.host_path(index.paths.get(id)?.first()?)
     }
     /// Read a mounted file where it is: through the handle of whoever has it open, else by name.
     pub(super) fn host_read(&self, id: usize, offset: usize, buf: &mut [u8]) -> Result<usize> {
@@ -523,6 +666,8 @@ impl Rootfs {
         self.nodes[id].mtime = now();
         self.nodes[id].ctime = self.nodes[id].mtime;
         self.refresh_file_pages(id);
+        self.mounts.unsettled.insert(id);
+        self.note_changed(id);
     }
     pub(super) fn host_create(&self, path: &str, node: &Node) -> Result<()> {
         let Some(binding) = self.mount_for(path) else {
@@ -584,9 +729,12 @@ impl Rootfs {
             && let Some(file) = &lease.host
             && let Some(mount) = self.mounts.owners.get(&id)
         {
-            return self.mounts.directories[mount].host.times_pinned(file, atime, mtime);
+            self.mounts.directories[mount].host.times_pinned(file, atime, mtime)?;
+        } else if let Some((host, path)) = self.host_node(id) {
+            host.times(&path, atime, mtime)?;
         }
-        self.host_node(id).map_or(Ok(()), |(host, path)| host.times(&path, atime, mtime))
+        self.note_changed(id);
+        Ok(())
     }
     /// A mounted file is opened as long as the host has it now. ESTALE when its name no longer
     /// leads to the file the mount knows.
@@ -841,6 +989,85 @@ mod tests {
         view.checkpoint().unwrap();
         assert_eq!(read(&view, "/tmp/made"), b"the host's own");
         assert_eq!(view.borrow().lookup("/", "/tmp/folder", true), Err(-2));
+    }
+    #[test]
+    fn a_view_is_told_what_changed_in_its_mounted_folders() {
+        let sources = Sources::new();
+        let base = SharedRootfs::new(Rootfs::fixture());
+        let view = base.with_mounts(&[sources.mount("one", "/tmp", false)]).unwrap();
+        let reader = base.with_mounts(&[sources.mount("one", "/tmp", true)]).unwrap();
+        let apart = base.with_mounts(&[sources.mount("two", "/tmp", false)]).unwrap();
+        let folder = view.borrow().mounts.directories.values().next().unwrap().source.clone();
+        let change = |path: &str, deleted, file| MountChange { path: format!("/tmp/{path}"), host: folder.join(path), deleted, file };
+        // What a folder held when the view got it is not a change.
+        assert_eq!(view.take_mount_changes(), []);
+        {
+            let mut fs = view.borrow_mut();
+            let id = fs.lookup("/", "/tmp/value", true).unwrap();
+            fs.write(id, 0, b"a").unwrap();
+            fs.write(id, 1, b"b").unwrap();
+            fs.hardlink("/", "/tmp/value", "/", "/tmp/link", false).unwrap();
+            let (made, _) = fs.open("/", "/tmp/made", 0x41, 0o644).unwrap();
+            fs.write(made, 0, b"new").unwrap();
+            fs.mkdir("/", "/tmp/folder", 0o755).unwrap();
+            fs.rename("/", "/tmp/nested/inner", "/", "/tmp/folder/moved").unwrap();
+            // A path made and removed in between never was, as far as the view can tell.
+            fs.open("/", "/tmp/brief", 0x41, 0o644).unwrap();
+            fs.unlink("/", "/tmp/brief", false).unwrap();
+            // Nothing outside the mounted folders is told.
+            fs.open("/", "/in-the-base", 0x41, 0o644).unwrap();
+        }
+        let expected = [
+            change("folder", false, false),
+            change("folder/moved", false, true),
+            change("link", false, true),
+            change("made", false, true),
+            change("nested/inner", true, false),
+            change("value", false, true),
+        ];
+        assert_eq!(view.take_mount_changes(), expected);
+        // Asking takes them; another view of the folder has its own, and a view without it none.
+        assert_eq!(view.take_mount_changes(), []);
+        assert_eq!(reader.take_mount_changes(), expected);
+        assert_eq!(apart.take_mount_changes(), []);
+        // Looking at the folder again finds no news in what was done through this filesystem,
+        // whether the view had asked before the look or not.
+        {
+            let mut fs = view.borrow_mut();
+            let id = fs.lookup("/", "/tmp/made", true).unwrap();
+            fs.write(id, 3, b" and more").unwrap();
+        }
+        assert_eq!(view.take_mount_changes(), [change("made", false, true)]);
+        view.refresh_mounts().unwrap();
+        assert_eq!(view.take_mount_changes(), []);
+        assert_eq!(reader.take_mount_changes(), [change("made", false, true)]);
+        // What the host did is told once the folder is looked at again, whoever looks.
+        std::fs::write(folder.join("value"), b"longer than before").unwrap();
+        std::fs::write(folder.join("late"), b"late").unwrap();
+        std::fs::remove_file(folder.join("made")).unwrap();
+        std::fs::remove_dir(folder.join("nested")).unwrap();
+        reader.refresh_mounts().unwrap();
+        assert_eq!(
+            view.take_mount_changes(),
+            [
+                change("late", false, true),
+                // Both names of the one file.
+                change("link", false, true),
+                change("made", true, false),
+                change("nested", true, false),
+                change("value", false, true),
+            ]
+        );
+        // A file's times alone are a change too: they are what the host syncs by.
+        {
+            let fs = view.borrow_mut();
+            let id = fs.lookup("/", "/tmp/late", true).unwrap();
+            fs.host_times(id, [123456789, 0], [123456789, 0]).unwrap();
+        }
+        assert_eq!(view.take_mount_changes(), [change("late", false, true)]);
+        // A view that is gone keeps no list.
+        drop(reader);
+        assert_eq!(view.borrow().mounts.journals.borrow().len(), 2);
     }
     #[test]
     fn namespaces_hide_other_mounts_share_base_and_enforce_read_only_per_view() {

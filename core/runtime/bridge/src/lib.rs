@@ -500,6 +500,17 @@ fn create(registry: &mut Registry, input: &[u8]) -> Result<(Machine, Option<Stri
     }
     Ok((machine, storage, memory_limit))
 }
+/// Changes in mounted folders as JSON: `[{"path", "host", "deleted", "file"}]`. A host path that
+/// is not UTF-8 is left out; the apps could not name it either.
+pub(crate) fn mount_changes(changes: &[senko_runtime::MountChange]) -> Vec<u8> {
+    let changes: Vec<_> = changes
+        .iter()
+        .filter_map(|change| {
+            Some(serde_json::json!({"path": change.path, "host": change.host.to_str()?, "deleted": change.deleted, "file": change.file}))
+        })
+        .collect();
+    serde_json::Value::Array(changes).to_string().into_bytes()
+}
 fn dispatch(registry: &mut Registry, action: u32, id: u64, input: &[u8]) -> Reply {
     if (17..=19).contains(&action) {
         return files::dispatch(registry, action, id, input);
@@ -551,6 +562,16 @@ fn dispatch(registry: &mut Registry, action: u32, id: u64, input: &[u8]) -> Repl
     if action == 7 && input.is_empty() {
         return match owner.machine.checkpoint() {
             Ok(()) => Reply { session: id, ..Default::default() },
+            Err(error) => Reply::error(error),
+        };
+    }
+    // What a command changed is asked after it ended, however it ended.
+    if action == 20 && input.is_empty() {
+        return match owner.machine.mount_changes() {
+            Ok(changes) => {
+                let bytes = mount_changes(&changes);
+                Reply { session: id, stdout_len: bytes.len(), bytes, ..Default::default() }
+            }
             Err(error) => Reply::error(error),
         };
     }
