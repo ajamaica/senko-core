@@ -2116,6 +2116,11 @@ impl Machine {
                     errno!(fs.file_len(id));
                     fs.checkpoint()?;
                     let result = if let Some(command) = self.native.commands.get(&resolved).cloned() {
+                        // A host program writes into the mounted folders on its own: what it
+                        // changes is told against all they hold when it starts.
+                        if fs.hold_mounts_whole().is_err() {
+                            return Ok(-5);
+                        }
                         self.start_native(l, command, args, env)?
                     } else {
                         self.start_builtin(l, resolved, args, env)?
@@ -3534,7 +3539,7 @@ mod tests {
         assert!(m.abort_native(job.id, 125));
         assert_eq!(m.exited.unwrap().code, 125);
         assert!(!path.exists());
-        assert!(m.linux.as_ref().unwrap().fs.borrow().lookup("/", "/tmp/new", true).is_err());
+        assert!(m.linux.as_ref().unwrap().fs.borrow_mut().lookup("/", "/tmp/new", true).is_err());
         assert!(matches!(m.native_path(job.id, "/etc/value", false), Err(Error::Cancelled)));
         assert!(!m.finish_native(job.id, 0).unwrap());
         assert_eq!(std::fs::read_dir(&directory).unwrap().count(), 0);

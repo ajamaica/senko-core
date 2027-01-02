@@ -37,7 +37,7 @@ fn canonical(addr: SocketAddr) -> SocketAddr {
 }
 /// The nameservers in the guest's `/etc/resolv.conf`, which the host writes.
 fn resolvers(l: &Linux) -> Vec<std::net::IpAddr> {
-    let fs = l.fs.borrow();
+    let mut fs = l.fs.borrow_mut();
     let Ok(id) = fs.lookup("/", "/etc/resolv.conf", true) else {
         return Vec::new();
     };
