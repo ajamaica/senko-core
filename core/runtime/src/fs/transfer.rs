@@ -371,8 +371,8 @@ mod tests {
             let _ = std::fs::remove_dir_all(&self.0);
         }
     }
-    fn read(fs: &Rootfs, path: &str) -> Vec<u8> {
-        fs.file(fs.lookup("/", path, true).unwrap()).unwrap().to_vec()
+    fn read(fs: &mut Rootfs, path: &str) -> Vec<u8> {
+        fs.file_at(path, true).unwrap().to_vec()
     }
     #[test]
     fn expanding_native_directory_exports_preserves_previously_returned_paths() {
@@ -387,9 +387,9 @@ mod tests {
         let other = fs.stage_native(&mut transfer, "/tmp/other", true).unwrap();
         std::fs::write(other, b"separate").unwrap();
         fs.commit_native(&mut transfer).unwrap();
-        assert_eq!(read(&fs, "/etc/value"), b"expanded");
-        assert_eq!(read(&fs, "/etc/new"), b"created");
-        assert_eq!(read(&fs, "/tmp/other"), b"separate");
+        assert_eq!(read(&mut fs, "/etc/value"), b"expanded");
+        assert_eq!(read(&mut fs, "/etc/new"), b"created");
+        assert_eq!(read(&mut fs, "/tmp/other"), b"separate");
     }
     #[test]
     fn native_staging_updates_hardlinks_but_atomic_replacement_preserves_open_file() {
@@ -404,7 +404,7 @@ mod tests {
         std::fs::write(path.join("value"), b"in place").unwrap();
         assert_eq!(std::fs::read(path.join("hard")).unwrap(), b"in place");
         fs.commit_native(&mut transfer).unwrap();
-        assert_eq!(read(&fs, "/etc/hard"), b"in place");
+        assert_eq!(read(&mut fs, "/etc/hard"), b"in place");
         assert_eq!(fs.lookup("/", "/etc/value", true).unwrap(), old);
         assert_eq!(&pages[0].bytes.borrow()[..8], b"in place");
         drop(transfer);
@@ -416,8 +416,8 @@ mod tests {
         std::fs::create_dir(path.join("created")).unwrap();
         std::fs::write(path.join("created/file"), b"new").unwrap();
         fs.commit_native(&mut transfer).unwrap();
-        assert_eq!(read(&fs, "/etc/value"), b"replacement");
-        assert_eq!(read(&fs, "/etc/created/file"), b"new");
+        assert_eq!(read(&mut fs, "/etc/value"), b"replacement");
+        assert_eq!(read(&mut fs, "/etc/created/file"), b"new");
         assert_eq!(fs.lookup("/", "/etc/hard", true), Err(ENOENT));
         assert_ne!(fs.lookup("/", "/etc/value", true).unwrap(), old);
         assert_eq!(fs.file(old).unwrap(), b"in place");
@@ -445,8 +445,8 @@ mod tests {
         let (parent, mut fs, mut transfer, first, _copied) = copied_alias_fixture();
         std::fs::write(first, b"edited").unwrap();
         fs.commit_native(&mut transfer).unwrap();
-        assert_eq!(read(&fs, "/etc/value"), b"edited");
-        assert_eq!(read(&fs, "/etc/alias-a"), b"edited");
+        assert_eq!(read(&mut fs, "/etc/value"), b"edited");
+        assert_eq!(read(&mut fs, "/etc/alias-a"), b"edited");
         assert_eq!(fs.lookup("/", "/etc/alias-b", true), Err(ENOENT));
         drop(transfer);
         assert_eq!(std::fs::read_dir(&parent.0).unwrap().count(), 0);
@@ -458,7 +458,7 @@ mod tests {
         std::fs::write(copied, b"second edit").unwrap();
         assert!(fs.commit_native(&mut transfer).is_err());
         for path in ["/etc/value", "/etc/alias-a", "/etc/alias-b"] {
-            assert_eq!(read(&fs, path), b"abc");
+            assert_eq!(read(&mut fs, path), b"abc");
         }
     }
     #[test]
@@ -467,8 +467,8 @@ mod tests {
         std::fs::write(first, b"same edit").unwrap();
         std::fs::write(copied, b"same edit").unwrap();
         fs.commit_native(&mut transfer).unwrap();
-        assert_eq!(read(&fs, "/etc/value"), b"same edit");
-        assert_eq!(read(&fs, "/etc/alias-a"), b"same edit");
+        assert_eq!(read(&mut fs, "/etc/value"), b"same edit");
+        assert_eq!(read(&mut fs, "/etc/alias-a"), b"same edit");
     }
     #[test]
     fn native_staging_checks_all_conflicts_and_capacity_before_publication() {
@@ -482,7 +482,7 @@ mod tests {
         let id = fs.lookup("/", "/etc/value", true).unwrap();
         fs.write(id, 0, b"guest").unwrap();
         assert!(fs.commit_native(&mut transfer).is_err());
-        assert_eq!(read(&fs, "/etc/value"), b"guest");
+        assert_eq!(read(&mut fs, "/etc/value"), b"guest");
         assert_eq!(fs.lookup("/", "/tmp/new", true), Err(ENOENT));
         drop(transfer);
         let mut transfer = Transfer::new(&parent.0).unwrap();
@@ -491,12 +491,12 @@ mod tests {
         std::fs::write(&a, b"native").unwrap();
         std::fs::write(&b, vec![b'x'; 5000]).unwrap();
         assert!(fs.commit_native(&mut transfer).is_err());
-        assert_eq!(read(&fs, "/etc/value"), b"guest");
+        assert_eq!(read(&mut fs, "/etc/value"), b"guest");
         assert_eq!(fs.lookup("/", "/tmp/new", true), Err(ENOENT));
         std::fs::write(&b, b"fits").unwrap();
         fs.commit_native(&mut transfer).unwrap();
-        assert_eq!(read(&fs, "/etc/value"), b"native");
-        assert_eq!(read(&fs, "/tmp/new"), b"fits");
+        assert_eq!(read(&mut fs, "/etc/value"), b"native");
+        assert_eq!(read(&mut fs, "/tmp/new"), b"fits");
     }
     #[test]
     fn a_native_commit_counts_only_the_bytes_held_in_memory() {
@@ -513,7 +513,7 @@ mod tests {
         let path = fs.stage_native(&mut transfer, "/work/new", true).unwrap();
         std::fs::write(&path, b"made").unwrap();
         fs.commit_native(&mut transfer).unwrap();
-        assert_eq!(read(&fs, "/work/new"), b"made");
+        assert_eq!(read(&mut fs, "/work/new"), b"made");
         assert_eq!(fs.used, 4);
     }
     #[test]
@@ -529,8 +529,8 @@ mod tests {
         std::fs::write(directory.join("other"), b"ignored").unwrap();
         std::fs::write(directory.join("unexpected"), b"ignored").unwrap();
         fs.commit_native(&mut transfer).unwrap();
-        assert_eq!(read(&fs, "/etc/value"), b"allowed");
-        assert_eq!(read(&fs, "/etc/other"), b"original");
+        assert_eq!(read(&mut fs, "/etc/value"), b"allowed");
+        assert_eq!(read(&mut fs, "/etc/other"), b"original");
         assert_eq!(fs.lookup("/", "/etc/unexpected", true), Err(ENOENT));
     }
     #[test]
@@ -542,6 +542,6 @@ mod tests {
         let path = fs.stage_native(&mut transfer, "/etc/new", true).unwrap();
         std::os::unix::fs::symlink("/etc/value", &path).unwrap();
         fs.commit_native(&mut transfer).unwrap();
-        assert_eq!(read(&fs, "/etc/new"), b"abc"); // Virtual guest link, never a host read.
+        assert_eq!(read(&mut fs, "/etc/new"), b"abc"); // Virtual guest link, never a host read.
     }
 }

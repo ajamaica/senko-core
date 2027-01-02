@@ -7,6 +7,8 @@ pub struct FileAccess {
     filesystem: SharedRootfs,
     staging: fs::Transfer,
     committed: bool,
+    /// The mounted paths handed out for writing: what the host did there is read by `look_again`.
+    lent: Vec<String>,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -25,11 +27,11 @@ impl SharedRootfs {
     /// Only trusted host callers may receive checkout paths. Host code must
     /// finish using them before committing or dropping the access object.
     pub fn file_access(&self, directory: &Path) -> Result<FileAccess, Error> {
-        Ok(FileAccess { filesystem: self.clone(), staging: fs::Transfer::new(directory)?, committed: false })
+        Ok(FileAccess { filesystem: self.clone(), staging: fs::Transfer::new(directory)?, committed: false, lent: Vec::new() })
     }
 
     pub fn file_info(&self, path: &str, follow: bool) -> Result<FileInfo, Error> {
-        let fs = self.borrow();
+        let mut fs = self.borrow_mut();
         let path = fs.resolve("/", path, follow, false).map_err(errno)?;
         let id = fs.lookup("/", &path, follow).map_err(errno)?;
         let node = &fs.nodes[id];
@@ -45,7 +47,7 @@ impl SharedRootfs {
     /// through the active namespace, including mount roots, without staging.
     pub fn list_files(&self, path: &str) -> Result<Vec<FileInfo>, Error> {
         let paths = {
-            let fs = self.borrow();
+            let mut fs = self.borrow_mut();
             let path = fs.resolve("/", path, true, false).map_err(errno)?;
             let id = fs.lookup("/", &path, true).map_err(errno)?;
             fs.entries(id)
@@ -96,7 +98,7 @@ impl SharedRootfs {
         if maximum > 65536 {
             return Err(Error::Limit("file read chunk"));
         }
-        let fs = self.borrow();
+        let mut fs = self.borrow_mut();
         let id = fs.lookup("/", path, true).map_err(errno)?;
         let size = fs.file_len(id).map_err(errno)?;
         let start = offset.min(size);
@@ -114,9 +116,23 @@ impl FileAccess {
         let mut fs = self.filesystem.borrow_mut();
         let path = fs.resolve("/", path, true, write).map_err(errno)?;
         if let Some(host) = fs.native_host_path(&path, write).map_err(errno)? {
+            if write {
+                // What the host makes of the path is told against what it holds now: all of
+                // it, when it is a folder.
+                fs.hold_lent(&path).map_err(errno)?;
+                if !self.lent.contains(&path) {
+                    self.lent.push(path);
+                }
+            }
             return Ok(host);
         }
         fs.stage_native(&mut self.staging, &path, write)
+    }
+    /// The host is done writing to the mounted paths it was given: they are read again, and
+    /// what changed there is told to every view of their folders. The rest of the mounted
+    /// folders is not looked at.
+    pub fn look_again(&self) -> Result<(), Error> {
+        self.filesystem.borrow_mut().look_again(&self.lent).map_err(errno)
     }
 
     /// Conflicting guest edits fail without publishing staged base changes.
@@ -127,7 +143,7 @@ impl FileAccess {
             self.filesystem.borrow_mut().commit_native(&mut self.staging)?;
             self.committed = true;
         }
-        self.filesystem.refresh_mounts()?;
+        self.look_again()?;
         self.filesystem.checkpoint()
     }
 }

@@ -242,7 +242,7 @@ impl Machine {
         random: [u8; 16],
         limits: Limits,
     ) -> Result<Self, Error> {
-        let rootfs = filesystem.borrow();
+        let mut rootfs = filesystem.borrow_mut();
         let (program, args, exe) =
             rootfs.program("/", path, args).map_err(|_| Error::UnsupportedElf("guest executable not found or not executable"))?;
         let interpreter = elf::interpreter(&program)?;

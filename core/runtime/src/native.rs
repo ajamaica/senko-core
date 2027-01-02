@@ -122,8 +122,12 @@ impl Machine {
         if let Some(transfer) = self.native.jobs.get_mut(&id).unwrap().files.as_mut() {
             self.linux.as_ref().unwrap().fs.borrow_mut().commit_native(transfer)?;
         }
-        self.native.jobs.get_mut(&id).unwrap().files = None;
-        self.refresh_mounts()?;
+        let job = self.native.jobs.get_mut(&id).unwrap();
+        job.files = None;
+        // A built-in reads and writes through the guest's descriptors alone.
+        if job.builtin.is_none() {
+            self.refresh_mounts()?;
+        }
         Ok(self.complete_native(id, code))
     }
 

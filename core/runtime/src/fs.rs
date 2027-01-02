@@ -42,6 +42,8 @@ pub(crate) struct Node {
     pub ctime: [u64; 2],
     pub uid: u32,
     pub gid: u32,
+    /// How many names the host has for a mounted file, as last read there; 0 for any other.
+    pub links: u32,
 }
 impl Node {
     fn contents_len(&self) -> usize {
@@ -56,7 +58,7 @@ impl Node {
     }
     fn new(contents: Contents, mode: u32) -> Self {
         let time = now();
-        Self { contents, mode, mtime: time, atime: time, ctime: time, uid: 0, gid: 0 }
+        Self { contents, mode, mtime: time, atime: time, ctime: time, uid: 0, gid: 0, links: 0 }
     }
 }
 pub(crate) fn now() -> [u64; 2] {
@@ -292,6 +294,7 @@ impl Rootfs {
         if let Some(mount) = mount {
             self.mounts.owners.insert(id, mount);
             self.mounts.unsettled.insert(id); // The host gave it its own times.
+            self.made_in_mount(mount, &path, id);
         }
         self.changed_name(&path);
         self.note_added(&path, false);
@@ -442,6 +445,7 @@ impl Rootfs {
                     ctime: now(),
                     uid: 0,
                     gid: 0,
+                    links: 0,
                     mtime: metadata
                         .modified()
                         .ok()
@@ -491,7 +495,7 @@ impl Rootfs {
             index.names_len -= 1;
         }
     }
-    pub(crate) fn resolve(&self, cwd: &str, path: &str, follow: bool, missing: bool) -> Result<String> {
+    pub(crate) fn resolve(&mut self, cwd: &str, path: &str, follow: bool, missing: bool) -> Result<String> {
         if path.is_empty() {
             return Err(ENOENT);
         }
@@ -539,6 +543,11 @@ impl Rootfs {
             self.ensure_visible(&current)?;
             let id = {
                 let phys = self.physical(&current);
+                // A name in a mounted folder leads to what the host has there once a path goes
+                // through it.
+                if let Cow::Owned(phys) = &phys {
+                    self.see_mounted(phys)?;
+                }
                 self.names.get(phys.as_ref()).copied()
             };
             let Some(id) = id else {
@@ -573,7 +582,13 @@ impl Rootfs {
         self.ensure_visible(&current)?;
         Ok(current)
     }
-    pub(crate) fn lookup(&self, cwd: &str, path: &str, follow: bool) -> Result<usize> {
+    /// The bytes of the file at `path`, which must be there.
+    #[cfg(test)]
+    pub(crate) fn file_at(&mut self, path: &str, follow: bool) -> Result<&[u8]> {
+        let id = self.lookup("/", path, follow).unwrap();
+        self.file(id)
+    }
+    pub(crate) fn lookup(&mut self, cwd: &str, path: &str, follow: bool) -> Result<usize> {
         let path = self.resolve(cwd, path, follow, false)?;
         let id = self.names.get(self.physical(&path).as_ref()).copied().ok_or(ENOENT)?;
         self.ensure_confined_inode_readable(id)?;
@@ -631,7 +646,7 @@ impl Rootfs {
             _ => Err(-40),
         }
     }
-    pub(crate) fn executable(&self, cwd: &str, path: &str) -> Result<Data> {
+    pub(crate) fn executable(&mut self, cwd: &str, path: &str) -> Result<Data> {
         let id = self.lookup(cwd, path, true)?;
         if self.nodes[id].mode & 0o111 == 0 {
             return Err(-13);
@@ -654,7 +669,7 @@ impl Rootfs {
     }
     /// Resolve Linux script interpreters entirely inside this guest filesystem.
     /// The program `path` runs, following `#!` lines, with its arguments and its own absolute path.
-    pub(crate) fn program(&self, cwd: &str, path: &str, args: &[String]) -> Result<(Data, Vec<String>, String)> {
+    pub(crate) fn program(&mut self, cwd: &str, path: &str, args: &[String]) -> Result<(Data, Vec<String>, String)> {
         let mut path = path.to_owned();
         let mut args = args.to_vec();
         for depth in 0..=4 {
@@ -663,7 +678,10 @@ impl Rootfs {
             let read = program.read_at(0, &mut start)?;
             let prefix = &start[..read];
             if !prefix.starts_with(b"#!") {
-                let exe = self.lookup(cwd, &path, true).and_then(|id| self.path(id)).unwrap_or(path);
+                let exe = match self.lookup(cwd, &path, true) {
+                    Ok(id) => self.path(id).unwrap_or(path),
+                    Err(_) => path,
+                };
                 return Ok((program, args, exe));
             }
             if depth == 4 {
@@ -692,7 +710,7 @@ impl Rootfs {
     }
     /// O_PATH: names a file without opening it for I/O, so only directory and no-follow flags
     /// matter, and a no-follow open can hold a symlink itself.
-    pub(crate) fn open_path(&self, cwd: &str, path: &str, flags: u64) -> Result<usize> {
+    pub(crate) fn open_path(&mut self, cwd: &str, path: &str, flags: u64) -> Result<usize> {
         let id = self.lookup(cwd, path, flags & 0x8000 == 0)?;
         if flags & 0x4000 != 0 && !matches!(self.nodes[id].contents, Contents::Dir) {
             return Err(-20);
@@ -751,7 +769,7 @@ impl Rootfs {
         Ok((id, path))
     }
     /// `dir`: the new entry will be a directory.
-    fn destination(&self, cwd: &str, path: &str, dir: bool) -> Result<String> {
+    fn destination(&mut self, cwd: &str, path: &str, dir: bool) -> Result<String> {
         let path = self.resolve(cwd, path, false, true)?;
         self.ensure_path_writable(&path)?;
         if self.names.contains_key(self.physical(&path).as_ref()) {
@@ -838,6 +856,7 @@ impl Rootfs {
             return Err(-21);
         }
         if is_dir {
+            self.list_mounted(&path)?;
             let prefix = format!("{path}/");
             if self.names.range(prefix.clone()..).next().is_some_and(|(name, _)| name.starts_with(&prefix)) {
                 return Err(-39);
@@ -850,6 +869,7 @@ impl Rootfs {
         self.changed_name(&path);
         self.note_removed(&path);
         self.settle(id); // Its other names, if it has any, lead to a file the host has changed.
+        self.unnamed_in_mount(&path, id);
         Ok(())
     }
     pub(crate) fn rename(&mut self, old_cwd: &str, old: &str, new_cwd: &str, new: &str) -> Result<(String, String)> {
@@ -868,6 +888,11 @@ impl Rootfs {
         if old == "/" || new == "/" {
             return Err(-16);
         }
+        // A move takes everything below with it, and every check on it is made on all of that.
+        let below = self.physical(&old).into_owned();
+        self.list_mounted_tree(&below)?;
+        let onto = self.physical(&new).into_owned();
+        self.list_mounted(&onto)?;
         self.ensure_moveable(&old)?;
         self.ensure_moveable(&new)?;
         if !self.same_mount(&old, &new) {
@@ -928,6 +953,7 @@ impl Rootfs {
         let replaced = self.names.remove(&new);
         if let Some(replaced) = replaced {
             self.index_remove(&new, replaced);
+            self.unnamed_in_mount(&new, replaced);
         }
         for (from, to, id) in moved {
             let cookie = self.cookies.remove(&from).unwrap();
@@ -935,6 +961,7 @@ impl Rootfs {
             self.index_remove(&from, id);
             self.note_removed(&from);
             self.note_added(&to, replaced.is_some() && to == new);
+            self.moved_in_mount(&from, &to);
             self.cookies.insert(to.clone(), cookie);
             self.index_add(&to, id);
             self.names.insert(to, id);
@@ -954,19 +981,24 @@ impl Rootfs {
         let Some(path) = index.paths.get(id).and_then(|paths| paths.first()) else {
             return 0;
         };
+        // A mounted file has the names the host has for it, whichever of them were read here
+        // (and the ones made here since). A mounted folder's count is the host's too: the
+        // folders in it are not all known.
+        let host = if self.mounts.owners.contains_key(&id) { self.nodes[id].links } else { 0 };
         if matches!(self.nodes[id].contents, Contents::Dir) {
-            2 + index.children.get(path).map_or(0, |children| children.directories)
+            host.max(2 + index.children.get(path).map_or(0, |children| children.directories))
         } else {
-            index.paths[id].len() as u32
+            host.max(index.paths[id].len() as u32)
         }
     }
-    pub(crate) fn entries(&self, id: usize) -> Result<Vec<(u64, u64, String, u8)>> {
+    pub(crate) fn entries(&mut self, id: usize) -> Result<Vec<(u64, u64, String, u8)>> {
         if !matches!(self.nodes[id].contents, Contents::Dir) {
             return Err(-20);
         }
         let path = self.path(id)?;
         self.ensure_confined_listable(&path)?;
         let physical = self.physical(&path);
+        self.list_mounted(&physical)?;
         let parent = path.rsplit_once('/').map(|(p, _)| if p.is_empty() { "/" } else { p }).unwrap_or("/");
         let mut entries = vec![(1, id as u64 + 1, ".".into(), 4), (2, self.lookup("/", parent, true)? as u64 + 1, "..".into(), 4)];
         let index = self.ensure_index();
@@ -1263,13 +1295,14 @@ mod tests {
     }
     #[test]
     fn symlinks_resolve_within_guest_root_and_loops_are_bounded() {
-        let fs = Rootfs::fixture();
+        let mut fs = Rootfs::fixture();
         let value = fs.lookup("/", "/etc/value", true).unwrap();
         assert_eq!(fs.lookup("/tmp", "absolute", true), Ok(value));
         assert_eq!(fs.lookup("/", "/tmp/relative", true), Ok(value));
         assert_eq!(fs.lookup("/", "/tmp/loop", true), Err(-40));
         assert_eq!(fs.lookup("/", "/etc/value/../value", true), Err(-20));
-        assert!(matches!(fs.nodes[fs.lookup("/", "/tmp/absolute", false).unwrap()].contents, Contents::Symlink(_)));
+        let link = fs.lookup("/", "/tmp/absolute", false).unwrap();
+        assert!(matches!(fs.nodes[link].contents, Contents::Symlink(_)));
     }
     #[test]
     fn hardlinks_rename_and_unlinked_open_nodes_keep_identity() {
@@ -1318,7 +1351,8 @@ mod tests {
         fs.rename("/", "/tmp/b", "/", "/tmp/new").unwrap();
         assert!(fs.lookup("/", "/tmp/b", true).is_err());
         assert!(fs.lookup("/", "/tmp/new", true).is_ok());
-        assert_eq!(fs.nlink(fs.lookup("/", "/", true).unwrap()), 4);
+        let root = fs.lookup("/", "/", true).unwrap();
+        assert_eq!(fs.nlink(root), 4);
         fs.symlink("/", "/missing", "/tmp/dangling").unwrap();
         assert_eq!(fs.open("/", "/tmp/dangling", 0xc2, 0o600), Err(-17));
         assert!(fs.lookup("/", "/missing", false).is_err());

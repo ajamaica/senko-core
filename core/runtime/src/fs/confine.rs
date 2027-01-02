@@ -381,9 +381,9 @@ mod tests {
         let null = fs.lookup("/", "/dev/null", true).unwrap();
         assert_eq!(fs.ensure_writable(null), Err(EROFS)); // chmod /dev/null: no.
         drop(fs);
-        let fs = base.borrow();
-        assert_eq!(fs.file(fs.lookup("/", "/etc/value", true).unwrap()).unwrap(), b"abc");
-        assert_eq!(fs.file(fs.lookup("/", "/var/senko/proj/a", true).unwrap()).unwrap(), b"a");
+        let mut fs = base.borrow_mut();
+        assert_eq!(fs.file_at("/etc/value", true).unwrap(), b"abc");
+        assert_eq!(fs.file_at("/var/senko/proj/a", true).unwrap(), b"a");
         assert!(fs.lookup("/", "/etc/new", true).is_err());
     }
 
@@ -458,9 +458,9 @@ mod tests {
         fs.unlink("/", "/tmp/gone", false).unwrap();
         assert_eq!(fs.write(gone, 0, b"x"), Ok(1));
         drop(fs);
-        let fs = base.borrow();
-        assert_eq!(fs.file(fs.lookup("/", "/root/.bashrc", true).unwrap()).unwrap(), b"secret");
-        assert_eq!(fs.file(fs.lookup("/", "/var/senko/proj/a", true).unwrap()).unwrap(), b"a");
+        let mut fs = base.borrow_mut();
+        assert_eq!(fs.file_at("/root/.bashrc", true).unwrap(), b"secret");
+        assert_eq!(fs.file_at("/var/senko/proj/a", true).unwrap(), b"a");
     }
 
     #[test]
@@ -768,7 +768,7 @@ mod tests {
         assert!(fs.lookup("/", "/var/proj/.git/modules/lib/objects/pack/p.pack", true).is_ok());
         assert!(fs.lookup("/", "/var/proj/.git/worktrees/w4/HEAD", true).is_ok());
         drop(fs);
-        let fs = base.borrow();
+        let mut fs = base.borrow_mut();
         assert!(fs.lookup("/", "/var/proj/.git/modules/foo", true).is_err());
         assert!(fs.lookup("/", "/var/proj/.git/worktrees/w2", true).is_err());
         assert!(fs.lookup("/", "/var/proj/fresh/.git/worktrees", true).is_err());
@@ -866,7 +866,7 @@ mod tests {
         fs.mkdir("/", "/var/proj/objects", 0o755).unwrap();
         fs.mkdir("/", "/var/proj/objects/info", 0o755).unwrap();
         drop(fs);
-        let fs = base.borrow();
+        let mut fs = base.borrow_mut();
         assert!(fs.lookup("/", "/var/proj/.git/objects/info/alternates", true).is_err());
     }
 

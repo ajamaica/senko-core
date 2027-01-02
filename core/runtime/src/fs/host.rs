@@ -66,6 +66,13 @@ pub(super) struct Snapshot {
     /// The links removed on the way, when the snapshot was asked to remove any.
     pub links: LinkSweep,
 }
+/// What one folder of a mount holds: each entry by its name in the folder.
+#[derive(Default)]
+pub(super) struct Listing {
+    pub entries: Vec<(String, Identity, Node)>,
+    /// The links removed on the way, when the listing was asked to remove any.
+    pub links: LinkSweep,
+}
 fn identity(file: &File) -> Result<Identity> {
     use std::os::unix::fs::MetadataExt;
     let metadata = file.metadata().map_err(errno)?;
@@ -83,6 +90,7 @@ fn hosted_node(stat: &host::Stat) -> Node {
         mtime: [stat.st_mtime as u64, stat.st_mtime_nsec as u64],
         atime: [stat.st_atime as u64, stat.st_atime_nsec as u64],
         ctime: [stat.st_ctime as u64, stat.st_ctime_nsec as u64],
+        links: stat.st_nlink as u32,
     }
 }
 fn snapshot_node(metadata: &std::fs::Metadata, contents: Contents) -> Node {
@@ -95,6 +103,7 @@ fn snapshot_node(metadata: &std::fs::Metadata, contents: Contents) -> Node {
         mtime: [metadata.mtime() as u64, metadata.mtime_nsec() as u64],
         atime: [metadata.atime() as u64, metadata.atime_nsec() as u64],
         ctime: [metadata.ctime() as u64, metadata.ctime_nsec() as u64],
+        links: metadata.nlink() as u32,
     }
 }
 impl HostDirectory {
@@ -189,11 +198,109 @@ impl HostDirectory {
         self.dirty_open.borrow_mut().entry(pinned.identity).or_insert_with(|| file.clone());
         Ok(())
     }
-    pub fn identities(&self) -> BTreeMap<String, Identity> {
-        self.identities.borrow().clone()
+    /// The host file the mount knows at `relative`.
+    pub fn identity_at(&self, relative: &str) -> Option<Identity> {
+        self.identities.borrow().get(relative).copied()
     }
-    pub fn replace_identities(&self, identities: BTreeMap<String, Identity>) {
-        *self.identities.borrow_mut() = identities;
+    /// `relative` leads to host file `identity` now.
+    pub fn know(&self, relative: &str, identity: Identity) {
+        let mut identities = self.identities.borrow_mut();
+        if identities.get(relative) != Some(&identity) {
+            identities.insert(relative.to_owned(), identity);
+        }
+    }
+    /// `relative` leads nowhere now.
+    pub fn forget(&self, relative: &str) {
+        self.identities.borrow_mut().remove(relative);
+    }
+    /// Whether `source` still names the folder this mount has open.
+    pub fn same_folder(&self, source: &Path) -> Result<()> {
+        let stat = host::stat(source).map_err(errno)?;
+        if (stat.st_dev as u64, stat.st_ino as u64) == identity(&self.root)? { Ok(()) } else { Err(-116) }
+    }
+    /// The mount's own folder, as an entry.
+    pub fn root_entry(&self) -> Result<(Identity, Node)> {
+        let metadata = self.root.metadata().map_err(errno)?;
+        Ok((identity(&self.root)?, snapshot_node(&metadata, Contents::Dir)))
+    }
+    /// What the folder at `relative` holds now, without going into the folders in it: one `stat`
+    /// per entry. The folder is reached through the mount's own handle and must be the one the
+    /// mount knows under that name (ESTALE otherwise); host links are never followed. `keep` is
+    /// `snapshot`'s: a link it refuses is removed and left out.
+    pub fn list(&self, relative: &str, keep: Option<KeepLink>) -> Result<Listing> {
+        let directory = self.file(relative, false)?;
+        let mut listing = Listing::default();
+        let entries = host::Dir::read_from(&directory).map_err(errno)?;
+        for entry in entries {
+            let entry = entry.map_err(errno)?;
+            let name = entry.file_name().to_str().map_err(|_| -84i64)?;
+            if name == "." || name == ".." {
+                continue;
+            }
+            // Removed between the read of the folder and the look at the entry: it is not there.
+            if let Some((identity, node)) = Self::read_entry(&directory, relative, name, keep, &mut listing.links)? {
+                listing.entries.push((name.to_owned(), identity, node));
+            }
+        }
+        Ok(listing)
+    }
+    /// What the name `relative` leads to now, none when the host has nothing there: one `stat`.
+    /// Its folder is reached and checked as `list` does, and a link is treated the same way.
+    pub fn look(&self, relative: &str, keep: Option<KeepLink>, links: &mut LinkSweep) -> Result<Option<(Identity, Node)>> {
+        let (folder, name) = relative.rsplit_once('/').unwrap_or(("", relative));
+        let directory = self.file(folder, false)?;
+        Self::read_entry(&directory, folder, name, keep, links)
+    }
+    /// The entry `name` of the open folder `directory`, which is `folder` in the mount.
+    fn read_entry(
+        directory: &File,
+        folder: &str,
+        name: &str,
+        keep: Option<KeepLink>,
+        links: &mut LinkSweep,
+    ) -> Result<Option<(Identity, Node)>> {
+        if folder.len() + 1 + name.len() > 4095 {
+            return Err(-28);
+        }
+        let stat = match host::statat(directory, name, AtFlags::SYMLINK_NOFOLLOW) {
+            Ok(stat) => stat,
+            Err(error) if error == rustix::io::Errno::NOENT => return Ok(None),
+            Err(error) => return Err(errno(error)),
+        };
+        let identity = (stat.st_dev as u64, stat.st_ino as u64);
+        let node = match host::FileType::from_raw_mode(stat.st_mode) {
+            host::FileType::Symlink => {
+                let target = host::readlinkat(directory, name, Vec::new());
+                if let Some(keep) = keep {
+                    let kept = target.as_ref().is_ok_and(|target| target.to_str().is_ok_and(|target| keep(folder, target)));
+                    let gone = target.as_ref().is_err_and(|error| *error == rustix::io::Errno::NOENT || *error == rustix::io::Errno::INVAL);
+                    if !kept {
+                        if gone || Self::unlink_link(directory, name) {
+                            links.removed += usize::from(!gone);
+                        } else {
+                            links.failed.push(if folder.is_empty() { name.to_owned() } else { format!("{folder}/{name}") });
+                        }
+                        return Ok(None);
+                    }
+                }
+                let target = target.map_err(errno)?.into_string().map_err(|_| -84i64)?;
+                if target.len() > 4096 {
+                    return Err(-36);
+                }
+                if Self::identity(directory, name)? != identity {
+                    return Err(-116);
+                }
+                let mut node = Node::new(Contents::Symlink(target), stat.st_mode as u32);
+                node.mtime = [stat.st_mtime as u64, stat.st_mtime_nsec as u64];
+                node.atime = [stat.st_atime as u64, stat.st_atime_nsec as u64];
+                node.links = stat.st_nlink as u32;
+                node
+            }
+            host::FileType::RegularFile => hosted_node(&stat),
+            host::FileType::Directory => Node { contents: Contents::Dir, ..hosted_node(&stat) },
+            _ => return Err(-95),
+        };
+        Ok(Some((identity, node)))
     }
     /// Read only through retained directory capabilities. A concurrent host rename
     /// cannot turn a directory or regular file into a followed host symlink.

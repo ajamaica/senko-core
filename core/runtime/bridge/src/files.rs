@@ -100,7 +100,7 @@ pub(super) fn dispatch(registry: &mut Registry, action: u32, id: u64, input: &[u
             // Only a view that handed out host paths can have changes the host made behind the
             // filesystem's back: they are read before other views go on. Every other operation
             // of a view went through the filesystem itself.
-            let read = if owner.access.is_some() { owner.filesystem.refresh_mounts() } else { Ok(()) };
+            let read = owner.access.as_ref().map_or(Ok(()), |access| access.look_again());
             if let Err(error) = read.and_then(|()| owner.filesystem.checkpoint()) {
                 return Reply::error(error);
             }
@@ -151,7 +151,8 @@ pub(super) fn dispatch(registry: &mut Registry, action: u32, id: u64, input: &[u
                 if let Some(access) = owner.access.as_mut() {
                     access.commit().map_err(|e| e.to_string())?;
                 } else {
-                    owner.filesystem.refresh_mounts().and_then(|()| owner.filesystem.checkpoint()).map_err(|e| e.to_string())?;
+                    // Nothing was changed behind the filesystem: there is only its own work to save.
+                    owner.filesystem.checkpoint().map_err(|e| e.to_string())?;
                 }
                 return Ok(Vec::new());
             }
@@ -161,8 +162,8 @@ pub(super) fn dispatch(registry: &mut Registry, action: u32, id: u64, input: &[u
             }
             Operation::Changes => {
                 // Only host paths handed out let the host change a folder behind the filesystem.
-                if owner.access.is_some() {
-                    owner.filesystem.refresh_mounts().map_err(|e| e.to_string())?;
+                if let Some(access) = &owner.access {
+                    access.look_again().map_err(|e| e.to_string())?;
                 }
                 return Ok(crate::mount_changes(&owner.filesystem.take_mount_changes()));
             }

@@ -40,22 +40,22 @@ impl Rootfs {
         let mut fs = Self::import(source, budget)?;
         let mut replacements = Vec::new();
         let mut hidden = BTreeSet::new();
-        for (path, id) in &fs.names {
-            if sentinel(path) {
-                continue;
-            }
-            let Contents::Symlink(target) = &fs.nodes[*id].contents else {
-                continue;
-            };
-            if !sentinel(target) {
-                continue;
-            }
-            let intermediate = sentinel_target(&fs, &roots, path, target)?;
+        let links: Vec<_> = fs
+            .names
+            .iter()
+            .filter(|(path, _)| !sentinel(path))
+            .filter_map(|(path, id)| match &fs.nodes[*id].contents {
+                Contents::Symlink(target) if sentinel(target) => Some((path.clone(), target.clone())),
+                _ => None,
+            })
+            .collect();
+        for (path, target) in &links {
+            let intermediate = sentinel_target(&mut fs, &roots, path, target)?;
             let intermediate_id = *fs.names.get(&intermediate).ok_or_else(|| invalid("missing Android hardlink sentinel"))?;
-            let Contents::Symlink(target) = &fs.nodes[intermediate_id].contents else {
+            let Contents::Symlink(target) = fs.nodes[intermediate_id].contents.clone() else {
                 return Err(invalid("invalid Android hardlink intermediate"));
             };
-            let final_path = sentinel_target(&fs, &roots, &intermediate, target)?;
+            let final_path = sentinel_target(&mut fs, &roots, &intermediate, &target)?;
             let suffix = final_path.strip_prefix(&format!("{intermediate}.")).ok_or_else(|| invalid("Android hardlink target mismatch"))?;
             if suffix.len() < 4 || !suffix.bytes().all(|byte| byte.is_ascii_digit()) || suffix.bytes().all(|byte| byte == b'0') {
                 return Err(invalid("Android hardlink count"));
@@ -146,7 +146,7 @@ impl Rootfs {
 fn sentinel(path: &str) -> bool {
     path.rsplit('/').next().is_some_and(|name| name.starts_with(".l2s.") || name.starts_with(".proot.l2s."))
 }
-fn sentinel_target(fs: &Rootfs, roots: &[std::path::PathBuf; 2], from: &str, target: &str) -> std::result::Result<String, Error> {
+fn sentinel_target(fs: &mut Rootfs, roots: &[std::path::PathBuf; 2], from: &str, target: &str) -> std::result::Result<String, Error> {
     let target_path = Path::new(target);
     let guest = if target_path.is_absolute() {
         let relative = roots
@@ -249,7 +249,8 @@ impl Import<'_> {
             0o10000 | 0o20000 | 0o60000 | 0o140000 if !metadata.is_dir() && !metadata.file_type().is_symlink() => Contents::Special(rdev),
             _ => return Err(invalid(&format!("host and guest types disagree: {guest}"))),
         };
-        let node = Node { contents, mode, uid, gid, mtime: time(metadata.modified()), atime: time(metadata.accessed()), ctime: now() };
+        let node =
+            Node { contents, mode, uid, gid, mtime: time(metadata.modified()), atime: time(metadata.accessed()), ctime: now(), links: 0 };
         if let Some(id) = existing {
             let previous = &fs.nodes[id];
             if previous.contents != node.contents || previous.mode != mode || previous.uid != uid || previous.gid != gid {
@@ -356,8 +357,9 @@ mod tests {
             fixture.entries.push(LegacyEntry { path: path.into(), inode, mode, uid: 0, gid: 0, rdev: 0 });
         }
         assert!(fixture.import().is_err()); // No implicit host-link allowance.
-        let fs = Rootfs::import_legacy_with_mounts(&fixture.path.join("data"), &fixture.entries, &["/mounted".into(), "/dns".into()], 9)
-            .unwrap();
+        let mut fs =
+            Rootfs::import_legacy_with_mounts(&fixture.path.join("data"), &fixture.entries, &["/mounted".into(), "/dns".into()], 9)
+                .unwrap();
         let mount = fs.lookup("/", "/mounted", false).unwrap();
         assert!(matches!(fs.nodes[mount].contents, Contents::Dir));
         assert_eq!(fs.lookup("/", "/mounted/secret", true), Err(ENOENT));
@@ -368,7 +370,7 @@ mod tests {
         assert!(Rootfs::import_legacy_with_mounts(&fixture.path.join("data"), &fixture.entries, &["/".into()], 9).is_err());
         // Declaring an ordinary data directory must still import all its files.
         let plain = Fixture::new();
-        let fs = Rootfs::import_legacy_with_mounts(&plain.path.join("data"), &plain.entries, &["/dir".into()], 9).unwrap();
+        let mut fs = Rootfs::import_legacy_with_mounts(&plain.path.join("data"), &plain.entries, &["/dir".into()], 9).unwrap();
         assert!(fs.lookup("/", "/dir/value", true).is_ok());
     }
 
@@ -392,12 +394,12 @@ mod tests {
         assert!(matches!(fs.nodes[id].contents, Contents::File(_)));
         assert_eq!(fs.lookup("/", "/.l2s.package0001", false), Err(ENOENT));
         assert_eq!(fs.lookup("/", "/.l2s.package0001.0002", false), Err(ENOENT));
-        assert_eq!(fs.file(fs.lookup("/", "/.l2s.orphan", false).unwrap()).unwrap(), b"keep");
+        assert_eq!(fs.file_at("/.l2s.orphan", false).unwrap(), b"keep");
         fs.write(id, 0, b"changed").unwrap();
         fs.checkpoint().unwrap();
         drop(fs);
-        let fs = Rootfs::persistent_with(&store, 4096, || panic!("source must not be needed")).unwrap();
-        assert_eq!(fs.file(fs.lookup("/", "/two", true).unwrap()).unwrap(), b"changed");
+        let mut fs = Rootfs::persistent_with(&store, 4096, || panic!("source must not be needed")).unwrap();
+        assert_eq!(fs.file_at("/two", true).unwrap(), b"changed");
         assert_eq!(std::fs::read(&final_path).unwrap(), b"package");
         drop(fs);
         std::fs::remove_file(&intermediate).unwrap();
@@ -427,10 +429,11 @@ mod tests {
         fs.write(id, 0, b"new!!").unwrap();
         fs.checkpoint().unwrap();
         drop(fs);
-        let fs = Rootfs::persistent_with(&store, 9, || panic!("must not reimport an existing store")).unwrap();
-        assert_eq!(fs.file(fs.lookup("/", "/hard", true).unwrap()).unwrap(), b"new!!");
-        assert_eq!(fs.file(fs.lookup("/", "/untracked", true).unwrap()).unwrap(), b"user");
-        assert_eq!(fs.nodes[fs.lookup("/", "/zero", false).unwrap()].device(), Some(0x105));
+        let mut fs = Rootfs::persistent_with(&store, 9, || panic!("must not reimport an existing store")).unwrap();
+        assert_eq!(fs.file_at("/hard", true).unwrap(), b"new!!");
+        assert_eq!(fs.file_at("/untracked", true).unwrap(), b"user");
+        let zero = fs.lookup("/", "/zero", false).unwrap();
+        assert_eq!(fs.nodes[zero].device(), Some(0x105));
         assert_eq!(std::fs::read(fixture.path.join("data/dir/value")).unwrap(), b"saved");
         assert_eq!(std::fs::read(fixture.path.join("data/link")).unwrap(), b"dir/value");
     }
@@ -466,8 +469,8 @@ mod tests {
         stale.path = "/deleted-on-disk".into();
         stale.inode = 424242;
         fixture.entries.push(stale);
-        let fs = Rootfs::persistent_with(&fixture.path.join("store"), 9, || fixture.import()).unwrap();
+        let mut fs = Rootfs::persistent_with(&fixture.path.join("store"), 9, || fixture.import()).unwrap();
         assert_eq!(fs.lookup("/", "/deleted-on-disk", false), Err(-2));
-        assert_eq!(fs.file(fs.lookup("/", "/dir/value", true).unwrap()).unwrap(), b"saved");
+        assert_eq!(fs.file_at("/dir/value", true).unwrap(), b"saved");
     }
 }

@@ -331,7 +331,7 @@ impl Rootfs {
                 5 if len == 4 => Contents::Special(u32::from_le_bytes(input.array()?)),
                 _ => return Err(invalid("node length")),
             };
-            fs.nodes.push(Node { contents, mode, uid, gid, mtime, atime, ctime });
+            fs.nodes.push(Node { contents, mode, uid, gid, mtime, atime, ctime, links: 0 });
         }
         let mut referenced = BTreeSet::new();
         for _ in 0..names {
@@ -613,7 +613,7 @@ mod tests {
         assert_eq!(loaded.nodes[a].mode, 0o100751);
         assert_eq!(loaded.nodes[a].mtime, [1234, 5678]);
         loaded.write(a, 0, b"changed").unwrap();
-        assert_eq!(loaded.file(loaded.lookup("/", "/tmp/hard", true).unwrap()).unwrap(), b"changed");
+        assert_eq!(loaded.file_at("/tmp/hard", true).unwrap(), b"changed");
     }
     #[test]
     fn truncated_corrupted_over_budget_and_noncanonical_snapshots_fail_closed() {
@@ -702,9 +702,9 @@ mod tests {
         fs.rest();
         assert_eq!(fs.used, 0);
         drop(fs);
-        let fs = Rootfs::persistent_with(&store, 4096, || panic!("must reopen")).unwrap();
+        let mut fs = Rootfs::persistent_with(&store, 4096, || panic!("must reopen")).unwrap();
         for (path, contents) in [("/old", &b"imported"[..]), ("/saved", b"saved"), ("/unsaved", b"unsaved")] {
-            assert_eq!(fs.file(fs.lookup("/", path, true).unwrap()).unwrap(), contents);
+            assert_eq!(fs.file_at(path, true).unwrap(), contents);
         }
         assert_eq!(fs.lookup("/", "/gone", true), Err(ENOENT));
     }
@@ -718,15 +718,15 @@ mod tests {
         std::fs::write(source.join("tool"), b"#!/bin/true\n").unwrap();
         std::fs::set_permissions(source.join("tool"), std::fs::Permissions::from_mode(0o755)).unwrap();
         let mut fs = Rootfs::persistent(&source, &store, 4096).unwrap();
-        let program = |fs: &Rootfs| fs.executable("/", "/tool").unwrap();
+        let program = |fs: &mut Rootfs| fs.executable("/", "/tool").unwrap();
         // The first run reads the object whole, which checks it against its hash.
-        let first = program(&fs);
+        let first = program(&mut fs);
         assert!(first.as_slice().is_some());
         let (key, _) = first.cache_key().unwrap();
         drop(first);
         fs.rest();
         // Later runs read what they touch, and a page kept for the first is the next one's too.
-        let next = program(&fs);
+        let next = program(&mut fs);
         assert!(next.as_slice().is_none() && key.matches(&next));
         let mut start = [0; 4];
         assert_eq!((next.read_at(0, &mut start), &start), (Ok(4), b"#!/b"));
@@ -735,7 +735,7 @@ mod tests {
         let objects: Vec<_> = std::fs::read_dir(store.join("objects")).unwrap().map(|entry| entry.unwrap().path()).collect();
         assert_eq!(objects.len(), 1);
         std::fs::write(&objects[0], b"#!/bin/fals\n").unwrap();
-        let fs = Rootfs::persistent_with(&store, 4096, || panic!("must reopen")).unwrap();
+        let mut fs = Rootfs::persistent_with(&store, 4096, || panic!("must reopen")).unwrap();
         assert_eq!(fs.executable("/", "/tool").err(), Some(-5));
     }
     #[test]
@@ -786,8 +786,8 @@ mod tests {
         fs.checkpoint().unwrap();
         drop(fs);
         std::fs::remove_dir_all(&source).unwrap(); // Existing store does not depend on import source.
-        let fs = Rootfs::persistent(&source, &store, 4096).unwrap();
-        assert_eq!(fs.file(fs.lookup("/", "/value", true).unwrap()).unwrap(), b"retry me!");
+        let mut fs = Rootfs::persistent(&source, &store, 4096).unwrap();
+        assert_eq!(fs.file_at("/value", true).unwrap(), b"retry me!");
         drop(fs);
         std::fs::write(store.join("rootfs.bin"), b"damaged").unwrap();
         assert!(Rootfs::persistent(&source, &store, 4096).is_err());
@@ -812,9 +812,9 @@ mod tests {
         fs.write(big, 0, &large).unwrap();
         fs.checkpoint().unwrap();
         drop(fs);
-        let fs = Rootfs::persistent(&source, &store, 64 << 20).unwrap();
-        assert_eq!(fs.file(fs.lookup("/", "/small", true).unwrap()).unwrap(), b"small");
-        assert!(fs.file(fs.lookup("/", "/large", true).unwrap()).unwrap() == large);
+        let mut fs = Rootfs::persistent(&source, &store, 64 << 20).unwrap();
+        assert_eq!(fs.file_at("/small", true).unwrap(), b"small");
+        assert!(fs.file_at("/large", true).unwrap() == large);
     }
     #[test]
     fn saves_keep_exactly_the_objects_in_use() {
@@ -853,9 +853,9 @@ mod tests {
                 assert_eq!(on_disk(), wanted);
             }
         }
-        let fs = Rootfs::persistent(&source, &store, 4 << 20).unwrap();
+        let mut fs = Rootfs::persistent(&source, &store, 4 << 20).unwrap();
         for (path, bytes) in expected {
-            assert_eq!(fs.file(fs.lookup("/", &path, true).unwrap()).unwrap(), bytes);
+            assert_eq!(fs.file_at(&path, true).unwrap(), bytes);
         }
     }
     #[test]
@@ -884,16 +884,16 @@ mod tests {
         std::fs::create_dir(store.join("rootfs.bin")).unwrap();
         assert!(fs.checkpoint().is_err());
         assert!(original.exists());
-        let old = Rootfs::decode(File::open(store.join("backup.bin")).unwrap(), 4096, Some(&store)).unwrap();
-        assert_eq!(old.file(old.lookup("/", "/a", true).unwrap()).unwrap(), b"first");
+        let mut old = Rootfs::decode(File::open(store.join("backup.bin")).unwrap(), 4096, Some(&store)).unwrap();
+        assert_eq!(old.file_at("/a", true).unwrap(), b"first");
         std::fs::remove_dir(store.join("rootfs.bin")).unwrap();
         fs.checkpoint().unwrap();
         assert!(!original.exists());
         assert_eq!(std::fs::read_dir(&objects).unwrap().count(), 1);
         drop(fs);
-        let fs = Rootfs::persistent(&source, &store, 4096).unwrap();
-        assert_eq!(fs.file(fs.lookup("/", "/a", true).unwrap()).unwrap(), b"other");
-        assert_eq!(fs.file(fs.lookup("/", "/b", true).unwrap()).unwrap(), b"other");
+        let mut fs = Rootfs::persistent(&source, &store, 4096).unwrap();
+        assert_eq!(fs.file_at("/a", true).unwrap(), b"other");
+        assert_eq!(fs.file_at("/b", true).unwrap(), b"other");
     }
     #[cfg(unix)]
     #[test]
@@ -904,7 +904,7 @@ mod tests {
         std::fs::create_dir(&store).unwrap();
         let old = Rootfs::fixture();
         old.encode(File::create(store.join("rootfs.bin")).unwrap(), None).unwrap();
-        let fs = Rootfs::persistent(&source, &store, 4096).unwrap();
+        let mut fs = Rootfs::persistent(&source, &store, 4096).unwrap();
         assert_eq!(&std::fs::read(store.join("rootfs.bin")).unwrap()[..8], OBJECT_MAGIC);
         let id = fs.lookup("/", "/etc/value", true).unwrap();
         let data = fs.file(id).unwrap().to_vec();
@@ -912,8 +912,8 @@ mod tests {
         drop(fs);
         std::fs::write(&object, vec![0; data.len()]).unwrap();
         // Contents are verified when read: the store opens, the damaged file reads as EIO.
-        let fs = Rootfs::persistent(&source, &store, 4096).unwrap();
-        assert_eq!(fs.file(fs.lookup("/", "/etc/value", true).unwrap()), Err(-5));
+        let mut fs = Rootfs::persistent(&source, &store, 4096).unwrap();
+        assert_eq!(fs.file_at("/etc/value", true), Err(-5));
         drop(fs);
         std::fs::write(&object, &data).unwrap();
         let fs = Rootfs::persistent(&source, &store, 4096).unwrap();
@@ -940,7 +940,7 @@ mod tests {
         std::fs::write(source.join("big"), &big).unwrap();
         std::fs::write(source.join("small"), b"hi").unwrap();
         // The budget is far below the import: contents stream into objects instead.
-        let fs = Rootfs::persistent(&source, &store, 4096).unwrap();
+        let mut fs = Rootfs::persistent(&source, &store, 4096).unwrap();
         assert_eq!(fs.used, 0);
         let id = fs.lookup("/", "/big", true).unwrap();
         assert_eq!(fs.file_len(id), Ok(big.len()));
@@ -950,9 +950,9 @@ mod tests {
         assert_eq!(fs.read_at(id, big.len() - 3, &mut chunk), Ok(3));
         assert_eq!(fs.file(id).unwrap(), &big[..]);
         drop(fs);
-        let fs = Rootfs::persistent(&source, &store, 4096).unwrap();
+        let mut fs = Rootfs::persistent(&source, &store, 4096).unwrap();
         assert_eq!(fs.used, 0);
-        assert_eq!(fs.file(fs.lookup("/", "/small", true).unwrap()).unwrap(), b"hi");
+        assert_eq!(fs.file_at("/small", true).unwrap(), b"hi");
     }
     #[test]
     fn writes_past_the_budget_spill_older_files_and_survive_restart() {
@@ -973,13 +973,13 @@ mod tests {
         fs.write(first, 1, b"x").unwrap();
         fs.checkpoint().unwrap();
         drop(fs);
-        let fs = Rootfs::persistent(&source, &store, 20_000).unwrap();
+        let mut fs = Rootfs::persistent(&source, &store, 20_000).unwrap();
         for (n, bytes) in contents.iter().enumerate() {
             let mut expected = bytes.clone();
             if n == 0 {
                 expected[1] = b'x';
             }
-            assert_eq!(fs.file(fs.lookup("/", &format!("/file{n}"), true).unwrap()).unwrap(), &expected[..]);
+            assert_eq!(fs.file_at(&format!("/file{n}"), true).unwrap(), &expected[..]);
         }
         // Without a store there is nowhere to spill: ENOSPC as before.
         let mut memory = Rootfs::fixture();
@@ -1014,7 +1014,7 @@ mod tests {
         assert_eq!(fs.used, 0);
         fs.checkpoint().unwrap();
         drop(fs);
-        let fs = Rootfs::persistent(&source, &store, 64 << 10).unwrap();
+        let mut fs = Rootfs::persistent(&source, &store, 64 << 10).unwrap();
         let id = fs.lookup("/", "/huge", true).unwrap();
         let bytes = fs.file(id).unwrap();
         assert_eq!(bytes.len(), (9 << 20) + 6);
@@ -1062,7 +1062,8 @@ mod tests {
         assert_eq!(std::fs::read(source.join("a")).unwrap(), b"value");
         assert_eq!(std::fs::read_dir(&store).unwrap().count(), 3);
         drop(fs);
-        let fs = Rootfs::persistent(&source, &store, 5).unwrap();
-        assert!(matches!(&fs.nodes[fs.lookup("/", "/link", false).unwrap()].contents, Contents::Symlink(s) if s == "/outside/host"));
+        let mut fs = Rootfs::persistent(&source, &store, 5).unwrap();
+        let link = fs.lookup("/", "/link", false).unwrap();
+        assert!(matches!(&fs.nodes[link].contents, Contents::Symlink(s) if s == "/outside/host"));
     }
 }
